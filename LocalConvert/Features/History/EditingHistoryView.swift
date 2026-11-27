@@ -90,14 +90,14 @@ struct EditingHistoryView: View {
 
     private var currentUndoButtonTitle: String {
         if scopeMode == .activeContext, let ctx = displayedContext, let title = coordinator.undoTitle(in: ctx) {
-            return "Undo \(title)"
+            return String(localized: "Undo \(title)")
         }
         return coordinator.undoMenuLabel
     }
 
     private var currentRedoButtonTitle: String {
         if scopeMode == .activeContext, let ctx = displayedContext, let title = coordinator.redoTitle(in: ctx) {
-            return "Redo \(title)"
+            return String(localized: "Redo \(title)")
         }
         return coordinator.redoMenuLabel
     }
@@ -126,12 +126,14 @@ struct EditingHistoryView: View {
     // MARK: - Header & Controls
 
     private var headerSection: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-            AppToolboxHeader(
-                title: "Editing History",
-                subtitle: "Reversible Undo/Redo editing operations stored separately from Conversion History.",
-                metadataText: storageSummaryText
-            ) {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs + 1) {
+            HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
+                Text("Editing History")
+                    .font(AppTheme.Typography.sectionTitle)
+                    .lineLimit(1)
+
+                Spacer(minLength: AppTheme.Spacing.sm)
+
                 HStack(spacing: AppTheme.Spacing.xs) {
                     Button("Prune Unpinned") {
                         Task {
@@ -157,12 +159,24 @@ struct EditingHistoryView: View {
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
+                        .fixedSize(horizontal: true, vertical: false)
                         .accessibilityLabel("Clear editing history")
                         .accessibilityHint("Clears active and archived entries in the displayed editing history scope")
                     }
+
+                    AppHeaderPill(text: storageSummaryText)
                 }
             }
+
+            Text("Reversible Undo/Redo editing operations stored separately from Conversion History.")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.top, AppTheme.Spacing.md)
+        .padding(.bottom, AppTheme.Spacing.sm)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editingHistory.surfaceDescription")
         .background(AppTheme.Colors.subtleSurface)
@@ -184,93 +198,127 @@ struct EditingHistoryView: View {
     }
 
     private var controlsBar: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: AppTheme.Spacing.sm) {
-                Picker("History Scope", selection: $scopeMode) {
-                    ForEach(ScopeMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(minWidth: 180, maxWidth: 240)
-                .accessibilityLabel("Editing history scope")
-                .accessibilityHint("Switch between the active editing context and all contexts")
-
-                if !coordinator.allKnownContexts().isEmpty {
-                    Picker("Context Filter", selection: $selectedFilterContext) {
-                        Text(scopeMode == .activeContext ? "Focused (\(coordinator.activeContext?.displayName ?? "None"))" : "All Modules")
-                            .tag(Optional<OperationContext>.none)
-                        ForEach(coordinator.allKnownContexts()) { ctx in
-                            Label(ctx.displayName, systemImage: ctx.iconName)
-                                .tag(Optional(ctx))
-                        }
-                    }
-                    .labelsHidden()
-                    .frame(minWidth: 140, maxWidth: 210)
-                    .accessibilityLabel("Filter by editing module")
-                }
-
-                Spacer(minLength: 0)
+                scopeAndContextPickers
+                Spacer(minLength: AppTheme.Spacing.sm)
+                undoRedoButtonPair
             }
 
-            HStack(spacing: AppTheme.Spacing.sm) {
-                Button {
-                    performUndoAction()
-                } label: {
-                    Label(currentUndoButtonTitle, systemImage: "arrow.uturn.backward")
-                        .lineLimit(1)
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    scopeAndContextPickers
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize(horizontal: true, vertical: false)
-                .disabled(!currentCanUndo || coordinator.isExecutingUndoRedo)
-                .accessibilityLabel(currentUndoButtonTitle)
-                .accessibilityHint("Reverses the most recent reversible edit")
-
-                Button {
-                    performRedoAction()
-                } label: {
-                    Label(currentRedoButtonTitle, systemImage: "arrow.uturn.forward")
-                        .lineLimit(1)
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    undoRedoButtonPair
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize(horizontal: true, vertical: false)
-                .disabled(!currentCanRedo || coordinator.isExecutingUndoRedo)
-                .accessibilityLabel(currentRedoButtonTitle)
-                .accessibilityHint("Reapplies the most recently undone edit")
-
-                Spacer(minLength: 0)
             }
         }
-        .padding(.horizontal, AppTheme.Spacing.xl)
-        .padding(.vertical, AppTheme.Spacing.sm)
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.vertical, AppTheme.Spacing.xs + 2)
         .background(AppTheme.Colors.subtleSurface)
     }
 
     @ViewBuilder
-    private var bannersSection: some View {
-        VStack(spacing: AppTheme.Spacing.xs) {
-            if let error = coordinator.lastError {
-                AppInfoBanner(
-                    style: .error,
-                    message: error.localizedDescription,
-                    onDismiss: {
-                        coordinator.lastError = nil
-                    }
-                )
+    private var scopeAndContextPickers: some View {
+        HStack(spacing: AppTheme.Spacing.sm) {
+            Picker("History Scope", selection: $scopeMode) {
+                ForEach(ScopeMode.allCases) { mode in
+                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+                }
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+            .fixedSize()
+            .accessibilityLabel("Editing history scope")
+            .accessibilityHint("Switch between the active editing context and all contexts")
 
-            if activeRedoWarningCount > 0 {
-                AppInfoBanner(
-                    style: .warning,
-                    message: "\(activeRedoWarningCount) undone operation\(activeRedoWarningCount == 1 ? "" : "s") will move to Archived Branch if you perform a new edit."
-                )
+            if !coordinator.allKnownContexts().isEmpty {
+                Picker("Context Filter", selection: $selectedFilterContext) {
+                    Text(
+                        scopeMode == .activeContext
+                            ? String(localized: "Focused (\(coordinator.activeContext?.displayName ?? String(localized: "None")))")
+                            : String(localized: "All Modules")
+                    )
+                    .tag(Optional<OperationContext>.none)
+                    ForEach(coordinator.allKnownContexts()) { ctx in
+                        Label(ctx.displayName, systemImage: ctx.iconName)
+                            .tag(Optional(ctx))
+                    }
+                }
+                .labelsHidden()
+                .controlSize(.small)
+                .frame(minWidth: 110, maxWidth: 165)
+                .accessibilityLabel("Filter by editing module")
             }
         }
-        .padding(.horizontal, AppTheme.Spacing.xl)
-        .padding(.top, (coordinator.lastError != nil || activeRedoWarningCount > 0) ? AppTheme.Spacing.sm : 0)
+    }
+
+    private var undoRedoButtonPair: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            Button {
+                performUndoAction()
+            } label: {
+                Label(currentUndoButtonTitle, systemImage: "arrow.uturn.backward")
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .frame(maxWidth: 140)
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(!currentCanUndo || coordinator.isExecutingUndoRedo)
+            .help("\(currentUndoButtonTitle) (⌘Z)")
+            .accessibilityLabel(currentUndoButtonTitle)
+            .accessibilityHint("Reverses the most recent reversible edit")
+
+            Button {
+                performRedoAction()
+            } label: {
+                Label(currentRedoButtonTitle, systemImage: "arrow.uturn.forward")
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .frame(maxWidth: 140)
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(!currentCanRedo || coordinator.isExecutingUndoRedo)
+            .help("\(currentRedoButtonTitle) (⇧⌘Z)")
+            .accessibilityLabel(currentRedoButtonTitle)
+            .accessibilityHint("Reapplies the most recently undone edit")
+        }
+    }
+
+    @ViewBuilder
+    private var bannersSection: some View {
+        if coordinator.lastError != nil || activeRedoWarningCount > 0 {
+            VStack(spacing: AppTheme.Spacing.xs) {
+                if let error = coordinator.lastError {
+                    AppInfoBanner(
+                        style: .error,
+                        message: error.localizedDescription,
+                        onDismiss: {
+                            coordinator.lastError = nil
+                        }
+                    )
+                }
+
+                if activeRedoWarningCount > 0 {
+                    AppInfoBanner(
+                        style: .warning,
+                        message: activeRedoWarningCount == 1
+                            ? String(localized: "1 undone operation will move to Archived Branch if you perform a new edit.")
+                            : String(localized: "\(activeRedoWarningCount) undone operations will move to Archived Branch if you perform a new edit.")
+                    )
+                }
+            }
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.top, AppTheme.Spacing.xs + 2)
+        }
     }
 
     // MARK: - Timeline
@@ -292,20 +340,20 @@ struct EditingHistoryView: View {
         let archivedList = archivedEntriesForCurrentScope
 
         if context == nil && archivedList.isEmpty {
-            AppEmptyStateView(
+            compactEmptyState(
                 icon: "gearshape",
-                title: "No Active Editing Stack",
-                subtitle: "Application Settings preferences are not modified by global Undo/Redo. Switch to an editor or toolbox, or choose All Contexts."
+                title: String(localized: "No Active Editing Stack"),
+                subtitle: String(localized: "Application Settings preferences are not modified by global Undo/Redo. Switch to an editor or toolbox, or choose All Contexts.")
             )
         } else if redoList.isEmpty && undoList.isEmpty && archivedList.isEmpty {
-            AppEmptyStateView(
+            compactEmptyState(
                 icon: "clock.arrow.2.circlepath",
-                title: "No Editing Operations Yet",
-                subtitle: "Edits made in \(context?.displayName ?? "this module") will appear here with undo, redo, and jump-to-state support."
+                title: String(localized: "No Editing Operations Yet"),
+                subtitle: String(localized: "Edits made in \(context?.displayName ?? String(localized: "this module")) will appear here with undo, redo, and jump-to-state support.")
             )
         } else {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                LazyVStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
                     if !redoList.isEmpty {
                         sectionLabel("Undone (Redoable)", systemImage: "arrow.uturn.forward.circle")
                         ForEach(redoList) { entry in
@@ -331,7 +379,8 @@ struct EditingHistoryView: View {
                         archivedBranchDisclosure(entries: archivedList)
                     }
                 }
-                .padding(AppTheme.Spacing.xl)
+                .padding(.horizontal, AppTheme.Spacing.lg)
+                .padding(.vertical, AppTheme.Spacing.sm + 2)
             }
         }
     }
@@ -342,14 +391,14 @@ struct EditingHistoryView: View {
         let archivedList = archivedEntriesForCurrentScope
 
         if activeEntries.isEmpty && archivedList.isEmpty {
-            AppEmptyStateView(
+            compactEmptyState(
                 icon: "clock.arrow.2.circlepath",
-                title: "No Editing History Recorded",
-                subtitle: "Operations across Audio Editor, Convert, Image Toolbox, PDF Toolbox, Metadata, Presets, and File Operations will appear here."
+                title: String(localized: "No Editing History Recorded"),
+                subtitle: String(localized: "Operations across Audio Editor, Convert, Image Toolbox, PDF Toolbox, Metadata, Presets, and File Operations will appear here.")
             )
         } else {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                LazyVStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
                     if !activeEntries.isEmpty {
                         sectionLabel("Active Timeline Across Modules", systemImage: "clock")
                         ForEach(activeEntries) { entry in
@@ -362,12 +411,36 @@ struct EditingHistoryView: View {
                         archivedBranchDisclosure(entries: archivedList)
                     }
                 }
-                .padding(AppTheme.Spacing.xl)
+                .padding(.horizontal, AppTheme.Spacing.lg)
+                .padding(.vertical, AppTheme.Spacing.sm + 2)
             }
         }
     }
 
-    private func sectionLabel(_ title: String, systemImage: String) -> some View {
+    private func compactEmptyState(icon: String, title: String, subtitle: String) -> some View {
+        VStack(spacing: AppTheme.Spacing.sm) {
+            Image(systemName: icon)
+                .font(.system(size: 28, weight: .light))
+                .foregroundStyle(.secondary)
+
+            VStack(spacing: AppTheme.Spacing.xxs + 1) {
+                Text(title)
+                    .font(AppTheme.Typography.sectionTitle)
+                    .foregroundStyle(.primary)
+
+                Text(subtitle)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 420)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.vertical, AppTheme.Spacing.xl)
+    }
+
+    private func sectionLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {
         HStack(spacing: AppTheme.Spacing.xs) {
             Image(systemName: systemImage)
                 .font(AppTheme.Typography.badge)
@@ -377,7 +450,7 @@ struct EditingHistoryView: View {
                 .foregroundStyle(.secondary)
                 .textCase(.uppercase)
         }
-        .padding(.top, AppTheme.Spacing.xs)
+        .padding(.top, AppTheme.Spacing.xxs + 1)
     }
 
     private var currentStateMarker: some View {
@@ -387,7 +460,7 @@ struct EditingHistoryView: View {
                 .frame(height: 1.5)
 
             AppHeaderPill(
-                text: "Current State",
+                text: String(localized: "Current State"),
                 systemImage: "arrowtriangle.right.fill",
                 tint: AppTheme.Colors.accent
             )
@@ -396,7 +469,7 @@ struct EditingHistoryView: View {
                 .fill(AppTheme.Colors.accent.opacity(0.65))
                 .frame(height: 1.5)
         }
-        .padding(.vertical, AppTheme.Spacing.xs)
+        .padding(.vertical, AppTheme.Spacing.xxs + 1)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Current editing state marker")
     }
@@ -405,9 +478,9 @@ struct EditingHistoryView: View {
         let validation = coordinator.validateJump(to: nil, in: context)
         let helpText: String = {
             if case .blocked(let blocker, let reason) = validation.direction {
-                return "Cannot jump past '\(blocker.title)': \(reason)"
+                return String(localized: "Cannot jump past '\(blocker.title)': \(reason)")
             }
-            return "Undo all edits in \(context.displayName) back to initial state"
+            return String(localized: "Undo all edits in \(context.displayName) back to initial state")
         }()
 
         return HStack(spacing: AppTheme.Spacing.sm) {
@@ -429,12 +502,14 @@ struct EditingHistoryView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
             .disabled(!validation.isSafe || coordinator.isExecutingUndoRedo)
             .help(helpText)
             .accessibilityLabel("Jump to initial state")
             .accessibilityHint(helpText)
         }
-        .padding(AppTheme.Spacing.md)
+        .padding(.horizontal, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.sm + 1)
         .background(AppTheme.Colors.elevatedSurface)
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
         .overlay(
@@ -444,7 +519,7 @@ struct EditingHistoryView: View {
     }
 
     private func archivedBranchDisclosure(entries: [UndoHistoryEntry]) -> some View {
-        AppCard(padding: AppTheme.Spacing.md) {
+        AppCard(padding: AppTheme.Spacing.sm + 2) {
             DisclosureGroup(isExpanded: $isArchivedExpanded) {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                     Text("Branched off, evicted, or irreversible records — preserved for inspection only and not auto-replayed.")
@@ -464,13 +539,13 @@ struct EditingHistoryView: View {
                     Text("Archived Branch History (\(entries.count))")
                         .font(AppTheme.Typography.cardTitle)
                     Spacer()
-                    AppStatusBadge(text: "Read-Only", tint: .secondary, style: .rounded)
+                    AppStatusBadge(text: String(localized: "Read-Only"), tint: .secondary, style: .rounded)
                 }
             }
             .accessibilityLabel("Archived branch history, \(entries.count) items")
             .accessibilityHint("Expands or collapses archived operations that are no longer on the active undo or redo chain")
         }
-        .padding(.top, AppTheme.Spacing.sm)
+        .padding(.top, AppTheme.Spacing.xs)
     }
 
     @ViewBuilder
@@ -494,7 +569,7 @@ struct EditingHistoryView: View {
                             .foregroundStyle(isArchived ? .secondary : .primary)
 
                         if isCurrentHead {
-                            AppStatusBadge(text: "Active", tint: AppTheme.Colors.accent)
+                            AppStatusBadge(text: String(localized: "Active"), tint: AppTheme.Colors.accent)
                         }
                     }
 
@@ -504,18 +579,18 @@ struct EditingHistoryView: View {
                             AppStatusBadge(text: entry.operationType.rawValue, tint: .secondary, style: .rounded)
 
                             if isUndone {
-                                AppStatusBadge(text: "Undone · Branchable", tint: AppTheme.Colors.warning)
+                                AppStatusBadge(text: String(localized: "Undone · Branchable"), tint: AppTheme.Colors.warning)
                                     .help("Undone — will be archived if a new edit branches from here.")
                             } else if entry.state == .stale {
-                                AppStatusBadge(text: "Stale", tint: AppTheme.Colors.error)
+                                AppStatusBadge(text: String(localized: "Stale"), tint: AppTheme.Colors.error)
                             } else if !entry.isReversible {
-                                AppStatusBadge(text: "Irreversible", tint: AppTheme.Colors.error)
+                                AppStatusBadge(text: String(localized: "Irreversible"), tint: AppTheme.Colors.error)
                             } else if entry.state == .archived {
-                                AppStatusBadge(text: "Archived", tint: .secondary)
+                                AppStatusBadge(text: String(localized: "Archived"), tint: .secondary)
                             }
 
                             AppStatusBadge(
-                                text: entry.survivesRestart ? "Persistent" : "Session-Only",
+                                text: entry.survivesRestart ? String(localized: "Persistent") : String(localized: "Session-Only"),
                                 tint: entry.survivesRestart ? AppTheme.Colors.info : .secondary,
                                 style: .rounded
                             )
@@ -580,7 +655,8 @@ struct EditingHistoryView: View {
                 }
             }
         }
-        .padding(AppTheme.Spacing.md)
+        .padding(.horizontal, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.sm + 1)
         .background(isArchived ? AppTheme.Colors.elevatedSurface : AppTheme.Colors.cardBackground)
         .opacity(isUndone ? 0.72 : (isArchived ? 0.82 : 1.0))
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))

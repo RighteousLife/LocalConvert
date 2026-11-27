@@ -212,14 +212,39 @@ final class Milestone15LayoutAuditTests: XCTestCase {
         )
     }
 
-    // MARK: - 4. New strings are localized (en + tr)
+    // MARK: - 4. Compact EditingHistoryView Popover Proportions
+
+    func testEditingHistoryViewCompactPopoverFitsCleanlyWithinLC019() {
+        let appState = makeIsolatedAppState()
+        let view = EditingHistoryView(coordinator: appState.undoCoordinator)
+            .frame(minWidth: 520, idealWidth: 580, maxWidth: 640, minHeight: 340, idealHeight: 400, maxHeight: 480)
+
+        let compactSize = CGSize(width: 580, height: 400)
+        let hosting = layout(
+            view,
+            size: compactSize,
+            appState: appState,
+            context: "EditingHistoryView.compact"
+        )
+        let constrained = NSHostingController(rootView: view).sizeThatFits(in: compactSize)
+        XCTAssertLessThanOrEqual(constrained.width, 580 + 0.5)
+        XCTAssertLessThanOrEqual(constrained.height, 480 + 0.5)
+        XCTAssertLessThan(constrained.height, 580, "EditingHistoryView popover must stay compact inside 820x580")
+        XCTAssertFalse(hosting.fittingSize.width.isNaN)
+    }
+
+    // MARK: - 5. New strings are localized (en + tr)
 
     func testNewLayoutAuditStringsResolveInEnglishAndTurkish() throws {
         let appBundle = Bundle(for: AppState.self)
         let bundle = appBundle.bundleURL.pathExtension == "app" ? appBundle : Bundle.main
         let expected: [String: String] = [
             "Clear Search": "Aramayı Temizle",
-            "Select Audio Output Device": "Ses Çıkış Aygıtını Seç"
+            "Select Audio Output Device": "Ses Çıkış Aygıtını Seç",
+            "Prune Unpinned": "Sabitlenmemişleri Temizle",
+            "Active Context": "Etkin Bağlam",
+            "All Contexts": "Tüm Bağlamlar",
+            "Jump Here": "Buraya Atla"
         ]
 
         if let loctableURL = bundle.url(forResource: "Localizable", withExtension: "loctable") {

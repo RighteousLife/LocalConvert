@@ -65,6 +65,38 @@
         }
       }
     },
+    "%@ (⇧⌘Z)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (⇧⌘Z)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (⇧⌘Z)"
+          }
+        }
+      }
+    },
+    "%@ (⌘Z)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (⌘Z)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (⌘Z)"
+          }
+        }
+      }
+    },
     "%@ of %@": {
       "localizations": {
         "en": {
@@ -769,6 +801,22 @@
         }
       }
     },
+    "%lld undone operations will move to Archived Branch if you perform a new edit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld undone operations will move to Archived Branch if you perform a new edit."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni bir düzenleme yaparsanız geri alınan %lld işlem Arşivlenen Dal'a taşınacak."
+          }
+        }
+      }
+    },
     "%lld unfinished conversions from your previous session were restored.": {
       "localizations": {
         "en": {
@@ -1133,6 +1181,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 parça · Arama dizini: %@"
+          }
+        }
+      }
+    },
+    "1 undone operation will move to Archived Branch if you perform a new edit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 undone operation will move to Archived Branch if you perform a new edit."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni bir düzenleme yaparsanız geri alınan 1 işlem Arşivlenen Dal'a taşınacak."
           }
         }
       }
@@ -1521,6 +1585,38 @@
         }
       }
     },
+    "Active": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkin"
+          }
+        }
+      }
+    },
+    "Active Context": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active Context"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkin Bağlam"
+          }
+        }
+      }
+    },
     "Active Settings": {
       "localizations": {
         "en": {
@@ -1533,6 +1629,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Etkin Ayarlar"
+          }
+        }
+      }
+    },
+    "Active Timeline Across Modules": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active Timeline Across Modules"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modüller Arası Etkin Zaman Çizelgesi"
           }
         }
       }
@@ -2177,6 +2289,38 @@
         }
       }
     },
+    "All Contexts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Contexts"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Bağlamlar"
+          }
+        }
+      }
+    },
+    "All Modules": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Modules"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Modüller"
+          }
+        }
+      }
+    },
     "All Sources": {
       "localizations": {
         "en": {
@@ -2429,6 +2573,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görünüm Teması"
+          }
+        }
+      }
+    },
+    "Application Settings preferences are not modified by global Undo/Redo. Switch to an editor or toolbox, or choose All Contexts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Application Settings preferences are not modified by global Undo/Redo. Switch to an editor or toolbox, or choose All Contexts."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama Ayarları tercihleri genel Geri Al/Yinele ile değiştirilmez. Bir düzenleyiciye veya araç kutusuna geçin ya da Tüm Bağlamlar'ı seçin."
           }
         }
       }
@@ -2861,6 +3021,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arşiv parolası"
+          }
+        }
+      }
+    },
+    "Archived": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archived"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşivlendi"
+          }
+        }
+      }
+    },
+    "Archived Branch History (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archived Branch History (%lld)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşivlenen Dal Geçmişi (%lld)"
           }
         }
       }
@@ -3473,6 +3665,22 @@
         }
       }
     },
+    "Baseline state before recorded operations in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baseline state before recorded operations in %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ içindeki kayıtlı işlemlerden önceki temel durum"
+          }
+        }
+      }
+    },
     "Batch Conversion Complete": {
       "localizations": {
         "en": {
@@ -3793,6 +4001,22 @@
         }
       }
     },
+    "Branched off, evicted, or irreversible records — preserved for inspection only and not auto-replayed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branched off, evicted, or irreversible records — preserved for inspection only and not auto-replayed."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dallanmış, çıkarılmış veya geri alınamayan kayıtlar — yalnızca inceleme için saklanır, otomatik yeniden oynatılmaz."
+          }
+        }
+      }
+    },
     "Brightness": {
       "localizations": {
         "en": {
@@ -4013,6 +4237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "CLI yardımcısı geçersiz dizine yüklenemiyor: %@"
+          }
+        }
+      }
+    },
+    "Cannot jump past '%@': %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot jump past '%@': %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "'%1$@' adımının ötesine atlanamıyor: %2$@"
           }
         }
       }
@@ -5421,6 +5661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tamamlandı"
+          }
+        }
+      }
+    },
+    "Completed (Undoable)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed (Undoable)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamamlandı (Geri Alınabilir)"
           }
         }
       }
@@ -6881,6 +7137,22 @@
         }
       }
     },
+    "Current State": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current State"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçerli Durum"
+          }
+        }
+      }
+    },
     "Currently playing": {
       "localizations": {
         "en": {
@@ -8141,6 +8413,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Düzenleyici"
+          }
+        }
+      }
+    },
+    "Edits made in %@ will appear here with undo, redo, and jump-to-state support.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edits made in %@ will appear here with undo, redo, and jump-to-state support."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ içindeki düzenlemeler burada geri alma, yineleme ve duruma atlama desteğiyle görünecektir."
           }
         }
       }
@@ -10033,6 +10321,22 @@
         }
       }
     },
+    "Focused (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focused (%@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odaklı (%@)"
+          }
+        }
+      }
+    },
     "Folder": {
       "localizations": {
         "en": {
@@ -10881,6 +11185,22 @@
         }
       }
     },
+    "Initial State (Before Edits)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Initial State (Before Edits)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç Durumu (Düzenlemelerden Önce)"
+          }
+        }
+      }
+    },
     "Input": {
       "localizations": {
         "en": {
@@ -11345,6 +11665,22 @@
         }
       }
     },
+    "Irreversible": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Irreversible"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri Alınamaz"
+          }
+        }
+      }
+    },
     "Isolate foreground subjects on-device using Apple Vision segmentation with edge refinement and transparency support.": {
       "localizations": {
         "en": {
@@ -11693,6 +12029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klipler birleştiriliyor (akış kopyalama)..."
+          }
+        }
+      }
+    },
+    "Jump Here": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jump Here"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buraya Atla"
           }
         }
       }
@@ -13537,6 +13889,22 @@
         }
       }
     },
+    "No Active Editing Stack": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Active Editing Stack"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkin Düzenleme Yığını Yok"
+          }
+        }
+      }
+    },
     "No Conversion History": {
       "localizations": {
         "en": {
@@ -13581,6 +13949,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yinelenen Parça Algılanmadı"
+          }
+        }
+      }
+    },
+    "No Editing History Recorded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Editing History Recorded"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı Düzenleme Geçmişi Yok"
+          }
+        }
+      }
+    },
+    "No Editing Operations Yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Editing Operations Yet"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz Düzenleme İşlemi Yok"
           }
         }
       }
@@ -15089,6 +15489,22 @@
         }
       }
     },
+    "Operations across Audio Editor, Convert, Image Toolbox, PDF Toolbox, Metadata, Presets, and File Operations will appear here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operations across Audio Editor, Convert, Image Toolbox, PDF Toolbox, Metadata, Presets, and File Operations will appear here."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses Düzenleyici, Dönüştür, Görsel Araç Kutusu, PDF Araç Kutusu, Üst Veri, Ön Ayarlar ve Dosya İşlemleri üzerindeki işlemler burada görünecektir."
+          }
+        }
+      }
+    },
     "Optimize File Size": {
       "localizations": {
         "en": {
@@ -16289,6 +16705,22 @@
         }
       }
     },
+    "Persistent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persistent"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalıcı"
+          }
+        }
+      }
+    },
     "Persistent archive of completed, failed, and cancelled conversions across sessions.": {
       "localizations": {
         "en": {
@@ -17265,6 +17697,22 @@
         }
       }
     },
+    "Prune Unpinned": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prune Unpinned"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabitlenmemişleri Temizle"
+          }
+        }
+      }
+    },
     "Prune Unused Recovery Data": {
       "localizations": {
         "en": {
@@ -18061,6 +18509,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yinele"
+          }
+        }
+      }
+    },
+    "Redo %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redo %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yinele: %@"
           }
         }
       }
@@ -19405,6 +19869,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Etkin düzenleme bağlamındaki en son işlemi geri alır"
+          }
+        }
+      }
+    },
+    "Reversible Undo/Redo editing operations stored separately from Conversion History.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reversible Undo/Redo editing operations stored separately from Conversion History."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dönüştürme Geçmişinden ayrı olarak saklanan geri alınabilir Geri Al/Yinele düzenleme işlemleri."
           }
         }
       }
@@ -21233,6 +21713,22 @@
         }
       }
     },
+    "Session-Only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session-Only"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca Oturum"
+          }
+        }
+      }
+    },
     "Set In (I)": {
       "localizations": {
         "en": {
@@ -22173,6 +22669,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leke Düzelt"
+          }
+        }
+      }
+    },
+    "Stale": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stale"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eski"
           }
         }
       }
@@ -24497,6 +25009,22 @@
         }
       }
     },
+    "Undo %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri Al: %@"
+          }
+        }
+      }
+    },
     "Undo & Editing History": {
       "localizations": {
         "en": {
@@ -24541,6 +25069,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son Adlandırmayı Geri Al"
+          }
+        }
+      }
+    },
+    "Undo all edits in %@ back to initial state": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo all edits in %@ back to initial state"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ içindeki tüm düzenlemeleri ilk duruma geri al"
+          }
+        }
+      }
+    },
+    "Undone (Redoable)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undone (Redoable)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri Alındı (Yinelenebilir)"
+          }
+        }
+      }
+    },
+    "Undone · Branchable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undone · Branchable"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri Alındı · Dallanabilir"
+          }
+        }
+      }
+    },
+    "Undone — will be archived if a new edit branches from here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undone — will be archived if a new edit branches from here."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri alındı — buradan yeni bir düzenleme dallanırsa arşivlenecek."
           }
         }
       }
@@ -25773,6 +26365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "snake_case"
+          }
+        }
+      }
+    },
+    "this module": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this module"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bu modül"
           }
         }
       }

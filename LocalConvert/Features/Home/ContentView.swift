@@ -175,7 +175,7 @@ struct ContentView: View {
                 .accessibilityIdentifier("toolbar.editingHistory")
                 .popover(isPresented: $undoCoordinator.isEditingHistoryPresented, arrowEdge: .bottom) {
                     EditingHistoryView(coordinator: undoCoordinator)
-                        .frame(minWidth: 540, idealWidth: 600, minHeight: 420, idealHeight: 460, maxHeight: 520)
+                        .frame(minWidth: 520, idealWidth: 580, maxWidth: 640, minHeight: 340, idealHeight: 400, maxHeight: 480)
                 }
             }
         }
