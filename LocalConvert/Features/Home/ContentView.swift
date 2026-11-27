@@ -312,6 +312,11 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        // LC-019: keep all 9 rows fully visible at 580pt height — fixed comfortable row height,
+        // symmetric vertical content margins (no half-clipped first/last label), no rubber-banding when everything fits.
+        .environment(\.defaultMinListRowHeight, 30)
+        .contentMargins(.vertical, AppTheme.Spacing.sm, for: .scrollContent)
+        .scrollBounceBehavior(.basedOnSize)
         .accessibilityIdentifier("sidebar.list")
         .appMainSidebarSurface()
         .navigationSplitViewColumnWidth(

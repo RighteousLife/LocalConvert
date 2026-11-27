@@ -5,15 +5,24 @@ struct MultitrackTimelineView: View {
     @ObservedObject var store: AudioEditorStore
     @Binding var viewportWidth: Double
 
-    private let headerWidth: CGFloat = 186
-    private let rowHeight: CGFloat = 86
+    static let headerColumnWidth: CGFloat = 186
+    static let laneRowHeight: CGFloat = 86
+    static let rulerHeight: CGFloat = 28
+
+    private var headerWidth: CGFloat { Self.headerColumnWidth }
+    private var rowHeight: CGFloat { Self.laneRowHeight }
 
     @State private var isDropTargeted = false
     @State private var dragSelectOriginTime: TimeInterval?
 
     private var timelineWidth: Double {
-        let minDur = max(store.project.duration + 15.0, (viewportWidth / store.timeline.pixelsPerSecond))
-        return max(800, minDur * store.timeline.pixelsPerSecond)
+        let viewportDuration = viewportWidth / store.timeline.pixelsPerSecond
+        let minDur = store.project.duration > 0
+            ? max(store.project.duration + 15.0, viewportDuration)
+            : viewportDuration
+        // Never wider than needed for an empty/short project: the ruler ends flush with the
+        // visible lane area (no half-cut trailing tick labels or phantom horizontal scroller at 820pt).
+        return max(max(200, viewportWidth), minDur * store.timeline.pixelsPerSecond)
     }
 
     var body: some View {

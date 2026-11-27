@@ -80,17 +80,26 @@ struct HistoryView: View {
                     }
                 }
                 
+                // Inline search (kept in the content header so it can never be clipped by crowded titlebar toolbars)
+                historySearchField
+
                 // Category & Source Filters
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: AppTheme.Spacing.md) {
-                        categoryFilterPicker
-                        sourceFilterPicker
+                        categoryFilterPicker(compact: false)
+                        sourceFilterPicker(compact: false)
                         Spacer(minLength: 0)
                     }
 
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                        categoryFilterPicker
-                        sourceFilterPicker
+                        categoryFilterPicker(compact: false)
+                        sourceFilterPicker(compact: false)
+                    }
+
+                    HStack(spacing: AppTheme.Spacing.md) {
+                        categoryFilterPicker(compact: true)
+                        sourceFilterPicker(compact: true)
+                        Spacer(minLength: 0)
                     }
                 }
 
@@ -139,7 +148,6 @@ struct HistoryView: View {
             }
         }
         .navigationTitle("History")
-        .searchable(text: $searchText, prompt: "Search filename, format, preset, or source...")
         .onAppear {
             consumePendingNavigationFilters()
         }
@@ -180,30 +188,96 @@ struct HistoryView: View {
         }
     }
 
-    private var categoryFilterPicker: some View {
-        Picker("Category", selection: $categoryFilter) {
-            ForEach(HistoryCategoryFilter.allCases) { cat in
-                Text(LocalizedStringKey(cat.rawValue)).tag(cat)
+    private var historySearchField: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            Image(systemName: "magnifyingglass")
+                .imageScale(.small)
+                .foregroundStyle(.secondary)
+
+            TextField("Search filename, format, preset, or source...", text: $searchText)
+                .textFieldStyle(.plain)
+                .font(AppTheme.Typography.body)
+                .lineLimit(1)
+                .accessibilityIdentifier("history.searchField")
+
+            if !searchText.isEmpty {
+                Button {
+                    searchText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("Clear Search")
+                .accessibilityLabel("Clear Search")
+                .accessibilityIdentifier("history.searchClear")
             }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
-        .accessibilityLabel("Filter conversion history category")
-        .accessibilityIdentifier("history.categoryFilter")
+        .padding(.horizontal, AppTheme.Spacing.sm)
+        .padding(.vertical, 5)
+        .background(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                .fill(AppTheme.Colors.cardBackground)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+        )
+        .frame(maxWidth: .infinity)
     }
 
-    private var sourceFilterPicker: some View {
-        Picker("Source", selection: $sourceFilter) {
-            ForEach(HistorySourceFilter.allCases) { source in
-                Text(LocalizedStringKey(source.rawValue)).tag(source)
+    @ViewBuilder
+    private func categoryFilterPicker(compact: Bool) -> some View {
+        if compact {
+            Picker("Category", selection: $categoryFilter) {
+                ForEach(HistoryCategoryFilter.allCases) { cat in
+                    Text(LocalizedStringKey(cat.rawValue)).tag(cat)
+                }
             }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
+            .accessibilityLabel("Filter conversion history category")
+            .accessibilityIdentifier("history.categoryFilter")
+        } else {
+            Picker("Category", selection: $categoryFilter) {
+                ForEach(HistoryCategoryFilter.allCases) { cat in
+                    Text(LocalizedStringKey(cat.rawValue)).tag(cat)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .accessibilityLabel("Filter conversion history category")
+            .accessibilityIdentifier("history.categoryFilter")
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
-        .accessibilityLabel("Filter conversion history source")
-        .accessibilityIdentifier("history.sourceFilter")
+    }
+
+    @ViewBuilder
+    private func sourceFilterPicker(compact: Bool) -> some View {
+        if compact {
+            Picker("Source", selection: $sourceFilter) {
+                ForEach(HistorySourceFilter.allCases) { source in
+                    Text(LocalizedStringKey(source.rawValue)).tag(source)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
+            .accessibilityLabel("Filter conversion history source")
+            .accessibilityIdentifier("history.sourceFilter")
+        } else {
+            Picker("Source", selection: $sourceFilter) {
+                ForEach(HistorySourceFilter.allCases) { source in
+                    Text(LocalizedStringKey(source.rawValue)).tag(source)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .accessibilityLabel("Filter conversion history source")
+            .accessibilityIdentifier("history.sourceFilter")
+        }
     }
 
     @ViewBuilder

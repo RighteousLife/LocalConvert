@@ -76,24 +76,18 @@ struct AudioEditorRootView: View {
             if store.project.tracks.allSatisfy({ $0.clips.isEmpty }) && store.project.tracks.count <= 1 {
                 ZStack {
                     MultitrackTimelineView(store: store, viewportWidth: $timelineViewportWidth)
-                    VStack(spacing: AppTheme.Spacing.sm) {
-                        Image(systemName: "waveform.path.ecg.rectangle")
-                            .font(.system(size: 34))
-                            .foregroundStyle(.secondary)
-                        Text("Drop Audio Files onto the Timeline or Import to Start Editing")
-                            .font(AppTheme.Typography.cardTitle)
-                            .multilineTextAlignment(.center)
-                        Text("Non-destructive multitrack editing: original files are never modified.")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                        Button("Import Audio Files...") {
-                            openAudioImportPanel()
-                        }
-                        .buttonStyle(.borderedProminent)
+                    // Empty-state prompt lives strictly inside the lane area (right of the fixed
+                    // track-header column and below the ruler + Track 1 lane) so it never overlaps
+                    // the Track 1 / M / S controls or the time ruler.
+                    HStack(spacing: 0) {
+                        Color.clear
+                            .frame(width: MultitrackTimelineView.headerColumnWidth)
+                            .allowsHitTesting(false)
+                        emptyTimelinePrompt
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                            .padding(.top, MultitrackTimelineView.rulerHeight + MultitrackTimelineView.laneRowHeight + AppTheme.Spacing.md)
+                            .padding(.horizontal, AppTheme.Spacing.md)
                     }
-                    .padding(AppTheme.Spacing.lg)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md))
                 }
             } else {
                 HStack(spacing: 0) {
@@ -152,9 +146,80 @@ struct AudioEditorRootView: View {
         )
     }
 
+    // MARK: - Empty Timeline Prompt
+
+    private var emptyTimelinePrompt: some View {
+        HStack(spacing: AppTheme.Spacing.md) {
+            Image(systemName: "waveform.path.ecg.rectangle")
+                .font(.system(size: 26))
+                .foregroundStyle(.secondary)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Drop Audio Files onto the Timeline or Import to Start Editing")
+                    .font(AppTheme.Typography.cardTitle)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Non-destructive multitrack editing: original files are never modified.")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button("Import Audio Files...") {
+                openAudioImportPanel()
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityIdentifier("audioworkspace.editor.empty_import_button")
+        }
+        .padding(AppTheme.Spacing.md)
+        .frame(maxWidth: 520)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+        )
+    }
+
     // MARK: - Top Toolbar
 
     private var projectAndEditToolbar: some View {
+        HStack(spacing: 0) {
+            projectAndEditScrollableTools
+
+            Divider().frame(height: 18)
+
+            // Pinned trailing cluster — always fully visible, never clipped at the right edge.
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Toggle(isOn: $showInspector) {
+                    Image(systemName: "sidebar.right")
+                }
+                .toggleStyle(.button)
+                .help("Toggle Inspector (⌘I)")
+                .accessibilityLabel("Toggle Editor Inspector")
+                .accessibilityValue(showInspector ? "Shown" : "Hidden")
+                .accessibilityIdentifier("audioworkspace.editor.inspector_toggle")
+
+                Button {
+                    store.showExportSheet = true
+                } label: {
+                    Label("Export...", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.borderedProminent)
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(store.project.duration <= 0)
+                .accessibilityIdentifier("audioworkspace.editor.export")
+            }
+            .padding(.horizontal, AppTheme.Spacing.md)
+            .padding(.vertical, 6)
+        }
+        .background(AppTheme.Colors.cardBackground)
+    }
+
+    private var projectAndEditScrollableTools: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: AppTheme.Spacing.sm) {
                 // Project Actions
@@ -302,31 +367,11 @@ struct AudioEditorRootView: View {
                 .disabled(store.selectedClipIDs.isEmpty && store.timeline.selectionRange == nil)
                 .help("Ripple Delete (⌥Delete)")
                 .accessibilityIdentifier("audioworkspace.editor.ripple_delete")
-
-                Spacer()
-
-                Toggle(isOn: $showInspector) {
-                    Image(systemName: "sidebar.right")
-                }
-                .toggleStyle(.button)
-                .help("Toggle Inspector (⌘I)")
-                .accessibilityLabel("Toggle Editor Inspector")
-                .accessibilityValue(showInspector ? "Shown" : "Hidden")
-                .accessibilityIdentifier("audioworkspace.editor.inspector_toggle")
-
-                Button {
-                    store.showExportSheet = true
-                } label: {
-                    Label("Export...", systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(store.project.duration <= 0)
-                .accessibilityIdentifier("audioworkspace.editor.export")
             }
             .padding(.horizontal, AppTheme.Spacing.md)
             .padding(.vertical, 6)
         }
-        .background(AppTheme.Colors.cardBackground)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Panels

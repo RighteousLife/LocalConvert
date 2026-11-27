@@ -226,12 +226,12 @@ struct AudioPlayerBarView: View {
                         .font(AppTheme.Typography.caption)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                        .frame(maxWidth: 88, alignment: .leading)
+                        .frame(maxWidth: 128, alignment: .leading)
                 }
             }
             .buttonStyle(.bordered)
             .fixedSize(horizontal: true, vertical: false)
-            .help("Select Audio Output Device")
+            .help(playback.activeOutputDevice?.name ?? String(localized: "Select Audio Output Device"))
             .accessibilityLabel("Audio Output Device")
             .accessibilityValue(playback.activeOutputDevice?.name ?? "System Default")
             .accessibilityIdentifier("audioworkspace.player.device_picker")
