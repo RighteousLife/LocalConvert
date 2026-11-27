@@ -74,6 +74,96 @@ final class Milestone15LayoutAuditTests: XCTestCase {
         XCTAssertLessThanOrEqual(hosting.fittingSize.width, 820)
     }
 
+    func testSidebarInside820x580WindowInspectsScrollAndRows() {
+        func verifySidebarRowsInWindow(tab: AppNavigationTab, context: String) {
+            let appState = makeIsolatedAppState()
+            appState.selectedTab = tab
+            let contentView = ContentView(
+                undoCoordinator: appState.undoCoordinator,
+                undoMenu: UndoMenuController.shared,
+                commandPalette: CommandPaletteController.shared,
+                metadataManager: MetadataManager.shared
+            )
+            .environmentObject(appState)
+            .frame(minWidth: AppTheme.Layout.minWindowWidth, minHeight: AppTheme.Layout.minWindowHeight)
+
+            let controller = NSHostingController(rootView: contentView)
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 820, height: 580),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                backing: .buffered,
+                defer: false
+            )
+            window.isReleasedWhenClosed = false
+            window.contentViewController = controller
+            window.setContentSize(NSSize(width: 820, height: 580))
+            window.layoutIfNeeded()
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.15))
+            window.layoutIfNeeded()
+
+            defer { window.close() }
+
+            let contentHeight = window.contentView?.frame.height ?? 580
+            for sub in window.contentView?.subviews ?? [] {
+                if sub.frame.width > 1 {
+                    XCTAssertGreaterThanOrEqual(
+                        sub.frame.minY,
+                        -0.5,
+                        "[\(context)] NavigationSplitView subview shifted below window bottom: \(sub.frame)"
+                    )
+                    XCTAssertLessThanOrEqual(
+                        sub.frame.maxY,
+                        contentHeight + 0.5,
+                        "[\(context)] NavigationSplitView subview overflowed above window top: \(sub.frame)"
+                    )
+                }
+            }
+
+            func findSidebarTable(in view: NSView) -> (NSScrollView, NSTableView)? {
+                if let sv = view as? NSScrollView, let tv = sv.documentView as? NSTableView, tv.numberOfRows == 9 {
+                    return (sv, tv)
+                }
+                for child in view.subviews {
+                    if let found = findSidebarTable(in: child) {
+                        return found
+                    }
+                }
+                return nil
+            }
+
+            guard let root = window.contentView?.superview,
+                  let (scrollView, tableView) = findSidebarTable(in: root) else {
+                XCTFail("[\(context)] Expected 9-row sidebar NSTableView in NSWindow hierarchy")
+                return
+            }
+
+            XCTAssertEqual(
+                scrollView.contentView.bounds.origin.y,
+                -scrollView.contentInsets.top,
+                accuracy: 1.0,
+                "[\(context)] Sidebar must not start scrolled down"
+            )
+            XCTAssertEqual(tableView.numberOfRows, 9)
+            for row in 0..<tableView.numberOfRows {
+                let rowInWin = tableView.convert(tableView.rect(ofRow: row), to: nil)
+                XCTAssertGreaterThanOrEqual(
+                    rowInWin.minY,
+                    0.0,
+                    "[\(context)] Sidebar row \(row) clipped below window bottom: \(rowInWin)"
+                )
+                XCTAssertLessThanOrEqual(
+                    rowInWin.maxY,
+                    580.0 + 0.5,
+                    "[\(context)] Sidebar row \(row) clipped into/above titlebar top edge: \(rowInWin)"
+                )
+            }
+        }
+
+        for tab in AppNavigationTab.allCases {
+            verifySidebarRowsInWindow(tab: tab, context: "tab=\(tab.rawValue)")
+        }
+    }
+
     // MARK: - 2. History header/search/filters
 
     func testHistoryViewHeaderSearchAndFiltersFitWithin820Width() {

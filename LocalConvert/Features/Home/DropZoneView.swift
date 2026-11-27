@@ -7,6 +7,27 @@ struct DropZoneView: View {
     @State private var showingFormatsSheet = false
     
     var body: some View {
+        // Anchor inside a flexible container so `.onDrop`'s AppKit `DraggingDestinationView`
+        // cannot report an inflated intrinsic height to `NavigationSplitView` and shove the
+        // sidebar/detail columns above the top edge of a 580pt window (LC-019).
+        Color.clear
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay {
+                dropZoneContent
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
+                handleDrop(providers: providers)
+                return true
+            }
+            .accessibilityLabel("File drop zone")
+            .accessibilityHint("Drop files here to convert them, press Command-O to select files, or press Command-V to paste from clipboard")
+            .sheet(isPresented: $showingFormatsSheet) {
+                SupportedFormatsView(isPresented: $showingFormatsSheet)
+            }
+    }
+
+    private var dropZoneContent: some View {
         VStack(spacing: 0) {
             // Folder rejection banner if user dropped a folder
             if let notice = appState.folderRejectedNotice {
@@ -163,15 +184,6 @@ struct DropZoneView: View {
             .padding(.bottom, AppTheme.Spacing.md)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
-            handleDrop(providers: providers)
-            return true
-        }
-        .accessibilityLabel("File drop zone")
-        .accessibilityHint("Drop files here to convert them, press Command-O to select files, or press Command-V to paste from clipboard")
-        .sheet(isPresented: $showingFormatsSheet) {
-            SupportedFormatsView(isPresented: $showingFormatsSheet)
-        }
     }
     
     // MARK: - Actions
