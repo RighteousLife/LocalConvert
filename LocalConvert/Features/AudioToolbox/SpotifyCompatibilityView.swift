@@ -223,6 +223,19 @@ struct SpotifyCompatibilityView: View {
                             Spacer(minLength: 0)
                         }
                     }
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: AppTheme.Spacing.sm) {
+                                primaryBatchActionControls(reports: reports)
+                            }
+                        }
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: AppTheme.Spacing.md) {
+                                selectionBatchActionControls
+                            }
+                        }
+                    }
                 }
 
                 if isWorking {
@@ -685,34 +698,28 @@ struct SpotifyCompatibilityView: View {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                         Text("Normalized Safe Copy")
                             .font(AppTheme.Typography.cardTitle)
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text(outputURL.path)
-                                .font(AppTheme.Typography.monoCaption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
-                                .truncationMode(.middle)
-                            Spacer(minLength: 0)
-                            Button("Reveal in Finder") {
-                                PostOutputActionHelper.revealInFinder(outputURL)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: AppTheme.Spacing.sm) {
+                                Text(outputURL.path)
+                                    .font(AppTheme.Typography.monoCaption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                                    .truncationMode(.middle)
+                                Spacer(minLength: 0)
+                                normalizedSafeCopyActionButtons(outputURL: outputURL)
                             }
-                            .controlSize(.small)
-                            .buttonStyle(.bordered)
-                            .fixedSize(horizontal: true, vertical: false)
 
-                            Button("Copy Path") {
-                                PostOutputActionHelper.copyPathToPasteboard(outputURL)
-                                statusBanner = (.info, String(localized: "Copied output path to clipboard."))
+                            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                                Text(outputURL.path)
+                                    .font(AppTheme.Typography.monoCaption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                                    .truncationMode(.middle)
+                                HStack(spacing: AppTheme.Spacing.sm) {
+                                    normalizedSafeCopyActionButtons(outputURL: outputURL)
+                                    Spacer(minLength: 0)
+                                }
                             }
-                            .controlSize(.small)
-                            .buttonStyle(.bordered)
-                            .fixedSize(horizontal: true, vertical: false)
-
-                            Button("Shareable ZIP") {
-                                PostOutputActionHelper.packageIntoShareableZip(outputURL, appState: appState)
-                            }
-                            .controlSize(.small)
-                            .buttonStyle(.bordered)
-                            .fixedSize(horizontal: true, vertical: false)
                         }
                         if let pre = item.preAudioHashSHA256, let post = item.postAudioHashSHA256 {
                             Text("Pre SHA-256:  \(pre)")
@@ -922,6 +929,31 @@ struct SpotifyCompatibilityView: View {
             }
         }
         return true
+    }
+
+    @ViewBuilder
+    private func normalizedSafeCopyActionButtons(outputURL: URL) -> some View {
+        Button("Reveal in Finder") {
+            PostOutputActionHelper.revealInFinder(outputURL)
+        }
+        .controlSize(.small)
+        .buttonStyle(.bordered)
+        .fixedSize(horizontal: true, vertical: false)
+
+        Button("Copy Path") {
+            PostOutputActionHelper.copyPathToPasteboard(outputURL, appState: appState)
+            statusBanner = (.info, String(localized: "Copied output path to clipboard."))
+        }
+        .controlSize(.small)
+        .buttonStyle(.bordered)
+        .fixedSize(horizontal: true, vertical: false)
+
+        Button("Shareable ZIP") {
+            PostOutputActionHelper.packageIntoShareableZip(outputURL, appState: appState)
+        }
+        .controlSize(.small)
+        .buttonStyle(.bordered)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     @ViewBuilder

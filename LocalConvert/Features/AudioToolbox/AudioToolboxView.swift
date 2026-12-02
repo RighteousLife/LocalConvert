@@ -61,6 +61,7 @@ struct AudioToolboxView: View {
     @State private var presetName = ""
     @State private var presetDescription = ""
     @State private var statusBanner: String?
+    @State private var statusBannerIsWarning = false
     @State private var lastOutputURL: URL? = nil
     @State private var isReducingToTargetSize = false
     @State private var isTranscribingAudio = false
@@ -808,105 +809,129 @@ struct AudioToolboxView: View {
 
     @ViewBuilder
     private var bottomActionBar: some View {
-        HStack(spacing: AppTheme.Spacing.md) {
-            if isReducingToTargetSize || isTranscribingAudio {
-                HStack(spacing: AppTheme.Spacing.xs) {
-                    ProgressView().controlSize(.small)
-                    Text(isTranscribingAudio ? String(localized: "Transcribing audio offline...") : String(localized: "Reducing audio size..."))
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                bottomStatusOrProgressContent
+                Spacer(minLength: AppTheme.Spacing.sm)
+                bottomTrailingActionButtons
+            }
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                bottomStatusOrProgressContent
+                HStack(spacing: AppTheme.Spacing.md) {
+                    Spacer(minLength: 0)
+                    bottomTrailingActionButtons
                 }
-            } else if let statusBanner {
-                HStack(spacing: AppTheme.Spacing.xs) {
-                    Label(statusBanner, systemImage: "checkmark.circle.fill")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Colors.success)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+            }
+        }
+    }
 
-                    if let outURL = lastOutputURL, FileManager.default.fileExists(atPath: outURL.path) {
-                        Button("Reveal") {
-                            PostOutputActionHelper.revealInFinder(outURL)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.mini)
-                        .fixedSize(horizontal: true, vertical: false)
+    @ViewBuilder
+    private var bottomStatusOrProgressContent: some View {
+        if isReducingToTargetSize || isTranscribingAudio {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                ProgressView().controlSize(.small)
+                Text(isTranscribingAudio ? String(localized: "Transcribing audio offline...") : String(localized: "Reducing audio size..."))
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        } else if let statusBanner {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                Label(
+                    statusBanner,
+                    systemImage: statusBannerIsWarning ? "exclamationmark.triangle.fill" : "checkmark.circle.fill"
+                )
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(statusBannerIsWarning ? AppTheme.Colors.warning : AppTheme.Colors.success)
+                .lineLimit(1)
+                .truncationMode(.tail)
 
-                        Menu {
-                            PostOutputQuickActionsMenuItems(url: outURL, appState: appState, includeCopyPath: true)
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
-                                .font(AppTheme.Typography.caption)
-                        }
-                        .menuStyle(.borderlessButton)
-                        .menuIndicator(.hidden)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .help("More output actions (Copy file, Copy path, Shareable ZIP, Re-open)")
-                        .accessibilityLabel("More output actions")
-                        .accessibilityIdentifier("audio.postOutputMenu")
+                if let outURL = lastOutputURL, FileManager.default.fileExists(atPath: outURL.path) {
+                    Button("Reveal") {
+                        PostOutputActionHelper.revealInFinder(outURL)
                     }
-                }
-            } else if appState.isConverting {
-                HStack(spacing: AppTheme.Spacing.xs) {
-                    ProgressView().controlSize(.small)
-                    Text("Processing in Jobs Center...")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                    .fixedSize(horizontal: true, vertical: false)
+
+                    Menu {
+                        PostOutputQuickActionsMenuItems(url: outURL, appState: appState, includeCopyPath: true)
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(AppTheme.Typography.caption)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .help("More output actions (Copy file, Copy path, Shareable ZIP, Re-open)")
+                    .accessibilityLabel("More output actions")
+                    .accessibilityIdentifier("audio.postOutputMenu")
                 }
             }
-
-            Spacer()
-
-            Button("Save Preset...") {
-                presetName = "Audio \(targetFormat.displayName)"
-                presetDescription = ""
-                showSavePresetPopover = true
+        } else if appState.isConverting {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                ProgressView().controlSize(.small)
+                Text("Processing in Jobs Center...")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
+        } else {
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var bottomTrailingActionButtons: some View {
+        Button("Save Preset...") {
+            presetName = "Audio \(targetFormat.displayName)"
+            presetDescription = ""
+            showSavePresetPopover = true
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .popover(isPresented: $showSavePresetPopover) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Save Audio Toolbox Preset")
+                    .font(.headline)
+                TextField("Preset Name", text: $presetName)
+                    .textFieldStyle(.roundedBorder)
+                TextField("Description (optional)", text: $presetDescription)
+                    .textFieldStyle(.roundedBorder)
+                HStack {
+                    Spacer()
+                    Button("Cancel") { showSavePresetPopover = false }
+                    Button("Save") {
+                        var cfg = config
+                        syncOperationAndTrim(into: &cfg)
+                        appState.saveAudioToolboxPreset(
+                            name: presetName,
+                            description: presetDescription.isEmpty ? nil : presetDescription,
+                            targetFormat: targetFormat,
+                            config: cfg,
+                            preserveMetadata: preserveMetadata
+                        )
+                        showSavePresetPopover = false
+                        statusBannerIsWarning = false
+                        statusBanner = "Saved preset '\(presetName)'"
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(presetName.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .padding(14)
+            .frame(width: 280)
+        }
+
+        if selectedSection != .metadata {
+            Button(action: runAction) {
+                Text(primaryButtonTitle)
+                    .fontWeight(.semibold)
+                    .lineLimit(1)
+            }
+            .buttonStyle(.borderedProminent)
             .fixedSize(horizontal: true, vertical: false)
-            .popover(isPresented: $showSavePresetPopover) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Save Audio Toolbox Preset")
-                        .font(.headline)
-                    TextField("Preset Name", text: $presetName)
-                        .textFieldStyle(.roundedBorder)
-                    TextField("Description (optional)", text: $presetDescription)
-                        .textFieldStyle(.roundedBorder)
-                    HStack {
-                        Spacer()
-                        Button("Cancel") { showSavePresetPopover = false }
-                        Button("Save") {
-                            var cfg = config
-                            syncOperationAndTrim(into: &cfg)
-                            appState.saveAudioToolboxPreset(
-                                name: presetName,
-                                description: presetDescription.isEmpty ? nil : presetDescription,
-                                targetFormat: targetFormat,
-                                config: cfg,
-                                preserveMetadata: preserveMetadata
-                            )
-                            showSavePresetPopover = false
-                            statusBanner = "Saved preset '\(presetName)'"
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(presetName.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                }
-                .padding(14)
-                .frame(width: 280)
-            }
-
-            if selectedSection != .metadata {
-                Button(action: runAction) {
-                    Text(primaryButtonTitle)
-                        .fontWeight(.semibold)
-                        .lineLimit(1)
-                }
-                .buttonStyle(.borderedProminent)
-                .fixedSize(horizontal: true, vertical: false)
-                .disabled(!canRunPrimaryAction)
-            }
+            .disabled(!canRunPrimaryAction)
         }
     }
 
@@ -999,6 +1024,7 @@ struct AudioToolboxView: View {
             preserveMetadata: preserveMetadata
         )
         if enqueued {
+            statusBannerIsWarning = false
             statusBanner = "Queued \(selectedFiles.count) job(s) in Jobs Center"
         }
     }
@@ -1036,6 +1062,7 @@ struct AudioToolboxView: View {
 
         isReducingToTargetSize = true
         statusBanner = nil
+        statusBannerIsWarning = false
         lastOutputURL = nil
 
         Task {
@@ -1087,17 +1114,13 @@ struct AudioToolboxView: View {
                 resolveAppState()?.showError(message: firstError.localizedDescription)
             } else if let first = results.first {
                 lastOutputURL = first.outputURL
-                let beforeStr = ByteCountFormatter.string(fromByteCount: first.originalBytes, countStyle: .file)
-                let afterStr = ByteCountFormatter.string(fromByteCount: first.finalBytes, countStyle: .file)
-                if results.count == 1 {
-                    statusBanner = String(localized: "Reduced to \(afterStr) (from \(beforeStr))")
-                    resolveAppState()?.dropFeedbackText = String(localized: "Saved \(first.outputURL.lastPathComponent) (\(afterStr))")
-                } else {
-                    let reached = results.filter(\.targetReached).count
-                    let summary = String(localized: "Reduced \(results.count) audio files (\(reached) within \(targetLabel))")
-                    statusBanner = summary
-                    resolveAppState()?.dropFeedbackText = summary
-                }
+                let feedback = TargetSizeCompressionCoordinator.formatReductionFeedback(
+                    for: results,
+                    targetLabel: targetLabel
+                )
+                statusBanner = feedback.message
+                statusBannerIsWarning = feedback.isWarning
+                resolveAppState()?.dropFeedbackText = feedback.message
             }
         }
     }
@@ -1132,6 +1155,7 @@ struct AudioToolboxView: View {
 
         isTranscribingAudio = true
         statusBanner = nil
+        statusBannerIsWarning = false
         lastOutputURL = nil
 
         Task {

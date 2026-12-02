@@ -264,7 +264,7 @@ struct FolderSpaceAnalyzerSheetView: View {
         .labelsHidden()
         .pickerStyle(.segmented)
         .controlSize(.small)
-        .frame(maxWidth: 320)
+        .frame(minWidth: 250, maxWidth: 340)
         .accessibilityIdentifier("folderAnalyzer.tabPicker")
     }
 
@@ -347,6 +347,18 @@ struct FolderSpaceAnalyzerSheetView: View {
                     tint: result.reclaimableBytes > 0 ? AppTheme.Colors.warning : AppTheme.Colors.success
                 )
                 Spacer(minLength: 0)
+                if !searchQuery.isEmpty || categoryFilter != nil {
+                    Text(String(localized: "Showing \(filteredActiveEntries.count) of \(activeEntries.count)"))
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    Button("Clear Filters") {
+                        searchQuery = ""
+                        categoryFilter = nil
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.caption)
+                    .accessibilityIdentifier("folderAnalyzer.clearFiltersButton")
+                }
             }
 
             if selectedTab != .categories && !activeEntries.isEmpty {

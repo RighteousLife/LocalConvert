@@ -1186,8 +1186,11 @@ final class SmartBarTargetCompressionCoordinator: ObservableObject {
             if let firstError {
                 appState.showError(message: firstError.localizedDescription)
             } else if !outputs.isEmpty {
-                let reachedCount = outputs.filter(\.targetReached).count
-                appState.dropFeedbackText = String(localized: "Compressed \(outputs.count) file(s) (\(reachedCount) within \(summaryTargetLabel))")
+                let feedback = TargetSizeCompressionCoordinator.formatReductionFeedback(
+                    for: outputs,
+                    targetLabel: summaryTargetLabel
+                )
+                appState.dropFeedbackText = feedback.message
             }
         }
     }

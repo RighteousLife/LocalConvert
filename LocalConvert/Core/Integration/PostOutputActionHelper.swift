@@ -37,15 +37,17 @@ enum PostOutputActionHelper {
     }
 
     @MainActor
-    static func copyPathToPasteboard(_ url: URL) {
+    static func copyPathToPasteboard(_ url: URL, appState: AppState? = nil) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(url.path, forType: .string)
+        appState?.dropFeedbackText = String(localized: "Copied path for \"\(url.lastPathComponent)\"")
     }
 
     @MainActor
-    static func copyFileToPasteboard(_ url: URL) {
+    static func copyFileToPasteboard(_ url: URL, appState: AppState? = nil) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.writeObjects([url as NSURL])
+        appState?.dropFeedbackText = String(localized: "Copied file \"\(url.lastPathComponent)\" to clipboard")
     }
 
     @MainActor
@@ -127,14 +129,14 @@ struct PostOutputQuickActionsMenuItems: View {
 
     var body: some View {
         Button {
-            PostOutputActionHelper.copyFileToPasteboard(url)
+            PostOutputActionHelper.copyFileToPasteboard(url, appState: appState)
         } label: {
             Label("Copy File (Paste to Share)", systemImage: "doc.on.clipboard")
         }
 
         if includeCopyPath {
             Button {
-                PostOutputActionHelper.copyPathToPasteboard(url)
+                PostOutputActionHelper.copyPathToPasteboard(url, appState: appState)
             } label: {
                 Label("Copy Path", systemImage: "doc.on.doc")
             }

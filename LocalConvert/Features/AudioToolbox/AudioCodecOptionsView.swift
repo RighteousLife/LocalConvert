@@ -545,10 +545,29 @@ struct AudioCodecOptionsView: View {
             .fixedSize(horizontal: true, vertical: false)
 
         if let previewBytes = parsedCustomPercentageBytes {
-            Text("(~\(ByteCountFormatter.string(fromByteCount: previewBytes, countStyle: .file)))")
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.secondary)
+            let sizeStr = ByteCountFormatter.string(fromByteCount: previewBytes, countStyle: .file)
+            if let duration = sourceInfo?.duration, duration > 0 {
+                let budget = TargetSizeCompressionCoordinator.computeAudioBitrateBudget(
+                    targetBytes: previewBytes,
+                    durationSeconds: duration,
+                    outputFormat: targetFormat
+                )
+                Text("(~\(sizeStr) · ~\(budget.bitrateKbps) kbps)")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: true, vertical: false)
+            } else {
+                Text("(~\(sizeStr))")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+        } else if !customPercentInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            Text("5–95%")
+                .font(.caption2)
+                .foregroundStyle(AppTheme.Colors.warning)
                 .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("audio.sizeReducer.percentValidationHint")
         }
 
         Button {
@@ -600,6 +619,14 @@ struct AudioCodecOptionsView: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: true, vertical: false)
+
+        if parsedCustomTargetBytes == nil,
+           !customTargetMBInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            Text("> 0 MB")
+                .font(.caption2)
+                .foregroundStyle(AppTheme.Colors.warning)
+                .fixedSize(horizontal: true, vertical: false)
+        }
 
         Button {
             if let targetBytes = parsedCustomTargetBytes {

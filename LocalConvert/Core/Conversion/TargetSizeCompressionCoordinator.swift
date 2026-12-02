@@ -180,6 +180,12 @@ struct TargetSizeCompressionResult: Sendable, Equatable {
     let note: String?
 }
 
+struct TargetSizeReductionFeedback: Equatable, Sendable {
+    let message: String
+    let savedPercentage: Int?
+    let isWarning: Bool
+}
+
 struct TargetSizeVideoBudget: Sendable, Equatable {
     let targetBytes: Int64
     let durationSeconds: Double
@@ -1269,6 +1275,64 @@ enum TargetSizeCompressionCoordinator {
                 shareTip: shareTip
             )
         }
+    }
+
+    // MARK: - Reduction Feedback Formatting
+
+    static func formatReductionFeedback(
+        for results: [TargetSizeCompressionResult],
+        targetLabel: String
+    ) -> TargetSizeReductionFeedback {
+        guard let first = results.first else {
+            return TargetSizeReductionFeedback(message: "", savedPercentage: nil, isWarning: false)
+        }
+
+        if results.count == 1 {
+            let beforeStr = ByteCountFormatter.string(fromByteCount: first.originalBytes, countStyle: .file)
+            let afterStr = ByteCountFormatter.string(fromByteCount: first.finalBytes, countStyle: .file)
+            let savedPct: Int? = first.originalBytes > 0
+                ? max(0, Int(((Double(first.originalBytes - first.finalBytes) / Double(first.originalBytes)) * 100.0).rounded()))
+                : nil
+
+            var detailParts: [String] = []
+            if let pct = savedPct, pct > 0 {
+                detailParts.append("-\(pct)%")
+            }
+            if let bps = first.finalAudioBitrateBps, bps > 0 {
+                detailParts.append("\(bps / 1000) kbps")
+            }
+
+            var message = String(localized: "Reduced \(beforeStr) → \(afterStr)")
+            if !detailParts.isEmpty {
+                message += " (\(detailParts.joined(separator: " · ")))"
+            }
+            if !first.targetReached {
+                message += " · " + String(localized: "Minimum floor reached")
+            }
+
+            return TargetSizeReductionFeedback(
+                message: message,
+                savedPercentage: savedPct,
+                isWarning: !first.targetReached
+            )
+        }
+
+        let totalOriginal = results.reduce(Int64(0)) { $0 + max(0, $1.originalBytes) }
+        let totalFinal = results.reduce(Int64(0)) { $0 + max(0, $1.finalBytes) }
+        let reached = results.filter(\.targetReached).count
+        let savedPct: Int? = totalOriginal > 0
+            ? max(0, Int(((Double(totalOriginal - totalFinal) / Double(totalOriginal)) * 100.0).rounded()))
+            : nil
+
+        var message = String(localized: "Reduced \(results.count) files (\(reached)/\(results.count) within \(targetLabel))")
+        if let pct = savedPct, pct > 0 {
+            message += " · -\(pct)%"
+        }
+        return TargetSizeReductionFeedback(
+            message: message,
+            savedPercentage: savedPct,
+            isWarning: reached < results.count
+        )
     }
 
     // MARK: - Helpers

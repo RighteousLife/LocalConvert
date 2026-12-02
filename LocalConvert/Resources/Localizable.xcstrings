@@ -977,6 +977,22 @@
         }
       }
     },
+    "(~%@ · ~%lld kbps)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(~%1$@ · ~%2$lld kbps)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(~%1$@ · ~%2$lld kbps)"
+          }
+        }
+      }
+    },
     "(~%@)": {
       "localizations": {
         "en": {
@@ -1585,6 +1601,22 @@
         }
       }
     },
+    "5–95%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5–95%"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%5–95"
+          }
+        }
+      }
+    },
     "64 kbps Mono · M4A · ~0.5 MB/min": {
       "localizations": {
         "en": {
@@ -1677,6 +1709,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "9:16"
+          }
+        }
+      }
+    },
+    "> 0 MB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "> 0 MB"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "> 0 MB"
           }
         }
       }
@@ -5457,6 +5505,22 @@
         }
       }
     },
+    "Clear Filters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Filters"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtreleri Temizle"
+          }
+        }
+      }
+    },
     "Clear History": {
       "localizations": {
         "en": {
@@ -7073,6 +7137,22 @@
         }
       }
     },
+    "Copied file \"%@\" to clipboard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied file \"%@\" to clipboard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" dosyası panoya kopyalandı"
+          }
+        }
+      }
+    },
     "Copied frame at %@ to clipboard.": {
       "localizations": {
         "en": {
@@ -7117,6 +7197,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Palet renkleri panoya kopyalandı."
+          }
+        }
+      }
+    },
+    "Copied path for \"%@\"": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied path for \"%@\""
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" yolu kopyalandı"
           }
         }
       }
@@ -14497,6 +14593,22 @@
         }
       }
     },
+    "Minimum floor reached": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimum floor reached"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En düşük sınıra ulaşıldı"
+          }
+        }
+      }
+    },
     "Missing": {
       "localizations": {
         "en": {
@@ -20433,6 +20545,22 @@
         }
       }
     },
+    "Reduced %@ → %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduced %1$@ → %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@ küçültüldü"
+          }
+        }
+      }
+    },
     "Reduced %lld audio files (%lld within %@)": {
       "localizations": {
         "en": {
@@ -20445,6 +20573,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld ses dosyası küçültüldü (%2$lld tanesi %3$@ sınırında)"
+          }
+        }
+      }
+    },
+    "Reduced %lld files (%lld/%lld within %@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduced %1$lld files (%2$lld/%3$lld within %4$@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld dosya küçültüldü (%2$lld/%3$lld tanesi %4$@ sınırında)"
           }
         }
       }
@@ -24253,6 +24397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tamamlandığında sistem bildirimlerini göster"
+          }
+        }
+      }
+    },
+    "Showing %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Showing %1$lld of %2$lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld öğeden %1$lld gösteriliyor"
           }
         }
       }

@@ -514,7 +514,7 @@ struct HistoryRowView: View {
                         .accessibilityLabel("Show output in Finder")
                         
                         Button {
-                            PostOutputActionHelper.copyPathToPasteboard(outputURL)
+                            PostOutputActionHelper.copyPathToPasteboard(outputURL, appState: appState)
                         } label: {
                             Image(systemName: "doc.on.doc")
                                 .font(AppTheme.Typography.caption)
@@ -530,6 +530,7 @@ struct HistoryRowView: View {
                         } label: {
                             Image(systemName: "ellipsis.circle")
                                 .font(AppTheme.Typography.subheadline)
+                                .foregroundStyle(.primary)
                                 .frame(width: 24, height: 24)
                                 .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                         }
