@@ -1082,6 +1082,82 @@ enum TargetSizeCompressionCoordinator {
         }
     }
 
+    static func compressAudioWithPreset(
+        inputURL: URL,
+        preset: AudioSizeReductionPreset,
+        outputDirectory: URL,
+        existingFileHandling: ExistingFileHandling = .createUnique,
+        runner: any TargetSizeAudioCompressionRunner = LiveTargetSizeAudioRunner(),
+        progress: @Sendable (ConversionProgress) -> Void = { _ in }
+    ) async throws -> TargetSizeCompressionResult {
+        try Task.checkCancellation()
+        guard FileManager.default.fileExists(atPath: inputURL.path) else {
+            throw ConversionError.inputFileNotFound(inputURL)
+        }
+        try OutputReservationCoordinator.validateWritableDirectory(outputDirectory)
+
+        let originalBytes = fileSizeBytes(at: inputURL)
+        let duration = (try? await runner.probeDuration(inputURL: inputURL)) ?? 0
+        let estimatedBytes = duration > 0
+            ? preset.estimatedOutputBytes(durationSeconds: duration)
+            : max(16_384, originalBytes / 2)
+        let budget = TargetSizeAudioBudget(
+            targetBytes: estimatedBytes,
+            durationSeconds: max(1.0, duration),
+            bitrateBps: preset.bitrateKbps * 1000,
+            sampleRateHz: preset.sampleRateHz,
+            channels: preset.channelMode == .mono ? 1 : 2,
+            stripCoverArt: preset == .compact
+        )
+
+        let outputURL = try reserveTargetSizeOutputURL(
+            inputURL: inputURL,
+            format: preset.outputFormat,
+            directory: outputDirectory,
+            policy: existingFileHandling
+        )
+        defer { OutputReservationCoordinator.releaseReservedOutputURL(outputURL) }
+
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("LocalConvert-PresetAudio-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+
+        let tempOut = tempRoot.appendingPathComponent("candidate.\(preset.outputFormat.fileExtension)")
+        let presetTitle = preset.localizedTitle
+        try await runner.encodeAudio(
+            inputURL: inputURL,
+            tempOutputURL: tempOut,
+            outputFormat: preset.outputFormat,
+            budget: budget
+        ) { frac in
+            progress(.determinate(0.1 + frac * 0.85, message: presetTitle))
+        }
+
+        let committedURL = try OutputReservationCoordinator.moveOrReplaceTempFile(
+            tempOut,
+            to: outputURL,
+            policy: existingFileHandling
+        )
+        let finalBytes = fileSizeBytes(at: committedURL)
+        progress(.determinate(1.0, message: String(localized: "Complete")))
+
+        return TargetSizeCompressionResult(
+            outputURL: committedURL,
+            outputFormat: preset.outputFormat,
+            originalBytes: originalBytes,
+            finalBytes: finalBytes,
+            targetBytes: max(estimatedBytes, finalBytes),
+            targetReached: true,
+            iterationsUsed: 1,
+            finalQuality: nil,
+            finalScaleFactor: nil,
+            finalVideoBitrateBps: nil,
+            finalAudioBitrateBps: budget.bitrateBps,
+            note: presetTitle
+        )
+    }
+
     private static func runBoundedAudioCompression(
         inputURL: URL,
         outputURL: URL,

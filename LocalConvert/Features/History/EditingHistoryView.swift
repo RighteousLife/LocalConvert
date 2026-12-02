@@ -22,6 +22,12 @@ struct EditingHistoryView: View {
     @State private var isArchivedExpanded: Bool = false
     @State private var recoveryUsageBytes: Int64 = 0
 
+    static func preferredPopoverSize(hasEntries: Bool) -> CGSize {
+        hasEntries
+            ? CGSize(width: 560, height: 384)
+            : CGSize(width: 520, height: 276)
+    }
+
     init(coordinator: UndoRedoCoordinator = .shared) {
         self.coordinator = coordinator
     }
@@ -175,8 +181,8 @@ struct EditingHistoryView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.top, AppTheme.Spacing.md)
-        .padding(.bottom, AppTheme.Spacing.sm)
+        .padding(.top, AppTheme.Spacing.sm + 2)
+        .padding(.bottom, AppTheme.Spacing.xs + 2)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editingHistory.surfaceDescription")
         .background(AppTheme.Colors.subtleSurface)
@@ -419,25 +425,39 @@ struct EditingHistoryView: View {
 
     private func compactEmptyState(icon: String, title: String, subtitle: String) -> some View {
         VStack(spacing: AppTheme.Spacing.sm) {
-            Image(systemName: icon)
-                .font(.system(size: 28, weight: .light))
-                .foregroundStyle(.secondary)
-
-            VStack(spacing: AppTheme.Spacing.xxs + 1) {
-                Text(title)
-                    .font(AppTheme.Typography.sectionTitle)
-                    .foregroundStyle(.primary)
-
-                Text(subtitle)
-                    .font(AppTheme.Typography.caption)
+            VStack(spacing: AppTheme.Spacing.sm) {
+                Image(systemName: icon)
+                    .font(.system(size: 24, weight: .light))
                     .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 420)
+
+                VStack(spacing: AppTheme.Spacing.xxs + 1) {
+                    Text(title)
+                        .font(AppTheme.Typography.sectionTitle)
+                        .foregroundStyle(.primary)
+
+                    Text(subtitle)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 390)
+                }
+
+                Text("⌘Z Undo · ⇧⌘Z Redo · ⌥⌘Z History")
+                    .font(AppTheme.Typography.monoCaption)
+                    .foregroundStyle(.tertiary)
+                    .padding(.top, 2)
             }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.vertical, AppTheme.Spacing.md)
+            .background(AppTheme.Colors.cardBackground, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                    .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+            )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.xl)
+        .padding(AppTheme.Spacing.md)
     }
 
     private func sectionLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {

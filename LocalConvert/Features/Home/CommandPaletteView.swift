@@ -48,6 +48,7 @@ enum CommandPaletteAction: Equatable, Hashable, Sendable {
     case batchRenameFiles
     case findDuplicateFiles
     case openFolderSpaceAnalyzer
+    case openReduceFileSize
     case openAudioSizeReducer
     case openSpotifyCompatibility
     case openArchiveInspector
@@ -395,6 +396,19 @@ enum CommandPaletteCatalog {
                 keywords: ["duplicate", "finder", "sha256", "sha-256", "hash", "cleanup", "trash"],
                 shortcutHint: nil,
                 action: .findDuplicateFiles
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
+                id: "tools.reduce_file_size",
+                title: "Reduce File Size...",
+                subtitle: "Shrink audio, images, PDFs, or videos by %, MB, or presets — or package into a Shareable ZIP",
+                category: .tools,
+                systemImage: "arrow.down.right.and.arrow.up.left",
+                keywords: ["reduce", "file", "size", "compress", "shrink", "mb", "percent", "smaller", "audio", "video", "image", "pdf", "zip", "email", "discord", "whatsapp"],
+                shortcutHint: nil,
+                action: .openReduceFileSize
             )
         )
 
@@ -1006,6 +1020,9 @@ enum CommandPaletteRouter {
 
         case .openFolderSpaceAnalyzer:
             FolderSpaceAnalyzerSheetController.shared.open(directoryURL: nil)
+
+        case .openReduceFileSize:
+            ReduceFileSizeSheetController.shared.open(urls: appState.droppedFiles.map(\.url))
 
         case .openAudioSizeReducer:
             appState.audioToolboxStore.selectedSection = .convert

@@ -532,6 +532,11 @@ enum SizeDeltaDirection: Equatable, Sendable {
         if case .smaller = self { return true }
         return false
     }
+
+    var isLarger: Bool {
+        if case .larger = self { return true }
+        return false
+    }
 }
 
 struct SizeSavingsSummary: Equatable, Sendable {
@@ -585,37 +590,81 @@ enum SizeSavingsFormatter: Sendable {
     }
 }
 
+enum SizeSavingsBadgeTone: Equatable, Sendable {
+    case reduction
+    case increase
+    case neutral
+}
+
 struct SizeSavingsBadge: View {
     let summary: SizeSavingsSummary
 
+    static func tone(for direction: SizeDeltaDirection) -> SizeSavingsBadgeTone {
+        if direction.isSavings {
+            return .reduction
+        } else if direction.isLarger {
+            return .increase
+        }
+        return .neutral
+    }
+
+    private var tone: SizeSavingsBadgeTone {
+        Self.tone(for: summary.direction)
+    }
+
     private var tint: Color {
-        summary.direction.isSavings ? AppTheme.Colors.success : .secondary
+        switch tone {
+        case .reduction: return AppTheme.Colors.success
+        case .increase: return AppTheme.Colors.warning
+        case .neutral: return .secondary
+        }
+    }
+
+    private var backgroundFill: Color {
+        switch tone {
+        case .reduction: return AppTheme.Colors.successTint
+        case .increase: return AppTheme.Colors.warningTint
+        case .neutral: return AppTheme.Colors.neutralTint
+        }
+    }
+
+    private var borderStroke: Color {
+        switch tone {
+        case .reduction: return AppTheme.Colors.success.opacity(0.28)
+        case .increase: return AppTheme.Colors.warning.opacity(0.32)
+        case .neutral: return AppTheme.Colors.cardBorder
+        }
+    }
+
+    private var directionIconName: String? {
+        switch tone {
+        case .reduction: return "arrow.down.right"
+        case .increase: return "arrow.up.right"
+        case .neutral: return nil
+        }
     }
 
     var body: some View {
-        Text(summary.badgeText)
-            .font(AppTheme.Typography.badge.monospacedDigit())
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 2.5)
-            .background(
-                summary.direction.isSavings
-                    ? AppTheme.Colors.successTint
-                    : AppTheme.Colors.neutralTint
-            )
-            .foregroundStyle(tint)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
-            .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.xs)
-                    .strokeBorder(
-                        summary.direction.isSavings
-                            ? AppTheme.Colors.success.opacity(0.28)
-                            : AppTheme.Colors.cardBorder,
-                        lineWidth: 0.75
-                    )
-            )
-            .accessibilityLabel(summary.accessibilityDescription)
+        HStack(spacing: 3) {
+            if let directionIconName {
+                Image(systemName: directionIconName)
+                    .font(.system(size: 9, weight: .semibold))
+            }
+            Text(summary.badgeText)
+                .font(AppTheme.Typography.badge.monospacedDigit())
+                .lineLimit(1)
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 2.5)
+        .background(backgroundFill)
+        .foregroundStyle(tint)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.xs)
+                .strokeBorder(borderStroke, lineWidth: 0.75)
+        )
+        .accessibilityLabel(summary.accessibilityDescription)
     }
 }
 

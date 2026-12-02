@@ -247,6 +247,7 @@ struct LocalConvertApp: App {
     @ObservedObject private var quickQRController = QuickQRGeneratorController.shared
     @ObservedObject private var duplicateFinderController = DuplicateFinderSheetController.shared
     @ObservedObject private var folderAnalyzerController = FolderSpaceAnalyzerSheetController.shared
+    @ObservedObject private var reduceFileSizeController = ReduceFileSizeSheetController.shared
     @ObservedObject private var textAndArchiveController = TextAndArchiveUtilityController.shared
     @ObservedObject private var voiceRecorder = QuickVoiceRecorderService.shared
     @StateObject private var escapeMonitor = EscapeCancelMonitor()
@@ -365,6 +366,7 @@ struct LocalConvertApp: App {
                 quickQRController: quickQRController,
                 duplicateFinderController: duplicateFinderController,
                 folderAnalyzerController: folderAnalyzerController,
+                reduceFileSizeController: reduceFileSizeController,
                 textAndArchiveController: textAndArchiveController,
                 metadataManager: uitestingMetadataManager ?? MetadataManager.shared
             )
@@ -578,53 +580,62 @@ struct LocalConvertApp: App {
             }
 
             CommandMenu("Tools") {
-                Menu("Capture Screen to Markup") {
-                    Button("Instant") {
-                        triggerScreenCapture(delay: .instant)
+                Section("Compress & Clean") {
+                    Button("Reduce File Size...") {
+                        AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
+                        reduceFileSizeController.open(urls: appState.droppedFiles.map(\.url))
                     }
-                    Button("3s Timer") {
-                        triggerScreenCapture(delay: .threeSeconds)
+
+                    Button("Folder Space Analyzer & Cleanup...") {
+                        AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
+                        folderAnalyzerController.open(directoryURL: nil)
                     }
-                    Button("5s Timer") {
-                        triggerScreenCapture(delay: .fiveSeconds)
+
+                    Button("Find Duplicate Files (SHA-256)...") {
+                        AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
+                        duplicateFinderController.open(directoryURL: nil)
                     }
                 }
 
-                Button("Capture Screen Text (OCR)") {
-                    AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                    ScreenTextOCRService.shared.triggerCaptureFromUI(appState: appState)
+                Section("Capture") {
+                    Menu("Capture Screen to Markup") {
+                        Button("Instant") {
+                            triggerScreenCapture(delay: .instant)
+                        }
+                        Button("3s Timer") {
+                            triggerScreenCapture(delay: .threeSeconds)
+                        }
+                        Button("5s Timer") {
+                            triggerScreenCapture(delay: .fiveSeconds)
+                        }
+                    }
+
+                    Button("Capture Screen Text (OCR)") {
+                        AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
+                        ScreenTextOCRService.shared.triggerCaptureFromUI(appState: appState)
+                    }
+
+                    Button(voiceRecorder.isRecording ? String(localized: "Stop Voice Memo Recording") : String(localized: "Record Voice Memo")) {
+                        AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
+                        voiceRecorder.toggleRecording(into: appState)
+                    }
                 }
 
-                Button(voiceRecorder.isRecording ? String(localized: "Stop Voice Memo Recording") : String(localized: "Record Voice Memo")) {
-                    AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                    voiceRecorder.toggleRecording(into: appState)
-                }
+                Section("Utilities") {
+                    Button("Archive Inspector & Encrypted ZIP...") {
+                        AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
+                        textAndArchiveController.open(mode: .archive)
+                    }
 
-                Divider()
+                    Button("Markdown / JSON / Base64 / URL-to-PDF...") {
+                        AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
+                        textAndArchiveController.open(mode: .textTools)
+                    }
 
-                Button("Quick QR Generator...") {
-                    AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                    quickQRController.open()
-                }
-
-                Button("Find Duplicate Files (SHA-256)...") {
-                    AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                    duplicateFinderController.open(directoryURL: nil)
-                }
-
-                Button("Folder Space Analyzer & Cleanup...") {
-                    AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                    folderAnalyzerController.open(directoryURL: nil)
-                }
-
-                Button("Archive Inspector & Encrypted ZIP...") {
-                    AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                    textAndArchiveController.open(mode: .archive)
-                }
-
-                Button("Markdown / JSON / Base64 / URL-to-PDF...") {
-                    AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                    textAndArchiveController.open(mode: .textTools)
+                    Button("Quick QR Generator...") {
+                        AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
+                        quickQRController.open()
+                    }
                 }
             }
 
@@ -660,7 +671,8 @@ struct LocalConvertApp: App {
             isQuickQRPresented: quickQRController.isPresented,
             isDuplicateFinderPresented: duplicateFinderController.isPresented,
             isTextAndArchivePresented: textAndArchiveController.isPresented,
-            isFolderAnalyzerPresented: folderAnalyzerController.isPresented
+            isFolderAnalyzerPresented: folderAnalyzerController.isPresented,
+            isReduceFileSizePresented: reduceFileSizeController.isPresented
         )
     }
 
@@ -672,7 +684,8 @@ struct LocalConvertApp: App {
         isQuickQRPresented: Bool,
         isDuplicateFinderPresented: Bool,
         isTextAndArchivePresented: Bool,
-        isFolderAnalyzerPresented: Bool = false
+        isFolderAnalyzerPresented: Bool = false,
+        isReduceFileSizePresented: Bool = false
     ) -> Bool {
         monitorBlocked
             || isMediaViewerPresented
@@ -681,6 +694,7 @@ struct LocalConvertApp: App {
             || isDuplicateFinderPresented
             || isTextAndArchivePresented
             || isFolderAnalyzerPresented
+            || isReduceFileSizePresented
     }
 
     private var isEscapeCancelShortcutEnabled: Bool {

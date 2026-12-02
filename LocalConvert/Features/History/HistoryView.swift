@@ -31,75 +31,70 @@ struct HistoryView: View {
             : String(localized: "\(filteredItems.count) of \(historyManager.items.count) records")
     }
 
+    private var hasActiveFilters: Bool {
+        categoryFilter != .all
+            || sourceFilter != .all
+            || !searchText.isEmpty
+            || watchFolderRuleFilterID != nil
+    }
+
+    private func resetAllFilters() {
+        searchText = ""
+        categoryFilter = .all
+        sourceFilter = .all
+        watchFolderRuleFilterID = nil
+        watchFolderRuleFilterName = nil
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            // Top Toolbar / Action Header
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
-                        Text(recordCountSummary)
-                            .font(AppTheme.Typography.monoCaption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
+            // Compact Top Header & Filter Bar
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
+                HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
+                    Text(recordCountSummary)
+                        .font(AppTheme.Typography.monoCaption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
 
-                        Text("·")
-                            .foregroundStyle(.tertiary)
+                    Text("·")
+                        .foregroundStyle(.tertiary)
 
-                        Text("Persistent archive of completed, failed, and cancelled conversions across sessions.")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("history.surfaceDescription")
+                    Text("Persistent archive of completed, failed, and cancelled conversions across sessions.")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help("Persistent archive of completed, failed, and cancelled conversions across sessions.")
+                        .accessibilityIdentifier("history.surfaceDescription")
 
-                        Spacer(minLength: AppTheme.Spacing.sm)
+                    Spacer(minLength: AppTheme.Spacing.sm)
 
-                        historyHeaderActionButtons
-                    }
-
-                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text(recordCountSummary)
-                                .font(AppTheme.Typography.monoCaption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
-
-                            Spacer(minLength: 0)
-
-                            historyHeaderActionButtons
-                        }
-
-                        Text("Persistent archive of completed, failed, and cancelled conversions across sessions.")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("history.surfaceDescription")
-                    }
+                    historyHeaderActionButtons
                 }
-                
-                // Inline search (kept in the content header so it can never be clipped by crowded titlebar toolbars)
-                historySearchField
 
-                // Category & Source Filters
+                // Unified Compact Search + Dropdown Filter Row
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: AppTheme.Spacing.md) {
-                        categoryFilterPicker(compact: false)
-                        sourceFilterPicker(compact: false)
-                        Spacer(minLength: 0)
-                    }
-
-                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                        categoryFilterPicker(compact: false)
-                        sourceFilterPicker(compact: false)
-                    }
-
-                    HStack(spacing: AppTheme.Spacing.md) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        historySearchField
+                            .frame(minWidth: 160, maxWidth: .infinity)
                         categoryFilterPicker(compact: true)
                         sourceFilterPicker(compact: true)
-                        Spacer(minLength: 0)
+                        if hasActiveFilters {
+                            inlineResetFiltersButton
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        historySearchField
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            categoryFilterPicker(compact: true)
+                            sourceFilterPicker(compact: true)
+                            if hasActiveFilters {
+                                inlineResetFiltersButton
+                            }
+                            Spacer(minLength: 0)
+                        }
                     }
                 }
 
@@ -226,58 +221,45 @@ struct HistoryView: View {
         .frame(maxWidth: .infinity)
     }
 
+    private var inlineResetFiltersButton: some View {
+        Button("Reset") {
+            resetAllFilters()
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel("Reset Filters")
+        .accessibilityIdentifier("history.resetFiltersInline")
+    }
+
     @ViewBuilder
     private func categoryFilterPicker(compact: Bool) -> some View {
-        if compact {
-            Picker("Category", selection: $categoryFilter) {
-                ForEach(HistoryCategoryFilter.allCases) { cat in
-                    Text(LocalizedStringKey(cat.rawValue)).tag(cat)
-                }
+        Picker("Category", selection: $categoryFilter) {
+            ForEach(HistoryCategoryFilter.allCases) { cat in
+                Text(LocalizedStringKey(cat.rawValue)).tag(cat)
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .fixedSize()
-            .accessibilityLabel("Filter conversion history category")
-            .accessibilityIdentifier("history.categoryFilter")
-        } else {
-            Picker("Category", selection: $categoryFilter) {
-                ForEach(HistoryCategoryFilter.allCases) { cat in
-                    Text(LocalizedStringKey(cat.rawValue)).tag(cat)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            .accessibilityLabel("Filter conversion history category")
-            .accessibilityIdentifier("history.categoryFilter")
         }
+        .pickerStyle(.menu)
+        .controlSize(.small)
+        .labelsHidden()
+        .fixedSize()
+        .accessibilityLabel("Filter conversion history category")
+        .accessibilityIdentifier("history.categoryFilter")
     }
 
     @ViewBuilder
     private func sourceFilterPicker(compact: Bool) -> some View {
-        if compact {
-            Picker("Source", selection: $sourceFilter) {
-                ForEach(HistorySourceFilter.allCases) { source in
-                    Text(LocalizedStringKey(source.rawValue)).tag(source)
-                }
+        Picker("Source", selection: $sourceFilter) {
+            ForEach(HistorySourceFilter.allCases) { source in
+                Text(LocalizedStringKey(source.rawValue)).tag(source)
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .fixedSize()
-            .accessibilityLabel("Filter conversion history source")
-            .accessibilityIdentifier("history.sourceFilter")
-        } else {
-            Picker("Source", selection: $sourceFilter) {
-                ForEach(HistorySourceFilter.allCases) { source in
-                    Text(LocalizedStringKey(source.rawValue)).tag(source)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            .accessibilityLabel("Filter conversion history source")
-            .accessibilityIdentifier("history.sourceFilter")
         }
+        .pickerStyle(.menu)
+        .controlSize(.small)
+        .labelsHidden()
+        .fixedSize()
+        .accessibilityLabel("Filter conversion history source")
+        .accessibilityIdentifier("history.sourceFilter")
     }
 
     @ViewBuilder
@@ -371,11 +353,7 @@ struct HistoryView: View {
             subtitle: String(localized: "Try adjusting your search query, category, or source filter."),
             primaryButtonTitle: String(localized: "Reset Filters"),
             onPrimaryAction: {
-                searchText = ""
-                categoryFilter = .all
-                sourceFilter = .all
-                watchFolderRuleFilterID = nil
-                watchFolderRuleFilterName = nil
+                resetAllFilters()
             }
         )
     }
@@ -584,7 +562,7 @@ struct HistoryRowView: View {
                         NSWorkspace.shared.activateFileViewerSelecting([url])
                     }
                     Button("Copy Output Path") {
-                        PostOutputActionHelper.copyPathToPasteboard(url)
+                        PostOutputActionHelper.copyPathToPasteboard(url, appState: appState)
                     }
                     Divider()
                     PostOutputQuickActionsMenuItems(url: url, appState: appState)
@@ -640,12 +618,19 @@ struct HistoryRowView: View {
         )
 
         let sourceDescription = String(localized: String.LocalizationValue(item.source.accessibilityDescription))
-        AppStatusBadge(
-            text: localizedSourceBadgeText,
-            tint: sourceTint,
-            style: .rounded
-        )
+        HStack(spacing: 3) {
+            if item.source == .watchFolder {
+                Image(systemName: "folder.badge.gearshape")
+                    .font(.system(size: 10))
+            }
+            Text(localizedSourceBadgeText)
+                .lineLimit(1)
+        }
+        .font(.caption2)
+        .foregroundStyle(sourceTint)
+        .fixedSize(horizontal: true, vertical: false)
         .help(item.source == .unknown ? String(localized: "Legacy history record created before source provenance was tracked.") : sourceDescription)
+        .accessibilityLabel(localizedSourceBadgeText)
         .accessibilityHint(sourceDescription)
         .accessibilityIdentifier("history.sourceBadge.\(item.source.rawValue)")
     }
@@ -653,7 +638,11 @@ struct HistoryRowView: View {
     @ViewBuilder
     private var historyPresetAndDateMetadata: some View {
         if let preset = item.presetName {
-            AppStatusBadge(text: preset, tint: AppTheme.Colors.accent, style: .rounded)
+            Text(preset)
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(AppTheme.Colors.accent)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
             Text("•")
                 .foregroundStyle(.tertiary)
         }
