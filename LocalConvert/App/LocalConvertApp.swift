@@ -471,7 +471,7 @@ struct LocalConvertApp: App {
 
                 Button("Editing History...") {
                     AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                    undoCoordinator.toggleEditingHistory(from: .toolbar)
+                    undoCoordinator.toggleEditingHistory(from: .sidebar)
                 }
                 .keyboardShortcut(KeyboardShortcutDescriptor.swiftUIShortcut(forID: "editing_history"))
             }
@@ -597,7 +597,12 @@ struct LocalConvertApp: App {
                     }
                 }
 
-                Section("Capture") {
+                Section("Capture & Media") {
+                    Button("Media Viewer...") {
+                        AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
+                        appState.openMediaViewerEmpty()
+                    }
+
                     Menu("Capture Screen to Markup") {
                         Button("Instant") {
                             triggerScreenCapture(delay: .instant)

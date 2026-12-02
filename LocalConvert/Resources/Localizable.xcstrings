@@ -3251,6 +3251,23 @@
         }
       }
     },
+    "Archive & Text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive & Text"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşiv ve Metin"
+          }
+        }
+      }
+    },
     "Archive & Text Utilities": {
       "localizations": {
         "en": {
@@ -5001,6 +5018,23 @@
         }
       }
     },
+    "Capture & Media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture & Media"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakalama ve Medya"
+          }
+        }
+      }
+    },
     "Capture Screen (3s Timer)": {
       "localizations": {
         "en": {
@@ -6586,6 +6620,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kuyruktaki medya veya PDF dosyalarını WhatsApp ve Discord için 10 MB altına sıkıştırın"
+          }
+        }
+      }
+    },
+    "Compress, clean up folders, find duplicates, inspect archives, and convert text or QR": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compress, clean up folders, find duplicates, inspect archives, and convert text or QR"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıkıştırın, klasörleri temizleyin, yinelenenleri bulun, arşivleri inceleyin ve metin veya QR dönüştürün"
           }
         }
       }
@@ -14759,6 +14810,23 @@
         }
       }
     },
+    "Media Viewer...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media Viewer..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medya Görüntüleyici..."
+          }
+        }
+      }
+    },
     "Menu Bar Only": {
       "localizations": {
         "en": {
@@ -16968,6 +17036,23 @@
         }
       }
     },
+    "Open Capture & Media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Capture & Media"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakalama ve Medyayı Aç"
+          }
+        }
+      }
+    },
     "Open Destination": {
       "localizations": {
         "en": {
@@ -17144,6 +17229,23 @@
         }
       }
     },
+    "Open Media Viewer, capture screen to markup or OCR, or record a voice memo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Media Viewer, capture screen to markup or OCR, or record a voice memo"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medya Görüntüleyiciyi açın, ekran görüntüsü veya OCR yakalayın ya da sesli not kaydedin"
+          }
+        }
+      }
+    },
     "Open Non-Destructive Image Project (.lcimg)": {
       "localizations": {
         "en": {
@@ -17316,6 +17418,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Temiz JPEG/PNG kapak görseli eklemek için Ses Araçları'nda Etiketler ve Kapak bölümünü açın."
+          }
+        }
+      }
+    },
+    "Open Tools & Utilities": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Tools & Utilities"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Araçlar ve Yardımcıları Aç"
           }
         }
       }
@@ -24996,6 +25115,23 @@
         }
       }
     },
+    "Shrink audio, images, PDFs, videos, or package into a Shareable ZIP": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrink audio, images, PDFs, videos, or package into a Shareable ZIP"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses, görsel, PDF veya videoları küçültün ya da Paylaşılabilir ZIP olarak paketleyin"
+          }
+        }
+      }
+    },
     "Shuttle Reverse / Pause / Forward": {
       "localizations": {
         "en": {
@@ -27604,6 +27740,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Araçlar"
+          }
+        }
+      }
+    },
+    "Tools & Utilities": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools & Utilities"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Araçlar ve Yardımcılar"
           }
         }
       }

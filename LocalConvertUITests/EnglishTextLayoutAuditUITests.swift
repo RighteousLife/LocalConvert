@@ -343,7 +343,7 @@ final class EnglishTextLayoutAuditUITests: XCTestCase {
         assertNoVerticalLetterStacking(in: window, screen: "Jobs_820x580", requiredIdentifiers: ["jobs.openHistory", "jobs.surfaceDescription"])
         try captureScreenshot(window: window, name: "02_jobs_820x580")
 
-        let editingHistoryBtn = app.buttons["toolbar.editingHistory"]
+        let editingHistoryBtn = app.buttons["sidebar.editingHistory"]
         XCTAssertTrue(editingHistoryBtn.waitForExistence(timeout: 4))
         editingHistoryBtn.click()
         XCTAssertTrue(app.staticTexts["Reversible Undo/Redo editing operations stored separately from Conversion History."].waitForExistence(timeout: 5))

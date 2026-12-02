@@ -2,6 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ContentView: View {
+    static let primaryToolbarIdentifiers: [String] = ["toolbar.undo", "toolbar.redo"]
+
     @EnvironmentObject var appState: AppState
     @AppStorage("settings.appearanceMode", store: AppStoragePaths.userDefaults) private var appearanceModeRaw: String = AppearanceMode.system.rawValue
     @ObservedObject private var systemAppearance = SystemAppearanceMonitor.shared
@@ -14,7 +16,6 @@ struct ContentView: View {
     @ObservedObject var folderAnalyzerController: FolderSpaceAnalyzerSheetController
     @ObservedObject var reduceFileSizeController: ReduceFileSizeSheetController
     @ObservedObject var textAndArchiveController: TextAndArchiveUtilityController
-    @ObservedObject private var voiceRecorder = QuickVoiceRecorderService.shared
     let metadataManager: MetadataManager
 
     init(
@@ -46,23 +47,6 @@ struct ContentView: View {
             .resolvedColorScheme(system: systemAppearance.colorScheme)
     }
     
-    private var toolbarEditingHistoryBinding: Binding<Bool> {
-        Binding(
-            get: {
-                undoCoordinator.isEditingHistoryPresented
-                    && undoCoordinator.editingHistoryPresentationSource == .toolbar
-            },
-            set: { newValue in
-                if newValue {
-                    undoCoordinator.editingHistoryPresentationSource = .toolbar
-                    undoCoordinator.isEditingHistoryPresented = true
-                } else if undoCoordinator.editingHistoryPresentationSource == .toolbar {
-                    undoCoordinator.isEditingHistoryPresented = false
-                }
-            }
-        )
-    }
-
     private var shouldShowGlobalFeedbackToast: Bool {
         guard let feedback = appState.dropFeedbackText, !feedback.isEmpty else { return false }
         // DropZoneView already displays feedback inline when active on the empty Convert screen.
@@ -74,7 +58,13 @@ struct ContentView: View {
             SidebarView(
                 initialTab: appState.selectedTab,
                 undoCoordinator: undoCoordinator,
-                preferredColorScheme: preferredColorScheme
+                preferredColorScheme: preferredColorScheme,
+                reduceFileSizeController: reduceFileSizeController,
+                folderAnalyzerController: folderAnalyzerController,
+                duplicateFinderController: duplicateFinderController,
+                textAndArchiveController: textAndArchiveController,
+                quickQRController: quickQRController,
+                shortcutsController: shortcutsController
             )
         } detail: {
             VStack(spacing: 0) {
@@ -103,107 +93,6 @@ struct ContentView: View {
         .appOpaqueWindowChrome(preferredColorScheme: preferredColorScheme)
         .navigationTitle(appState.selectedTab.localizedTitle)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Section("Compress & Clean") {
-                        Button {
-                            reduceFileSizeController.open(urls: appState.droppedFiles.map(\.url))
-                        } label: {
-                            Label("Reduce File Size...", systemImage: "arrow.down.right.and.arrow.up.left")
-                        }
-
-                        Button {
-                            folderAnalyzerController.open(directoryURL: nil)
-                        } label: {
-                            Label("Folder Space Analyzer & Cleanup...", systemImage: "chart.pie.fill")
-                        }
-
-                        Button {
-                            duplicateFinderController.open(directoryURL: nil)
-                        } label: {
-                            Label("Find Duplicate Files (SHA-256)...", systemImage: "doc.on.doc.fill")
-                        }
-                    }
-
-                    Section("Capture") {
-                        Menu {
-                            Button("Instant") {
-                                triggerScreenCapture(delay: .instant)
-                            }
-                            Button("3s Timer") {
-                                triggerScreenCapture(delay: .threeSeconds)
-                            }
-                            Button("5s Timer") {
-                                triggerScreenCapture(delay: .fiveSeconds)
-                            }
-                        } label: {
-                            Label("Capture Screen to Markup", systemImage: "camera.viewfinder")
-                        }
-
-                        Button {
-                            ScreenTextOCRService.shared.triggerCaptureFromUI(appState: appState)
-                        } label: {
-                            Label("Capture Screen Text (OCR)", systemImage: "text.viewfinder")
-                        }
-
-                        Button {
-                            QuickVoiceRecorderService.shared.toggleRecording(into: appState)
-                        } label: {
-                            Label(
-                                voiceRecorder.isRecording ? String(localized: "Stop Voice Memo Recording") : String(localized: "Record Voice Memo"),
-                                systemImage: voiceRecorder.isRecording ? "stop.circle.fill" : "mic.fill"
-                            )
-                        }
-                    }
-
-                    Section("Utilities") {
-                        Button {
-                            textAndArchiveController.open(mode: .archive)
-                        } label: {
-                            Label("Archive Inspector & Encrypted ZIP...", systemImage: "archivebox.fill")
-                        }
-
-                        Button {
-                            textAndArchiveController.open(mode: .textTools)
-                        } label: {
-                            Label("Markdown / JSON / Base64 / URL-to-PDF...", systemImage: "curlybraces")
-                        }
-
-                        Button {
-                            quickQRController.open()
-                        } label: {
-                            Label("Quick QR Generator...", systemImage: "qrcode")
-                        }
-                    }
-
-                    Divider()
-
-                    Button {
-                        shortcutsController.open()
-                    } label: {
-                        Label("Keyboard Shortcuts (⌘/)", systemImage: "keyboard")
-                    }
-                } label: {
-                    Label("Tools", systemImage: "wrench.and.screwdriver")
-                }
-                .help("Reduce File Size, Screen Capture, Cleanup, and Utilities")
-                .accessibilityLabel("Quick Tools")
-                .accessibilityHint("Opens Reduce File Size, Screen Capture, Quick QR Generator, and Utilities")
-                .accessibilityIdentifier("toolbar.toolsMenu")
-            }
-
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    appState.openMediaViewerEmpty()
-                } label: {
-                    Label("Media Viewer", systemImage: "photo.on.rectangle.angled")
-                }
-                .help("Open Media Viewer (Photo, Markup & Video Editor)")
-                .accessibilityLabel("Media Viewer")
-                .accessibilityHint("Opens the unified photo, markup, and video viewer and editor")
-                .accessibilityIdentifier("toolbar.mediaViewer")
-            }
-
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
                     undoMenu.performUndo()
@@ -226,33 +115,6 @@ struct ContentView: View {
                 .accessibilityLabel(undoMenu.redoTitle)
                 .accessibilityHint("Reapplies the most recently undone operation")
                 .accessibilityIdentifier("toolbar.redo")
-            }
-
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    undoCoordinator.toggleEditingHistory(from: .toolbar)
-                } label: {
-                    Label("Editing History", systemImage: "clock.arrow.2.circlepath")
-                }
-                .help("Show Editing History (⌥⌘Z)")
-                .accessibilityLabel("Editing History")
-                .accessibilityHint("Opens the chronological undo, redo, and editing history timeline")
-                .accessibilityIdentifier("toolbar.editingHistory")
-                .popover(isPresented: toolbarEditingHistoryBinding, arrowEdge: .bottom) {
-                    let hasEntries = undoCoordinator.totalActiveHistoryCountAllContexts() > 0
-                        || !undoCoordinator.allChronologicalEntries(includeArchived: true).isEmpty
-                    let preferred = EditingHistoryView.preferredPopoverSize(hasEntries: hasEntries)
-                    EditingHistoryView(coordinator: undoCoordinator)
-                        .frame(
-                            minWidth: hasEntries ? 500 : 480,
-                            idealWidth: preferred.width,
-                            maxWidth: hasEntries ? 620 : 560,
-                            minHeight: hasEntries ? 320 : 248,
-                            idealHeight: preferred.height,
-                            maxHeight: hasEntries ? 450 : 320
-                        )
-                        .preferredColorScheme(preferredColorScheme)
-                }
             }
         }
         .alert(appState.errorTitle, isPresented: $appState.showError) {
@@ -346,19 +208,6 @@ struct ContentView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("content.feedbackToast")
     }
-
-    private func triggerScreenCapture(delay: ScreenCaptureDelay) {
-        Task { @MainActor in
-            do {
-                _ = try await ScreenCaptureService.shared.captureToMediaViewer(delay: delay, appState: appState)
-            } catch {
-                appState.showError(
-                    title: String(localized: "Screen Capture Failed"),
-                    message: error.localizedDescription
-                )
-            }
-        }
-    }
     
     @ViewBuilder
     private var detailView: some View {
@@ -401,17 +250,36 @@ struct ContentView: View {
 struct SidebarView: View {
     @EnvironmentObject var appState: AppState
     @ObservedObject var undoCoordinator: UndoRedoCoordinator
+    @ObservedObject var reduceFileSizeController: ReduceFileSizeSheetController
+    @ObservedObject var folderAnalyzerController: FolderSpaceAnalyzerSheetController
+    @ObservedObject var duplicateFinderController: DuplicateFinderSheetController
+    @ObservedObject var textAndArchiveController: TextAndArchiveUtilityController
+    @ObservedObject var quickQRController: QuickQRGeneratorController
+    @ObservedObject var shortcutsController: KeyboardShortcutsSheetController
+    @ObservedObject private var voiceRecorder = QuickVoiceRecorderService.shared
     var preferredColorScheme: ColorScheme?
     @State private var selection: AppNavigationTab?
 
     init(
         initialTab: AppNavigationTab,
         undoCoordinator: UndoRedoCoordinator = .shared,
-        preferredColorScheme: ColorScheme? = nil
+        preferredColorScheme: ColorScheme? = nil,
+        reduceFileSizeController: ReduceFileSizeSheetController = .shared,
+        folderAnalyzerController: FolderSpaceAnalyzerSheetController = .shared,
+        duplicateFinderController: DuplicateFinderSheetController = .shared,
+        textAndArchiveController: TextAndArchiveUtilityController = .shared,
+        quickQRController: QuickQRGeneratorController = .shared,
+        shortcutsController: KeyboardShortcutsSheetController = .shared
     ) {
         _selection = State(initialValue: initialTab)
         self.undoCoordinator = undoCoordinator
         self.preferredColorScheme = preferredColorScheme
+        self.reduceFileSizeController = reduceFileSizeController
+        self.folderAnalyzerController = folderAnalyzerController
+        self.duplicateFinderController = duplicateFinderController
+        self.textAndArchiveController = textAndArchiveController
+        self.quickQRController = quickQRController
+        self.shortcutsController = shortcutsController
     }
     
     private var activeJobCount: Int {
@@ -421,23 +289,6 @@ struct SidebarView: View {
     private var activeEditingChangeCount: Int {
         _ = undoCoordinator.timelineRevision
         return undoCoordinator.totalActiveHistoryCountAllContexts()
-    }
-
-    private var sidebarEditingHistoryBinding: Binding<Bool> {
-        Binding(
-            get: {
-                undoCoordinator.isEditingHistoryPresented
-                    && undoCoordinator.editingHistoryPresentationSource == .sidebar
-            },
-            set: { newValue in
-                if newValue {
-                    undoCoordinator.editingHistoryPresentationSource = .sidebar
-                    undoCoordinator.isEditingHistoryPresented = true
-                } else if undoCoordinator.editingHistoryPresentationSource == .sidebar {
-                    undoCoordinator.isEditingHistoryPresented = false
-                }
-            }
-        )
     }
     
     var body: some View {
@@ -472,17 +323,16 @@ struct SidebarView: View {
                 }
             }
             .listStyle(.sidebar)
-            // LC-019: keep all 9 rows fully visible at 580pt height — fixed comfortable row height,
-            // symmetric vertical content margins (no half-clipped first/last label), no rubber-banding when everything fits.
-            .environment(\.defaultMinListRowHeight, 30)
-            .contentMargins(.vertical, AppTheme.Spacing.sm, for: .scrollContent)
+            // LC-019: keep all 9 rows + compact utility footer visible at 580pt height without clipping or scroll offset.
+            .environment(\.defaultMinListRowHeight, 28)
+            .contentMargins(.vertical, AppTheme.Spacing.xs + 2, for: .scrollContent)
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: .infinity)
             .accessibilityIdentifier("sidebar.list")
 
             AppDivider()
 
-            sidebarChangesButton
+            sidebarUtilityFooter
         }
         .appMainSidebarSurface()
         .navigationSplitViewColumnWidth(
@@ -490,6 +340,200 @@ struct SidebarView: View {
             ideal: AppTheme.Layout.mainSidebarIdeal,
             max: AppTheme.Layout.mainSidebarMax
         )
+    }
+
+    private var sidebarUtilityFooter: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            sidebarReduceFileSizeButton
+            sidebarToolsMenu
+            sidebarCaptureMenu
+            sidebarChangesButton
+        }
+        .padding(.horizontal, AppTheme.Spacing.sm)
+        .padding(.vertical, AppTheme.Spacing.xs + 2)
+    }
+
+    private var sidebarReduceFileSizeButton: some View {
+        Button {
+            reduceFileSizeController.open(urls: appState.droppedFiles.map(\.url))
+        } label: {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Image(systemName: "arrow.down.right.and.arrow.up.left")
+                    .imageScale(.small)
+                    .foregroundStyle(AppTheme.Colors.accent)
+                    .frame(width: 16)
+
+                Text("Reduce File Size...")
+                    .font(AppTheme.Typography.subheadline)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .foregroundStyle(Color.primary)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, AppTheme.Spacing.sm + 2)
+            .padding(.vertical, AppTheme.Spacing.xs + 1)
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+        }
+        .buttonStyle(.plain)
+        .help("Shrink audio, images, PDFs, videos, or package into a Shareable ZIP")
+        .accessibilityLabel("Reduce File Size...")
+        .accessibilityIdentifier("sidebar.reduceFileSize")
+    }
+
+    private var sidebarToolsMenu: some View {
+        Menu {
+            Section("Compress & Clean") {
+                Button {
+                    reduceFileSizeController.open(urls: appState.droppedFiles.map(\.url))
+                } label: {
+                    Label("Reduce File Size...", systemImage: "arrow.down.right.and.arrow.up.left")
+                }
+
+                Button {
+                    folderAnalyzerController.open(directoryURL: nil)
+                } label: {
+                    Label("Folder Space Analyzer & Cleanup...", systemImage: "chart.pie.fill")
+                }
+
+                Button {
+                    duplicateFinderController.open(directoryURL: nil)
+                } label: {
+                    Label("Find Duplicate Files (SHA-256)...", systemImage: "doc.on.doc.fill")
+                }
+            }
+
+            Section("Archive & Text") {
+                Button {
+                    textAndArchiveController.open(mode: .archive)
+                } label: {
+                    Label("Archive Inspector & Encrypted ZIP...", systemImage: "archivebox.fill")
+                }
+
+                Button {
+                    textAndArchiveController.open(mode: .textTools)
+                } label: {
+                    Label("Markdown / JSON / Base64 / URL-to-PDF...", systemImage: "curlybraces")
+                }
+
+                Button {
+                    quickQRController.open()
+                } label: {
+                    Label("Quick QR Generator...", systemImage: "qrcode")
+                }
+            }
+
+            Divider()
+
+            Button {
+                shortcutsController.open()
+            } label: {
+                Label("Keyboard Shortcuts (⌘/)", systemImage: "keyboard")
+            }
+        } label: {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Image(systemName: "wrench.and.screwdriver")
+                    .imageScale(.small)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 16)
+
+                Text("Tools & Utilities")
+                    .font(AppTheme.Typography.subheadline)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .foregroundStyle(Color.primary.opacity(0.92))
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, AppTheme.Spacing.sm + 2)
+            .padding(.vertical, AppTheme.Spacing.xs + 1)
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .help("Compress, clean up folders, find duplicates, inspect archives, and convert text or QR")
+        .accessibilityLabel("Open Tools & Utilities")
+        .accessibilityIdentifier("sidebar.toolsMenu")
+    }
+
+    private var sidebarCaptureMenu: some View {
+        Menu {
+            Button {
+                appState.openMediaViewerEmpty()
+            } label: {
+                Label("Media Viewer...", systemImage: "photo.on.rectangle.angled")
+            }
+
+            Divider()
+
+            Menu {
+                Button("Instant") {
+                    triggerScreenCapture(delay: .instant)
+                }
+                Button("3s Timer") {
+                    triggerScreenCapture(delay: .threeSeconds)
+                }
+                Button("5s Timer") {
+                    triggerScreenCapture(delay: .fiveSeconds)
+                }
+            } label: {
+                Label("Capture Screen to Markup", systemImage: "camera.viewfinder")
+            }
+
+            Button {
+                ScreenTextOCRService.shared.triggerCaptureFromUI(appState: appState)
+            } label: {
+                Label("Capture Screen Text (OCR)", systemImage: "text.viewfinder")
+            }
+
+            Button {
+                QuickVoiceRecorderService.shared.toggleRecording(into: appState)
+            } label: {
+                Label(
+                    voiceRecorder.isRecording ? String(localized: "Stop Voice Memo Recording") : String(localized: "Record Voice Memo"),
+                    systemImage: voiceRecorder.isRecording ? "stop.circle.fill" : "mic.fill"
+                )
+            }
+        } label: {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Image(systemName: voiceRecorder.isRecording ? "mic.fill" : "camera.viewfinder")
+                    .imageScale(.small)
+                    .foregroundStyle(voiceRecorder.isRecording ? AppTheme.Colors.error : .secondary)
+                    .frame(width: 16)
+
+                Text("Capture & Media")
+                    .font(AppTheme.Typography.subheadline)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .foregroundStyle(Color.primary.opacity(0.92))
+
+                Spacer(minLength: 0)
+
+                if voiceRecorder.isRecording {
+                    Circle()
+                        .fill(AppTheme.Colors.error)
+                        .frame(width: 6, height: 6)
+                }
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, AppTheme.Spacing.sm + 2)
+            .padding(.vertical, AppTheme.Spacing.xs + 1)
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .help("Open Media Viewer, capture screen to markup or OCR, or record a voice memo")
+        .accessibilityLabel("Open Capture & Media")
+        .accessibilityIdentifier("sidebar.captureMenu")
     }
 
     private var sidebarChangesButton: some View {
@@ -501,14 +545,15 @@ struct SidebarView: View {
         } label: {
             HStack(spacing: AppTheme.Spacing.sm) {
                 Image(systemName: "clock.arrow.2.circlepath")
-                    .imageScale(.medium)
+                    .imageScale(.small)
                     .foregroundStyle(isChangesOpen ? AppTheme.Colors.accent : .secondary)
+                    .frame(width: 16)
 
                 Text("Changes")
-                    .font(AppTheme.Typography.body)
+                    .font(AppTheme.Typography.subheadline)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .foregroundStyle(isChangesOpen ? Color.primary : Color.primary.opacity(0.9))
+                    .foregroundStyle(isChangesOpen ? Color.primary : Color.primary.opacity(0.92))
 
                 Spacer(minLength: 0)
 
@@ -526,7 +571,7 @@ struct SidebarView: View {
                 }
             }
             .padding(.horizontal, AppTheme.Spacing.sm + 2)
-            .padding(.vertical, AppTheme.Spacing.xs + 2)
+            .padding(.vertical, AppTheme.Spacing.xs + 1)
             .background(
                 isChangesOpen ? AppTheme.Colors.accentTint : Color.clear,
                 in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
@@ -534,12 +579,10 @@ struct SidebarView: View {
             .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, AppTheme.Spacing.sm)
-        .padding(.vertical, AppTheme.Spacing.xs + 2)
         .help("Editing History & Undo/Redo (⌥⌘Z)")
         .accessibilityLabel("Changes — Editing History")
         .accessibilityIdentifier("sidebar.editingHistory")
-        .popover(isPresented: sidebarEditingHistoryBinding, arrowEdge: .trailing) {
+        .popover(isPresented: $undoCoordinator.isEditingHistoryPresented, arrowEdge: .trailing) {
             let hasEntries = undoCoordinator.totalActiveHistoryCountAllContexts() > 0
                 || !undoCoordinator.allChronologicalEntries(includeArchived: true).isEmpty
             let preferred = EditingHistoryView.preferredPopoverSize(hasEntries: hasEntries)
@@ -553,6 +596,19 @@ struct SidebarView: View {
                     maxHeight: hasEntries ? 450 : 320
                 )
                 .preferredColorScheme(preferredColorScheme)
+        }
+    }
+
+    private func triggerScreenCapture(delay: ScreenCaptureDelay) {
+        Task { @MainActor in
+            do {
+                _ = try await ScreenCaptureService.shared.captureToMediaViewer(delay: delay, appState: appState)
+            } catch {
+                appState.showError(
+                    title: String(localized: "Screen Capture Failed"),
+                    message: error.localizedDescription
+                )
+            }
         }
     }
 }

@@ -118,8 +118,8 @@ final class ConversionActivityProvenanceUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["jobs.surfaceDescription"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["jobs.openHistory"].waitForExistence(timeout: 4))
 
-        // Open toolbar Editing History popover and verify Editing History distinction
-        let editingHistoryBtn = app.buttons["toolbar.editingHistory"]
+        // Open Sidebar Editing History popover and verify Editing History distinction
+        let editingHistoryBtn = app.buttons["sidebar.editingHistory"]
         XCTAssertTrue(editingHistoryBtn.waitForExistence(timeout: 5))
         editingHistoryBtn.click()
         XCTAssertTrue(app.staticTexts["Reversible Undo/Redo editing operations stored separately from Conversion History."].waitForExistence(timeout: 5))
