@@ -58,14 +58,16 @@ final class AudioEditorStore: ObservableObject {
 
     let playbackEngine = AudioPlaybackEngine()
     private let undoCoordinator: UndoRedoCoordinator
+    private let autosaveDirectory: URL?
     private var autosaveTask: Task<Void, Never>?
     private var activeContinuousGroupID: UUID?
     private var continuousSnapshotBefore: AudioEditorProject?
     private var pendingUndoChain: Task<Void, Never>?
     private var cancellables = Set<AnyCancellable>()
 
-    init(undoCoordinator: UndoRedoCoordinator = .shared) {
+    init(undoCoordinator: UndoRedoCoordinator = .shared, autosaveDirectory: URL? = nil) {
         self.undoCoordinator = undoCoordinator
+        self.autosaveDirectory = autosaveDirectory
         var initial = AudioEditorProject()
         initial.tracks = [AudioTrack(name: "Track 1")]
         self.project = initial
@@ -93,7 +95,7 @@ final class AudioEditorStore: ObservableObject {
             .store(in: &cancellables)
 
         // Check for recoverable autosave
-        self.recoverableAutosave = ProjectPersistenceService.latestRecoverableAutosave()
+        self.recoverableAutosave = ProjectPersistenceService.latestRecoverableAutosave(directory: autosaveDirectory)
     }
 
     // MARK: - Focus & Context
@@ -697,6 +699,10 @@ final class AudioEditorStore: ObservableObject {
     // MARK: - Project Persistence & Recovery
 
     func newProject() {
+        autosaveTask?.cancel()
+        if !ProjectPersistenceService.hasMeaningfulContent(project) {
+            ProjectPersistenceService.clearAutosave(for: project.id, directory: autosaveDirectory)
+        }
         playbackEngine.stop()
         var fresh = AudioEditorProject()
         fresh.tracks = [AudioTrack(name: "Track 1")]
@@ -722,7 +728,8 @@ final class AudioEditorStore: ObservableObject {
             project = saved
             currentProjectURL = canonicalURL
             isDirty = false
-            ProjectPersistenceService.clearAutosave(for: project.id)
+            autosaveTask?.cancel()
+            ProjectPersistenceService.clearAutosave(for: project.id, directory: autosaveDirectory)
             recoverableAutosave = nil
             statusMessage = "Saved \(canonicalURL.lastPathComponent)"
         } catch {
@@ -767,9 +774,10 @@ final class AudioEditorStore: ObservableObject {
     }
 
     func discardRecoverableAutosave() {
-        if let snap = recoverableAutosave {
-            ProjectPersistenceService.clearAutosave(for: snap.projectID)
+        if !ProjectPersistenceService.hasMeaningfulContent(project) {
+            autosaveTask?.cancel()
         }
+        ProjectPersistenceService.clearAllAutosaves(directory: autosaveDirectory)
         recoverableAutosave = nil
     }
 
@@ -799,10 +807,19 @@ final class AudioEditorStore: ObservableObject {
         autosaveTask?.cancel()
         let snapshot = project
         let fileURL = currentProjectURL
+        let dir = autosaveDirectory
+        guard ProjectPersistenceService.hasMeaningfulContent(snapshot) else {
+            ProjectPersistenceService.clearAutosave(for: snapshot.id, directory: dir)
+            return
+        }
         autosaveTask = Task {
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard !Task.isCancelled else { return }
-            try? ProjectPersistenceService.writeAutosave(project: snapshot, projectFileURL: fileURL)
+            try? ProjectPersistenceService.writeAutosave(
+                project: snapshot,
+                projectFileURL: fileURL,
+                directory: dir
+            )
         }
     }
 

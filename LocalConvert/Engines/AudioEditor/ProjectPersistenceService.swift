@@ -300,11 +300,27 @@ enum ProjectPersistenceService {
 
     // MARK: - Autosave & Crash Recovery
 
+    /// Returns `true` only when the project contains user-authored audio content (clips,
+    /// imported media assets, markers, or effects) rather than a blank default `"Untitled Project"`.
+    static func hasMeaningfulContent(_ project: AudioEditorProject) -> Bool {
+        if project.tracks.contains(where: { !$0.clips.isEmpty || !$0.effectSlots.isEmpty }) {
+            return true
+        }
+        if !project.mediaAssets.isEmpty || !project.markers.isEmpty || !project.masterEffects.isEmpty {
+            return true
+        }
+        return false
+    }
+
     static func writeAutosave(
         project: AudioEditorProject,
         projectFileURL: URL?,
         directory: URL? = nil
     ) throws {
+        guard hasMeaningfulContent(project) else {
+            clearAutosave(for: project.id, directory: directory)
+            return
+        }
         let dir = directory ?? recoveryDirectoryURL
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var v3Project = project
@@ -323,6 +339,17 @@ enum ProjectPersistenceService {
         try? FileManager.default.removeItem(at: autosaveURL(for: projectID, directory: directory))
     }
 
+    static func clearAllAutosaves(directory: URL? = nil) {
+        let dir = directory ?? recoveryDirectoryURL
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: dir,
+            includingPropertiesForKeys: nil
+        ) else { return }
+        for url in files where url.lastPathComponent.hasPrefix("autosave-") && url.pathExtension == "json" {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
     static func latestRecoverableAutosave(directory: URL? = nil) -> AudioAutosaveSnapshot? {
         let dir = directory ?? recoveryDirectoryURL
         guard let files = try? FileManager.default.contentsOfDirectory(
@@ -337,11 +364,14 @@ enum ProjectPersistenceService {
                 return d0 > d1
             }
         for url in candidates {
-            if let data = try? Data(contentsOf: url),
-               let snap = try? decoder().decode(AudioAutosaveSnapshot.self, from: data),
-               !snap.project.tracks.isEmpty {
-                return snap
+            guard let data = try? Data(contentsOf: url),
+                  let snap = try? decoder().decode(AudioAutosaveSnapshot.self, from: data),
+                  hasMeaningfulContent(snap.project) else {
+                // Remove stale empty/corrupt autosaves so empty "Untitled Project" banners never recur.
+                try? FileManager.default.removeItem(at: url)
+                continue
             }
+            return snap
         }
         return nil
     }

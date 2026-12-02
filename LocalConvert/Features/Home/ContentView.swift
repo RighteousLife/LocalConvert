@@ -330,7 +330,7 @@ struct SidebarView: View {
             .frame(maxHeight: .infinity)
             .accessibilityIdentifier("sidebar.list")
 
-            AppDivider()
+            Divider()
 
             sidebarUtilityFooter
         }
@@ -357,25 +357,13 @@ struct SidebarView: View {
         Button {
             reduceFileSizeController.open(urls: appState.droppedFiles.map(\.url))
         } label: {
-            HStack(spacing: AppTheme.Spacing.sm) {
-                Image(systemName: "arrow.down.right.and.arrow.up.left")
-                    .imageScale(.small)
-                    .foregroundStyle(AppTheme.Colors.accent)
-                    .frame(width: 16)
-
-                Text("Reduce File Size...")
-                    .font(AppTheme.Typography.subheadline)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .foregroundStyle(Color.primary)
-
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, AppTheme.Spacing.sm + 2)
-            .padding(.vertical, AppTheme.Spacing.xs + 1)
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+            sidebarFooterRowLabel(
+                title: String(localized: "Reduce File Size..."),
+                systemImage: "arrow.down.right.and.arrow.up.left",
+                iconColor: AppTheme.Colors.accent
+            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SidebarUtilityButtonStyle())
         .help("Shrink audio, images, PDFs, videos, or package into a Shareable ZIP")
         .accessibilityLabel("Reduce File Size...")
         .accessibilityIdentifier("sidebar.reduceFileSize")
@@ -431,31 +419,16 @@ struct SidebarView: View {
                 Label("Keyboard Shortcuts (⌘/)", systemImage: "keyboard")
             }
         } label: {
-            HStack(spacing: AppTheme.Spacing.sm) {
-                Image(systemName: "wrench.and.screwdriver")
-                    .imageScale(.small)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 16)
-
-                Text("Tools & Utilities")
-                    .font(AppTheme.Typography.subheadline)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .foregroundStyle(Color.primary.opacity(0.92))
-
-                Spacer(minLength: 0)
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, AppTheme.Spacing.sm + 2)
-            .padding(.vertical, AppTheme.Spacing.xs + 1)
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+            sidebarFooterRowLabel(
+                title: String(localized: "Tools & Utilities"),
+                systemImage: "wrench.and.screwdriver",
+                iconColor: .secondary
+            )
         }
         .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .menuIndicator(.visible)
+        .controlSize(.regular)
+        .modifier(SidebarUtilityHoverBackground())
         .help("Compress, clean up folders, find duplicates, inspect archives, and convert text or QR")
         .accessibilityLabel("Open Tools & Utilities")
         .accessibilityIdentifier("sidebar.toolsMenu")
@@ -500,37 +473,17 @@ struct SidebarView: View {
                 )
             }
         } label: {
-            HStack(spacing: AppTheme.Spacing.sm) {
-                Image(systemName: voiceRecorder.isRecording ? "mic.fill" : "camera.viewfinder")
-                    .imageScale(.small)
-                    .foregroundStyle(voiceRecorder.isRecording ? AppTheme.Colors.error : .secondary)
-                    .frame(width: 16)
-
-                Text("Capture & Media")
-                    .font(AppTheme.Typography.subheadline)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .foregroundStyle(Color.primary.opacity(0.92))
-
-                Spacer(minLength: 0)
-
-                if voiceRecorder.isRecording {
-                    Circle()
-                        .fill(AppTheme.Colors.error)
-                        .frame(width: 6, height: 6)
-                }
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, AppTheme.Spacing.sm + 2)
-            .padding(.vertical, AppTheme.Spacing.xs + 1)
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+            sidebarFooterRowLabel(
+                title: String(localized: "Capture & Media"),
+                systemImage: voiceRecorder.isRecording ? "mic.fill" : "camera.viewfinder",
+                iconColor: voiceRecorder.isRecording ? AppTheme.Colors.error : .secondary,
+                showRecordingDot: voiceRecorder.isRecording
+            )
         }
         .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .menuIndicator(.visible)
+        .controlSize(.regular)
+        .modifier(SidebarUtilityHoverBackground())
         .help("Open Media Viewer, capture screen to markup or OCR, or record a voice memo")
         .accessibilityLabel("Open Capture & Media")
         .accessibilityIdentifier("sidebar.captureMenu")
@@ -543,42 +496,15 @@ struct SidebarView: View {
         return Button {
             undoCoordinator.toggleEditingHistory(from: .sidebar)
         } label: {
-            HStack(spacing: AppTheme.Spacing.sm) {
-                Image(systemName: "clock.arrow.2.circlepath")
-                    .imageScale(.small)
-                    .foregroundStyle(isChangesOpen ? AppTheme.Colors.accent : .secondary)
-                    .frame(width: 16)
-
-                Text("Changes")
-                    .font(AppTheme.Typography.subheadline)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .foregroundStyle(isChangesOpen ? Color.primary : Color.primary.opacity(0.92))
-
-                Spacer(minLength: 0)
-
-                if changeCount > 0 {
-                    Text("\(min(changeCount, 999))")
-                        .font(AppTheme.Typography.monoCaption)
-                        .monospacedDigit()
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1.5)
-                        .background(
-                            isChangesOpen ? AppTheme.Colors.accent.opacity(0.22) : AppTheme.Colors.neutralTint,
-                            in: Capsule()
-                        )
-                        .foregroundStyle(isChangesOpen ? AppTheme.Colors.accent : .secondary)
-                }
-            }
-            .padding(.horizontal, AppTheme.Spacing.sm + 2)
-            .padding(.vertical, AppTheme.Spacing.xs + 1)
-            .background(
-                isChangesOpen ? AppTheme.Colors.accentTint : Color.clear,
-                in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+            sidebarFooterRowLabel(
+                title: String(localized: "Changes"),
+                systemImage: "clock.arrow.2.circlepath",
+                iconColor: isChangesOpen ? AppTheme.Colors.accent : .secondary,
+                trailingBadgeCount: changeCount,
+                isActive: isChangesOpen
             )
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SidebarUtilityButtonStyle(isSelected: isChangesOpen))
         .help("Editing History & Undo/Redo (⌥⌘Z)")
         .accessibilityLabel("Changes — Editing History")
         .accessibilityIdentifier("sidebar.editingHistory")
@@ -588,15 +514,62 @@ struct SidebarView: View {
             let preferred = EditingHistoryView.preferredPopoverSize(hasEntries: hasEntries)
             EditingHistoryView(coordinator: undoCoordinator)
                 .frame(
-                    minWidth: hasEntries ? 500 : 480,
+                    minWidth: hasEntries ? 480 : 450,
                     idealWidth: preferred.width,
-                    maxWidth: hasEntries ? 620 : 560,
-                    minHeight: hasEntries ? 320 : 248,
+                    maxWidth: hasEntries ? 600 : 520,
+                    minHeight: hasEntries ? 300 : 220,
                     idealHeight: preferred.height,
-                    maxHeight: hasEntries ? 450 : 320
+                    maxHeight: hasEntries ? 440 : 270
                 )
                 .preferredColorScheme(preferredColorScheme)
         }
+    }
+
+    private func sidebarFooterRowLabel(
+        title: String,
+        systemImage: String,
+        iconColor: Color,
+        showRecordingDot: Bool = false,
+        trailingBadgeCount: Int = 0,
+        isActive: Bool = false
+    ) -> some View {
+        HStack(spacing: AppTheme.Spacing.sm) {
+            Image(systemName: systemImage)
+                .imageScale(.medium)
+                .foregroundStyle(iconColor)
+                .frame(width: 18, alignment: .center)
+
+            Text(title)
+                .font(AppTheme.Typography.subheadline)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .foregroundStyle(isActive ? Color.primary : Color.primary.opacity(0.92))
+
+            Spacer(minLength: 0)
+
+            if showRecordingDot {
+                Circle()
+                    .fill(AppTheme.Colors.error)
+                    .frame(width: 6, height: 6)
+            }
+
+            if trailingBadgeCount > 0 {
+                Text("\(min(trailingBadgeCount, 999))")
+                    .font(AppTheme.Typography.monoCaption)
+                    .monospacedDigit()
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(
+                        isActive ? AppTheme.Colors.accent.opacity(0.20) : Color.primary.opacity(0.08),
+                        in: Capsule()
+                    )
+                    .foregroundStyle(isActive ? AppTheme.Colors.accent : .secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, AppTheme.Spacing.sm)
+        .padding(.vertical, 5)
+        .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 
     private func triggerScreenCapture(delay: ScreenCaptureDelay) {
@@ -681,5 +654,52 @@ private struct RestoredQueueBannerView: View {
             }
         }
         appState.selectedTab = .convert
+    }
+}
+
+// MARK: - Native Sidebar Footer Row Styling
+
+private struct SidebarUtilityButtonStyle: ButtonStyle {
+    var isSelected: Bool = false
+    @State private var isHovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(backgroundShape(isPressed: configuration.isPressed))
+            .onHover { hovering in
+                isHovered = hovering
+            }
+    }
+
+    private func backgroundShape(isPressed: Bool) -> some View {
+        let fill: Color = {
+            if isSelected {
+                return Color.accentColor.opacity(isPressed ? 0.22 : 0.14)
+            }
+            if isPressed {
+                return Color.primary.opacity(0.10)
+            }
+            if isHovered {
+                return Color.primary.opacity(0.06)
+            }
+            return Color.clear
+        }()
+        return RoundedRectangle(cornerRadius: 6, style: .continuous)
+            .fill(fill)
+    }
+}
+
+private struct SidebarUtilityHoverBackground: ViewModifier {
+    @State private var isHovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(isHovered ? Color.primary.opacity(0.06) : Color.clear)
+            )
+            .onHover { hovering in
+                isHovered = hovering
+            }
     }
 }

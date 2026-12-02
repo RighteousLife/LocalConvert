@@ -20817,6 +20817,22 @@
         }
       }
     },
+    "Recover": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recover"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurtar"
+          }
+        }
+      }
+    },
     "Recovery Artifact Storage Limit": {
       "localizations": {
         "en": {
@@ -28637,6 +28653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sesi aç (⌘M)"
+          }
+        }
+      }
+    },
+    "Unsaved session found for \"%@\" (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved session found for \"%@\" (%@)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" için kaydedilmemiş oturum bulundu (%@)."
           }
         }
       }

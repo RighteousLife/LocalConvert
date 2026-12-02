@@ -24,8 +24,8 @@ struct EditingHistoryView: View {
 
     static func preferredPopoverSize(hasEntries: Bool) -> CGSize {
         hasEntries
-            ? CGSize(width: 560, height: 384)
-            : CGSize(width: 520, height: 276)
+            ? CGSize(width: 540, height: 372)
+            : CGSize(width: 480, height: 240)
     }
 
     init(coordinator: UndoRedoCoordinator = .shared) {
@@ -111,13 +111,12 @@ struct EditingHistoryView: View {
     var body: some View {
         VStack(spacing: 0) {
             headerSection
-            AppDivider()
+            Divider()
             controlsBar
-            AppDivider()
+            Divider()
             bannersSection
             timelineContent
         }
-        .background(AppTheme.Colors.workspaceBackground)
         .task {
             coordinator.validateStaleness()
             recoveryUsageBytes = await coordinator.currentRecoveryUsageBytes()
@@ -170,7 +169,11 @@ struct EditingHistoryView: View {
                         .accessibilityHint("Clears active and archived entries in the displayed editing history scope")
                     }
 
-                    AppHeaderPill(text: storageSummaryText)
+                    Text(storageSummaryText)
+                        .font(AppTheme.Typography.monoCaption)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, 2)
                 }
             }
 
@@ -185,7 +188,6 @@ struct EditingHistoryView: View {
         .padding(.bottom, AppTheme.Spacing.xs + 2)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editingHistory.surfaceDescription")
-        .background(AppTheme.Colors.subtleSurface)
     }
 
     private var storageSummaryText: String {
@@ -224,7 +226,6 @@ struct EditingHistoryView: View {
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.xs + 2)
-        .background(AppTheme.Colors.subtleSurface)
     }
 
     @ViewBuilder
@@ -424,40 +425,25 @@ struct EditingHistoryView: View {
     }
 
     private func compactEmptyState(icon: String, title: String, subtitle: String) -> some View {
-        VStack(spacing: AppTheme.Spacing.sm) {
-            VStack(spacing: AppTheme.Spacing.sm) {
-                Image(systemName: icon)
-                    .font(.system(size: 24, weight: .light))
+        ContentUnavailableView {
+            Label(title, systemImage: icon)
+                .font(.headline)
+        } description: {
+            VStack(spacing: 4) {
+                Text(subtitle)
+                    .font(AppTheme.Typography.caption)
                     .foregroundStyle(.secondary)
-
-                VStack(spacing: AppTheme.Spacing.xxs + 1) {
-                    Text(title)
-                        .font(AppTheme.Typography.sectionTitle)
-                        .foregroundStyle(.primary)
-
-                    Text(subtitle)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 390)
-                }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 360)
 
                 Text("⌘Z Undo · ⇧⌘Z Redo · ⌥⌘Z History")
                     .font(AppTheme.Typography.monoCaption)
                     .foregroundStyle(.tertiary)
-                    .padding(.top, 2)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, AppTheme.Spacing.lg)
-            .padding(.vertical, AppTheme.Spacing.md)
-            .background(AppTheme.Colors.cardBackground, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md))
-            .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.md)
-                    .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
-            )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(AppTheme.Spacing.md)
+        .padding(.horizontal, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.xs)
     }
 
     private func sectionLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {
@@ -529,12 +515,11 @@ struct EditingHistoryView: View {
             .accessibilityHint(helpText)
         }
         .padding(.horizontal, AppTheme.Spacing.md)
-        .padding(.vertical, AppTheme.Spacing.sm + 1)
-        .background(AppTheme.Colors.elevatedSurface)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
+        .padding(.vertical, AppTheme.Spacing.sm)
+        .background(Color.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.07), lineWidth: 1)
         )
     }
 
@@ -676,22 +661,26 @@ struct EditingHistoryView: View {
             }
         }
         .padding(.horizontal, AppTheme.Spacing.md)
-        .padding(.vertical, AppTheme.Spacing.sm + 1)
-        .background(isArchived ? AppTheme.Colors.elevatedSurface : AppTheme.Colors.cardBackground)
+        .padding(.vertical, AppTheme.Spacing.sm)
+        .background(
+            isCurrentHead
+                ? Color.accentColor.opacity(0.07)
+                : Color.primary.opacity(isArchived ? 0.02 : 0.035),
+            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+        )
         .opacity(isUndone ? 0.72 : (isArchived ? 0.82 : 1.0))
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
         .overlay {
             if isUndone {
-                RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .strokeBorder(
                         AppTheme.Colors.warning.opacity(0.65),
                         style: StrokeStyle(lineWidth: 1, dash: [4, 3])
                     )
             } else {
-                RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .strokeBorder(
-                        isCurrentHead ? AppTheme.Colors.accent.opacity(0.55) : Color.primary.opacity(0.08),
-                        lineWidth: isCurrentHead ? 1.5 : 1
+                        isCurrentHead ? AppTheme.Colors.accent.opacity(0.45) : Color.primary.opacity(0.07),
+                        lineWidth: isCurrentHead ? 1.25 : 1
                     )
             }
         }
