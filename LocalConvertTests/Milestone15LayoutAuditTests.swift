@@ -120,7 +120,11 @@ final class Milestone15LayoutAuditTests: XCTestCase {
             }
 
             func findSidebarTable(in view: NSView) -> (NSScrollView, NSTableView)? {
-                if let sv = view as? NSScrollView, let tv = sv.documentView as? NSTableView, tv.numberOfRows == 9 {
+                if let sv = view as? NSScrollView,
+                   let tv = sv.documentView as? NSTableView,
+                   tv.numberOfRows >= AppNavigationTab.sidebarTabs.count,
+                   tv.numberOfRows <= AppNavigationTab.sidebarTabs.count + 2,
+                   tv.convert(tv.rect(ofRow: 0), to: nil).minX < 80 {
                     return (sv, tv)
                 }
                 for child in view.subviews {
@@ -133,7 +137,7 @@ final class Milestone15LayoutAuditTests: XCTestCase {
 
             guard let root = window.contentView?.superview,
                   let (scrollView, tableView) = findSidebarTable(in: root) else {
-                XCTFail("[\(context)] Expected 9-row sidebar NSTableView in NSWindow hierarchy")
+                XCTFail("[\(context)] Expected unified sidebar NSTableView in NSWindow hierarchy")
                 return
             }
 
@@ -143,7 +147,7 @@ final class Milestone15LayoutAuditTests: XCTestCase {
                 accuracy: 1.0,
                 "[\(context)] Sidebar must not start scrolled down"
             )
-            XCTAssertEqual(tableView.numberOfRows, 9)
+            XCTAssertGreaterThanOrEqual(tableView.numberOfRows, AppNavigationTab.sidebarTabs.count)
             for row in 0..<tableView.numberOfRows {
                 let rowInWin = tableView.convert(tableView.rect(ofRow: row), to: nil)
                 XCTAssertGreaterThanOrEqual(

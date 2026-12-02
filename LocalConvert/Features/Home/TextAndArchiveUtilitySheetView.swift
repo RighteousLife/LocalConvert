@@ -1029,8 +1029,14 @@ struct TextAndArchiveUtilitySheetView: View {
     @State private var lastSavedURL: URL? = nil
     @State private var errorMessage: String? = nil
 
-    init(controller: TextAndArchiveUtilityController = .shared) {
+    private let isEmbeddedInWorkspace: Bool
+
+    init(
+        controller: TextAndArchiveUtilityController = .shared,
+        isEmbeddedInWorkspace: Bool = false
+    ) {
         self.controller = controller
+        self.isEmbeddedInWorkspace = isEmbeddedInWorkspace
     }
 
     private var filteredEntries: [ArchiveEntry] {
@@ -1090,7 +1096,14 @@ struct TextAndArchiveUtilitySheetView: View {
             AppDivider()
             footerBar
         }
-        .frame(minWidth: 660, idealWidth: 760, maxWidth: 800, minHeight: 460, idealHeight: 520, maxHeight: 560)
+        .frame(
+            minWidth: isEmbeddedInWorkspace ? 0 : 660,
+            idealWidth: isEmbeddedInWorkspace ? nil : 760,
+            maxWidth: isEmbeddedInWorkspace ? .infinity : 800,
+            minHeight: isEmbeddedInWorkspace ? 0 : 460,
+            idealHeight: isEmbeddedInWorkspace ? nil : 520,
+            maxHeight: isEmbeddedInWorkspace ? .infinity : 560
+        )
         .appWorkspaceSurface()
         .task(id: controller.selectedArchiveURL) {
             if let incoming = controller.selectedArchiveURL, incoming != archiveURL {
@@ -1100,7 +1113,9 @@ struct TextAndArchiveUtilitySheetView: View {
             }
         }
         .onExitCommand {
-            controller.dismiss()
+            if !isEmbeddedInWorkspace {
+                controller.dismiss()
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("textArchiveUtility.sheet")
@@ -1109,6 +1124,33 @@ struct TextAndArchiveUtilitySheetView: View {
     // MARK: - Header & Footer
 
     private var headerBar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                headerTitleBlock
+                Spacer(minLength: AppTheme.Spacing.sm)
+                modePickerControl
+                if !isEmbeddedInWorkspace {
+                    doneButtonControl
+                }
+            }
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                HStack(spacing: AppTheme.Spacing.md) {
+                    headerTitleBlock
+                    Spacer(minLength: 0)
+                    if !isEmbeddedInWorkspace {
+                        doneButtonControl
+                    }
+                }
+                modePickerControl
+            }
+        }
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.vertical, AppTheme.Spacing.md)
+        .background(AppTheme.Colors.subtleSurface)
+    }
+
+    private var headerTitleBlock: some View {
         HStack(spacing: AppTheme.Spacing.md) {
             ZStack {
                 RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
@@ -1129,30 +1171,29 @@ struct TextAndArchiveUtilitySheetView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-
-            Spacer(minLength: AppTheme.Spacing.sm)
-
-            Picker("Mode", selection: $controller.selectedMode) {
-                ForEach(TextAndArchiveUtilityMode.allCases) { mode in
-                    Text(mode.displayTitle).tag(mode)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 290)
-            .accessibilityIdentifier("textArchiveUtility.modePicker")
-
-            Button("Done") {
-                controller.dismiss()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityIdentifier("textArchiveUtility.doneButton")
         }
-        .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.md)
-        .background(AppTheme.Colors.subtleSurface)
+    }
+
+    private var modePickerControl: some View {
+        Picker("Mode", selection: $controller.selectedMode) {
+            ForEach(TextAndArchiveUtilityMode.allCases) { mode in
+                Text(mode.displayTitle).tag(mode)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 290)
+        .accessibilityIdentifier("textArchiveUtility.modePicker")
+    }
+
+    private var doneButtonControl: some View {
+        Button("Done") {
+            controller.dismiss()
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .keyboardShortcut(.cancelAction)
+        .accessibilityIdentifier("textArchiveUtility.doneButton")
     }
 
     private var footerBar: some View {

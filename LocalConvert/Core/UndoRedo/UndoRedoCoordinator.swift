@@ -96,6 +96,11 @@ final class UndoRedoCoordinator: ObservableObject {
             .removeDuplicates()
             .sink { [weak self] newTab in
                 guard let self else { return }
+                if newTab == .changes {
+                    // Keep the active module context & stack live when viewing Changes in the main pane.
+                    self.refreshPublishedState()
+                    return
+                }
                 self.currentTab = newTab
                 self.recomputeActiveContext()
             }

@@ -36,6 +36,7 @@ struct DuplicateFinderSheetView: View {
     private let directoryPicker: (@MainActor () -> URL?)?
     private let trashHandler: DuplicateFileScannerEngine.TrashHandler
     private let onRemoveTrashedURLs: ((Set<URL>) -> Void)?
+    private let isEmbeddedInWorkspace: Bool
 
     @State private var selectedDirectoryURL: URL? = nil
     @State private var includeSubdirectories: Bool = true
@@ -53,12 +54,14 @@ struct DuplicateFinderSheetView: View {
         controller: DuplicateFinderSheetController = .shared,
         directoryPicker: (@MainActor () -> URL?)? = nil,
         trashHandler: @escaping DuplicateFileScannerEngine.TrashHandler = DuplicateFileScannerEngine.liveTrashHandler,
-        onRemoveTrashedURLs: ((Set<URL>) -> Void)? = nil
+        onRemoveTrashedURLs: ((Set<URL>) -> Void)? = nil,
+        isEmbeddedInWorkspace: Bool = false
     ) {
         self.controller = controller
         self.directoryPicker = directoryPicker
         self.trashHandler = trashHandler
         self.onRemoveTrashedURLs = onRemoveTrashedURLs
+        self.isEmbeddedInWorkspace = isEmbeddedInWorkspace
         _selectedDirectoryURL = State(initialValue: controller.initialDirectoryURL)
     }
 
@@ -111,7 +114,14 @@ struct DuplicateFinderSheetView: View {
             AppDivider()
             footerBar
         }
-        .frame(minWidth: 660, idealWidth: 760, maxWidth: 800, minHeight: 440, idealHeight: 520, maxHeight: 560)
+        .frame(
+            minWidth: isEmbeddedInWorkspace ? 0 : 660,
+            idealWidth: isEmbeddedInWorkspace ? nil : 760,
+            maxWidth: isEmbeddedInWorkspace ? .infinity : 800,
+            minHeight: isEmbeddedInWorkspace ? 0 : 440,
+            idealHeight: isEmbeddedInWorkspace ? nil : 520,
+            maxHeight: isEmbeddedInWorkspace ? .infinity : 560
+        )
         .appWorkspaceSurface()
         .onChange(of: controller.initialDirectoryURL) { _, newURL in
             if let newURL {
@@ -126,7 +136,9 @@ struct DuplicateFinderSheetView: View {
             scanTask = nil
         }
         .onExitCommand {
-            controller.dismiss()
+            if !isEmbeddedInWorkspace {
+                controller.dismiss()
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("duplicateFinder.sheet")
@@ -159,13 +171,15 @@ struct DuplicateFinderSheetView: View {
 
             Spacer(minLength: AppTheme.Spacing.sm)
 
-            Button("Done") {
-                controller.dismiss()
+            if !isEmbeddedInWorkspace {
+                Button("Done") {
+                    controller.dismiss()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("duplicateFinder.doneButton")
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityIdentifier("duplicateFinder.doneButton")
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.md)

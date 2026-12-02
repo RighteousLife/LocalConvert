@@ -14,6 +14,7 @@ struct EditingHistoryView: View {
     }
 
     @ObservedObject var coordinator: UndoRedoCoordinator
+    private let isEmbeddedInWorkspace: Bool
     @AppStorage("settings.recoveryArtifactStorageLimitMB", store: AppStoragePaths.userDefaults)
     private var recoveryArtifactStorageLimitMBRaw: Int = EditingHistoryLimitDefaults.defaultRecoveryStorageLimitMB
 
@@ -28,8 +29,12 @@ struct EditingHistoryView: View {
             : CGSize(width: 480, height: 240)
     }
 
-    init(coordinator: UndoRedoCoordinator = .shared) {
+    init(
+        coordinator: UndoRedoCoordinator = .shared,
+        isEmbeddedInWorkspace: Bool = false
+    ) {
         self.coordinator = coordinator
+        self.isEmbeddedInWorkspace = isEmbeddedInWorkspace
     }
 
     private var displayedContext: OperationContext? {
@@ -117,6 +122,8 @@ struct EditingHistoryView: View {
             bannersSection
             timelineContent
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(isEmbeddedInWorkspace ? AppTheme.Colors.workspaceBackground : Color.clear)
         .task {
             coordinator.validateStaleness()
             recoveryUsageBytes = await coordinator.currentRecoveryUsageBytes()

@@ -470,8 +470,8 @@ struct LocalConvertApp: App {
                 Divider()
 
                 Button("Editing History...") {
-                    AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                    undoCoordinator.toggleEditingHistory(from: .sidebar)
+                    AppLifecycleManager.shared.restoreOrActivateMainWindow(selectTab: .changes, appState: appState)
+                    undoCoordinator.dismissEditingHistory()
                 }
                 .keyboardShortcut(KeyboardShortcutDescriptor.swiftUIShortcut(forID: "editing_history"))
             }

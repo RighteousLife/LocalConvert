@@ -132,10 +132,13 @@ final class Milestone21SidebarMenusTests: XCTestCase {
         XCTAssertFalse(source.contains("toolbar.toolsMenu"), "Tools menu must be relocated out of top toolbar")
         XCTAssertFalse(source.contains("toolbar.mediaViewer"), "Media Viewer button must be relocated out of top toolbar")
         XCTAssertFalse(source.contains("toolbar.editingHistory"), "Editing History button must be relocated out of top toolbar")
-        XCTAssertTrue(source.contains("sidebar.reduceFileSize"), "Sidebar Reduce File Size action should be present")
-        XCTAssertTrue(source.contains("sidebar.toolsMenu"), "Sidebar Tools & Utilities menu should be present")
-        XCTAssertTrue(source.contains("sidebar.captureMenu"), "Sidebar Capture & Media menu should be present")
-        XCTAssertTrue(source.contains("sidebar.editingHistory"), "Sidebar Changes button should be present")
+        XCTAssertTrue(source.contains("AppNavigationTab.utilitySidebarTabs"), "Sidebar should render utility tabs as real main-pane sections")
+        XCTAssertFalse(source.contains("sidebar.toolsMenu"), "Floating sidebar.toolsMenu should be removed")
+        XCTAssertFalse(source.contains("sidebar.captureMenu"), "Floating sidebar.captureMenu should be removed")
+        XCTAssertEqual(AppNavigationTab.reduceFileSize.sidebarAccessibilityIdentifier, "sidebar.tab.reduce_file_size")
+        XCTAssertEqual(AppNavigationTab.utilities.sidebarAccessibilityIdentifier, "sidebar.tab.tools_and_utilities")
+        XCTAssertEqual(AppNavigationTab.captureAndMedia.sidebarAccessibilityIdentifier, "sidebar.tab.capture_and_media")
+        XCTAssertEqual(AppNavigationTab.changes.sidebarAccessibilityIdentifier, "sidebar.tab.changes")
     }
 
     // MARK: - 2. Sidebar Utility Footer 820x580 Bounds & Zero Scroll Offset (Light & Dark)
@@ -191,7 +194,11 @@ final class Milestone21SidebarMenusTests: XCTestCase {
             }
 
             func findSidebarTable(in view: NSView) -> (NSScrollView, NSTableView)? {
-                if let sv = view as? NSScrollView, let tv = sv.documentView as? NSTableView, tv.numberOfRows == 9 {
+                if let sv = view as? NSScrollView,
+                   let tv = sv.documentView as? NSTableView,
+                   tv.numberOfRows >= AppNavigationTab.sidebarTabs.count,
+                   tv.numberOfRows <= AppNavigationTab.sidebarTabs.count + 2,
+                   tv.convert(tv.rect(ofRow: 0), to: nil).minX < 80 {
                     return (sv, tv)
                 }
                 for child in view.subviews {
@@ -204,7 +211,7 @@ final class Milestone21SidebarMenusTests: XCTestCase {
 
             guard let root = window.contentView?.superview,
                   let (scrollView, tableView) = findSidebarTable(in: root) else {
-                XCTFail("[\(appearanceName.rawValue)] Expected 9-row sidebar NSTableView")
+                XCTFail("[\(appearanceName.rawValue)] Expected unified sidebar NSTableView")
                 continue
             }
 
@@ -214,7 +221,7 @@ final class Milestone21SidebarMenusTests: XCTestCase {
                 accuracy: 1.0,
                 "[\(appearanceName.rawValue)] Sidebar list must not scroll vertically at 580pt"
             )
-            XCTAssertEqual(tableView.numberOfRows, 9)
+            XCTAssertGreaterThanOrEqual(tableView.numberOfRows, AppNavigationTab.sidebarTabs.count)
             for row in 0..<tableView.numberOfRows {
                 let rowInWin = tableView.convert(tableView.rect(ofRow: row), to: nil)
                 XCTAssertGreaterThanOrEqual(rowInWin.minY, 0.0, "[\(appearanceName.rawValue)] row \(row) clipped below bottom")

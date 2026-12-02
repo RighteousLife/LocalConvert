@@ -107,6 +107,10 @@ enum AppNavigationTab: String, Hashable, CaseIterable, Identifiable {
     case presets = "Presets"
     case history = "History"
     case settings = "Settings"
+    case reduceFileSize = "Reduce File Size"
+    case utilities = "Tools & Utilities"
+    case captureAndMedia = "Capture & Media"
+    case changes = "Changes"
 
     /// The 9 primary sidebar tabs in exact navigation/shortcut (`⌘1`–`⌘9`) order.
     /// `.audioToolbox` is retained solely as an internal compatibility route that redirects
@@ -122,6 +126,28 @@ enum AppNavigationTab: String, Hashable, CaseIterable, Identifiable {
         .history,
         .settings
     ]
+
+    /// Secondary sidebar section tabs that open directly inside the main detail workspace.
+    static let utilitySidebarTabs: [AppNavigationTab] = [
+        .reduceFileSize,
+        .utilities,
+        .captureAndMedia,
+        .changes
+    ]
+
+    /// All tabs rendered in the left sidebar across its primary and Tools sections.
+    static let sidebarTabs: [AppNavigationTab] = allCases + utilitySidebarTabs
+
+    var sidebarAccessibilityIdentifier: String {
+        switch self {
+        case .reduceFileSize: return "sidebar.tab.reduce_file_size"
+        case .utilities: return "sidebar.tab.tools_and_utilities"
+        case .captureAndMedia: return "sidebar.tab.capture_and_media"
+        case .changes: return "sidebar.tab.changes"
+        default:
+            return "sidebar.tab.\(rawValue.lowercased().replacingOccurrences(of: " ", with: "_"))"
+        }
+    }
     
     var id: String { rawValue }
 
@@ -137,6 +163,10 @@ enum AppNavigationTab: String, Hashable, CaseIterable, Identifiable {
         case .presets: return String(localized: "Presets")
         case .history: return String(localized: "History")
         case .settings: return String(localized: "Settings")
+        case .reduceFileSize: return String(localized: "Reduce File Size")
+        case .utilities: return String(localized: "Tools & Utilities")
+        case .captureAndMedia: return String(localized: "Capture & Media")
+        case .changes: return String(localized: "Changes")
         }
     }
 
@@ -162,6 +192,14 @@ enum AppNavigationTab: String, Hashable, CaseIterable, Identifiable {
             return String(localized: "Browse past conversions and output file provenance")
         case .settings:
             return String(localized: "Configure appearance, output defaults, shortcuts, and privacy")
+        case .reduceFileSize:
+            return String(localized: "Shrink audio, images, PDFs, videos, or package into a Shareable ZIP")
+        case .utilities:
+            return String(localized: "Clean up folders, find duplicates, inspect archives, format text, and generate QR codes")
+        case .captureAndMedia:
+            return String(localized: "Open Media Viewer, capture screen to markup or OCR, or record a voice memo")
+        case .changes:
+            return String(localized: "Inspect reversible Undo/Redo editing history across modules")
         }
     }
     
@@ -177,6 +215,10 @@ enum AppNavigationTab: String, Hashable, CaseIterable, Identifiable {
         case .presets: return "slider.horizontal.3"
         case .history: return "clock"
         case .settings: return "gear"
+        case .reduceFileSize: return "arrow.down.right.and.arrow.up.left"
+        case .utilities: return "wrench.and.screwdriver"
+        case .captureAndMedia: return "camera.viewfinder"
+        case .changes: return "clock.arrow.2.circlepath"
         }
     }
 }

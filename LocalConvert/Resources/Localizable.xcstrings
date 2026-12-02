@@ -5533,6 +5533,22 @@
         }
       }
     },
+    "Clean up folders, find duplicates, inspect archives, format text, and generate QR codes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean up folders, find duplicates, inspect archives, format text, and generate QR codes"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasörleri temizleyin, yinelenen dosyaları bulun, arşivleri inceleyin, metinleri biçimlendirin ve QR kodları oluşturun"
+          }
+        }
+      }
+    },
     "Cleanup Candidates": {
       "localizations": {
         "en": {
@@ -11993,6 +12009,22 @@
         }
       }
     },
+    "Folder Cleanup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder Cleanup"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasör Temizliği"
+          }
+        }
+      }
+    },
     "Folder Space Analyzer & Cleanup": {
       "localizations": {
         "en": {
@@ -13129,6 +13161,22 @@
         }
       }
     },
+    "Inspect images, PDFs, audio, and video or drop a file here to annotate locally.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspect images, PDFs, audio, and video or drop a file here to annotate locally."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görselleri, PDF'leri, ses ve videoları inceleyin veya yerel olarak açıklama eklemek için buraya bir dosya bırakın."
+          }
+        }
+      }
+    },
     "Inspect largest %@ files": {
       "localizations": {
         "en": {
@@ -13157,6 +13205,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "İşlenmiş çıktıyı özgün görselle bölünmüş kaydırıcı veya yan yana görünümde yakınlaştırma, kaydırma ve boyut analiziyle karşılaştırın."
+          }
+        }
+      }
+    },
+    "Inspect reversible Undo/Redo editing history across modules": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspect reversible Undo/Redo editing history across modules"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modüller genelindeki geri alınabilir Geri Al/Yinele düzenleme geçmişini inceleyin"
           }
         }
       }
@@ -17246,6 +17310,38 @@
         }
       }
     },
+    "Open Media Viewer, capture screen to markup or OCR, or record a voice memo — 100% offline.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Media Viewer, capture screen to markup or OCR, or record a voice memo — 100% offline."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medya Görüntüleyici'yi açın, işaretleme veya OCR için ekran yakalayın ya da sesli not kaydedin — %100 çevrimdışı."
+          }
+        }
+      }
+    },
+    "Open Media Viewer...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Media Viewer..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medya Görüntüleyici'yi Aç..."
+          }
+        }
+      }
+    },
     "Open Non-Destructive Image Project (.lcimg)": {
       "localizations": {
         "en": {
@@ -17723,6 +17819,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "PDF optimize ediliyor (aşama %1$lld/%2$lld)..."
+          }
+        }
+      }
+    },
+    "Or drop any image, video, audio, or PDF file onto this card.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or drop any image, video, audio, or PDF file onto this card."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veya herhangi bir görsel, video, ses ya da PDF dosyasını bu karta bırakın."
           }
         }
       }
@@ -20032,6 +20144,22 @@
         }
       }
     },
+    "QR Code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR Code"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR Kodu"
+          }
+        }
+      }
+    },
     "QR Code Preview": {
       "localizations": {
         "en": {
@@ -20737,6 +20865,22 @@
         }
       }
     },
+    "Recognize text on screen locally with Apple Vision and copy to clipboard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognize text on screen locally with Apple Vision and copy to clipboard."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekrandaki metni Apple Vision ile yerel olarak tanıyın ve panoya kopyalayın."
+          }
+        }
+      }
+    },
     "Recommended Next Steps": {
       "localizations": {
         "en": {
@@ -20785,6 +20929,22 @@
         }
       }
     },
+    "Record an on-device .m4a voice memo and queue it for conversion or transcription.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record an on-device .m4a voice memo and queue it for conversion or transcription."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cihazda .m4a sesli not kaydedin ve dönüştürme veya döküm için kuyruğa ekleyin."
+          }
+        }
+      }
+    },
     "Recorded voice memo was empty.": {
       "localizations": {
         "en": {
@@ -20813,6 +20973,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sesli not kaydedildi: %@"
+          }
+        }
+      }
+    },
+    "Recording": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydediliyor"
           }
         }
       }
@@ -26750,6 +26926,22 @@
         }
       }
     },
+    "Take a screenshot with an optional timer and open it immediately in Media Viewer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a screenshot with an optional timer and open it immediately in Media Viewer."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İsteğe bağlı zamanlayıcıyla ekran görüntüsü alın ve anında Medya Görüntüleyici'de açın."
+          }
+        }
+      }
+    },
     "Take an immediate screenshot and open it in Media Viewer": {
       "localizations": {
         "en": {
@@ -29263,6 +29455,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ses / Podcast"
+          }
+        }
+      }
+    },
+    "Voice Memo Recorder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Memo Recorder"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesli Not Kaydedici"
           }
         }
       }

@@ -118,9 +118,14 @@ enum KeyboardShortcutsCatalog: Sendable {
 struct KeyboardShortcutsSheetView: View {
     @ObservedObject var controller: KeyboardShortcutsSheetController
     @State private var searchText: String = ""
+    private let isEmbeddedInWorkspace: Bool
 
-    init(controller: KeyboardShortcutsSheetController = .shared) {
+    init(
+        controller: KeyboardShortcutsSheetController = .shared,
+        isEmbeddedInWorkspace: Bool = false
+    ) {
         self.controller = controller
+        self.isEmbeddedInWorkspace = isEmbeddedInWorkspace
     }
 
     private var groups: [(category: String, entries: [AppShortcutEntry])] {
@@ -137,10 +142,19 @@ struct KeyboardShortcutsSheetView: View {
             AppDivider()
             footerBar
         }
-        .frame(minWidth: 540, idealWidth: 620, maxWidth: 680, minHeight: 420, idealHeight: 480, maxHeight: 530)
+        .frame(
+            minWidth: isEmbeddedInWorkspace ? 0 : 540,
+            idealWidth: isEmbeddedInWorkspace ? nil : 620,
+            maxWidth: isEmbeddedInWorkspace ? .infinity : 680,
+            minHeight: isEmbeddedInWorkspace ? 0 : 420,
+            idealHeight: isEmbeddedInWorkspace ? nil : 480,
+            maxHeight: isEmbeddedInWorkspace ? .infinity : 530
+        )
         .appWorkspaceSurface()
         .onExitCommand {
-            controller.dismiss()
+            if !isEmbeddedInWorkspace {
+                controller.dismiss()
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("keyboardShortcuts.sheet")
@@ -172,13 +186,15 @@ struct KeyboardShortcutsSheetView: View {
 
             Spacer(minLength: AppTheme.Spacing.sm)
 
-            Button("Done") {
-                controller.dismiss()
+            if !isEmbeddedInWorkspace {
+                Button("Done") {
+                    controller.dismiss()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("keyboardShortcuts.doneButton")
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityIdentifier("keyboardShortcuts.doneButton")
         }
         .padding(.horizontal, AppTheme.Spacing.xl)
         .padding(.vertical, AppTheme.Spacing.md)

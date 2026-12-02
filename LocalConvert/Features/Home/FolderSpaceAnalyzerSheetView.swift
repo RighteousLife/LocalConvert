@@ -52,6 +52,7 @@ struct FolderSpaceAnalyzerSheetView: View {
     private let directoryPicker: (@MainActor () -> URL?)?
     private let destinationPicker: (@MainActor () -> URL?)?
     private let trashHandler: DuplicateFileScannerEngine.TrashHandler
+    private let isEmbeddedInWorkspace: Bool
 
     @State private var selectedDirectoryURL: URL?
     @State private var includeSubdirectories: Bool = true
@@ -70,12 +71,14 @@ struct FolderSpaceAnalyzerSheetView: View {
         controller: FolderSpaceAnalyzerSheetController = .shared,
         directoryPicker: (@MainActor () -> URL?)? = nil,
         destinationPicker: (@MainActor () -> URL?)? = nil,
-        trashHandler: @escaping DuplicateFileScannerEngine.TrashHandler = DuplicateFileScannerEngine.liveTrashHandler
+        trashHandler: @escaping DuplicateFileScannerEngine.TrashHandler = DuplicateFileScannerEngine.liveTrashHandler,
+        isEmbeddedInWorkspace: Bool = false
     ) {
         self.controller = controller
         self.directoryPicker = directoryPicker
         self.destinationPicker = destinationPicker
         self.trashHandler = trashHandler
+        self.isEmbeddedInWorkspace = isEmbeddedInWorkspace
         _selectedDirectoryURL = State(initialValue: controller.initialDirectoryURL)
     }
 
@@ -148,7 +151,14 @@ struct FolderSpaceAnalyzerSheetView: View {
             AppDivider()
             footerBar
         }
-        .frame(minWidth: 660, idealWidth: 760, maxWidth: 800, minHeight: 460, idealHeight: 520, maxHeight: 560)
+        .frame(
+            minWidth: isEmbeddedInWorkspace ? 0 : 660,
+            idealWidth: isEmbeddedInWorkspace ? nil : 760,
+            maxWidth: isEmbeddedInWorkspace ? .infinity : 800,
+            minHeight: isEmbeddedInWorkspace ? 0 : 460,
+            idealHeight: isEmbeddedInWorkspace ? nil : 520,
+            maxHeight: isEmbeddedInWorkspace ? .infinity : 560
+        )
         .appWorkspaceSurface()
         .onChange(of: controller.initialDirectoryURL) { _, newURL in
             if let newURL {
@@ -160,7 +170,9 @@ struct FolderSpaceAnalyzerSheetView: View {
             analyzeTask = nil
         }
         .onExitCommand {
-            controller.dismiss()
+            if !isEmbeddedInWorkspace {
+                controller.dismiss()
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("folderAnalyzer.sheet")
@@ -193,13 +205,15 @@ struct FolderSpaceAnalyzerSheetView: View {
 
             Spacer(minLength: AppTheme.Spacing.sm)
 
-            Button("Done") {
-                controller.dismiss()
+            if !isEmbeddedInWorkspace {
+                Button("Done") {
+                    controller.dismiss()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("folderAnalyzer.doneButton")
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityIdentifier("folderAnalyzer.doneButton")
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.md)

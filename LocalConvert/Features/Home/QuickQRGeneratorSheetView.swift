@@ -213,6 +213,8 @@ enum QuickQRGenerator: Sendable {
 struct QuickQRGeneratorSheetView: View {
     @ObservedObject var controller: QuickQRGeneratorController
 
+    private let isEmbeddedInWorkspace: Bool
+
     @State private var payloadKind: QuickQRGenerator.PayloadKind = .url
     @State private var urlOrText: String = "https://"
     @State private var wifiSSID: String = ""
@@ -224,8 +226,12 @@ struct QuickQRGeneratorSheetView: View {
     @State private var statusBanner: String? = nil
     @State private var errorMessage: String? = nil
 
-    init(controller: QuickQRGeneratorController = .shared) {
+    init(
+        controller: QuickQRGeneratorController = .shared,
+        isEmbeddedInWorkspace: Bool = false
+    ) {
         self.controller = controller
+        self.isEmbeddedInWorkspace = isEmbeddedInWorkspace
     }
 
     private var activePayload: String {
@@ -248,14 +254,18 @@ struct QuickQRGeneratorSheetView: View {
             headerBar
             AppDivider()
 
-            HStack(alignment: .top, spacing: AppTheme.Spacing.lg) {
-                inputColumn
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-
-                previewColumn
-                    .frame(width: 230)
+            Group {
+                if isEmbeddedInWorkspace {
+                    ScrollView {
+                        twoColumnContent
+                            .padding(AppTheme.Spacing.lg)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    twoColumnContent
+                        .padding(AppTheme.Spacing.xl)
+                }
             }
-            .padding(AppTheme.Spacing.xl)
 
             if let errorMessage {
                 AppInfoBanner(
@@ -263,7 +273,7 @@ struct QuickQRGeneratorSheetView: View {
                     message: errorMessage,
                     onDismiss: { self.errorMessage = nil }
                 )
-                .padding(.horizontal, AppTheme.Spacing.xl)
+                .padding(.horizontal, isEmbeddedInWorkspace ? AppTheme.Spacing.lg : AppTheme.Spacing.xl)
                 .padding(.bottom, AppTheme.Spacing.md)
             } else if let statusBanner {
                 AppInfoBanner(
@@ -271,20 +281,39 @@ struct QuickQRGeneratorSheetView: View {
                     message: statusBanner,
                     onDismiss: { self.statusBanner = nil }
                 )
-                .padding(.horizontal, AppTheme.Spacing.xl)
+                .padding(.horizontal, isEmbeddedInWorkspace ? AppTheme.Spacing.lg : AppTheme.Spacing.xl)
                 .padding(.bottom, AppTheme.Spacing.md)
             }
 
             AppDivider()
             footerBar
         }
-        .frame(minWidth: 560, idealWidth: 620, maxWidth: 680, minHeight: 450, idealHeight: 480, maxHeight: 540)
+        .frame(
+            minWidth: isEmbeddedInWorkspace ? 0 : 560,
+            idealWidth: isEmbeddedInWorkspace ? nil : 620,
+            maxWidth: isEmbeddedInWorkspace ? .infinity : 680,
+            minHeight: isEmbeddedInWorkspace ? 0 : 450,
+            idealHeight: isEmbeddedInWorkspace ? nil : 480,
+            maxHeight: isEmbeddedInWorkspace ? .infinity : 540
+        )
         .appWorkspaceSurface()
         .onExitCommand {
-            controller.dismiss()
+            if !isEmbeddedInWorkspace {
+                controller.dismiss()
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("quickQR.sheet")
+    }
+
+    private var twoColumnContent: some View {
+        HStack(alignment: .top, spacing: AppTheme.Spacing.lg) {
+            inputColumn
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+            previewColumn
+                .frame(width: isEmbeddedInWorkspace ? 210 : 230)
+        }
     }
 
     private var headerBar: some View {
@@ -313,13 +342,15 @@ struct QuickQRGeneratorSheetView: View {
 
             Spacer(minLength: AppTheme.Spacing.sm)
 
-            Button("Done") {
-                controller.dismiss()
+            if !isEmbeddedInWorkspace {
+                Button("Done") {
+                    controller.dismiss()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("quickQR.doneButton")
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityIdentifier("quickQR.doneButton")
         }
         .padding(.horizontal, AppTheme.Spacing.xl)
         .padding(.vertical, AppTheme.Spacing.md)

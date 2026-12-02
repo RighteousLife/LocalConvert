@@ -235,7 +235,11 @@ final class Milestone22NativeCleanTests: XCTestCase {
             }
 
             func findSidebarTable(in view: NSView) -> (NSScrollView, NSTableView)? {
-                if let sv = view as? NSScrollView, let tv = sv.documentView as? NSTableView, tv.numberOfRows == 9 {
+                if let sv = view as? NSScrollView,
+                   let tv = sv.documentView as? NSTableView,
+                   tv.numberOfRows >= AppNavigationTab.sidebarTabs.count,
+                   tv.numberOfRows <= AppNavigationTab.sidebarTabs.count + 2,
+                   tv.convert(tv.rect(ofRow: 0), to: nil).minX < 80 {
                     return (sv, tv)
                 }
                 for child in view.subviews {
@@ -248,7 +252,7 @@ final class Milestone22NativeCleanTests: XCTestCase {
 
             guard let root = window.contentView?.superview,
                   let (scrollView, tableView) = findSidebarTable(in: root) else {
-                XCTFail("[\(appearanceName.rawValue)] Expected 9-row sidebar NSTableView")
+                XCTFail("[\(appearanceName.rawValue)] Expected unified sidebar NSTableView")
                 continue
             }
 
@@ -258,7 +262,7 @@ final class Milestone22NativeCleanTests: XCTestCase {
                 accuracy: 1.0,
                 "[\(appearanceName.rawValue)] Sidebar list must not scroll vertically at 580pt"
             )
-            XCTAssertEqual(tableView.numberOfRows, 9)
+            XCTAssertGreaterThanOrEqual(tableView.numberOfRows, AppNavigationTab.sidebarTabs.count)
         }
 
         // Source contracts for native macOS UI controls
@@ -269,8 +273,8 @@ final class Milestone22NativeCleanTests: XCTestCase {
             contentsOf: projectRoot.appendingPathComponent("LocalConvert/Features/Home/ContentView.swift"),
             encoding: .utf8
         )
-        XCTAssertTrue(contentViewSource.contains(".menuIndicator(.visible)"), "Sidebar menus must use native macOS menu indicators")
-        XCTAssertFalse(contentViewSource.contains("chevron.right"), "Manual fake chevrons must not replace native macOS Menu indicators")
+        XCTAssertTrue(contentViewSource.contains("AppNavigationTab.utilitySidebarTabs"), "Sidebar should integrate utility sections natively into the sidebar List")
+        XCTAssertFalse(contentViewSource.contains("chevron.right"), "Manual fake chevrons must not exist in sidebar")
 
         let editingHistorySource = try String(
             contentsOf: projectRoot.appendingPathComponent("LocalConvert/Features/History/EditingHistoryView.swift"),

@@ -134,7 +134,11 @@ final class Milestone19UIResizeTests: XCTestCase {
             }
 
             func findSidebarTable(in view: NSView) -> (NSScrollView, NSTableView)? {
-                if let sv = view as? NSScrollView, let tv = sv.documentView as? NSTableView, tv.numberOfRows == 9 {
+                if let sv = view as? NSScrollView,
+                   let tv = sv.documentView as? NSTableView,
+                   tv.numberOfRows >= AppNavigationTab.sidebarTabs.count,
+                   tv.numberOfRows <= AppNavigationTab.sidebarTabs.count + 2,
+                   tv.convert(tv.rect(ofRow: 0), to: nil).minX < 80 {
                     return (sv, tv)
                 }
                 for child in view.subviews {
@@ -147,7 +151,7 @@ final class Milestone19UIResizeTests: XCTestCase {
 
             guard let root = window.contentView?.superview,
                   let (scrollView, tableView) = findSidebarTable(in: root) else {
-                XCTFail("[\(context)] Expected 9-row sidebar NSTableView after resize cycle")
+                XCTFail("[\(context)] Expected unified sidebar NSTableView after resize cycle")
                 return
             }
 
@@ -157,7 +161,7 @@ final class Milestone19UIResizeTests: XCTestCase {
                 accuracy: 1.0,
                 "[\(context)] Sidebar must not gain scroll offset after resize cycle"
             )
-            XCTAssertEqual(tableView.numberOfRows, 9)
+            XCTAssertGreaterThanOrEqual(tableView.numberOfRows, AppNavigationTab.sidebarTabs.count)
             for row in 0..<tableView.numberOfRows {
                 let rowInWin = tableView.convert(tableView.rect(ofRow: row), to: nil)
                 XCTAssertGreaterThanOrEqual(rowInWin.minY, 0.0, "[\(context)] Sidebar row \(row) clipped below bottom: \(rowInWin)")

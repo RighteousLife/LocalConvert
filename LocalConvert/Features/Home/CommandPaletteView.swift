@@ -620,6 +620,14 @@ enum CommandPaletteCatalog {
             return ("Browse past conversions and Watch Folder activity", "nav_history", ["tab", "history", "log"])
         case .settings:
             return ("Configure output defaults, appearance, and keyboard shortcuts", "nav_settings", ["tab", "preferences", "shortcuts"])
+        case .reduceFileSize:
+            return ("Shrink audio, images, PDFs, videos, or package into a Shareable ZIP", nil, ["tab", "reduce", "compress", "zip"])
+        case .utilities:
+            return ("Clean up folders, find duplicates, inspect archives, format text, and generate QR codes", nil, ["tab", "tools", "utilities", "cleanup", "duplicates", "qr"])
+        case .captureAndMedia:
+            return ("Open Media Viewer, capture screen, OCR text, or record a voice memo", nil, ["tab", "capture", "media", "ocr", "voice"])
+        case .changes:
+            return ("Inspect reversible Undo/Redo editing history across modules", "editing_history", ["tab", "changes", "undo", "redo", "history"])
         }
     }
 

@@ -173,6 +173,7 @@ struct ReduceFileSizeSheetView: View {
     @EnvironmentObject var appState: AppState
 
     private let filePicker: (@MainActor () -> [URL])?
+    private let isEmbeddedInWorkspace: Bool
 
     @State private var candidates: [ReduceFileSizeCandidate] = []
     @State private var selectedMode: ReduceFileSizeMode = .percentage
@@ -193,10 +194,12 @@ struct ReduceFileSizeSheetView: View {
 
     init(
         controller: ReduceFileSizeSheetController = .shared,
-        filePicker: (@MainActor () -> [URL])? = nil
+        filePicker: (@MainActor () -> [URL])? = nil,
+        isEmbeddedInWorkspace: Bool = false
     ) {
         self.controller = controller
         self.filePicker = filePicker
+        self.isEmbeddedInWorkspace = isEmbeddedInWorkspace
     }
 
     private var parsedPercentage: Double? {
@@ -264,7 +267,14 @@ struct ReduceFileSizeSheetView: View {
             AppDivider()
             footerBar
         }
-        .frame(minWidth: 640, idealWidth: 720, maxWidth: 780, minHeight: 450, idealHeight: 510, maxHeight: 550)
+        .frame(
+            minWidth: isEmbeddedInWorkspace ? 0 : 640,
+            idealWidth: isEmbeddedInWorkspace ? nil : 720,
+            maxWidth: isEmbeddedInWorkspace ? .infinity : 780,
+            minHeight: isEmbeddedInWorkspace ? 0 : 450,
+            idealHeight: isEmbeddedInWorkspace ? nil : 510,
+            maxHeight: isEmbeddedInWorkspace ? .infinity : 550
+        )
         .appWorkspaceSurface()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reduceSize.sheet")
@@ -346,14 +356,16 @@ struct ReduceFileSizeSheetView: View {
             .disabled(isRunning)
             .accessibilityIdentifier("reduceSize.addFilesButton")
 
-            Button("Close") {
-                controller.dismiss()
+            if !isEmbeddedInWorkspace {
+                Button("Close") {
+                    controller.dismiss()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("reduceSize.closeButton")
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .fixedSize(horizontal: true, vertical: false)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityIdentifier("reduceSize.closeButton")
         }
     }
 
