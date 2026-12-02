@@ -22,12 +22,12 @@ struct MultitrackTimelineView: View {
             : viewportDuration
         // Never wider than needed for an empty/short project: the ruler ends flush with the
         // visible lane area (no half-cut trailing tick labels or phantom horizontal scroller at 820pt).
-        return max(max(200, viewportWidth), minDur * store.timeline.pixelsPerSecond)
+        return max(max(140, viewportWidth), minDur * store.timeline.pixelsPerSecond)
     }
 
     var body: some View {
         GeometryReader { geo in
-            let laneAreaWidth = max(200.0, Double(geo.size.width - headerWidth))
+            let laneAreaWidth = max(140.0, Double(geo.size.width - headerWidth))
             HStack(spacing: 0) {
                 // Left Fixed Track Headers Column
                 VStack(spacing: 0) {
@@ -113,6 +113,7 @@ struct MultitrackTimelineView: View {
                     }
                     .frame(width: timelineWidth, alignment: .topLeading)
                 }
+                .frame(minWidth: 0, maxWidth: .infinity)
                 .background(AppTheme.Colors.workspaceBackground)
                 .accessibilityIdentifier("audioworkspace.editor.timeline")
             }

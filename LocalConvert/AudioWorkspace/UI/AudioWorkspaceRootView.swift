@@ -55,7 +55,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
                             coordinator: coordinator,
                             store: coordinator.libraryStore
                         )
-                        .frame(minWidth: 200, idealWidth: 228, maxWidth: 268)
+                        .frame(minWidth: 168, idealWidth: 210, maxWidth: 260)
 
                         AudioLibraryTrackListView(
                             coordinator: coordinator,
@@ -64,7 +64,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
                             searchFocusRequestToken: searchFocusRequestToken,
                             onOpenInEditor: openInWaveformEditor
                         )
-                        .frame(minWidth: 260, maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(minWidth: 220, maxWidth: .infinity, maxHeight: .infinity)
 
                         if coordinator.isInspectorVisible {
                             AudioLibraryInspectorView(
@@ -202,67 +202,91 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
     }
 
     private var workspaceHeaderBar: some View {
-        HStack(spacing: AppTheme.Spacing.md) {
-            HStack(spacing: AppTheme.Spacing.xs) {
-                ForEach(AudioWorkspaceMode.allCases) { mode in
-                    let isSelected = localMode == mode
-                    Button {
-                        localMode = mode
-                    } label: {
-                        Label(mode.rawValue, systemImage: mode.systemImage)
-                            .font(AppTheme.Typography.subheadline)
-                            .fontWeight(isSelected ? .semibold : .regular)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(
-                                isSelected ? AppTheme.Colors.accent : AppTheme.Colors.cardBackground,
-                                in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
-                                    .strokeBorder(
-                                        isSelected ? Color.clear : Color.primary.opacity(0.08),
-                                        lineWidth: 1
-                                    )
-                            )
-                            .foregroundStyle(isSelected ? Color.white : Color.primary)
-                            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(mode.rawValue) Mode")
-                    .accessibilityValue(isSelected ? "Selected" : "Inactive")
-                    .accessibilityIdentifier(mode.accessibilityIdentifier)
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                workspaceModeSwitcher
+                Spacer(minLength: AppTheme.Spacing.sm)
+                missingFilesHeaderButton
             }
-            .padding(3)
-            .background(AppTheme.Colors.subtleSurface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md))
-            .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.md)
-                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-            )
 
-            Spacer()
-
-            if coordinator.libraryStore.missingFileCount > 0 {
-                Button {
-                    localMode = .library
-                    coordinator.libraryStore.sidebarSection = .missingFiles
-                    Task { await coordinator.libraryStore.reloadMetadataAndTracks() }
-                } label: {
-                    Label(
-                        "\(coordinator.libraryStore.missingFileCount) Missing",
-                        systemImage: "exclamationmark.triangle.fill"
-                    )
-                    .font(AppTheme.Typography.caption)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: AppTheme.Spacing.md) {
+                    workspaceModeSwitcher
+                    missingFilesHeaderButton
                 }
-                .buttonStyle(.bordered)
-                .tint(AppTheme.Colors.warning)
-                .accessibilityIdentifier("audioworkspace.header.missing_pill")
             }
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.cardBackground)
+    }
+
+    private var workspaceModeSwitcher: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            ForEach(AudioWorkspaceMode.allCases) { mode in
+                let isSelected = localMode == mode
+                Button {
+                    localMode = mode
+                } label: {
+                    Label {
+                        Text(LocalizedStringKey(mode.rawValue))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    } icon: {
+                        Image(systemName: mode.systemImage)
+                    }
+                    .font(AppTheme.Typography.subheadline)
+                    .fontWeight(isSelected ? .semibold : .regular)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(
+                        isSelected ? AppTheme.Colors.accent : AppTheme.Colors.cardBackground,
+                        in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                            .strokeBorder(
+                                isSelected ? Color.clear : Color.primary.opacity(0.08),
+                                lineWidth: 1
+                            )
+                    )
+                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+                    .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(mode.rawValue) Mode")
+                .accessibilityValue(isSelected ? "Selected" : "Inactive")
+                .accessibilityIdentifier(mode.accessibilityIdentifier)
+            }
+        }
+        .padding(3)
+        .background(AppTheme.Colors.subtleSurface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+        )
+    }
+
+    @ViewBuilder
+    private var missingFilesHeaderButton: some View {
+        if coordinator.libraryStore.missingFileCount > 0 {
+            Button {
+                localMode = .library
+                coordinator.libraryStore.sidebarSection = .missingFiles
+                Task { await coordinator.libraryStore.reloadMetadataAndTracks() }
+            } label: {
+                Label(
+                    "\(coordinator.libraryStore.missingFileCount) Missing",
+                    systemImage: "exclamationmark.triangle.fill"
+                )
+                .font(AppTheme.Typography.caption)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+            }
+            .buttonStyle(.bordered)
+            .tint(AppTheme.Colors.warning)
+            .accessibilityIdentifier("audioworkspace.header.missing_pill")
+        }
     }
 
     private func openInWaveformEditor(_ record: AudioLibraryRecord) {

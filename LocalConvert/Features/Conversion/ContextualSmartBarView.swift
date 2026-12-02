@@ -1475,6 +1475,11 @@ struct ContextualSmartBarView: View {
             .accessibilityLabel(action.title)
             .accessibilityIdentifier("smartbar.action.\(action.id.rawValue)")
             .popover(isPresented: $showCustomTargetPopover) {
+                let trimmedMB = customTargetMBInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                let normalizedMB = trimmedMB.replacingOccurrences(of: ",", with: ".")
+                let parsedMB = Double(normalizedMB)
+                let isValidMB = (parsedMB ?? 0) > 0
+
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                     Text("Custom Target File Size")
                         .font(AppTheme.Typography.cardTitle)
@@ -1486,6 +1491,11 @@ struct ContextualSmartBarView: View {
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(.secondary)
                     }
+                    if !trimmedMB.isEmpty && !isValidMB {
+                        Text("> 0 MB")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Colors.warning)
+                    }
                     HStack {
                         Spacer()
                         Button("Cancel") {
@@ -1495,10 +1505,7 @@ struct ContextualSmartBarView: View {
                         .controlSize(.small)
 
                         Button("Compress") {
-                            let normalized = customTargetMBInput
-                                .trimmingCharacters(in: .whitespacesAndNewlines)
-                                .replacingOccurrences(of: ",", with: ".")
-                            if let mb = Double(normalized), mb > 0 {
+                            if let mb = parsedMB, mb > 0 {
                                 showCustomTargetPopover = false
                                 SmartBarTargetCompressionCoordinator.shared.startCompression(
                                     targetBytes: Int64((mb * 1_000_000.0).rounded()),
@@ -1508,6 +1515,7 @@ struct ContextualSmartBarView: View {
                         }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.small)
+                        .disabled(!isValidMB)
                     }
                 }
                 .padding(AppTheme.Spacing.md)
@@ -1606,6 +1614,7 @@ struct ContextualSmartBarView: View {
             .accessibilityLabel(action.title)
             .accessibilityIdentifier("smartbar.action.\(action.id.rawValue)")
             .popover(isPresented: $showSharePackagePopover) {
+                let hasMismatch = !packageConfirmPassword.isEmpty && packagePassword != packageConfirmPassword
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                     Text("Encrypted Shareable ZIP")
                         .font(AppTheme.Typography.cardTitle)
@@ -1615,6 +1624,11 @@ struct ContextualSmartBarView: View {
                         .textFieldStyle(.roundedBorder)
                     SecureField("Confirm Password", text: $packageConfirmPassword)
                         .textFieldStyle(.roundedBorder)
+                    if hasMismatch {
+                        Text("Passwords do not match.")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Colors.error)
+                    }
                     HStack {
                         Spacer()
                         Button("Cancel") {
@@ -1624,9 +1638,12 @@ struct ContextualSmartBarView: View {
                         .controlSize(.small)
 
                         Button("Create ZIP") {
+                            let pwd = packagePassword
+                            packagePassword = ""
+                            packageConfirmPassword = ""
                             showSharePackagePopover = false
                             SmartBarSharePackageCoordinator.shared.createPackage(
-                                password: packagePassword,
+                                password: pwd,
                                 archiveBaseName: packageArchiveName,
                                 appState: appState
                             )

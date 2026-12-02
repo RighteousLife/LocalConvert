@@ -246,6 +246,7 @@ struct LocalConvertApp: App {
     @ObservedObject private var shortcutsController = KeyboardShortcutsSheetController.shared
     @ObservedObject private var quickQRController = QuickQRGeneratorController.shared
     @ObservedObject private var duplicateFinderController = DuplicateFinderSheetController.shared
+    @ObservedObject private var folderAnalyzerController = FolderSpaceAnalyzerSheetController.shared
     @ObservedObject private var textAndArchiveController = TextAndArchiveUtilityController.shared
     @ObservedObject private var voiceRecorder = QuickVoiceRecorderService.shared
     @StateObject private var escapeMonitor = EscapeCancelMonitor()
@@ -362,6 +363,9 @@ struct LocalConvertApp: App {
                 commandPalette: commandPalette,
                 shortcutsController: shortcutsController,
                 quickQRController: quickQRController,
+                duplicateFinderController: duplicateFinderController,
+                folderAnalyzerController: folderAnalyzerController,
+                textAndArchiveController: textAndArchiveController,
                 metadataManager: uitestingMetadataManager ?? MetadataManager.shared
             )
                 .environmentObject(appState)
@@ -465,7 +469,7 @@ struct LocalConvertApp: App {
 
                 Button("Editing History...") {
                     AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                    undoCoordinator.isEditingHistoryPresented.toggle()
+                    undoCoordinator.toggleEditingHistory(from: .toolbar)
                 }
                 .keyboardShortcut(KeyboardShortcutDescriptor.swiftUIShortcut(forID: "editing_history"))
             }
@@ -608,6 +612,11 @@ struct LocalConvertApp: App {
                     duplicateFinderController.open(directoryURL: nil)
                 }
 
+                Button("Folder Space Analyzer & Cleanup...") {
+                    AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
+                    folderAnalyzerController.open(directoryURL: nil)
+                }
+
                 Button("Archive Inspector & Encrypted ZIP...") {
                     AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
                     textAndArchiveController.open(mode: .archive)
@@ -650,7 +659,8 @@ struct LocalConvertApp: App {
             isShortcutsPresented: shortcutsController.isPresented,
             isQuickQRPresented: quickQRController.isPresented,
             isDuplicateFinderPresented: duplicateFinderController.isPresented,
-            isTextAndArchivePresented: textAndArchiveController.isPresented
+            isTextAndArchivePresented: textAndArchiveController.isPresented,
+            isFolderAnalyzerPresented: folderAnalyzerController.isPresented
         )
     }
 
@@ -661,7 +671,8 @@ struct LocalConvertApp: App {
         isShortcutsPresented: Bool,
         isQuickQRPresented: Bool,
         isDuplicateFinderPresented: Bool,
-        isTextAndArchivePresented: Bool
+        isTextAndArchivePresented: Bool,
+        isFolderAnalyzerPresented: Bool = false
     ) -> Bool {
         monitorBlocked
             || isMediaViewerPresented
@@ -669,6 +680,7 @@ struct LocalConvertApp: App {
             || isQuickQRPresented
             || isDuplicateFinderPresented
             || isTextAndArchivePresented
+            || isFolderAnalyzerPresented
     }
 
     private var isEscapeCancelShortcutEnabled: Bool {

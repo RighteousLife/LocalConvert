@@ -43,14 +43,57 @@ struct ContentView: View {
             .resolvedColorScheme(system: systemAppearance.colorScheme)
     }
     
+    private var toolbarEditingHistoryBinding: Binding<Bool> {
+        Binding(
+            get: {
+                undoCoordinator.isEditingHistoryPresented
+                    && undoCoordinator.editingHistoryPresentationSource == .toolbar
+            },
+            set: { newValue in
+                if newValue {
+                    undoCoordinator.editingHistoryPresentationSource = .toolbar
+                    undoCoordinator.isEditingHistoryPresented = true
+                } else if undoCoordinator.editingHistoryPresentationSource == .toolbar {
+                    undoCoordinator.isEditingHistoryPresented = false
+                }
+            }
+        )
+    }
+
+    private var shouldShowGlobalFeedbackToast: Bool {
+        guard let feedback = appState.dropFeedbackText, !feedback.isEmpty else { return false }
+        // DropZoneView already displays feedback inline when active on the empty Convert screen.
+        return !(appState.selectedTab == .convert && appState.droppedFiles.isEmpty)
+    }
+
     var body: some View {
         NavigationSplitView {
-            SidebarView(initialTab: appState.selectedTab)
+            SidebarView(
+                initialTab: appState.selectedTab,
+                undoCoordinator: undoCoordinator,
+                preferredColorScheme: preferredColorScheme
+            )
         } detail: {
             VStack(spacing: 0) {
                 RestoredQueueBannerView(conversionManager: appState.conversionManager)
                 detailView
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .overlay(alignment: .bottom) {
+                if shouldShowGlobalFeedbackToast, let feedback = appState.dropFeedbackText {
+                    globalFeedbackToast(feedback)
+                }
+            }
+            .task(id: appState.dropFeedbackText) {
+                guard let current = appState.dropFeedbackText,
+                      !current.isEmpty,
+                      !current.hasSuffix("...") else {
+                    return
+                }
+                try? await Task.sleep(for: .seconds(4))
+                if !Task.isCancelled && appState.dropFeedbackText == current {
+                    appState.dropFeedbackText = nil
+                }
             }
             .appWorkspaceSurface()
         }
@@ -174,7 +217,7 @@ struct ContentView: View {
 
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    undoCoordinator.isEditingHistoryPresented.toggle()
+                    undoCoordinator.toggleEditingHistory(from: .toolbar)
                 } label: {
                     Label("Editing History", systemImage: "clock.arrow.2.circlepath")
                 }
@@ -182,9 +225,10 @@ struct ContentView: View {
                 .accessibilityLabel("Editing History")
                 .accessibilityHint("Opens the chronological undo, redo, and editing history timeline")
                 .accessibilityIdentifier("toolbar.editingHistory")
-                .popover(isPresented: $undoCoordinator.isEditingHistoryPresented, arrowEdge: .bottom) {
+                .popover(isPresented: toolbarEditingHistoryBinding, arrowEdge: .bottom) {
                     EditingHistoryView(coordinator: undoCoordinator)
-                        .frame(minWidth: 520, idealWidth: 580, maxWidth: 640, minHeight: 340, idealHeight: 400, maxHeight: 480)
+                        .frame(minWidth: 500, idealWidth: 560, maxWidth: 620, minHeight: 340, idealHeight: 400, maxHeight: 460)
+                        .preferredColorScheme(preferredColorScheme)
                 }
             }
         }
@@ -229,6 +273,50 @@ struct ContentView: View {
             TextAndArchiveUtilitySheetView(controller: textAndArchiveController)
                 .preferredColorScheme(preferredColorScheme)
         }
+    }
+
+    @ViewBuilder
+    private func globalFeedbackToast(_ feedback: String) -> some View {
+        HStack(spacing: AppTheme.Spacing.sm) {
+            if feedback.hasSuffix("...") {
+                ProgressView()
+                    .controlSize(.mini)
+            } else {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(AppTheme.Colors.success)
+                    .font(AppTheme.Typography.caption)
+            }
+
+            Text(feedback)
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+                .truncationMode(.tail)
+
+            Button {
+                appState.dropFeedbackText = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Dismiss notification")
+            .accessibilityIdentifier("content.feedbackToast.dismiss")
+        }
+        .padding(.horizontal, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.xs + 2)
+        .background(AppTheme.Colors.cardBackground, in: Capsule())
+        .overlay(
+            Capsule()
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.14), radius: 8, y: 3)
+        .frame(maxWidth: 520)
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.bottom, AppTheme.Spacing.md)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("content.feedbackToast")
     }
 
     private func triggerScreenCapture(delay: ScreenCaptureDelay) {
@@ -284,59 +372,150 @@ struct ContentView: View {
 
 struct SidebarView: View {
     @EnvironmentObject var appState: AppState
+    @ObservedObject var undoCoordinator: UndoRedoCoordinator
+    var preferredColorScheme: ColorScheme?
     @State private var selection: AppNavigationTab?
 
-    init(initialTab: AppNavigationTab) {
+    init(
+        initialTab: AppNavigationTab,
+        undoCoordinator: UndoRedoCoordinator = .shared,
+        preferredColorScheme: ColorScheme? = nil
+    ) {
         _selection = State(initialValue: initialTab)
+        self.undoCoordinator = undoCoordinator
+        self.preferredColorScheme = preferredColorScheme
     }
     
     private var activeJobCount: Int {
         appState.conversionManager.runningOrWaitingCount
     }
+
+    private var activeEditingChangeCount: Int {
+        _ = undoCoordinator.timelineRevision
+        return undoCoordinator.totalActiveHistoryCountAllContexts()
+    }
+
+    private var sidebarEditingHistoryBinding: Binding<Bool> {
+        Binding(
+            get: {
+                undoCoordinator.isEditingHistoryPresented
+                    && undoCoordinator.editingHistoryPresentationSource == .sidebar
+            },
+            set: { newValue in
+                if newValue {
+                    undoCoordinator.editingHistoryPresentationSource = .sidebar
+                    undoCoordinator.isEditingHistoryPresented = true
+                } else if undoCoordinator.editingHistoryPresentationSource == .sidebar {
+                    undoCoordinator.isEditingHistoryPresented = false
+                }
+            }
+        )
+    }
     
     var body: some View {
-        List(AppNavigationTab.allCases, id: \.self, selection: $selection) { tab in
-            Label {
-                Text(tab.localizedTitle)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            } icon: {
-                Image(systemName: tab.iconName)
-                    .imageScale(.medium)
+        VStack(spacing: 0) {
+            List(AppNavigationTab.allCases, id: \.self, selection: $selection) { tab in
+                Label {
+                    Text(tab.localizedTitle)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                } icon: {
+                    Image(systemName: tab.iconName)
+                        .imageScale(.medium)
+                }
+                .badge(tab == .jobs && activeJobCount > 0 ? activeJobCount : 0)
+                .help(tab.localizedDescription)
+                .tag(tab)
+                .accessibilityIdentifier("sidebar.tab.\(tab.rawValue.lowercased().replacingOccurrences(of: " ", with: "_"))")
             }
-            .badge(tab == .jobs && activeJobCount > 0 ? activeJobCount : 0)
-            .help(tab.localizedDescription)
-            .tag(tab)
-            .accessibilityIdentifier("sidebar.tab.\(tab.rawValue.lowercased().replacingOccurrences(of: " ", with: "_"))")
-        }
-        .onAppear {
-            if selection != appState.selectedTab {
-                selection = appState.selectedTab
+            .onAppear {
+                if selection != appState.selectedTab {
+                    selection = appState.selectedTab
+                }
             }
-        }
-        .onChange(of: selection) { _, newSelection in
-            if let newSelection, appState.selectedTab != newSelection {
-                appState.selectedTab = newSelection
+            .onChange(of: selection) { _, newSelection in
+                if let newSelection, appState.selectedTab != newSelection {
+                    appState.selectedTab = newSelection
+                }
             }
-        }
-        .onChange(of: appState.selectedTab) { _, newTab in
-            if selection != newTab {
-                selection = newTab
+            .onChange(of: appState.selectedTab) { _, newTab in
+                if selection != newTab {
+                    selection = newTab
+                }
             }
+            .listStyle(.sidebar)
+            // LC-019: keep all 9 rows fully visible at 580pt height — fixed comfortable row height,
+            // symmetric vertical content margins (no half-clipped first/last label), no rubber-banding when everything fits.
+            .environment(\.defaultMinListRowHeight, 30)
+            .contentMargins(.vertical, AppTheme.Spacing.sm, for: .scrollContent)
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: .infinity)
+            .accessibilityIdentifier("sidebar.list")
+
+            AppDivider()
+
+            sidebarChangesButton
         }
-        .listStyle(.sidebar)
-        // LC-019: keep all 9 rows fully visible at 580pt height — fixed comfortable row height,
-        // symmetric vertical content margins (no half-clipped first/last label), no rubber-banding when everything fits.
-        .environment(\.defaultMinListRowHeight, 30)
-        .contentMargins(.vertical, AppTheme.Spacing.sm, for: .scrollContent)
-        .scrollBounceBehavior(.basedOnSize)
-        .accessibilityIdentifier("sidebar.list")
         .appMainSidebarSurface()
         .navigationSplitViewColumnWidth(
             min: AppTheme.Layout.mainSidebarMin,
             ideal: AppTheme.Layout.mainSidebarIdeal,
             max: AppTheme.Layout.mainSidebarMax
         )
+    }
+
+    private var sidebarChangesButton: some View {
+        let changeCount = activeEditingChangeCount
+        let isChangesOpen = undoCoordinator.isEditingHistoryPresented
+
+        return Button {
+            undoCoordinator.toggleEditingHistory(from: .sidebar)
+        } label: {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Image(systemName: "clock.arrow.2.circlepath")
+                    .imageScale(.medium)
+                    .foregroundStyle(isChangesOpen ? AppTheme.Colors.accent : .secondary)
+
+                Text("Changes")
+                    .font(AppTheme.Typography.body)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .foregroundStyle(isChangesOpen ? Color.primary : Color.primary.opacity(0.9))
+
+                Spacer(minLength: 0)
+
+                if changeCount > 0 {
+                    Text("\(min(changeCount, 999))")
+                        .font(AppTheme.Typography.monoCaption)
+                        .monospacedDigit()
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1.5)
+                        .background(
+                            isChangesOpen ? AppTheme.Colors.accent.opacity(0.22) : AppTheme.Colors.neutralTint,
+                            in: Capsule()
+                        )
+                        .foregroundStyle(isChangesOpen ? AppTheme.Colors.accent : .secondary)
+                }
+            }
+            .padding(.horizontal, AppTheme.Spacing.sm + 2)
+            .padding(.vertical, AppTheme.Spacing.xs + 2)
+            .background(
+                isChangesOpen ? AppTheme.Colors.accentTint : Color.clear,
+                in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, AppTheme.Spacing.sm)
+        .padding(.vertical, AppTheme.Spacing.xs + 2)
+        .help("Editing History & Undo/Redo (⌥⌘Z)")
+        .accessibilityLabel("Changes — Editing History")
+        .accessibilityIdentifier("sidebar.editingHistory")
+        .popover(isPresented: sidebarEditingHistoryBinding, arrowEdge: .trailing) {
+            EditingHistoryView(coordinator: undoCoordinator)
+                .frame(minWidth: 500, idealWidth: 560, maxWidth: 620, minHeight: 340, idealHeight: 400, maxHeight: 460)
+                .preferredColorScheme(preferredColorScheme)
+        }
     }
 }
 

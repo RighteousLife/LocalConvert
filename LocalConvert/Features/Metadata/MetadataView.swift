@@ -65,36 +65,40 @@ struct MetadataView: View {
     }
     
     var body: some View {
-        VStack(spacing: 0) {
-            // Content
-            if metadataManager.isLoading {
-                AppLoadingStateView(message: "Loading metadata...")
-            } else if let doc = metadataManager.document, let caps = metadataManager.capabilities {
-                editorContent(doc: doc, caps: caps)
-            } else {
-                emptyDropZone
-            }
-        }
-        .navigationTitle("Metadata")
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task(id: metadataManager.activeURL) {
-            await refreshChecksums(for: metadataManager.activeURL)
-        }
-        .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
-            guard let provider = providers.first else { return false }
-            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
-                if let url = item as? URL {
-                    Task { @MainActor in
-                        await metadataManager.load(url: url)
-                    }
-                } else if let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil) {
-                    Task { @MainActor in
-                        await metadataManager.load(url: url)
+        Color.clear
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay {
+                VStack(spacing: 0) {
+                    // Content
+                    if metadataManager.isLoading {
+                        AppLoadingStateView(message: "Loading metadata...")
+                    } else if let doc = metadataManager.document, let caps = metadataManager.capabilities {
+                        editorContent(doc: doc, caps: caps)
+                    } else {
+                        emptyDropZone
                     }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            return true
-        }
+            .navigationTitle("Metadata")
+            .task(id: metadataManager.activeURL) {
+                await refreshChecksums(for: metadataManager.activeURL)
+            }
+            .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
+                guard let provider = providers.first else { return false }
+                provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+                    if let url = item as? URL {
+                        Task { @MainActor in
+                            await metadataManager.load(url: url)
+                        }
+                    } else if let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil) {
+                        Task { @MainActor in
+                            await metadataManager.load(url: url)
+                        }
+                    }
+                }
+                return true
+            }
     }
     
     // MARK: - Editor Content

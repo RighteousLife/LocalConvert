@@ -195,7 +195,7 @@ struct PDFToolboxView: View {
                     configurationView
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
             .appWorkspaceSurface()
         }
         .navigationTitle("PDF Toolbox")

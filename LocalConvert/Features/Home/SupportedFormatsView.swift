@@ -185,7 +185,7 @@ struct SupportedFormatsView: View {
             }
             .padding(AppTheme.Spacing.xl)
         }
-        .frame(minWidth: 680, minHeight: 480)
+        .frame(minWidth: 660, idealWidth: 720, maxWidth: 800, minHeight: 440, idealHeight: 500, maxHeight: 550)
         .appWorkspaceSurface()
         .onExitCommand { isPresented = false }
     }

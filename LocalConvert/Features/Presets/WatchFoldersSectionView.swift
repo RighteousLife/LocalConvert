@@ -67,7 +67,7 @@ struct WatchFoldersSectionView: View {
                             )
                         }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
                     .appWorkspaceSurface()
                 }
             }
@@ -933,7 +933,7 @@ struct WatchFolderEditSheetView: View {
             .padding(AppTheme.Spacing.lg)
             .background(AppTheme.Colors.subtleSurface)
         }
-        .frame(width: 560, height: 520)
+        .frame(minWidth: 500, idealWidth: 560, maxWidth: 640, minHeight: 420, idealHeight: 490, maxHeight: 540)
         .appWorkspaceSurface()
     }
 

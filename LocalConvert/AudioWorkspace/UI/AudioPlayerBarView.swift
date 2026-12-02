@@ -42,6 +42,24 @@ struct AudioPlayerBarView: View {
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.cardBackground)
+        .background(alignment: .trailing) {
+            HStack(spacing: 56) {
+                Color.clear
+                    .frame(width: 1, height: 1)
+                    .popover(isPresented: $showDevicePopover, arrowEdge: .top) {
+                        AudioOutputDevicePicker(playback: playback)
+                    }
+
+                Color.clear
+                    .frame(width: 1, height: 1)
+                    .popover(isPresented: $showQueuePopover, arrowEdge: .top) {
+                        AudioPlaybackQueuePopover(coordinator: coordinator, playback: playback)
+                            .frame(width: 340, height: 410)
+                    }
+            }
+            .padding(.trailing, AppTheme.Spacing.xl)
+            .allowsHitTesting(false)
+        }
         .onAppear {
             localVolume = engine.volume
         }
@@ -218,6 +236,7 @@ struct AudioPlayerBarView: View {
                 .accessibilityIdentifier("audioworkspace.player.volume")
 
             Button {
+                showQueuePopover = false
                 showDevicePopover.toggle()
             } label: {
                 HStack(spacing: 4) {
@@ -235,11 +254,9 @@ struct AudioPlayerBarView: View {
             .accessibilityLabel("Audio Output Device")
             .accessibilityValue(playback.activeOutputDevice?.name ?? "System Default")
             .accessibilityIdentifier("audioworkspace.player.device_picker")
-            .popover(isPresented: $showDevicePopover, arrowEdge: .top) {
-                AudioOutputDevicePicker(playback: playback)
-            }
 
             Button {
+                showDevicePopover = false
                 showQueuePopover.toggle()
             } label: {
                 Label("\(playback.queueRecords.count)", systemImage: "list.bullet")
@@ -250,10 +267,6 @@ struct AudioPlayerBarView: View {
             .fixedSize(horizontal: true, vertical: false)
             .accessibilityLabel("Playback Queue, \(playback.queueRecords.count) tracks")
             .accessibilityIdentifier("audioworkspace.player.queue_button")
-            .popover(isPresented: $showQueuePopover, arrowEdge: .top) {
-                AudioPlaybackQueuePopover(coordinator: coordinator, playback: playback)
-                    .frame(width: 340, height: 410)
-            }
         }
         .fixedSize(horizontal: true, vertical: false)
     }

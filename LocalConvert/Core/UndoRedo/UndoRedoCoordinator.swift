@@ -3,6 +3,13 @@ import AppKit
 import Combine
 import os.log
 
+// MARK: - Editing History Presentation Source
+
+enum EditingHistoryPresentationSource: Equatable, Sendable {
+    case toolbar
+    case sidebar
+}
+
 // MARK: - Undo/Redo Coordinator
 
 /// Global `@MainActor` coordinator managing per-`OperationContext` undo/redo stacks,
@@ -29,6 +36,8 @@ final class UndoRedoCoordinator: ObservableObject {
     @Published private(set) var timelineRevision: UInt64 = 0
     /// Controls the window Editing History popover/sheet presentation.
     @Published var isEditingHistoryPresented: Bool = false
+    /// Tracks whether the toolbar button or sidebar footer currently anchors the Editing History popover.
+    @Published var editingHistoryPresentationSource: EditingHistoryPresentationSource = .toolbar
 
     // MARK: - Focus & Context State
 
@@ -325,6 +334,23 @@ final class UndoRedoCoordinator: ObservableObject {
 
     func totalRedoCountAllContexts() -> Int {
         managers.values.reduce(0) { $0 + $1.redoStack.count }
+    }
+
+    func totalActiveHistoryCountAllContexts() -> Int {
+        managers.values.reduce(0) { $0 + $1.undoStack.count + $1.redoStack.count }
+    }
+
+    func toggleEditingHistory(from source: EditingHistoryPresentationSource) {
+        if isEditingHistoryPresented && editingHistoryPresentationSource == source {
+            isEditingHistoryPresented = false
+        } else {
+            editingHistoryPresentationSource = source
+            isEditingHistoryPresented = true
+        }
+    }
+
+    func dismissEditingHistory() {
+        isEditingHistoryPresented = false
     }
 
     func activeTimeline(for context: OperationContext) -> [UndoHistoryEntry] {

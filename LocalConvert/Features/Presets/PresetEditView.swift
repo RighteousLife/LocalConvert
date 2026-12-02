@@ -251,7 +251,7 @@ struct PresetEditView: View {
             .padding(AppTheme.Spacing.lg)
             .background(AppTheme.Colors.subtleSurface)
         }
-        .frame(minWidth: 480, minHeight: 520)
+        .frame(minWidth: 460, idealWidth: 500, maxWidth: 600, minHeight: 420, idealHeight: 490, maxHeight: 540)
         .appWorkspaceSurface()
     }
     

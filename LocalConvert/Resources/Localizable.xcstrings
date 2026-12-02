@@ -2321,6 +2321,23 @@
         }
       }
     },
+    "Adjust & Effects": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust & Effects"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar ve Efektler"
+          }
+        }
+      }
+    },
     "Adjust window opacity": {
       "localizations": {
         "en": {
@@ -2749,6 +2766,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zaten Sıkıştırılmış Video"
+          }
+        }
+      }
+    },
+    "Analysis": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analysis"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analiz"
           }
         }
       }
@@ -3665,6 +3699,23 @@
         }
       }
     },
+    "Audio Editor 2.0": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio Editor 2.0"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses Düzenleyici 2.0"
+          }
+        }
+      }
+    },
     "Audio File Size Reducer": {
       "localizations": {
         "en": {
@@ -3735,6 +3786,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Audio Toolbox"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses Araçları"
+          }
+        }
+      }
+    },
+    "Audio Tools": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio Tools"
           }
         },
         "tr": {
@@ -5105,6 +5173,40 @@
         }
       }
     },
+    "Changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değişiklikler"
+          }
+        }
+      }
+    },
+    "Changes — Editing History": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes — Editing History"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değişiklikler — Düzenleme Geçmişi"
+          }
+        }
+      }
+    },
     "Check for Updates": {
       "localizations": {
         "en": {
@@ -5745,6 +5847,23 @@
         }
       }
     },
+    "Clip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clip"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip"
+          }
+        }
+      }
+    },
     "Clip %@ does not contain a video stream.": {
       "localizations": {
         "en": {
@@ -6273,6 +6392,23 @@
         }
       }
     },
+    "Completed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamamlandı"
+          }
+        }
+      }
+    },
     "Completed (Undoable)": {
       "localizations": {
         "en": {
@@ -6738,6 +6874,7 @@
       }
     },
     "Convert & Codec": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6748,7 +6885,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dönüştür ve Kodlayıcı"
+            "value": "Dönüştürme ve Kodek"
           }
         }
       }
@@ -8929,6 +9066,23 @@
         }
       }
     },
+    "Dismiss notification": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss notification"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildirimi kapat"
+          }
+        }
+      }
+    },
     "Do Nothing": {
       "localizations": {
         "en": {
@@ -9473,6 +9627,23 @@
         }
       }
     },
+    "Editing History & Undo/Redo (⌥⌘Z)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editing History & Undo/Redo (⌥⌘Z)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzenleme Geçmişi ve Geri Al/Yinele (⌥⌘Z)"
+          }
+        }
+      }
+    },
     "Editing History...": {
       "localizations": {
         "en": {
@@ -9517,6 +9688,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ içindeki düzenlemeler burada geri alma, yineleme ve duruma atlama desteğiyle görünecektir."
+          }
+        }
+      }
+    },
+    "Effects": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effects"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efektler"
           }
         }
       }
@@ -14321,6 +14509,23 @@
         }
       }
     },
+    "Markers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markers"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşaretçiler"
+          }
+        }
+      }
+    },
     "Markup": {
       "localizations": {
         "en": {
@@ -14445,6 +14650,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld PDF'yi Birleştir"
+          }
+        }
+      }
+    },
+    "Merge Audio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge Audio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesi Birleştir"
           }
         }
       }
@@ -19857,6 +20079,23 @@
         }
       }
     },
+    "Quick Trim & Segments": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Trim & Segments"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı Kırpma ve Bölümler"
+          }
+        }
+      }
+    },
     "Quick convert to %@": {
       "localizations": {
         "en": {
@@ -25041,6 +25280,23 @@
         }
       }
     },
+    "Spotify Compatibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify Compatibility"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify Uyumluluğu"
+          }
+        }
+      }
+    },
     "Spotify Local Files Compatibility": {
       "localizations": {
         "en": {
@@ -26029,6 +26285,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sistem Varsayılanı çıkış aygıtı"
+          }
+        }
+      }
+    },
+    "Tags & Cover Art": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags & Cover Art"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiketler ve Kapak Görseli"
           }
         }
       }
@@ -28701,6 +28974,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filigran metni boş olamaz."
+          }
+        }
+      }
+    },
+    "Waveform Editor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waveform Editor"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dalga Formu Düzenleyici"
           }
         }
       }

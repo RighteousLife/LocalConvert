@@ -16,7 +16,7 @@ struct AudioEditorInspectorView: View {
         VStack(spacing: 0) {
             Picker("Inspector", selection: $selectedTab) {
                 ForEach(InspectorTab.allCases) { tab in
-                    Text(tab.rawValue).tag(tab)
+                    Text(LocalizedStringKey(tab.rawValue)).tag(tab)
                 }
             }
             .labelsHidden()
@@ -41,7 +41,7 @@ struct AudioEditorInspectorView: View {
                 .padding(AppTheme.Spacing.md)
             }
         }
-        .frame(minWidth: 230, idealWidth: 260, maxWidth: 290)
+        .frame(minWidth: 215, idealWidth: 244, maxWidth: 280)
         .background(AppTheme.Colors.secondarySidebarBackground)
     }
 

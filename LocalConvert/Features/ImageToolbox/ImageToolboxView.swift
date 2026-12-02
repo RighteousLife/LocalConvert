@@ -556,39 +556,6 @@ struct ImageToolboxView: View {
         }
         .buttonStyle(.bordered)
         .fixedSize()
-        .popover(isPresented: $showingSavePresetPopover) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Save Image Toolbox Preset")
-                    .font(.headline)
-                TextField("Preset Name", text: $presetNameInput)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: 260)
-                TextField("Description (optional)", text: $presetDescInput)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: 260)
-                HStack {
-                    Spacer()
-                    Button("Cancel") { showingSavePresetPopover = false }
-                        .buttonStyle(.bordered)
-                        .keyboardShortcut(.cancelAction)
-                    Button("Save") {
-                        let trimmed = presetNameInput.trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard !trimmed.isEmpty else { return }
-                        appState.saveImageToolboxPreset(
-                            name: trimmed,
-                            description: presetDescInput.isEmpty ? nil : presetDescInput,
-                            targetFormat: targetFormat,
-                            config: config
-                        )
-                        showingSavePresetPopover = false
-                        bannerMessage = (String(localized: "Saved preset \"\(trimmed)\" to Presets."), false)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                }
-            }
-            .padding()
-        }
 
         let compareButton = Button("Compare Output") {
             selectedSection = .compare
@@ -634,6 +601,40 @@ struct ImageToolboxView: View {
                     }
                 }
             }
+        }
+        .popover(isPresented: $showingSavePresetPopover) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Save Image Toolbox Preset")
+                    .font(.headline)
+                TextField("Preset Name", text: $presetNameInput)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 260)
+                TextField("Description (optional)", text: $presetDescInput)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 260)
+                HStack {
+                    Spacer()
+                    Button("Cancel") { showingSavePresetPopover = false }
+                        .buttonStyle(.bordered)
+                        .keyboardShortcut(.cancelAction)
+                    Button("Save") {
+                        let trimmed = presetNameInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !trimmed.isEmpty else { return }
+                        appState.saveImageToolboxPreset(
+                            name: trimmed,
+                            description: presetDescInput.isEmpty ? nil : presetDescInput,
+                            targetFormat: targetFormat,
+                            config: config
+                        )
+                        showingSavePresetPopover = false
+                        bannerMessage = (String(localized: "Saved preset \"\(trimmed)\" to Presets."), false)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(presetNameInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .padding()
         }
     }
 

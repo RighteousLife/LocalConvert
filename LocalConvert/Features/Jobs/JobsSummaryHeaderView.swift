@@ -44,9 +44,8 @@ struct JobsSummaryHeaderView: View {
 
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                         filterPicker
-                        HStack {
+                        ScrollView(.horizontal, showsIndicators: false) {
                             headerActionButtons
-                            Spacer(minLength: 0)
                         }
                     }
                 }
@@ -72,6 +71,22 @@ struct JobsSummaryHeaderView: View {
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.md)
         .background(AppTheme.Colors.subtleSurface)
+        .alert("Clear Completed Jobs", isPresented: $showingClearCompletedAlert) {
+            Button("Cancel", role: .cancel) { }
+            Button("Clear All", role: .destructive) {
+                appState.conversionManager.clearCompletedJobs()
+            }
+        } message: {
+            Text("Remove \(completedCount) completed jobs from the list?")
+        }
+        .alert("Clear Failed Jobs", isPresented: $showingClearFailedAlert) {
+            Button("Cancel", role: .cancel) { }
+            Button("Clear All", role: .destructive) {
+                appState.conversionManager.clearFailedJobs()
+            }
+        } message: {
+            Text("Remove \(failedCount) failed jobs from the list?")
+        }
     }
 
     private var statusMetricsRow: some View {
@@ -133,7 +148,7 @@ struct JobsSummaryHeaderView: View {
     private var filterPicker: some View {
         Picker("Filter", selection: $filter) {
             ForEach(JobsFilter.allCases) { item in
-                Text(item.rawValue).tag(item)
+                Text(LocalizedStringKey(item.rawValue)).tag(item)
             }
         }
         .pickerStyle(.segmented)
@@ -183,14 +198,6 @@ struct JobsSummaryHeaderView: View {
                 .buttonStyle(.bordered)
                 .help("Clear completed jobs from list")
                 .accessibilityLabel("Clear completed jobs")
-                .alert("Clear Completed Jobs", isPresented: $showingClearCompletedAlert) {
-                    Button("Cancel", role: .cancel) { }
-                    Button("Clear All", role: .destructive) {
-                        appState.conversionManager.clearCompletedJobs()
-                    }
-                } message: {
-                    Text("Remove \(completedCount) completed jobs from the list?")
-                }
             }
 
             if failedCount > 0 {
@@ -207,20 +214,12 @@ struct JobsSummaryHeaderView: View {
                 .buttonStyle(.bordered)
                 .help("Clear failed and cancelled jobs from list")
                 .accessibilityLabel("Clear failed jobs")
-                .alert("Clear Failed Jobs", isPresented: $showingClearFailedAlert) {
-                    Button("Cancel", role: .cancel) { }
-                    Button("Clear All", role: .destructive) {
-                        appState.conversionManager.clearFailedJobs()
-                    }
-                } message: {
-                    Text("Remove \(failedCount) failed jobs from the list?")
-                }
             }
         }
         .fixedSize(horizontal: true, vertical: false)
     }
     
-    private func summaryItem(title: String, count: Int, color: Color) -> some View {
+    private func summaryItem(title: LocalizedStringKey, count: Int, color: Color) -> some View {
         HStack(spacing: AppTheme.Spacing.xs) {
             Text(title)
                 .font(AppTheme.Typography.subheadline)

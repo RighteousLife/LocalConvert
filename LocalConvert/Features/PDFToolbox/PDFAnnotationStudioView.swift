@@ -383,7 +383,7 @@ struct PDFAnnotationStudioView: View {
                     .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
             )
         }
-        .frame(minHeight: 420)
+        .frame(minHeight: 300)
     }
 
     @ViewBuilder

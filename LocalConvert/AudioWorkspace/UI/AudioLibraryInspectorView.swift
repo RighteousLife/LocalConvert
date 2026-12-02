@@ -52,7 +52,7 @@ struct AudioLibraryInspectorView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(minWidth: 240, idealWidth: 280, maxWidth: 320)
+        .frame(minWidth: 210, idealWidth: 256, maxWidth: 310)
         .background(AppTheme.Colors.secondarySidebarBackground)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("audioworkspace.inspector.panel")

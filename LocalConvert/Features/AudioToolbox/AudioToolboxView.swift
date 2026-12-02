@@ -173,7 +173,7 @@ struct AudioToolboxView: View {
             // Left Toolbox Sidebar
             List(visibleSections, selection: selectedSectionBinding) { section in
                 AppToolboxSidebarRow(
-                    section.rawValue,
+                    String(localized: String.LocalizationValue(section.rawValue)),
                     systemImage: section.iconName,
                     isSelected: selectedSection == section
                 )
@@ -193,7 +193,7 @@ struct AudioToolboxView: View {
                     workspaceContent
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
             .appWorkspaceSurface()
         }
         .navigationTitle("Audio Toolbox")
@@ -824,6 +824,43 @@ struct AudioToolboxView: View {
                 }
             }
         }
+        .popover(isPresented: $showSavePresetPopover) {
+            saveAudioPresetPopoverContent
+        }
+    }
+
+    @ViewBuilder
+    private var saveAudioPresetPopoverContent: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Save Audio Toolbox Preset")
+                .font(.headline)
+            TextField("Preset Name", text: $presetName)
+                .textFieldStyle(.roundedBorder)
+            TextField("Description (optional)", text: $presetDescription)
+                .textFieldStyle(.roundedBorder)
+            HStack {
+                Spacer()
+                Button("Cancel") { showSavePresetPopover = false }
+                Button("Save") {
+                    var cfg = config
+                    syncOperationAndTrim(into: &cfg)
+                    appState.saveAudioToolboxPreset(
+                        name: presetName,
+                        description: presetDescription.isEmpty ? nil : presetDescription,
+                        targetFormat: targetFormat,
+                        config: cfg,
+                        preserveMetadata: preserveMetadata
+                    )
+                    showSavePresetPopover = false
+                    statusBannerIsWarning = false
+                    statusBanner = "Saved preset '\(presetName)'"
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(presetName.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .padding(14)
+        .frame(width: 280)
     }
 
     @ViewBuilder
@@ -890,38 +927,6 @@ struct AudioToolboxView: View {
             showSavePresetPopover = true
         }
         .fixedSize(horizontal: true, vertical: false)
-        .popover(isPresented: $showSavePresetPopover) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Save Audio Toolbox Preset")
-                    .font(.headline)
-                TextField("Preset Name", text: $presetName)
-                    .textFieldStyle(.roundedBorder)
-                TextField("Description (optional)", text: $presetDescription)
-                    .textFieldStyle(.roundedBorder)
-                HStack {
-                    Spacer()
-                    Button("Cancel") { showSavePresetPopover = false }
-                    Button("Save") {
-                        var cfg = config
-                        syncOperationAndTrim(into: &cfg)
-                        appState.saveAudioToolboxPreset(
-                            name: presetName,
-                            description: presetDescription.isEmpty ? nil : presetDescription,
-                            targetFormat: targetFormat,
-                            config: cfg,
-                            preserveMetadata: preserveMetadata
-                        )
-                        showSavePresetPopover = false
-                        statusBannerIsWarning = false
-                        statusBanner = "Saved preset '\(presetName)'"
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(presetName.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            }
-            .padding(14)
-            .frame(width: 280)
-        }
 
         if selectedSection != .metadata {
             Button(action: runAction) {
