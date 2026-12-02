@@ -145,6 +145,22 @@
         }
       }
     },
+    "%@ → ~%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ → ~%@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → ~%2$@"
+          }
+        }
+      }
+    },
     "%@, %@, %lld channels": {
       "localizations": {
         "en": {
@@ -1297,6 +1313,22 @@
         }
       }
     },
+    "128 kbps Stereo · M4A · ~1.0 MB/min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "128 kbps Stereo · M4A · ~1.0 MB/min"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "128 kbps Stereo · M4A · ~1,0 MB/dk"
+          }
+        }
+      }
+    },
     "16:9": {
       "localizations": {
         "en": {
@@ -1377,6 +1409,22 @@
         }
       }
     },
+    "32 kbps · Opus · ~0.25 MB/min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "32 kbps · Opus · ~0.25 MB/min"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "32 kbps · Opus · ~0,25 MB/dk"
+          }
+        }
+      }
+    },
     "3s Timer": {
       "localizations": {
         "en": {
@@ -1453,6 +1501,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "5 sn Zamanlayıcı"
+          }
+        }
+      }
+    },
+    "64 kbps Mono · M4A · ~0.5 MB/min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "64 kbps Mono · M4A · ~0.5 MB/min"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "64 kbps Mono · M4A · ~0,5 MB/dk"
           }
         }
       }
@@ -2465,6 +2529,22 @@
         }
       }
     },
+    "Analyzing audio duration...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzing audio duration..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses süresi analiz ediliyor..."
+          }
+        }
+      }
+    },
     "Analyzing library for exact binary and metadata (±1s) duplicates...": {
       "localizations": {
         "en": {
@@ -3281,6 +3361,22 @@
         }
       }
     },
+    "Audio File Size Reducer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio File Size Reducer"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses Dosyası Boyutu Küçültücü"
+          }
+        }
+      }
+    },
     "Audio Library Is Empty": {
       "localizations": {
         "en": {
@@ -3341,6 +3437,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ses Çalışma Alanı"
+          }
+        }
+      }
+    },
+    "Audio compression pass %lld/%lld (%lld kbps)...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio compression pass %1$lld/%2$lld (%3$lld kbps)..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses sıkıştırma adımı %1$lld/%2$lld (%3$lld kbps)..."
           }
         }
       }
@@ -3613,6 +3725,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arka Çerçeve"
+          }
+        }
+      }
+    },
+    "Balanced Mobile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balanced Mobile"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dengeli Mobil"
           }
         }
       }
@@ -5549,6 +5677,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Komut Paleti..."
+          }
+        }
+      }
+    },
+    "Compact": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compact"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kompakt"
           }
         }
       }
@@ -8545,6 +8689,22 @@
         }
       }
     },
+    "Encoding audio pass %lld/%lld...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encoding audio pass %1$lld/%2$lld..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses kodlama adımı %1$lld/%2$lld..."
+          }
+        }
+      }
+    },
     "Encoding stitched image...": {
       "localizations": {
         "en": {
@@ -8797,6 +8957,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hata: %@"
+          }
+        }
+      }
+    },
+    "Est. ~%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Est. ~%@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tahm. ~%@"
           }
         }
       }
@@ -17985,6 +18161,22 @@
         }
       }
     },
+    "Quick Size Presets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Size Presets"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı Boyut Ön Ayarları"
+          }
+        }
+      }
+    },
     "Quick Target File Size": {
       "localizations": {
         "en": {
@@ -18109,6 +18301,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld aşama sonunda en düşük PDF rasterleştirme tabanına ulaşıldı."
+          }
+        }
+      }
+    },
+    "Reached minimum audio bitrate floor after %lld pass(es).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reached minimum audio bitrate floor after %lld pass(es)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld adım sonunda en düşük ses bit hızı sınırına ulaşıldı."
           }
         }
       }
@@ -18541,6 +18749,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yinele (⇧⌘Z)"
+          }
+        }
+      }
+    },
+    "Reduce": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduce"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küçült"
+          }
+        }
+      }
+    },
+    "Reduce Now to Target File Size": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduce Now to Target File Size"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedef Dosya Boyutuna Hemen Küçült"
+          }
+        }
+      }
+    },
+    "Reduced %lld audio files (%lld within %@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduced %1$lld audio files (%2$lld within %3$@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld ses dosyası küçültüldü (%2$lld tanesi %3$@ sınırında)"
+          }
+        }
+      }
+    },
+    "Reduced to %@ (from %@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduced to %1$@ (from %2$@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ boyutuna küçültüldü (önceki: %2$@)"
+          }
+        }
+      }
+    },
+    "Reducing audio size...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reducing audio size..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses boyutu küçültülüyor..."
           }
         }
       }
@@ -20689,6 +20977,22 @@
         }
       }
     },
+    "Saved %@ (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved %1$@ (%2$@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kaydedildi (%2$@)"
+          }
+        }
+      }
+    },
     "Saved 3×3 contact sheet to %@": {
       "localizations": {
         "en": {
@@ -22093,6 +22397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gösteriliyor"
+          }
+        }
+      }
+    },
+    "Shrink audio cleanly for messaging, voice notes, or podcasts without altering originals.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrink audio cleanly for messaging, voice notes, or podcasts without altering originals."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinal dosyaları değiştirmeden mesajlaşma, sesli not veya podcast için ses boyutunu küçültün."
           }
         }
       }
@@ -25741,6 +26061,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sayfaları görsel olarak düzenleyin, sıralayın, taşıyın, çoğaltın, silin, döndürün, kırpın, boyutlandırın, ekleyin ve bölün."
+          }
+        }
+      }
+    },
+    "Voice / Podcast": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice / Podcast"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses / Podcast"
           }
         }
       }

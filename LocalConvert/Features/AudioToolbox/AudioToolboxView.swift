@@ -61,6 +61,7 @@ struct AudioToolboxView: View {
     @State private var presetName = ""
     @State private var presetDescription = ""
     @State private var statusBanner: String?
+    @State private var isReducingToTargetSize = false
     @State private var isDropTargeted = false
 
     private var visibleSections: [AudioToolboxSection] {
@@ -259,7 +260,12 @@ struct AudioToolboxView: View {
                             config: configBinding,
                             preserveMetadata: preserveMetadataBinding,
                             sourceInfo: primaryInfo,
-                            validation: currentValidation
+                            validation: currentValidation,
+                            primarySourceBytes: selectedFiles.first?.fileSize,
+                            isCompressingTargetSize: isReducingToTargetSize,
+                            onReduceToTargetBytes: selectedFiles.isEmpty ? nil : { targetBytes in
+                                reduceSelectedAudioToTargetSize(targetBytes: targetBytes)
+                            }
                         )
 
                     case .trim:
@@ -742,7 +748,15 @@ struct AudioToolboxView: View {
     @ViewBuilder
     private var bottomActionBar: some View {
         HStack(spacing: AppTheme.Spacing.md) {
-            if let statusBanner {
+            if isReducingToTargetSize {
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    ProgressView().controlSize(.small)
+                    Text("Reducing audio size...")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            } else if let statusBanner {
                 Label(statusBanner, systemImage: "checkmark.circle.fill")
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(AppTheme.Colors.success)
@@ -901,6 +915,103 @@ struct AudioToolboxView: View {
         )
         if enqueued {
             statusBanner = "Queued \(selectedFiles.count) job(s) in Jobs Center"
+        }
+    }
+
+    private func reduceSelectedAudioToTargetSize(targetBytes: Int64) {
+        guard !isReducingToTargetSize, targetBytes > 0, !selectedFiles.isEmpty else { return }
+
+        let interactive = appState.resolveInteractiveOutputDirectoryIfNeeded()
+        if interactive.cancelled { return }
+
+        var resolvedTargets: [(file: DroppedFile, outputDir: URL)] = []
+        for file in selectedFiles {
+            let dir = interactive.directory ?? OutputManager.resolveOutputDirectory(
+                for: file.url,
+                preference: appState.outputLocation,
+                customDirectory: appState.customOutputDirectory
+            )
+            if OutputManager.isOutputDirectoryValid(dir) {
+                resolvedTargets.append((file, dir))
+            }
+        }
+
+        guard !resolvedTargets.isEmpty else {
+            appState.showError(message: String(localized: "The destination folder is inaccessible or unwritable."))
+            return
+        }
+
+        let snapshotTargets = resolvedTargets
+        let totalCount = snapshotTargets.count
+        let preferredLossyFormat: FileFormat? = TargetSizeCompressionCoordinator.lossyAudioCompressionFormats.contains(targetFormat)
+            ? targetFormat
+            : nil
+        let targetLabel = ByteCountFormatter.string(fromByteCount: targetBytes, countStyle: .file)
+        let resolveAppState: @MainActor @Sendable () -> AppState? = { [weak appState] in appState }
+
+        isReducingToTargetSize = true
+        statusBanner = nil
+
+        Task {
+            var results: [TargetSizeCompressionResult] = []
+            var firstError: Error?
+
+            for (index, item) in snapshotTargets.enumerated() {
+                if Task.isCancelled { break }
+                do {
+                    let result = try await TargetSizeCompressionCoordinator.compress(
+                        inputURL: item.file.url,
+                        targetBytes: targetBytes,
+                        outputDirectory: item.outputDir,
+                        preferredOutputFormat: preferredLossyFormat
+                    ) { progress in
+                        let itemIndex = index
+                        let statusMessage = progress.statusMessage
+                        Task { @MainActor in
+                            guard let appState = resolveAppState() else { return }
+                            appState.dropFeedbackText = "(\(itemIndex + 1)/\(totalCount)) \(statusMessage)"
+                        }
+                    }
+                    results.append(result)
+                    if let appState = resolveAppState(), AppSettings.shared.saveConversionHistory {
+                        appState.historyManager.addEntry(
+                            ConversionHistoryItem(
+                                inputFilename: item.file.url.lastPathComponent,
+                                inputFormatName: item.file.detectedFormat?.displayName ?? "Audio",
+                                outputFilename: result.outputURL.lastPathComponent,
+                                outputFormatName: result.outputFormat.displayName,
+                                status: .completed,
+                                inputSizeBytes: result.originalBytes,
+                                outputSizeBytes: result.finalBytes,
+                                presetName: "Audio Target Size (≤ \(targetLabel))",
+                                outputURLPath: result.outputURL.path,
+                                inputURLPath: item.file.url.path,
+                                source: .manual
+                            )
+                        )
+                    }
+                } catch {
+                    if firstError == nil { firstError = error }
+                    break
+                }
+            }
+
+            isReducingToTargetSize = false
+            if let firstError {
+                resolveAppState()?.showError(message: firstError.localizedDescription)
+            } else if let first = results.first {
+                let beforeStr = ByteCountFormatter.string(fromByteCount: first.originalBytes, countStyle: .file)
+                let afterStr = ByteCountFormatter.string(fromByteCount: first.finalBytes, countStyle: .file)
+                if results.count == 1 {
+                    statusBanner = String(localized: "Reduced to \(afterStr) (from \(beforeStr))")
+                    resolveAppState()?.dropFeedbackText = String(localized: "Saved \(first.outputURL.lastPathComponent) (\(afterStr))")
+                } else {
+                    let reached = results.filter(\.targetReached).count
+                    let summary = String(localized: "Reduced \(results.count) audio files (\(reached) within \(targetLabel))")
+                    statusBanner = summary
+                    resolveAppState()?.dropFeedbackText = summary
+                }
+            }
         }
     }
 

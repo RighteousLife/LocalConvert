@@ -8,10 +8,17 @@ struct AudioCodecOptionsView: View {
     @Binding var preserveMetadata: Bool
     let sourceInfo: MediaInfo?
     let validation: AudioValidationResult
+    var primarySourceBytes: Int64? = nil
+    var isCompressingTargetSize: Bool = false
+    var onReduceToTargetBytes: ((Int64) -> Void)? = nil
+
+    @State private var customTargetMBInput: String = "5"
 
     static let writableAudioFormats: [FileFormat] = FormatCapabilityRegistry.shared
         .writableFormats(in: .audio)
         .sorted { $0.displayName < $1.displayName }
+
+    private static let quickTargetSizesMB: [Double] = [1.0, 2.0, 5.0, 10.0]
 
     private var supportedCodecs: [AudioCodecID] {
         AudioCodecRegistry.supportedCodecs(for: targetFormat)
@@ -26,8 +33,39 @@ struct AudioCodecOptionsView: View {
         AudioCodecRegistry.spec(for: activeCodec)
     }
 
+    private var estimatedEncodedBytes: Int64? {
+        guard let duration = sourceInfo?.duration, duration > 0 else { return nil }
+        if activeCodec == .streamCopy, let primarySourceBytes, primarySourceBytes > 0 {
+            return primarySourceBytes
+        }
+        if let kbps = config.bitrateKbps ?? spec.defaultBitrateKbps {
+            let bytesPerSecond = (Double(kbps) * 1000.0) / 8.0
+            return Int64((bytesPerSecond * duration * 1.03).rounded())
+        }
+        if let fixedDepth = spec.fixedBitDepth ?? config.bitDepth {
+            let sr = Double(config.sampleRateHz ?? Int(sourceInfo?.primaryAudioStream?.sampleRate ?? 44100))
+            let ch = Double(config.channelMode.channelCount ?? sourceInfo?.primaryAudioStream?.channels ?? 2)
+            let rawPCMBytes = sr * ch * Double(fixedDepth / 8) * duration
+            if [AudioCodecID.flac, .alac].contains(activeCodec) {
+                return Int64((rawPCMBytes * 0.60).rounded())
+            }
+            return Int64(rawPCMBytes.rounded())
+        }
+        return nil
+    }
+
+    private var parsedCustomTargetBytes: Int64? {
+        let normalized = customTargetMBInput
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+        guard let mb = Double(normalized), mb.isFinite, mb > 0 else { return nil }
+        return max(16_384, Int64((mb * 1_000_000.0).rounded()))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+            audioSizeReducerCard
+
             AppCard(title: "Encoding & Format Profile", icon: "waveform.path.ecg") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
                     // Output Format
@@ -262,6 +300,181 @@ struct AudioCodecOptionsView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var audioSizeReducerCard: some View {
+        AppCard(
+            title: String(localized: "Audio File Size Reducer"),
+            icon: "arrow.down.right.and.arrow.up.left"
+        ) {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    Text("Shrink audio cleanly for messaging, voice notes, or podcasts without altering originals.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    if let sourceBytes = primarySourceBytes, sourceBytes > 0 {
+                        let sourceStr = ByteCountFormatter.string(fromByteCount: sourceBytes, countStyle: .file)
+                        if let est = estimatedEncodedBytes, est > 0 {
+                            let estStr = ByteCountFormatter.string(fromByteCount: est, countStyle: .file)
+                            Text("\(sourceStr) → ~\(estStr)")
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(
+                                    (est < sourceBytes ? AppTheme.Colors.success : AppTheme.Colors.accent).opacity(0.14),
+                                    in: Capsule()
+                                )
+                                .foregroundStyle(est < sourceBytes ? AppTheme.Colors.success : AppTheme.Colors.accent)
+                                .lineLimit(1)
+                        } else {
+                            Text(sourceStr)
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Quick Size Presets")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 155, maximum: 260), spacing: AppTheme.Spacing.sm)],
+                        alignment: .leading,
+                        spacing: AppTheme.Spacing.xs
+                    ) {
+                        ForEach(AudioSizeReductionPreset.allCases) { preset in
+                            let isSelected = preset.matches(config: config, targetFormat: targetFormat)
+                            Button {
+                                var updatedConfig = config
+                                var updatedFormat = targetFormat
+                                preset.apply(to: &updatedConfig, targetFormat: &updatedFormat)
+                                targetFormat = updatedFormat
+                                config = updatedConfig
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 5) {
+                                        Image(systemName: preset.iconName)
+                                            .font(.caption.weight(.semibold))
+                                        Text(preset.localizedTitle)
+                                            .font(.caption.weight(.semibold))
+                                            .lineLimit(1)
+                                    }
+                                    Text(preset.shortSummary)
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                    if let duration = sourceInfo?.duration, duration > 0 {
+                                        let estBytes = preset.estimatedOutputBytes(durationSeconds: duration)
+                                        let estLabel = ByteCountFormatter.string(fromByteCount: estBytes, countStyle: .file)
+                                        Text("Est. ~\(estLabel)")
+                                            .font(.caption2.monospacedDigit())
+                                            .foregroundStyle(isSelected ? AppTheme.Colors.accent : .secondary)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 7)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .fill(isSelected ? AppTheme.Colors.accentTint : AppTheme.Colors.subtleSurface)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .strokeBorder(isSelected ? AppTheme.Colors.accent : AppTheme.Colors.divider, lineWidth: isSelected ? 1.5 : 1)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("audio.sizeReducer.preset.\(preset.rawValue)")
+                        }
+                    }
+                }
+
+                if let onReduceToTargetBytes {
+                    Divider()
+                        .overlay(AppTheme.Colors.divider)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Reduce Now to Target File Size")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: AppTheme.Spacing.xs) {
+                                quickTargetSizeButtons
+                                Spacer(minLength: 4)
+                                customTargetSizeControls
+                            }
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(spacing: AppTheme.Spacing.xs) {
+                                    quickTargetSizeButtons
+                                }
+                                HStack(spacing: AppTheme.Spacing.xs) {
+                                    customTargetSizeControls
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("audio.sizeReducer.card")
+    }
+
+    @ViewBuilder
+    private var quickTargetSizeButtons: some View {
+        ForEach(Self.quickTargetSizesMB, id: \.self) { mb in
+            let bytes = Int64((mb * 1_000_000.0).rounded())
+            Button {
+                customTargetMBInput = mb.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(mb))" : "\(mb)"
+                onReduceToTargetBytes?(bytes)
+            } label: {
+                Text("\(Int(mb)) MB")
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(isCompressingTargetSize)
+            .accessibilityIdentifier("audio.sizeReducer.targetMB.\(Int(mb))")
+        }
+    }
+
+    @ViewBuilder
+    private var customTargetSizeControls: some View {
+        TextField("MB", text: $customTargetMBInput)
+            .textFieldStyle(.roundedBorder)
+            .frame(width: 56)
+            .multilineTextAlignment(.trailing)
+            .controlSize(.small)
+            .accessibilityIdentifier("audio.sizeReducer.customMBField")
+
+        Text("MB")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: true, vertical: false)
+
+        Button {
+            if let targetBytes = parsedCustomTargetBytes {
+                onReduceToTargetBytes?(targetBytes)
+            }
+        } label: {
+            Label("Reduce", systemImage: "arrow.down.circle.fill")
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(isCompressingTargetSize || parsedCustomTargetBytes == nil)
+        .accessibilityIdentifier("audio.sizeReducer.reduceButton")
     }
 
     @ViewBuilder

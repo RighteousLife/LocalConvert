@@ -257,7 +257,7 @@ enum SmartSuggestionEngine: Sendable {
         let imageCount = files.filter { $0.detectedFormat?.category == .image }.count
         let hasTargetCompressible = files.contains { file in
             guard let fmt = file.detectedFormat else { return false }
-            return fmt == .pdf || fmt.category == .image || fmt.category == .video
+            return fmt == .pdf || fmt.category == .image || fmt.category == .video || fmt.category == .audio
         }
         let hasOfficialPDFEligible = files.contains { file in
             file.detectedFormat == .pdf || file.availableOutputFormats.contains(.pdf)
@@ -1050,7 +1050,7 @@ final class SmartBarTargetCompressionCoordinator: ObservableObject {
 
         let targets = appState.droppedFiles.filter { file in
             guard let fmt = file.detectedFormat else { return false }
-            return fmt == .pdf || fmt.category == .image || fmt.category == .video
+            return fmt == .pdf || fmt.category == .image || fmt.category == .video || fmt.category == .audio
         }
         guard !targets.isEmpty else { return }
 

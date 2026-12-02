@@ -499,6 +499,7 @@ class BaseFFmpegProvider: FFmpegProvider, @unchecked Sendable {
             && !sourceHasRealVideo
             && inputInfo.hasAttachedArtwork
             && options.preserveMetadata
+            && options.effectiveTargetFileSizeBytes == nil
             && AudioCodecRegistry.supportsCoverArt(for: outputFormat)
         let effectiveDuration = max(0.1, options.videoTrim?.durationSeconds ?? inputInfo.duration)
         
@@ -510,7 +511,7 @@ class BaseFFmpegProvider: FFmpegProvider, @unchecked Sendable {
                 args.append("-vn") // Strip video stream or unsupported cover stream
             }
             args.append("-sn")     // Strip subtitle streams from audio outputs
-            args += audioEncodingArguments(for: outputFormat, options: options)
+            args += audioEncodingArguments(for: outputFormat, options: options, duration: effectiveDuration)
             
         } else if targetCategory == .video || outputFormat == .gif || outputFormat == .apng {
             // Video or Animated Image output
@@ -687,7 +688,18 @@ class BaseFFmpegProvider: FFmpegProvider, @unchecked Sendable {
     
     // MARK: - Audio Encoding Arguments
     
-    func audioEncodingArguments(for format: FileFormat, options: ConversionOptions) -> [String] {
+    func audioEncodingArguments(for format: FileFormat, options: ConversionOptions, duration: Double = 0) -> [String] {
+        if let targetBytes = options.effectiveTargetFileSizeBytes,
+           duration > 0,
+           TargetSizeCompressionCoordinator.lossyAudioCompressionFormats.contains(format) {
+            let budget = TargetSizeCompressionCoordinator.computeAudioBitrateBudget(
+                targetBytes: targetBytes,
+                durationSeconds: duration,
+                outputFormat: format
+            )
+            return TargetSizeCompressionCoordinator.ffmpegAudioEncodingArguments(for: format, budget: budget)
+        }
+
         let quality = options.effectiveMediaQuality
         
         switch format {

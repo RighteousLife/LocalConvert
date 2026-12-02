@@ -34,6 +34,102 @@ enum TargetSizeQuickPreset: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+enum AudioSizeReductionPreset: String, CaseIterable, Identifiable, Sendable {
+    case voicePodcast = "Voice / Podcast"
+    case balancedMobile = "Balanced Mobile"
+    case compact = "Compact"
+
+    var id: String { rawValue }
+
+    var localizedTitle: String {
+        switch self {
+        case .voicePodcast: return String(localized: "Voice / Podcast")
+        case .balancedMobile: return String(localized: "Balanced Mobile")
+        case .compact: return String(localized: "Compact")
+        }
+    }
+
+    var shortSummary: String {
+        switch self {
+        case .voicePodcast: return String(localized: "64 kbps Mono · M4A · ~0.5 MB/min")
+        case .balancedMobile: return String(localized: "128 kbps Stereo · M4A · ~1.0 MB/min")
+        case .compact: return String(localized: "32 kbps · Opus · ~0.25 MB/min")
+        }
+    }
+
+    var iconName: String {
+        switch self {
+        case .voicePodcast: return "mic.fill"
+        case .balancedMobile: return "waveform.badge.magnifyingglass"
+        case .compact: return "arrow.down.right.and.arrow.up.left"
+        }
+    }
+
+    var outputFormat: FileFormat {
+        switch self {
+        case .voicePodcast, .balancedMobile: return .m4a
+        case .compact: return .opus
+        }
+    }
+
+    var codecID: AudioCodecID {
+        switch self {
+        case .voicePodcast, .balancedMobile: return .aacAT
+        case .compact: return .opus
+        }
+    }
+
+    var bitrateKbps: Int {
+        switch self {
+        case .voicePodcast: return 64
+        case .balancedMobile: return 128
+        case .compact: return 32
+        }
+    }
+
+    var sampleRateHz: Int {
+        switch self {
+        case .voicePodcast: return 32000
+        case .balancedMobile: return 44100
+        case .compact: return 48000
+        }
+    }
+
+    var channelMode: AudioChannelMode {
+        switch self {
+        case .voicePodcast: return .mono
+        case .balancedMobile, .compact: return .stereo
+        }
+    }
+
+    func estimatedOutputBytes(durationSeconds: Double) -> Int64 {
+        guard durationSeconds > 0 else { return 0 }
+        let bytesPerSecond = (Double(bitrateKbps) * 1000.0) / 8.0
+        return Int64((bytesPerSecond * durationSeconds * 1.03).rounded())
+    }
+
+    func apply(to config: inout AudioToolboxConfig, targetFormat: inout FileFormat) {
+        targetFormat = outputFormat
+        config.preferStreamCopy = false
+        config.codec = codecID
+        config.bitrateMode = .cbr
+        config.bitrateKbps = bitrateKbps
+        config.sampleRateHz = sampleRateHz
+        config.bitDepth = nil
+        config.channelMode = channelMode
+    }
+
+    func matches(config: AudioToolboxConfig, targetFormat: FileFormat) -> Bool {
+        targetFormat == outputFormat
+            && !config.preferStreamCopy
+            && config.resolvedCodec(for: targetFormat) == codecID
+            && config.bitrateMode == .cbr
+            && config.bitrateKbps == bitrateKbps
+            && config.sampleRateHz == sampleRateHz
+            && config.channelMode == channelMode
+    }
+}
+
 // MARK: - Target Size Compression Models
 
 struct TargetSizeCompressionResult: Sendable, Equatable {
@@ -60,6 +156,19 @@ struct TargetSizeVideoBudget: Sendable, Equatable {
 
     var totalBitrateBps: Int {
         videoBitrateBps + audioBitrateBps
+    }
+}
+
+struct TargetSizeAudioBudget: Sendable, Equatable {
+    let targetBytes: Int64
+    let durationSeconds: Double
+    let bitrateBps: Int
+    let sampleRateHz: Int
+    let channels: Int
+    let stripCoverArt: Bool
+
+    var bitrateKbps: Int {
+        max(16, bitrateBps / 1000)
     }
 }
 
@@ -212,15 +321,99 @@ struct LiveTargetSizeVideoRunner: TargetSizeVideoCompressionRunner {
     }
 }
 
+protocol TargetSizeAudioCompressionRunner: Sendable {
+    func probeDuration(inputURL: URL) async throws -> Double
+    func encodeAudio(
+        inputURL: URL,
+        tempOutputURL: URL,
+        outputFormat: FileFormat,
+        budget: TargetSizeAudioBudget,
+        progress: @Sendable (Double) -> Void
+    ) async throws
+}
+
+struct LiveTargetSizeAudioRunner: TargetSizeAudioCompressionRunner {
+    private let provider: BundledFFmpegProvider
+
+    init(provider: BundledFFmpegProvider = BundledFFmpegProvider()) {
+        self.provider = provider
+    }
+
+    func probeDuration(inputURL: URL) async throws -> Double {
+        guard let ffprobePath = await provider.findFFprobePath() else {
+            throw ConversionError.engineNotAvailable("ffprobe is required to inspect audio duration.")
+        }
+        let info = try await MediaProbe.probe(url: inputURL, ffprobePath: ffprobePath)
+        guard info.hasAudio else {
+            throw ConversionError.invalidInput("The source file does not contain an audio stream.")
+        }
+        return max(0.5, info.duration)
+    }
+
+    func encodeAudio(
+        inputURL: URL,
+        tempOutputURL: URL,
+        outputFormat: FileFormat,
+        budget: TargetSizeAudioBudget,
+        progress: @Sendable (Double) -> Void
+    ) async throws {
+        guard let ffmpegPath = await provider.findFFmpegPath(),
+              let ffprobePath = await provider.findFFprobePath() else {
+            throw ConversionError.engineNotAvailable("FFmpeg is required for audio target-size compression.")
+        }
+
+        var args: [String] = [
+            "-y",
+            "-i", inputURL.path,
+            "-vn",
+            "-sn",
+            "-dn",
+            "-map_metadata", "0"
+        ]
+        args += TargetSizeCompressionCoordinator.ffmpegAudioEncodingArguments(for: outputFormat, budget: budget)
+        if outputFormat == .m4a || outputFormat == .m4b {
+            args += ["-movflags", "+faststart"]
+        }
+        args.append(tempOutputURL.path)
+
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: ffmpegPath)
+        proc.arguments = args
+
+        let output = try await AsyncProcessRunner.run(
+            proc,
+            stdin: .nullDevice,
+            timeout: BaseFFmpegProvider.defaultConversionTimeoutSeconds
+        )
+
+        guard output.terminationStatus == 0 else {
+            let stderrText = String(data: output.stderr, encoding: .utf8) ?? ""
+            throw ConversionError.engineExecutionFailed(
+                "Target-size audio compression failed.",
+                underlyingError: stderrText
+            )
+        }
+
+        _ = try await MediaProbe.validate(outputURL: tempOutputURL, expectedFormat: outputFormat, ffprobePath: ffprobePath)
+        progress(1.0)
+    }
+}
+
 // MARK: - Target File-Size Auto-Compression Coordinator
 
-/// Bounded max-4-iteration adaptive compression coordinator for Images, PDFs, and Videos.
+/// Bounded max-4-iteration adaptive compression coordinator for Images, PDFs, Videos, and Audio.
 /// Never overwrites source media by default and commits outputs atomically via `OutputReservationCoordinator`.
 enum TargetSizeCompressionCoordinator {
 
     static let maxIterations = 4
     static let minimumVideoBitrateBps = 64_000
     static let minimumAudioBitrateBps = 48_000
+    static let minimumTargetAudioBitrateBps = 24_000
+    static let maximumTargetAudioBitrateBps = 320_000
+
+    static let lossyAudioCompressionFormats: [FileFormat] = [
+        .m4a, .mp3, .aac, .opus, .ogg, .m4b, .m4r, .wma, .ac3, .eac3
+    ]
 
     // MARK: - Public Entry Points
 
@@ -231,6 +424,7 @@ enum TargetSizeCompressionCoordinator {
         preferredOutputFormat: FileFormat? = nil,
         existingFileHandling: ExistingFileHandling = .createUnique,
         videoRunner: any TargetSizeVideoCompressionRunner = LiveTargetSizeVideoRunner(),
+        audioRunner: any TargetSizeAudioCompressionRunner = LiveTargetSizeAudioRunner(),
         progress: @Sendable (ConversionProgress) -> Void = { _ in }
     ) async throws -> TargetSizeCompressionResult {
         try Task.checkCancellation()
@@ -295,8 +489,29 @@ enum TargetSizeCompressionCoordinator {
                 progress: progress
             )
 
+        case .audio:
+            let resolvedOutFormat: FileFormat = {
+                if let preferredOutputFormat,
+                   lossyAudioCompressionFormats.contains(preferredOutputFormat) {
+                    return preferredOutputFormat
+                }
+                if lossyAudioCompressionFormats.contains(detectedFormat) {
+                    return detectedFormat
+                }
+                return .m4a
+            }()
+            return try await compressAudio(
+                inputURL: inputURL,
+                outputFormat: resolvedOutFormat,
+                targetBytes: targetBytes,
+                outputDirectory: outputDirectory,
+                existingFileHandling: existingFileHandling,
+                runner: audioRunner,
+                progress: progress
+            )
+
         default:
-            throw ConversionError.invalidInput("Target file-size auto-compression supports images, PDFs, and videos.")
+            throw ConversionError.invalidInput("Target file-size auto-compression supports images, PDFs, videos, and audio files.")
         }
     }
 
@@ -719,6 +934,216 @@ enum TargetSizeCompressionCoordinator {
             finalVideoBitrateBps: winningBudget.videoBitrateBps,
             finalAudioBitrateBps: winningBudget.audioBitrateBps,
             note: reached ? nil : String(localized: "Reached minimum video bitrate floor after \(iterationsUsed) pass(es).")
+        )
+    }
+
+    // MARK: - Audio Target-Size Compression (Max 4 Bounded Iterations)
+
+    static func ffmpegAudioEncodingArguments(
+        for format: FileFormat,
+        budget: TargetSizeAudioBudget
+    ) -> [String] {
+        let bitrateArg = "\(budget.bitrateKbps)k"
+        var args: [String]
+        switch format {
+        case .mp3:
+            args = ["-c:a", "libmp3lame", "-b:a", bitrateArg]
+        case .opus, .ogg:
+            args = ["-c:a", "libopus", "-b:a", bitrateArg]
+        case .m4b:
+            args = ["-c:a", "aac", "-b:a", bitrateArg, "-f", "mp4"]
+        case .m4r:
+            args = ["-c:a", "aac", "-b:a", bitrateArg, "-f", "ipod"]
+        case .wma:
+            args = ["-c:a", "wmav2", "-b:a", bitrateArg]
+        case .ac3, .eac3:
+            args = ["-c:a", format == .eac3 ? "eac3" : "ac3", "-b:a", bitrateArg]
+        default:
+            args = ["-c:a", "aac", "-b:a", bitrateArg]
+        }
+        args += ["-ar", "\(budget.sampleRateHz)", "-ac", "\(budget.channels)"]
+        return args
+    }
+
+    static func computeAudioBitrateBudget(
+        targetBytes: Int64,
+        durationSeconds: Double,
+        outputFormat: FileFormat
+    ) -> TargetSizeAudioBudget {
+        let safeDuration = max(0.5, durationSeconds)
+        // Reserve 6% for container headers/tags so CBR output lands cleanly under targetBytes.
+        let usableBits = Double(max(4_096, targetBytes)) * 8.0 * 0.94
+        let rawBps = Int((usableBits / safeDuration).rounded(.down))
+        let clampedKbps = max(
+            minimumTargetAudioBitrateBps / 1000,
+            min(maximumTargetAudioBitrateBps / 1000, rawBps / 1000)
+        )
+        let bitrateBps = clampedKbps * 1000
+        let channels = (clampedKbps <= 64) ? 1 : 2
+        let sampleRateHz: Int = {
+            if [.opus, .ogg].contains(outputFormat) {
+                return 48_000
+            }
+            return (clampedKbps <= 64) ? 32_000 : 44_100
+        }()
+
+        return TargetSizeAudioBudget(
+            targetBytes: targetBytes,
+            durationSeconds: safeDuration,
+            bitrateBps: bitrateBps,
+            sampleRateHz: sampleRateHz,
+            channels: channels,
+            stripCoverArt: true
+        )
+    }
+
+    static func compressAudio(
+        inputURL: URL,
+        outputFormat: FileFormat = .m4a,
+        targetBytes: Int64,
+        outputDirectory: URL,
+        existingFileHandling: ExistingFileHandling = .createUnique,
+        runner: any TargetSizeAudioCompressionRunner = LiveTargetSizeAudioRunner(),
+        progress: @Sendable (ConversionProgress) -> Void = { _ in }
+    ) async throws -> TargetSizeCompressionResult {
+        try Task.checkCancellation()
+        let resolvedOutputFormat: FileFormat = lossyAudioCompressionFormats.contains(outputFormat)
+            ? outputFormat
+            : .m4a
+        let originalBytes = fileSizeBytes(at: inputURL)
+        let outputURL = try reserveTargetSizeOutputURL(
+            inputURL: inputURL,
+            format: resolvedOutputFormat,
+            directory: outputDirectory,
+            policy: existingFileHandling
+        )
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("LocalConvert-TargetAudio-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+
+        defer {
+            try? FileManager.default.removeItem(at: tempRoot)
+        }
+
+        do {
+            return try await runBoundedAudioCompression(
+                inputURL: inputURL,
+                outputURL: outputURL,
+                outputFormat: resolvedOutputFormat,
+                targetBytes: targetBytes,
+                originalBytes: originalBytes,
+                existingFileHandling: existingFileHandling,
+                tempRoot: tempRoot,
+                runner: runner,
+                progress: progress
+            )
+        } catch {
+            OutputReservationCoordinator.releaseReservedOutputURL(outputURL)
+            throw error
+        }
+    }
+
+    private static func runBoundedAudioCompression(
+        inputURL: URL,
+        outputURL: URL,
+        outputFormat: FileFormat,
+        targetBytes: Int64,
+        originalBytes: Int64,
+        existingFileHandling: ExistingFileHandling,
+        tempRoot: URL,
+        runner: any TargetSizeAudioCompressionRunner,
+        progress: @Sendable (ConversionProgress) -> Void
+    ) async throws -> TargetSizeCompressionResult {
+        progress(.determinate(0.05, message: String(localized: "Analyzing audio duration...")))
+        let duration = max(0.5, try await runner.probeDuration(inputURL: inputURL))
+
+        var effectiveTargetBytes = targetBytes
+        var bestUnderURL: URL?
+        var bestUnderBytes: Int64 = 0
+        var bestUnderBudget: TargetSizeAudioBudget?
+        var smallestURL: URL?
+        var smallestBytes: Int64 = .max
+        var smallestBudget: TargetSizeAudioBudget?
+        var iterationsUsed = 0
+
+        for iteration in 1...maxIterations {
+            try Task.checkCancellation()
+            iterationsUsed = iteration
+
+            let budget = computeAudioBitrateBudget(
+                targetBytes: effectiveTargetBytes,
+                durationSeconds: duration,
+                outputFormat: outputFormat
+            )
+            let candidateURL = tempRoot.appendingPathComponent("pass_\(iteration).\(outputFormat.fileExtension)")
+            try? FileManager.default.removeItem(at: candidateURL)
+
+            let baseProgress = Double(iteration - 1) / Double(maxIterations)
+            progress(
+                .determinate(
+                    0.1 + baseProgress * 0.8,
+                    message: String(localized: "Audio compression pass \(iteration)/\(maxIterations) (\(budget.bitrateKbps) kbps)...")
+                )
+            )
+
+            try await runner.encodeAudio(
+                inputURL: inputURL,
+                tempOutputURL: candidateURL,
+                outputFormat: outputFormat,
+                budget: budget
+            ) { passFraction in
+                let mapped = 0.1 + (baseProgress + passFraction / Double(maxIterations)) * 0.8
+                progress(.determinate(min(0.95, mapped), message: String(localized: "Encoding audio pass \(iteration)/\(maxIterations)...")))
+            }
+
+            let producedBytes = fileSizeBytes(at: candidateURL)
+            if producedBytes > 0 && producedBytes < smallestBytes {
+                smallestBytes = producedBytes
+                smallestURL = candidateURL
+                smallestBudget = budget
+            }
+
+            if producedBytes > 0 && producedBytes <= targetBytes {
+                if bestUnderURL == nil || producedBytes > bestUnderBytes {
+                    bestUnderBytes = producedBytes
+                    bestUnderURL = candidateURL
+                    bestUnderBudget = budget
+                }
+                break
+            }
+
+            if budget.bitrateBps <= minimumTargetAudioBitrateBps {
+                break
+            }
+
+            let overshootRatio = Double(targetBytes) / Double(max(1, producedBytes))
+            effectiveTargetBytes = max(4_096, Int64(Double(effectiveTargetBytes) * min(0.88, overshootRatio * 0.90)))
+        }
+
+        guard let winningTemp = bestUnderURL ?? smallestURL,
+              let winningBudget = bestUnderBudget ?? smallestBudget else {
+            throw ConversionError.engineExecutionFailed("Audio target-size compression produced no output.", underlyingError: nil)
+        }
+
+        let committedURL = try OutputReservationCoordinator.moveOrReplaceTempFile(winningTemp, to: outputURL, policy: existingFileHandling)
+        let finalBytes = fileSizeBytes(at: committedURL)
+        let reached = finalBytes <= targetBytes
+
+        progress(.determinate(1.0, message: String(localized: "Complete")))
+
+        return TargetSizeCompressionResult(
+            outputURL: committedURL,
+            outputFormat: outputFormat,
+            originalBytes: originalBytes,
+            finalBytes: finalBytes,
+            targetBytes: targetBytes,
+            targetReached: reached,
+            iterationsUsed: iterationsUsed,
+            finalQuality: nil,
+            finalScaleFactor: nil,
+            finalVideoBitrateBps: nil,
+            finalAudioBitrateBps: winningBudget.bitrateBps,
+            note: reached ? nil : String(localized: "Reached minimum audio bitrate floor after \(iterationsUsed) pass(es).")
         )
     }
 

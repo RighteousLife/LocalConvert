@@ -23,6 +23,8 @@ struct FileOptionsView: View {
             || inputFormat == .pdf
             || inputFormat?.category == .video
             || outputFormat?.category == .video
+            || inputFormat?.category == .audio
+            || outputFormat?.category == .audio
             || descriptors.contains(where: { $0.id == "targetFileSizeMB" })
     }
 
