@@ -243,6 +243,91 @@ struct SpotifyAnalysisReportItem: Identifiable, Sendable, Equatable, Codable {
     var mp3PacketCountAfter: Int? = nil
 }
 
+enum SpotifyTrackNextStepAction: String, Equatable, Sendable {
+    case convertToMP3
+    case convertToM4A
+    case editCoverArtAndTags
+    case normalizeMetadata
+    case readOnlyDRM
+}
+
+struct SpotifyTrackNextStep: Identifiable, Equatable, Sendable {
+    var id: String { action.rawValue }
+    let action: SpotifyTrackNextStepAction
+    let title: String
+    let detail: String
+    let systemImage: String
+    let recommendedFormat: FileFormat?
+}
+
+extension SpotifyCompatibilityService {
+    nonisolated static func recommendedNextSteps(for report: SpotifyAnalysisReportItem) -> [SpotifyTrackNextStep] {
+        if report.drmStatus.blocksModification {
+            return [
+                SpotifyTrackNextStep(
+                    action: .readOnlyDRM,
+                    title: String(localized: "Read-Only (DRM / Unknown)"),
+                    detail: String(localized: "DRM-protected or unverified containers are kept strictly read-only and never altered."),
+                    systemImage: "lock.fill",
+                    recommendedFormat: nil
+                )
+            ]
+        }
+
+        var steps: [SpotifyTrackNextStep] = []
+        if report.classification == .unsupportedFormat || report.classification == .incompatibleVideoContainer {
+            steps.append(
+                SpotifyTrackNextStep(
+                    action: .convertToMP3,
+                    title: String(localized: "Convert to MP3"),
+                    detail: String(localized: "Create a Spotify-compatible MP3 copy without altering the original."),
+                    systemImage: "waveform.badge.plus",
+                    recommendedFormat: .mp3
+                )
+            )
+            steps.append(
+                SpotifyTrackNextStep(
+                    action: .convertToM4A,
+                    title: String(localized: "Convert to M4A (AAC)"),
+                    detail: String(localized: "Create a compact AAC M4A copy for local playback."),
+                    systemImage: "music.note",
+                    recommendedFormat: .m4a
+                )
+            )
+        }
+
+        if report.artworkAnalysis.validCount == 0 {
+            steps.append(
+                SpotifyTrackNextStep(
+                    action: .editCoverArtAndTags,
+                    title: report.artworkAnalysis.corruptCount > 0
+                        ? String(localized: "Fix Cover Art & Tags")
+                        : String(localized: "Add Cover Art & Tags"),
+                    detail: String(localized: "Open Tags & Cover Art in Audio Tools to attach clean JPEG/PNG cover art."),
+                    systemImage: "photo.badge.plus",
+                    recommendedFormat: nil
+                )
+            )
+        }
+
+        if report.classification.isEligibleForNormalization
+            && report.normalizationState != .alreadyCompatible
+            && report.normalizationState != .fixedSuccessfully {
+            steps.append(
+                SpotifyTrackNextStep(
+                    action: .normalizeMetadata,
+                    title: String(localized: "Normalize Safe Copy"),
+                    detail: String(localized: "Write a clean Spotify-ready copy preserving bit-identical audio frames."),
+                    systemImage: "wand.and.stars",
+                    recommendedFormat: nil
+                )
+            )
+        }
+
+        return steps
+    }
+}
+
 struct SpotifyNormalizationOptions: Sendable, Equatable {
     var outputDirectory: URL
     var existingFileHandling: ExistingFileHandling = .createUnique

@@ -48,6 +48,8 @@ enum CommandPaletteAction: Equatable, Hashable, Sendable {
     case batchRenameFiles
     case findDuplicateFiles
     case openFolderSpaceAnalyzer
+    case openAudioSizeReducer
+    case openSpotifyCompatibility
     case openArchiveInspector
     case openTextAndURLUtility
     case captureScreenTextOCR
@@ -411,12 +413,38 @@ enum CommandPaletteCatalog {
 
         items.append(
             CommandPaletteItem(
+                id: "tools.audio_size_reducer",
+                title: "Audio File Size Reducer (% / MB / Presets)",
+                subtitle: "Shrink audio by percentage, target MB, or Voice / Balanced / Compact presets",
+                category: .audioWorkspace,
+                systemImage: "arrow.down.right.and.arrow.up.left",
+                keywords: ["audio", "size", "reduce", "compress", "percent", "mb", "podcast", "voice", "compact", "bitrate"],
+                shortcutHint: nil,
+                action: .openAudioSizeReducer
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
+                id: "tools.spotify_compatibility",
+                title: "Spotify Local Files Compatibility",
+                subtitle: "Inspect audio tracks for Spotify compatibility, cover art, and safe normalization",
+                category: .audioWorkspace,
+                systemImage: "checkmark.seal",
+                keywords: ["spotify", "local", "files", "cover", "art", "tags", "mp3", "m4a", "compatibility"],
+                shortcutHint: nil,
+                action: .openSpotifyCompatibility
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
                 id: "tools.archive_inspector",
                 title: "Archive Inspector & Encrypted ZIP",
-                subtitle: "Inspect .zip/.tar/.tgz contents, extract single files, or create encrypted ZIPs",
+                subtitle: "Inspect .zip/.tar/.tgz contents, extract single files, or create shareable & encrypted ZIPs",
                 category: .tools,
                 systemImage: "archivebox.fill",
-                keywords: ["archive", "zip", "tar", "tgz", "inspect", "extract", "encrypt", "password"],
+                keywords: ["archive", "zip", "tar", "tgz", "inspect", "extract", "encrypt", "password", "shareable", "package", "bundle"],
                 shortcutHint: nil,
                 action: .openArchiveInspector
             )
@@ -426,10 +454,10 @@ enum CommandPaletteCatalog {
             CommandPaletteItem(
                 id: "tools.text_and_url_utility",
                 title: "Markdown / JSON / Base64 / URL-to-PDF",
-                subtitle: "Convert Markdown, format JSON, encode/decode Base64, or save a URL to PDF",
+                subtitle: "Convert or save Markdown/TXT/JSON, encode/decode Base64, or save a URL to PDF",
                 category: .tools,
                 systemImage: "curlybraces",
-                keywords: ["markdown", "json", "base64", "url", "pdf", "html", "pretty", "minify", "encode", "decode"],
+                keywords: ["markdown", "json", "base64", "url", "pdf", "html", "txt", "md", "save", "export", "pretty", "minify", "encode", "decode"],
                 shortcutHint: nil,
                 action: .openTextAndURLUtility
             )
@@ -978,6 +1006,14 @@ enum CommandPaletteRouter {
 
         case .openFolderSpaceAnalyzer:
             FolderSpaceAnalyzerSheetController.shared.open(directoryURL: nil)
+
+        case .openAudioSizeReducer:
+            appState.audioToolboxStore.selectedSection = .convert
+            appState.openAudioTools()
+
+        case .openSpotifyCompatibility:
+            appState.audioToolboxStore.selectedSection = .spotifyCompatibility
+            appState.openAudioTools()
 
         case .openArchiveInspector:
             TextAndArchiveUtilityController.shared.open(mode: .archive)

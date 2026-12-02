@@ -61,6 +61,7 @@ struct AudioToolboxView: View {
     @State private var presetName = ""
     @State private var presetDescription = ""
     @State private var statusBanner: String?
+    @State private var lastOutputURL: URL? = nil
     @State private var isReducingToTargetSize = false
     @State private var isTranscribingAudio = false
     @State private var transcriptExportFormat: TranscriptionExportFormat = .md
@@ -817,11 +818,35 @@ struct AudioToolboxView: View {
                         .lineLimit(1)
                 }
             } else if let statusBanner {
-                Label(statusBanner, systemImage: "checkmark.circle.fill")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Colors.success)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    Label(statusBanner, systemImage: "checkmark.circle.fill")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Colors.success)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+
+                    if let outURL = lastOutputURL, FileManager.default.fileExists(atPath: outURL.path) {
+                        Button("Reveal") {
+                            PostOutputActionHelper.revealInFinder(outURL)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                        .fixedSize(horizontal: true, vertical: false)
+
+                        Menu {
+                            PostOutputQuickActionsMenuItems(url: outURL, appState: appState, includeCopyPath: true)
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                                .font(AppTheme.Typography.caption)
+                        }
+                        .menuStyle(.borderlessButton)
+                        .menuIndicator(.hidden)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .help("More output actions (Copy file, Copy path, Shareable ZIP, Re-open)")
+                        .accessibilityLabel("More output actions")
+                        .accessibilityIdentifier("audio.postOutputMenu")
+                    }
+                }
             } else if appState.isConverting {
                 HStack(spacing: AppTheme.Spacing.xs) {
                     ProgressView().controlSize(.small)
@@ -1011,6 +1036,7 @@ struct AudioToolboxView: View {
 
         isReducingToTargetSize = true
         statusBanner = nil
+        lastOutputURL = nil
 
         Task {
             var results: [TargetSizeCompressionResult] = []
@@ -1060,6 +1086,7 @@ struct AudioToolboxView: View {
             if let firstError {
                 resolveAppState()?.showError(message: firstError.localizedDescription)
             } else if let first = results.first {
+                lastOutputURL = first.outputURL
                 let beforeStr = ByteCountFormatter.string(fromByteCount: first.originalBytes, countStyle: .file)
                 let afterStr = ByteCountFormatter.string(fromByteCount: first.finalBytes, countStyle: .file)
                 if results.count == 1 {
@@ -1105,6 +1132,7 @@ struct AudioToolboxView: View {
 
         isTranscribingAudio = true
         statusBanner = nil
+        lastOutputURL = nil
 
         Task {
             var outputs: [TranscriptionResult] = []
@@ -1157,6 +1185,7 @@ struct AudioToolboxView: View {
             if let firstError {
                 resolveAppState()?.showError(message: firstError.localizedDescription)
             } else if let first = outputs.first {
+                lastOutputURL = first.outputURL
                 let bannerText = outputs.count == 1
                     ? String(localized: "Saved transcript \"\(first.outputURL.lastPathComponent)\"")
                     : String(localized: "Exported \(outputs.count) transcript files (\(exportFmt.shortLabel))")

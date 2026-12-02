@@ -73,6 +73,29 @@ enum FolderSpaceCategory: String, CaseIterable, Identifiable, Codable, Sendable 
     }
 }
 
+enum FolderCleanupReasonKind: String, Codable, Equatable, Hashable, Sendable {
+    case tempArtifact
+    case installerPackage
+    case largeFile
+    case staleFile
+}
+
+enum FolderCleanupSelectionPreset: String, CaseIterable, Identifiable, Sendable {
+    case tempAndInstallers = "Temp & Installers"
+    case largeFiles = "Large Files"
+    case staleFiles = "Unused (90d+)"
+
+    var id: String { rawValue }
+
+    var localizedTitle: String {
+        switch self {
+        case .tempAndInstallers: return String(localized: "Temp & Installers")
+        case .largeFiles: return String(localized: "Large Files")
+        case .staleFiles: return String(localized: "Unused (90d+)")
+        }
+    }
+}
+
 struct FolderSpaceFileEntry: Identifiable, Equatable, Hashable, Sendable {
     var id: String { url.standardizedFileURL.path }
     let url: URL
@@ -83,6 +106,29 @@ struct FolderSpaceFileEntry: Identifiable, Equatable, Hashable, Sendable {
     let category: FolderSpaceCategory
     let isCleanupCandidate: Bool
     let cleanupReason: String?
+    let cleanupReasonKind: FolderCleanupReasonKind?
+
+    init(
+        url: URL,
+        relativePath: String,
+        fileName: String,
+        fileSize: Int64,
+        modificationDate: Date,
+        category: FolderSpaceCategory,
+        isCleanupCandidate: Bool,
+        cleanupReason: String?,
+        cleanupReasonKind: FolderCleanupReasonKind? = nil
+    ) {
+        self.url = url
+        self.relativePath = relativePath
+        self.fileName = fileName
+        self.fileSize = fileSize
+        self.modificationDate = modificationDate
+        self.category = category
+        self.isCleanupCandidate = isCleanupCandidate
+        self.cleanupReason = cleanupReason
+        self.cleanupReasonKind = cleanupReasonKind
+    }
 }
 
 struct FolderSpaceCategoryBreakdown: Identifiable, Equatable, Sendable {
@@ -210,7 +256,7 @@ enum FolderSpaceAnalyzerEngine: Sendable {
                     : stdURL.lastPathComponent
 
                 let category = FolderSpaceCategory.classify(url: stdURL)
-                let (isCandidate, reason) = evaluateCleanupCandidate(
+                let (isCandidate, reason, reasonKind) = evaluateCleanupCandidate(
                     url: stdURL,
                     fileSize: fileSize,
                     modificationDate: modDate,
@@ -226,7 +272,8 @@ enum FolderSpaceAnalyzerEngine: Sendable {
                     modificationDate: modDate,
                     category: category,
                     isCleanupCandidate: isCandidate,
-                    cleanupReason: reason
+                    cleanupReason: reason,
+                    cleanupReasonKind: reasonKind
                 )
                 allEntries.append(entry)
                 totalBytes += fileSize
@@ -273,23 +320,61 @@ enum FolderSpaceAnalyzerEngine: Sendable {
         modificationDate: Date,
         largeFileThresholdBytes: Int64,
         staleCutoff: Date
-    ) -> (Bool, String?) {
+    ) -> (Bool, String?, FolderCleanupReasonKind?) {
         let ext = url.pathExtension.lowercased()
         let name = url.lastPathComponent.lowercased()
 
         if tempArtifactExtensions.contains(ext) || name.hasSuffix("~") {
-            return (true, String(localized: "Temporary or log artifact"))
+            return (true, String(localized: "Temporary or log artifact"), .tempArtifact)
         }
         if installerExtensions.contains(ext) && fileSize > 0 {
-            return (true, String(localized: "Disk image or installer package"))
+            return (true, String(localized: "Disk image or installer package"), .installerPackage)
         }
         if fileSize >= largeFileThresholdBytes {
-            return (true, String(localized: "Large file (≥ \(ByteCountFormatter.string(fromByteCount: largeFileThresholdBytes, countStyle: .file)))"))
+            return (true, String(localized: "Large file (≥ \(ByteCountFormatter.string(fromByteCount: largeFileThresholdBytes, countStyle: .file)))"), .largeFile)
         }
         if fileSize >= defaultStaleFileMinimumBytes && modificationDate < staleCutoff {
-            return (true, String(localized: "Unused for over 90 days"))
+            return (true, String(localized: "Unused for over 90 days"), .staleFile)
         }
-        return (false, nil)
+        return (false, nil, nil)
+    }
+
+    static func filterEntries(
+        _ entries: [FolderSpaceFileEntry],
+        query: String,
+        category: FolderSpaceCategory?
+    ) -> [FolderSpaceFileEntry] {
+        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return entries.filter { entry in
+            if let category, entry.category != category {
+                return false
+            }
+            if !trimmedQuery.isEmpty {
+                let matchesName = entry.fileName.localizedCaseInsensitiveContains(trimmedQuery)
+                let matchesPath = entry.relativePath.localizedCaseInsensitiveContains(trimmedQuery)
+                if !matchesName && !matchesPath {
+                    return false
+                }
+            }
+            return true
+        }
+    }
+
+    static func selectEntryIDs(
+        in result: FolderSpaceAnalysisResult,
+        preset: FolderCleanupSelectionPreset
+    ) -> Set<String> {
+        let matched = result.cleanupCandidates.filter { entry in
+            switch preset {
+            case .tempAndInstallers:
+                return entry.cleanupReasonKind == .tempArtifact || entry.cleanupReasonKind == .installerPackage
+            case .largeFiles:
+                return entry.cleanupReasonKind == .largeFile
+            case .staleFiles:
+                return entry.cleanupReasonKind == .staleFile
+            }
+        }
+        return Set(matched.map(\.id))
     }
 
     /// Moves only regular files strictly inside `rootDirectory` to macOS Trash via `trashHandler`.

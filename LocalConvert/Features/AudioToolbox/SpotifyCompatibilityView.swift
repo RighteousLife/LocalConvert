@@ -54,6 +54,17 @@ struct SpotifyCompatibilityView: View {
             .filter { $0.classification.isEligibleForNormalization && !$0.drmStatus.blocksModification }
     }
 
+    private var convertibleUnsupportedURLs: [URL] {
+        targetURLsForAction.filter { url in
+            guard let report = reportsByPath[url.standardizedFileURL.path],
+                  !report.drmStatus.blocksModification else {
+                return false
+            }
+            return report.classification == .unsupportedFormat
+                || report.classification == .incompatibleVideoContainer
+        }
+    }
+
     private var effectiveOutputPolicyDescription: String {
         if useCustomOutputDirectory, let customOutputDirectory {
             return "Output Folder: \(customOutputDirectory.path)"
@@ -264,6 +275,20 @@ struct SpotifyCompatibilityView: View {
         .controlSize(.small)
         .fixedSize(horizontal: true, vertical: false)
         .disabled(isWorking || eligibleTargetsForNormalization.isEmpty)
+
+        if !convertibleUnsupportedURLs.isEmpty {
+            Button {
+                routeTracksToAudioConvert(convertibleUnsupportedURLs, targetFormat: .mp3)
+            } label: {
+                Label("Convert Unsupported → MP3", systemImage: "waveform.badge.plus")
+                    .lineLimit(1)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(isWorking)
+            .accessibilityIdentifier("spotify.convertUnsupportedButton")
+        }
 
         Menu {
             Button("Export Markdown Report (.md)...") {
@@ -612,6 +637,11 @@ struct SpotifyCompatibilityView: View {
                     }
                 }
 
+                let nextSteps = SpotifyCompatibilityService.recommendedNextSteps(for: item)
+                if !nextSteps.isEmpty {
+                    recommendedNextStepsBanner(for: item, steps: nextSteps)
+                }
+
                 AppDivider()
 
                 // Technical & Metadata Columns
@@ -663,10 +693,26 @@ struct SpotifyCompatibilityView: View {
                                 .truncationMode(.middle)
                             Spacer(minLength: 0)
                             Button("Reveal in Finder") {
-                                NSWorkspace.shared.activateFileViewerSelecting([outputURL])
+                                PostOutputActionHelper.revealInFinder(outputURL)
                             }
                             .controlSize(.small)
                             .buttonStyle(.bordered)
+                            .fixedSize(horizontal: true, vertical: false)
+
+                            Button("Copy Path") {
+                                PostOutputActionHelper.copyPathToPasteboard(outputURL)
+                                statusBanner = (.info, String(localized: "Copied output path to clipboard."))
+                            }
+                            .controlSize(.small)
+                            .buttonStyle(.bordered)
+                            .fixedSize(horizontal: true, vertical: false)
+
+                            Button("Shareable ZIP") {
+                                PostOutputActionHelper.packageIntoShareableZip(outputURL, appState: appState)
+                            }
+                            .controlSize(.small)
+                            .buttonStyle(.bordered)
+                            .fixedSize(horizontal: true, vertical: false)
                         }
                         if let pre = item.preAudioHashSHA256, let post = item.postAudioHashSHA256 {
                             Text("Pre SHA-256:  \(pre)")
@@ -876,6 +922,88 @@ struct SpotifyCompatibilityView: View {
             }
         }
         return true
+    }
+
+    @ViewBuilder
+    private func recommendedNextStepsBanner(for item: SpotifyAnalysisReportItem, steps: [SpotifyTrackNextStep]) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            Text("Recommended Next Steps")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            if steps.count == 1 && steps[0].action == .readOnlyDRM {
+                Label(steps[0].detail, systemImage: steps[0].systemImage)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: AppTheme.Spacing.xs) {
+                        ForEach(steps) { step in
+                            Button {
+                                performNextStep(step, for: item)
+                            } label: {
+                                Label(step.title, systemImage: step.systemImage)
+                                    .font(.caption.weight(.medium))
+                                    .lineLimit(1)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .help(step.detail)
+                            .accessibilityIdentifier("spotify.nextStep.\(step.action.rawValue)")
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(AppTheme.Colors.subtleSurface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("spotify.recommendedNextSteps")
+    }
+
+    private func performNextStep(_ step: SpotifyTrackNextStep, for item: SpotifyAnalysisReportItem) {
+        switch step.action {
+        case .convertToMP3, .convertToM4A:
+            routeTracksToAudioConvert([item.inputURL], targetFormat: step.recommendedFormat ?? .mp3)
+        case .editCoverArtAndTags:
+            routeTrackToAudioMetadata(item.inputURL)
+        case .normalizeMetadata:
+            selectedPaths = [item.inputURL.standardizedFileURL.path]
+            runNormalizeEligible()
+        case .readOnlyDRM:
+            break
+        }
+    }
+
+    private func routeTracksToAudioConvert(_ urls: [URL], targetFormat: FileFormat) {
+        guard !urls.isEmpty else { return }
+        appState.addFiles(urls: urls)
+        let stdSet = Set(urls.map { $0.standardizedFileURL.path })
+        let ids = Set(appState.droppedFiles.filter { stdSet.contains($0.url.standardizedFileURL.path) }.map(\.id))
+        if !ids.isEmpty {
+            appState.audioToolboxStore.selectedFileIds = ids
+        }
+        for url in urls {
+            appState.audioToolboxStore.updateState(for: url, recordUndo: false) { state in
+                state.targetFormat = targetFormat
+                state.config.preferStreamCopy = false
+            }
+        }
+        appState.audioToolboxStore.selectedSection = .convert
+        appState.openAudioTools()
+    }
+
+    private func routeTrackToAudioMetadata(_ url: URL) {
+        appState.addFiles(urls: [url])
+        let stdPath = url.standardizedFileURL.path
+        if let match = appState.droppedFiles.first(where: { $0.url.standardizedFileURL.path == stdPath }) {
+            appState.audioToolboxStore.selectedFileIds = [match.id]
+        }
+        appState.audioToolboxStore.selectedSection = .metadata
+        appState.openAudioTools()
     }
 
     private func runAnalyzeTarget() {

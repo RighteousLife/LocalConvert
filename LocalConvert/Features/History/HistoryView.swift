@@ -514,8 +514,7 @@ struct HistoryRowView: View {
                         .accessibilityLabel("Show output in Finder")
                         
                         Button {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(outputURL.path, forType: .string)
+                            PostOutputActionHelper.copyPathToPasteboard(outputURL)
                         } label: {
                             Image(systemName: "doc.on.doc")
                                 .font(AppTheme.Typography.caption)
@@ -525,6 +524,21 @@ struct HistoryRowView: View {
                         .buttonStyle(.plain)
                         .help("Copy output path")
                         .accessibilityLabel("Copy output path")
+
+                        Menu {
+                            PostOutputQuickActionsMenuItems(url: outputURL, appState: appState)
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                                .font(AppTheme.Typography.subheadline)
+                                .frame(width: 24, height: 24)
+                                .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
+                        }
+                        .menuStyle(.borderlessButton)
+                        .menuIndicator(.hidden)
+                        .frame(width: 24, height: 24)
+                        .help("More output actions (Copy file, Shareable ZIP, Re-open)")
+                        .accessibilityLabel("More output actions")
+                        .accessibilityIdentifier("history.outputQuickActions")
                     } else {
                         HStack(spacing: AppTheme.Spacing.xs) {
                             Image(systemName: "exclamationmark.triangle")
@@ -569,9 +583,10 @@ struct HistoryRowView: View {
                         NSWorkspace.shared.activateFileViewerSelecting([url])
                     }
                     Button("Copy Output Path") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(url.path, forType: .string)
+                        PostOutputActionHelper.copyPathToPasteboard(url)
                     }
+                    Divider()
+                    PostOutputQuickActionsMenuItems(url: url, appState: appState)
                 } else {
                     Label("Output file is no longer available.", systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.secondary)

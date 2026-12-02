@@ -249,8 +249,7 @@ struct JobRowView: View {
                         .accessibilityLabel("Show output in Finder")
                         
                         Button {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(outputURL.path, forType: .string)
+                            PostOutputActionHelper.copyPathToPasteboard(outputURL)
                         } label: {
                             Image(systemName: "doc.on.doc")
                                 .font(AppTheme.Typography.caption)
@@ -260,6 +259,21 @@ struct JobRowView: View {
                         .buttonStyle(.plain)
                         .help("Copy output file path")
                         .accessibilityLabel("Copy output path")
+
+                        Menu {
+                            PostOutputQuickActionsMenuItems(url: outputURL, appState: appState)
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                                .font(AppTheme.Typography.subheadline)
+                                .frame(width: 24, height: 24)
+                                .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
+                        }
+                        .menuStyle(.borderlessButton)
+                        .menuIndicator(.hidden)
+                        .frame(width: 24, height: 24)
+                        .help("More output actions (Copy file, Shareable ZIP, Re-open)")
+                        .accessibilityLabel("More output actions")
+                        .accessibilityIdentifier("job.outputQuickActions")
                     } else {
                         Text("Output file is no longer available.")
                             .font(.caption2)
@@ -367,9 +381,10 @@ struct JobRowView: View {
                     NSWorkspace.shared.activateFileViewerSelecting([outputURL])
                 }
                 Button("Copy Output Path") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(outputURL.path, forType: .string)
+                    PostOutputActionHelper.copyPathToPasteboard(outputURL)
                 }
+                Divider()
+                PostOutputQuickActionsMenuItems(url: outputURL, appState: appState)
             }
         }
         

@@ -1921,6 +1921,22 @@
         }
       }
     },
+    "Add Cover Art & Tags": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Cover Art & Tags"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapak Görseli ve Etiket Ekle"
+          }
+        }
+      }
+    },
     "Add Files": {
       "localizations": {
         "en": {
@@ -2509,6 +2525,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tüm Parçalar"
+          }
+        }
+      }
+    },
+    "All Types": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Types"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Türler"
           }
         }
       }
@@ -3597,6 +3629,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ses Dosyası Boyutu Küçültücü"
+          }
+        }
+      }
+    },
+    "Audio File Size Reducer (% / MB / Presets)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio File Size Reducer (% / MB / Presets)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses Dosyası Boyutu Küçültücü (% / MB / Ön Ayarlar)"
           }
         }
       }
@@ -5473,6 +5521,22 @@
         }
       }
     },
+    "Clear Selection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Selection"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçimi Temizle"
+          }
+        }
+      }
+    },
     "Clear Signature": {
       "localizations": {
         "en": {
@@ -5965,6 +6029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Birden çok PDF belgesini sırayla tek bir dosyada birleştirin."
+          }
+        }
+      }
+    },
+    "Command Palette (All Tools & Presets)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command Palette (All Tools & Presets)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komut Paleti (Tüm Araçlar ve Ön Ayarlar)"
           }
         }
       }
@@ -6673,6 +6753,22 @@
         }
       }
     },
+    "Convert Unsupported → MP3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert Unsupported → MP3"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desteklenmeyenleri → MP3 Dönüştür"
+          }
+        }
+      }
+    },
     "Convert all files": {
       "localizations": {
         "en": {
@@ -6733,6 +6829,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kuyruktaki dosyaları 5 MB altında resmi bir PDF'ye dönüştürün veya sıkıştırın"
+          }
+        }
+      }
+    },
+    "Convert to M4A (AAC)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert to M4A (AAC)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "M4A (AAC)'e Dönüştür"
+          }
+        }
+      }
+    },
+    "Convert to MP3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert to MP3"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MP3'e Dönüştür"
           }
         }
       }
@@ -6961,6 +7089,22 @@
         }
       }
     },
+    "Copied output path to clipboard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied output path to clipboard."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıktı yolu panoya kopyalandı."
+          }
+        }
+      }
+    },
     "Copied palette colors to clipboard.": {
       "localizations": {
         "en": {
@@ -7101,6 +7245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hata Ayrıntılarını Kopyala"
+          }
+        }
+      }
+    },
+    "Copy File (Paste to Share)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy File (Paste to Share)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyayı Kopyala (Paylaşmak İçin Yapıştır)"
           }
         }
       }
@@ -7277,6 +7437,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "PNG Kopyala"
+          }
+        }
+      }
+    },
+    "Copy Path": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Path"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yolu Kopyala"
           }
         }
       }
@@ -7597,6 +7773,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ZIP Oluştur"
+          }
+        }
+      }
+    },
+    "Create a Spotify-compatible MP3 copy without altering the original.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a Spotify-compatible MP3 copy without altering the original."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinali değiştirmeden Spotify uyumlu bir MP3 kopyası oluşturun."
+          }
+        }
+      }
+    },
+    "Create a compact AAC M4A copy for local playback.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a compact AAC M4A copy for local playback."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yerel oynatma için kompakt bir AAC M4A kopyası oluşturun."
           }
         }
       }
@@ -7997,6 +8205,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "DPI"
+          }
+        }
+      }
+    },
+    "DRM-protected or unverified containers are kept strictly read-only and never altered.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DRM-protected or unverified containers are kept strictly read-only and never altered."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DRM korumalı veya doğrulanamayan kaplar kesinlikle salt okunur tutulur ve değiştirilmez."
           }
         }
       }
@@ -10945,6 +11169,22 @@
         }
       }
     },
+    "Filter filename or path...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter filename or path..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya adı veya yol filtrele..."
+          }
+        }
+      }
+    },
     "Filter shortcuts...": {
       "localizations": {
         "en": {
@@ -11117,6 +11357,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görseli pencereye sığdır"
+          }
+        }
+      }
+    },
+    "Fix Cover Art & Tags": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix Cover Art & Tags"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapak Görselini ve Etiketleri Düzelt"
           }
         }
       }
@@ -12369,6 +12625,22 @@
         }
       }
     },
+    "Inspect audio tracks for Spotify compatibility, cover art, and safe normalization": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspect audio tracks for Spotify compatibility, cover art, and safe normalization"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses parçalarını Spotify uyumluluğu, kapak görseli ve güvenli normalleştirme için inceleyin"
+          }
+        }
+      }
+    },
     "Inspect fonts, images, color spaces, XMP, encryption cipher, permissions, and signatures.": {
       "localizations": {
         "en": {
@@ -12381,6 +12653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yazı tiplerini, görselleri, renk uzaylarını, XMP, şifreleme, izinler ve imzaları inceleyin."
+          }
+        }
+      }
+    },
+    "Inspect largest %@ files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspect largest %@ files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En büyük %@ dosyalarını incele"
           }
         }
       }
@@ -14321,6 +14609,54 @@
         }
       }
     },
+    "More output actions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More output actions"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer çıktı işlemleri"
+          }
+        }
+      }
+    },
+    "More output actions (Copy file, Copy path, Shareable ZIP, Re-open)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More output actions (Copy file, Copy path, Shareable ZIP, Re-open)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer çıktı işlemleri (Dosyayı kopyala, Yolu kopyala, Paylaşılabilir ZIP, Yeniden aç)"
+          }
+        }
+      }
+    },
+    "More output actions (Copy file, Shareable ZIP, Re-open)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More output actions (Copy file, Shareable ZIP, Re-open)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer çıktı işlemleri (Dosyayı kopyala, Paylaşılabilir ZIP, Yeniden aç)"
+          }
+        }
+      }
+    },
     "Mosaic": {
       "localizations": {
         "en": {
@@ -15297,6 +15633,22 @@
         }
       }
     },
+    "No analyzed files match the current search or category filter.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No analyzed files match the current search or category filter."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mevcut arama veya kategori filtresiyle eşleşen analiz edilmiş dosya yok."
+          }
+        }
+      }
+    },
     "No archive selected": {
       "localizations": {
         "en": {
@@ -15677,6 +16029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sayfa Boyutlarını Eşitle"
+          }
+        }
+      }
+    },
+    "Normalize Safe Copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normalize Safe Copy"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güvenli Kopyayı Normalize Et"
           }
         }
       }
@@ -16113,6 +16481,22 @@
         }
       }
     },
+    "Open Audio Size Reducer (via ⌘K)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Audio Size Reducer (via ⌘K)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses Boyutu Küçültücüyü Aç (⌘K ile)"
+          }
+        }
+      }
+    },
     "Open Destination": {
       "localizations": {
         "en": {
@@ -16445,6 +16829,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sistem Ayarları > Gizlilik ve Güvenlik > Ekran ve Sistem Ses Kaydı bölümünü açıp LocalConvert'e izin verin, ardından yeniden yakalamayı deneyin."
+          }
+        }
+      }
+    },
+    "Open Tags & Cover Art in Audio Tools to attach clean JPEG/PNG cover art.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Tags & Cover Art in Audio Tools to attach clean JPEG/PNG cover art."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temiz JPEG/PNG kapak görseli eklemek için Ses Araçları'nda Etiketler ve Kapak bölümünü açın."
           }
         }
       }
@@ -17437,6 +17837,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paket Seçenekleri"
+          }
+        }
+      }
+    },
+    "Package into Shareable ZIP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Package into Shareable ZIP"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılabilir ZIP Olarak Paketle"
+          }
+        }
+      }
+    },
+    "Packaging \"%@\" into Shareable ZIP...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packaging \"%@\" into Shareable ZIP..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" paylaşılabilir ZIP olarak paketleniyor..."
           }
         }
       }
@@ -19249,6 +19681,22 @@
         }
       }
     },
+    "Quick Select": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Select"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı Seçim"
+          }
+        }
+      }
+    },
     "Quick Size Presets": {
       "localizations": {
         "en": {
@@ -19377,6 +19825,22 @@
         }
       }
     },
+    "Re-open for Editing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-open for Editing"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzenlemek İçin Yeniden Aç"
+          }
+        }
+      }
+    },
     "Reached minimum PDF rasterization floor after %lld pass(es).": {
       "localizations": {
         "en": {
@@ -19453,6 +19917,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salt Okunur"
+          }
+        }
+      }
+    },
+    "Read-Only (DRM / Unknown)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read-Only (DRM / Unknown)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salt Okunur (DRM / Bilinmeyen)"
           }
         }
       }
@@ -19629,6 +20109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ekrandaki metni Apple Vision ile yerel olarak tanıyın ve panoya kopyalayın"
+          }
+        }
+      }
+    },
+    "Recommended Next Steps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended Next Steps"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önerilen Sonraki Adımlar"
           }
         }
       }
@@ -22897,6 +23393,22 @@
         }
       }
     },
+    "Select Filtered (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select Filtered (%lld)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrelenmişleri Seç (%lld)"
+          }
+        }
+      }
+    },
     "Select Folder": {
       "localizations": {
         "en": {
@@ -23761,6 +24273,22 @@
         }
       }
     },
+    "Shrink audio by percentage, target MB, or Voice / Balanced / Compact presets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrink audio by percentage, target MB, or Voice / Balanced / Compact presets"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesi yüzde, hedef MB veya Ses / Dengeli / Kompakt ön ayarlarıyla küçültün"
+          }
+        }
+      }
+    },
     "Shrink audio cleanly for messaging, voice notes, or podcasts without altering originals.": {
       "localizations": {
         "en": {
@@ -24349,6 +24877,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leke Düzelt"
+          }
+        }
+      }
+    },
+    "Spotify Local Files Compatibility": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify Local Files Compatibility"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify Yerel Dosyalar Uyumluluğu"
           }
         }
       }
@@ -25569,6 +26113,22 @@
         }
       }
     },
+    "Temp & Installers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temp & Installers"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçici ve Yükleyiciler"
+          }
+        }
+      }
+    },
     "Temporary or log artifact": {
       "localizations": {
         "en": {
@@ -26705,6 +27265,22 @@
         }
       }
     },
+    "Type": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tür"
+          }
+        }
+      }
+    },
     "Type annotation text...": {
       "localizations": {
         "en": {
@@ -27197,6 +27773,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desteklenmeyen veya tanınmayan dosya biçimi: %@"
+          }
+        }
+      }
+    },
+    "Unused (90d+)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unused (90d+)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılmayan (90g+)"
           }
         }
       }
@@ -28061,6 +28653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Genişlik x Yükseklik"
+          }
+        }
+      }
+    },
+    "Write a clean Spotify-ready copy preserving bit-identical audio frames.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a clean Spotify-ready copy preserving bit-identical audio frames."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bit düzeyinde özdeş ses karelerini koruyarak temiz bir Spotify uyumlu kopya yazın."
           }
         }
       }

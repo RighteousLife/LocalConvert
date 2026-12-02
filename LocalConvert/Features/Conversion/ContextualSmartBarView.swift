@@ -1304,7 +1304,11 @@ struct ContextualSmartBarView: View {
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: AppTheme.Spacing.xs + 2) {
-                            ForEach(plan.actions) { action in
+                            ForEach(Array(plan.actions.enumerated()), id: \.element.id) { idx, action in
+                                if shouldInsertGroupDivider(at: idx, in: plan.actions) {
+                                    AppDivider()
+                                        .frame(width: 1, height: 14)
+                                }
                                 actionControl(for: action)
                             }
                         }
@@ -1331,6 +1335,22 @@ struct ContextualSmartBarView: View {
                 }
             }
         }
+    }
+
+    private static let utilityGroupActionIDs: Set<SmartSuggestionActionID> = [
+        .targetSizeCompress,
+        .goalWhatsAppDiscord10MB,
+        .goalOfficialDocumentPDF5MB,
+        .goalStripPrivacyMetadata,
+        .shareablePackage,
+        .batchRename
+    ]
+
+    private func shouldInsertGroupDivider(at index: Int, in actions: [ContextualSmartAction]) -> Bool {
+        guard index > 0 && index < actions.count else { return false }
+        let currentIsUtility = Self.utilityGroupActionIDs.contains(actions[index].id)
+        let prevIsUtility = Self.utilityGroupActionIDs.contains(actions[index - 1].id)
+        return currentIsUtility && !prevIsUtility
     }
 
     private var smartCategoryBadge: some View {

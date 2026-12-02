@@ -58,8 +58,10 @@ enum KeyboardShortcutsCatalog: Sendable {
         }
 
         let extras: [AppShortcutEntry] = [
+            AppShortcutEntry(id: "command_palette", action: "Command Palette (All Tools & Presets)", shortcut: "⌘K", category: "General"),
             AppShortcutEntry(id: "keyboard_shortcuts", action: "Keyboard Shortcuts", shortcut: "⌘/", category: "General"),
             AppShortcutEntry(id: "paste_to_convert", action: "Paste to Convert", shortcut: "⌘V", category: "Edit"),
+            AppShortcutEntry(id: "mv_hold_compare", action: "Hold to Compare Original", shortcut: "\\", category: "Media Viewer"),
             AppShortcutEntry(id: "mv_copy", action: "Copy Image to Clipboard", shortcut: "⌘C", category: "Media Viewer"),
             AppShortcutEntry(id: "mv_export", action: "Export Edited Media", shortcut: "⌘S", category: "Media Viewer"),
             AppShortcutEntry(id: "mv_play_pause", action: "Play / Pause Video", shortcut: "Space", category: "Media Viewer"),
@@ -68,6 +70,7 @@ enum KeyboardShortcutsCatalog: Sendable {
             AppShortcutEntry(id: "mv_split_marker", action: "Split Segment / Add Marker", shortcut: "⌘B / ⌘M", category: "Media Viewer"),
             AppShortcutEntry(id: "mv_sibling_nav", action: "Previous / Next Photo", shortcut: "← / →", category: "Media Viewer"),
             AppShortcutEntry(id: "mv_reset_zoom", action: "Reset Zoom", shortcut: "0", category: "Media Viewer"),
+            AppShortcutEntry(id: "audio_size_reducer_hint", action: "Open Audio Size Reducer (via ⌘K)", shortcut: "⌘K → Size", category: "Audio Workspace"),
             AppShortcutEntry(id: "aw_play_pause", action: "Play / Pause Audio", shortcut: "Space", category: "Audio Workspace"),
             AppShortcutEntry(id: "aw_step_playhead", action: "Step Playhead Left / Right", shortcut: "← / →", category: "Audio Workspace"),
             AppShortcutEntry(id: "aw_nudge_selection", action: "Nudge Selection Left / Right", shortcut: "⇧← / ⇧→", category: "Audio Workspace"),

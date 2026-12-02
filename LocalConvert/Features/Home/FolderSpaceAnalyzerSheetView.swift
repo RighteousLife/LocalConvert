@@ -56,6 +56,8 @@ struct FolderSpaceAnalyzerSheetView: View {
     @State private var selectedDirectoryURL: URL?
     @State private var includeSubdirectories: Bool = true
     @State private var selectedTab: ViewTab = .cleanup
+    @State private var searchQuery: String = ""
+    @State private var categoryFilter: FolderSpaceCategory? = nil
     @State private var isAnalyzing: Bool = false
     @State private var analysisResult: FolderSpaceAnalysisResult?
     @State private var selectedFileIDs: Set<String> = []
@@ -85,6 +87,14 @@ struct FolderSpaceAnalyzerSheetView: View {
         case .largest, .categories:
             return analysisResult.largestFiles
         }
+    }
+
+    private var filteredActiveEntries: [FolderSpaceFileEntry] {
+        FolderSpaceAnalyzerEngine.filterEntries(
+            activeEntries,
+            query: searchQuery,
+            category: categoryFilter
+        )
     }
 
     private var selectedEntries: [FolderSpaceFileEntry] {
@@ -294,16 +304,18 @@ struct FolderSpaceAnalyzerSheetView: View {
 
                 if selectedTab == .categories {
                     categoryBreakdownList(result.categories)
-                } else if activeEntries.isEmpty {
+                } else if filteredActiveEntries.isEmpty {
                     AppEmptyStateView(
                         icon: "checkmark.seal",
                         title: String(localized: "No Items Found"),
-                        subtitle: selectedTab == .cleanup
-                            ? String(localized: "No large, temporary, or stale cleanup candidates were found in this folder.")
-                            : String(localized: "No regular files were found in this folder.")
+                        subtitle: !searchQuery.isEmpty || categoryFilter != nil
+                            ? String(localized: "No analyzed files match the current search or category filter.")
+                            : (selectedTab == .cleanup
+                                ? String(localized: "No large, temporary, or stale cleanup candidates were found in this folder.")
+                                : String(localized: "No regular files were found in this folder."))
                     )
                 } else {
-                    fileEntriesList(activeEntries)
+                    fileEntriesList(filteredActiveEntries)
                 }
             }
         } else {
@@ -317,37 +329,114 @@ struct FolderSpaceAnalyzerSheetView: View {
     }
 
     private func summaryKPIStrip(for result: FolderSpaceAnalysisResult) -> some View {
-        HStack(spacing: AppTheme.Spacing.md) {
-            kpiPill(
-                title: String(localized: "Total Size"),
-                value: ByteCountFormatter.string(fromByteCount: result.totalBytes, countStyle: .file),
-                tint: AppTheme.Colors.accent
-            )
-            kpiPill(
-                title: String(localized: "Files"),
-                value: "\(result.totalFileCount)",
-                tint: .secondary
-            )
-            kpiPill(
-                title: String(localized: "Reclaimable"),
-                value: ByteCountFormatter.string(fromByteCount: result.reclaimableBytes, countStyle: .file),
-                tint: result.reclaimableBytes > 0 ? AppTheme.Colors.warning : AppTheme.Colors.success
-            )
-            Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                kpiPill(
+                    title: String(localized: "Total Size"),
+                    value: ByteCountFormatter.string(fromByteCount: result.totalBytes, countStyle: .file),
+                    tint: AppTheme.Colors.accent
+                )
+                kpiPill(
+                    title: String(localized: "Files"),
+                    value: "\(result.totalFileCount)",
+                    tint: .secondary
+                )
+                kpiPill(
+                    title: String(localized: "Reclaimable"),
+                    value: ByteCountFormatter.string(fromByteCount: result.reclaimableBytes, countStyle: .file),
+                    tint: result.reclaimableBytes > 0 ? AppTheme.Colors.warning : AppTheme.Colors.success
+                )
+                Spacer(minLength: 0)
+            }
+
             if selectedTab != .categories && !activeEntries.isEmpty {
-                Button(selectedFileIDs.count == activeEntries.count ? String(localized: "Deselect All") : String(localized: "Select Shown")) {
-                    if selectedFileIDs.count == activeEntries.count {
-                        selectedFileIDs.removeAll()
-                    } else {
-                        selectedFileIDs.formUnion(activeEntries.map(\.id))
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        filterSearchControl
+                        categoryFilterPicker
+                        quickSelectMenu(for: result)
+                    }
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        filterSearchControl
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            categoryFilterPicker
+                            Spacer(minLength: 0)
+                            quickSelectMenu(for: result)
+                        }
                     }
                 }
-                .buttonStyle(.borderless)
-                .font(.caption)
             }
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
+    }
+
+    private var filterSearchControl: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "magnifyingglass")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            TextField("Filter filename or path...", text: $searchQuery)
+                .textFieldStyle(.plain)
+                .font(.caption)
+                .accessibilityIdentifier("folderAnalyzer.searchField")
+            if !searchQuery.isEmpty {
+                Button {
+                    searchQuery = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(AppTheme.Colors.cardBackground, in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+        )
+        .frame(minWidth: 160, maxWidth: .infinity)
+    }
+
+    private var categoryFilterPicker: some View {
+        Picker("Type", selection: $categoryFilter) {
+            Text("All Types").tag(FolderSpaceCategory?.none)
+            ForEach(FolderSpaceCategory.allCases) { cat in
+                Text(cat.localizedTitle).tag(FolderSpaceCategory?.some(cat))
+            }
+        }
+        .labelsHidden()
+        .controlSize(.small)
+        .frame(width: 150)
+        .accessibilityIdentifier("folderAnalyzer.categoryFilter")
+    }
+
+    private func quickSelectMenu(for result: FolderSpaceAnalysisResult) -> some View {
+        Menu {
+            ForEach(FolderCleanupSelectionPreset.allCases) { preset in
+                Button(preset.localizedTitle) {
+                    selectedFileIDs = FolderSpaceAnalyzerEngine.selectEntryIDs(in: result, preset: preset)
+                }
+            }
+            Divider()
+            Button(String(localized: "Select Filtered (\(filteredActiveEntries.count))")) {
+                selectedFileIDs.formUnion(filteredActiveEntries.map(\.id))
+            }
+            Button(String(localized: "Clear Selection")) {
+                selectedFileIDs.removeAll()
+            }
+        } label: {
+            Label("Quick Select", systemImage: "checklist")
+                .font(.caption)
+                .lineLimit(1)
+        }
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityIdentifier("folderAnalyzer.quickSelectMenu")
     }
 
     private func kpiPill(title: String, value: String, tint: Color) -> some View {
@@ -394,6 +483,12 @@ struct FolderSpaceAnalyzerSheetView: View {
                         RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
                             .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                     )
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        categoryFilter = item.category
+                        selectedTab = .largest
+                    }
+                    .help(String(localized: "Inspect largest \(item.category.localizedTitle) files"))
                 }
             }
             .padding(AppTheme.Spacing.lg)
