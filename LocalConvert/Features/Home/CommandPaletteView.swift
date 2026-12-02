@@ -47,6 +47,7 @@ enum CommandPaletteAction: Equatable, Hashable, Sendable {
     case openKeyboardShortcuts
     case batchRenameFiles
     case findDuplicateFiles
+    case openFolderSpaceAnalyzer
     case openArchiveInspector
     case openTextAndURLUtility
     case captureScreenTextOCR
@@ -392,6 +393,19 @@ enum CommandPaletteCatalog {
                 keywords: ["duplicate", "finder", "sha256", "sha-256", "hash", "cleanup", "trash"],
                 shortcutHint: nil,
                 action: .findDuplicateFiles
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
+                id: "tools.folder_space_analyzer",
+                title: "Folder Space Analyzer & Cleanup",
+                subtitle: "Find largest files, reclaimable space, move extras to Trash, or copy-organize by type",
+                category: .tools,
+                systemImage: "chart.pie.fill",
+                keywords: ["folder", "space", "disk", "analyzer", "cleanup", "largest", "trash", "organize"],
+                shortcutHint: nil,
+                action: .openFolderSpaceAnalyzer
             )
         )
 
@@ -961,6 +975,9 @@ enum CommandPaletteRouter {
 
         case .findDuplicateFiles:
             DuplicateFinderSheetController.shared.open(directoryURL: nil)
+
+        case .openFolderSpaceAnalyzer:
+            FolderSpaceAnalyzerSheetController.shared.open(directoryURL: nil)
 
         case .openArchiveInspector:
             TextAndArchiveUtilityController.shared.open(mode: .archive)

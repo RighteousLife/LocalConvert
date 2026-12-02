@@ -8,6 +8,7 @@ struct FileOptionsView: View {
     let fileName: String
     var inputFormat: FileFormat? = nil
     var outputFormat: FileFormat? = nil
+    var fileSizeBytes: Int64? = nil
     var onOpenVideoTrim: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     
@@ -179,6 +180,30 @@ struct FileOptionsView: View {
                 }
             }
 
+            if let sizeBytes = fileSizeBytes, sizeBytes > 0 {
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    Text("By %:")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    ForEach(TargetSizePercentagePreset.allCases) { pct in
+                        if let targetBytes = TargetSizeCompressionCoordinator.targetBytes(
+                            forPercentage: Double(pct.rawValue),
+                            originalBytes: sizeBytes
+                        ) {
+                            let isSelected = options.effectiveTargetFileSizeBytes == targetBytes
+                            Button(pct.localizedTitle) {
+                                applyQuickTargetBytes(targetBytes)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(isSelected ? AppTheme.Colors.accent : nil)
+                            .controlSize(.small)
+                            .accessibilityIdentifier("fileoptions.targetPercent.\(pct.rawValue)")
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+
             HStack(spacing: AppTheme.Spacing.xs) {
                 TextField("Custom MB", text: $customTargetMBInput)
                     .textFieldStyle(.roundedBorder)
@@ -203,8 +228,30 @@ struct FileOptionsView: View {
                 .disabled((Double(customTargetMBInput.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0)
                 .accessibilityIdentifier("fileoptions.targetSize.applyCustom")
             }
+
+            let guidance = TargetSizeCompressionCoordinator.guidance(
+                for: inputFormat,
+                outputFormat: outputFormat,
+                fileSizeBytes: fileSizeBytes
+            )
+            Text(guidance.shareTip.map { "\(guidance.headline): \($0)" } ?? guidance.detail)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, AppTheme.Spacing.xxs)
+    }
+
+    private func applyQuickTargetBytes(_ bytes: Int64) {
+        let mb = Double(bytes) / 1_000_000.0
+        customTargetMBInput = String(format: "%.2f", mb)
+        updateOption {
+            $0.targetFileSizeMB = mb
+            $0.targetFileSizeBytes = bytes
+            if isImageOptions {
+                $0.imageOptimizationMode = .targetFileSize
+            }
+        }
     }
 
     private func applyQuickTargetMB(_ mb: Double) {

@@ -62,6 +62,8 @@ struct AudioToolboxView: View {
     @State private var presetDescription = ""
     @State private var statusBanner: String?
     @State private var isReducingToTargetSize = false
+    @State private var isTranscribingAudio = false
+    @State private var transcriptExportFormat: TranscriptionExportFormat = .md
     @State private var isDropTargeted = false
 
     private var visibleSections: [AudioToolboxSection] {
@@ -261,6 +263,7 @@ struct AudioToolboxView: View {
                             preserveMetadata: preserveMetadataBinding,
                             sourceInfo: primaryInfo,
                             validation: currentValidation,
+                            sourceFormat: selectedFiles.first?.detectedFormat,
                             primarySourceBytes: selectedFiles.first?.fileSize,
                             isCompressingTargetSize: isReducingToTargetSize,
                             onReduceToTargetBytes: selectedFiles.isEmpty ? nil : { targetBytes in
@@ -603,7 +606,64 @@ struct AudioToolboxView: View {
                     }
                 }
             }
+
+            // Offline Transcript Export (.srt / .txt / .md)
+            AppCard(
+                title: String(localized: "Offline Transcript Export"),
+                icon: "text.quote"
+            ) {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                    Text("Export speech from selected audio offline as SubRip (.srt), Plain Text (.txt), or Markdown (.md). Originals remain untouched.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            transcriptFormatPicker
+                            Spacer(minLength: 4)
+                            exportTranscriptButton
+                        }
+
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            transcriptFormatPicker
+                            exportTranscriptButton
+                        }
+                    }
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("audio.transcript.card")
         }
+    }
+
+    private var transcriptFormatPicker: some View {
+        Picker("Transcript Format", selection: $transcriptExportFormat) {
+            ForEach(TranscriptionExportFormat.allCases) { fmt in
+                Text(fmt.shortLabel.uppercased()).tag(fmt)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 210)
+        .accessibilityIdentifier("audio.transcript.formatPicker")
+    }
+
+    private var exportTranscriptButton: some View {
+        Button {
+            exportSelectedAudioTranscript()
+        } label: {
+            Label(
+                isTranscribingAudio ? String(localized: "Transcribing...") : String(localized: "Export Transcript..."),
+                systemImage: "captions.bubble"
+            )
+            .lineLimit(1)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(selectedFiles.isEmpty || isTranscribingAudio)
+        .accessibilityIdentifier("audio.transcript.exportButton")
     }
 
     // MARK: - Merge Section
@@ -748,10 +808,10 @@ struct AudioToolboxView: View {
     @ViewBuilder
     private var bottomActionBar: some View {
         HStack(spacing: AppTheme.Spacing.md) {
-            if isReducingToTargetSize {
+            if isReducingToTargetSize || isTranscribingAudio {
                 HStack(spacing: AppTheme.Spacing.xs) {
                     ProgressView().controlSize(.small)
-                    Text("Reducing audio size...")
+                    Text(isTranscribingAudio ? String(localized: "Transcribing audio offline...") : String(localized: "Reducing audio size..."))
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -1011,6 +1071,97 @@ struct AudioToolboxView: View {
                     statusBanner = summary
                     resolveAppState()?.dropFeedbackText = summary
                 }
+            }
+        }
+    }
+
+    private func exportSelectedAudioTranscript() {
+        guard !isTranscribingAudio, !selectedFiles.isEmpty else { return }
+
+        let interactive = appState.resolveInteractiveOutputDirectoryIfNeeded()
+        if interactive.cancelled { return }
+
+        var resolvedTargets: [(file: DroppedFile, outputDir: URL)] = []
+        for file in selectedFiles {
+            let dir = interactive.directory ?? OutputManager.resolveOutputDirectory(
+                for: file.url,
+                preference: appState.outputLocation,
+                customDirectory: appState.customOutputDirectory
+            )
+            if OutputManager.isOutputDirectoryValid(dir) {
+                resolvedTargets.append((file, dir))
+            }
+        }
+
+        guard !resolvedTargets.isEmpty else {
+            appState.showError(message: String(localized: "The destination folder is inaccessible or unwritable."))
+            return
+        }
+
+        let snapshotTargets = resolvedTargets
+        let exportFmt = transcriptExportFormat
+        let localeID = Locale.current.identifier
+        let resolveAppState: @MainActor @Sendable () -> AppState? = { [weak appState] in appState }
+
+        isTranscribingAudio = true
+        statusBanner = nil
+
+        Task {
+            var outputs: [TranscriptionResult] = []
+            var firstError: Error?
+
+            for (index, item) in snapshotTargets.enumerated() {
+                if Task.isCancelled { break }
+                do {
+                    let result = try await OfflineSpeechTranscriptionEngine.shared.transcribe(
+                        inputURL: item.file.url,
+                        to: exportFmt,
+                        outputDirectory: item.outputDir,
+                        localeIdentifier: localeID,
+                        existingFileHandling: .createUnique
+                    ) { progress in
+                        let idx = index
+                        let msg = progress.statusMessage
+                        Task { @MainActor in
+                            resolveAppState()?.dropFeedbackText = "(\(idx + 1)/\(snapshotTargets.count)) \(msg)"
+                        }
+                    }
+                    outputs.append(result)
+
+                    if let appState = resolveAppState(), AppSettings.shared.saveConversionHistory {
+                        let outSize = (try? FileManager.default.attributesOfItem(atPath: result.outputURL.path)[.size] as? Int64)
+                        appState.historyManager.addEntry(
+                            ConversionHistoryItem(
+                                inputFilename: item.file.url.lastPathComponent,
+                                inputFormatName: item.file.detectedFormat?.displayName ?? "Audio",
+                                outputFilename: result.outputURL.lastPathComponent,
+                                outputFormatName: exportFmt.fileFormat.displayName,
+                                status: .completed,
+                                inputSizeBytes: item.file.fileSize,
+                                outputSizeBytes: outSize,
+                                presetName: "Offline Speech-to-Text (\(exportFmt.shortLabel))",
+                                outputURLPath: result.outputURL.path,
+                                inputURLPath: item.file.url.path,
+                                duration: result.durationSeconds,
+                                source: .manual
+                            )
+                        )
+                    }
+                } catch {
+                    if firstError == nil { firstError = error }
+                    break
+                }
+            }
+
+            isTranscribingAudio = false
+            if let firstError {
+                resolveAppState()?.showError(message: firstError.localizedDescription)
+            } else if let first = outputs.first {
+                let bannerText = outputs.count == 1
+                    ? String(localized: "Saved transcript \"\(first.outputURL.lastPathComponent)\"")
+                    : String(localized: "Exported \(outputs.count) transcript files (\(exportFmt.shortLabel))")
+                statusBanner = bannerText
+                resolveAppState()?.dropFeedbackText = bannerText
             }
         }
     }

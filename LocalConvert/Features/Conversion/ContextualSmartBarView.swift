@@ -59,6 +59,7 @@ enum SmartSuggestionActionID: String, CaseIterable, Identifiable, Codable, Senda
     case goalOfficialDocumentPDF5MB = "goal_official_document_pdf_5mb"
     case goalStripPrivacyMetadata = "goal_strip_privacy_metadata"
     case batchRename = "batch_rename"
+    case shareablePackage = "shareable_package"
 
     // Mixed Batch
     case applySavedPreset = "apply_saved_preset"
@@ -295,6 +296,13 @@ enum SmartSuggestionEngine: Sendable {
             helpText: "Preview and apply batch filename rules to queued files",
             isEnabled: !files.isEmpty
         )
+        let shareablePackageAction = ContextualSmartAction(
+            id: .shareablePackage,
+            title: "Shareable ZIP",
+            systemImage: "shippingbox.fill",
+            helpText: "Bundle queued files into a Shareable ZIP package (with optional password)",
+            isEnabled: !files.isEmpty
+        )
 
         if plan.category == .audioVideo {
             var updatedActions = plan.actions
@@ -303,7 +311,7 @@ enum SmartSuggestionEngine: Sendable {
                     id: .transcribeSRT,
                     title: "Transcribe (.srt)",
                     systemImage: "captions.bubble",
-                    helpText: "Transcribe speech offline on-device to SubRip subtitles (.srt)",
+                    helpText: "Transcribe speech offline on-device (.srt, .txt, or .md)",
                     isEnabled: !files.isEmpty
                 )
             )
@@ -322,6 +330,7 @@ enum SmartSuggestionEngine: Sendable {
             if hasPrivacyMetadataEligible {
                 updatedActions.append(privacyGoal)
             }
+            updatedActions.append(shareablePackageAction)
             updatedActions.append(batchRenameAction)
             plan = SmartSuggestionPlan(category: .audioVideo, actions: updatedActions)
         } else if plan.category == .mixed {
@@ -391,6 +400,7 @@ enum SmartSuggestionEngine: Sendable {
                     )
                 )
             }
+            insertBeforeConvertAll(shareablePackageAction)
             insertBeforeConvertAll(batchRenameAction)
             plan = SmartSuggestionPlan(category: .mixed, actions: updatedActions)
         } else if plan.category == .image {
@@ -424,6 +434,7 @@ enum SmartSuggestionEngine: Sendable {
             if hasPrivacyMetadataEligible {
                 updatedActions.append(privacyGoal)
             }
+            updatedActions.append(shareablePackageAction)
             updatedActions.append(batchRenameAction)
             plan = SmartSuggestionPlan(category: .image, actions: updatedActions)
         } else if plan.category == .pdf {
@@ -446,6 +457,7 @@ enum SmartSuggestionEngine: Sendable {
             if hasPrivacyMetadataEligible {
                 updatedActions.append(privacyGoal)
             }
+            updatedActions.append(shareablePackageAction)
             updatedActions.append(batchRenameAction)
             plan = SmartSuggestionPlan(category: .pdf, actions: updatedActions)
         }
@@ -835,6 +847,7 @@ final class SmartBarTranscriptionCoordinator: ObservableObject {
 
     func startTranscribeSRT(
         appState: AppState,
+        format: TranscriptionExportFormat = .srt,
         engine: OfflineSpeechTranscriptionEngine = .shared
     ) {
         guard !isTranscribing else { return }
@@ -879,8 +892,8 @@ final class SmartBarTranscriptionCoordinator: ObservableObject {
 
         isTranscribing = true
         appState.dropFeedbackText = targetCount == 1
-            ? "Transcribing \(snapshotTargets[0].file.url.lastPathComponent) to .srt..."
-            : "Transcribing \(targetCount) media files to .srt..."
+            ? "Transcribing \(snapshotTargets[0].file.url.lastPathComponent) to \(format.shortLabel)..."
+            : "Transcribing \(targetCount) media files to \(format.shortLabel)..."
 
         let localeID = Locale.current.identifier
         let resolveAppState: @MainActor @Sendable () -> AppState? = { [weak appState] in appState }
@@ -893,7 +906,7 @@ final class SmartBarTranscriptionCoordinator: ObservableObject {
                 do {
                     let result = try await engine.transcribe(
                         inputURL: item.file.url,
-                        to: .srt,
+                        to: format,
                         outputDirectory: item.outputDir,
                         localeIdentifier: localeID,
                         existingFileHandling: .createUnique
@@ -917,7 +930,7 @@ final class SmartBarTranscriptionCoordinator: ObservableObject {
                                 inputFilename: item.file.url.lastPathComponent,
                                 inputFormatName: inFmt,
                                 outputFilename: result.outputURL.lastPathComponent,
-                                outputFormatName: FileFormat.srt.displayName,
+                                outputFormatName: format.fileFormat.displayName,
                                 status: .completed,
                                 inputSizeBytes: item.file.fileSize,
                                 outputSizeBytes: outSize,
@@ -1054,18 +1067,61 @@ final class SmartBarTargetCompressionCoordinator: ObservableObject {
         }
         guard !targets.isEmpty else { return }
 
+        let targetLabel = ByteCountFormatter.string(fromByteCount: targetBytes, countStyle: .file)
+        let pairs: [(file: DroppedFile, targetBytes: Int64)] = targets.map { ($0, targetBytes) }
+        runTargetCompression(
+            fileTargets: pairs,
+            presetName: "Target Size (≤ \(targetLabel))",
+            summaryTargetLabel: targetLabel,
+            appState: appState
+        )
+    }
+
+    func startPercentageCompression(percentage: Double, appState: AppState) {
+        guard !isCompressing, percentage >= 5, percentage <= 95 else { return }
+
+        let targets = appState.droppedFiles.filter { file in
+            guard let fmt = file.detectedFormat else { return false }
+            return fmt == .pdf || fmt.category == .image || fmt.category == .video || fmt.category == .audio
+        }
+        guard !targets.isEmpty else { return }
+
+        let pairs: [(file: DroppedFile, targetBytes: Int64)] = targets.map { file in
+            let computed = TargetSizeCompressionCoordinator.targetBytes(
+                forPercentage: percentage,
+                originalBytes: file.fileSize
+            ) ?? TargetSizeQuickPreset.mb5.targetBytes
+            return (file, computed)
+        }
+        let pctLabel = "\(Int(percentage.rounded()))%"
+        runTargetCompression(
+            fileTargets: pairs,
+            presetName: "Target Size (\(pctLabel))",
+            summaryTargetLabel: pctLabel,
+            appState: appState
+        )
+    }
+
+    private func runTargetCompression(
+        fileTargets: [(file: DroppedFile, targetBytes: Int64)],
+        presetName: String,
+        summaryTargetLabel: String,
+        appState: AppState
+    ) {
+        guard !fileTargets.isEmpty else { return }
+
         let interactive = appState.resolveInteractiveOutputDirectoryIfNeeded()
         if interactive.cancelled { return }
 
-        var resolvedTargets: [(file: DroppedFile, outputDir: URL)] = []
-        for file in targets {
+        var resolvedTargets: [(file: DroppedFile, outputDir: URL, targetBytes: Int64)] = []
+        for entry in fileTargets {
             let dir = interactive.directory ?? OutputManager.resolveOutputDirectory(
-                for: file.url,
+                for: entry.file.url,
                 preference: appState.outputLocation,
                 customDirectory: appState.customOutputDirectory
             )
             if OutputManager.isOutputDirectoryValid(dir) {
-                resolvedTargets.append((file, dir))
+                resolvedTargets.append((entry.file, dir, entry.targetBytes))
             }
         }
 
@@ -1076,11 +1132,10 @@ final class SmartBarTargetCompressionCoordinator: ObservableObject {
 
         let snapshotTargets = resolvedTargets
         let totalCount = snapshotTargets.count
-        let targetLabel = ByteCountFormatter.string(fromByteCount: targetBytes, countStyle: .file)
         let resolveAppState: @MainActor @Sendable () -> AppState? = { [weak appState] in appState }
 
         isCompressing = true
-        appState.dropFeedbackText = String(localized: "Compressing \(totalCount) file(s) to ≤ \(targetLabel)...")
+        appState.dropFeedbackText = String(localized: "Compressing \(totalCount) file(s) (\(summaryTargetLabel))...")
 
         Task { [weak self] in
             var outputs: [TargetSizeCompressionResult] = []
@@ -1091,7 +1146,7 @@ final class SmartBarTargetCompressionCoordinator: ObservableObject {
                 do {
                     let result = try await TargetSizeCompressionCoordinator.compress(
                         inputURL: item.file.url,
-                        targetBytes: targetBytes,
+                        targetBytes: item.targetBytes,
                         outputDirectory: item.outputDir,
                         preferredOutputFormat: item.file.selectedOutputFormat
                     ) { progress in
@@ -1113,7 +1168,7 @@ final class SmartBarTargetCompressionCoordinator: ObservableObject {
                                 status: .completed,
                                 inputSizeBytes: result.originalBytes,
                                 outputSizeBytes: result.finalBytes,
-                                presetName: "Target Size (≤ \(targetLabel))",
+                                presetName: presetName,
                                 outputURLPath: result.outputURL.path,
                                 inputURLPath: item.file.url.path,
                                 source: .manual
@@ -1132,7 +1187,86 @@ final class SmartBarTargetCompressionCoordinator: ObservableObject {
                 appState.showError(message: firstError.localizedDescription)
             } else if !outputs.isEmpty {
                 let reachedCount = outputs.filter(\.targetReached).count
-                appState.dropFeedbackText = String(localized: "Compressed \(outputs.count) file(s) (\(reachedCount) within \(targetLabel))")
+                appState.dropFeedbackText = String(localized: "Compressed \(outputs.count) file(s) (\(reachedCount) within \(summaryTargetLabel))")
+            }
+        }
+    }
+}
+
+@MainActor
+final class SmartBarSharePackageCoordinator: ObservableObject {
+    static let shared = SmartBarSharePackageCoordinator()
+
+    @Published private(set) var isPackaging = false
+
+    func createPackage(
+        password: String?,
+        archiveBaseName: String?,
+        appState: AppState
+    ) {
+        guard !isPackaging, !appState.droppedFiles.isEmpty else { return }
+
+        let inputs = appState.droppedFiles.map(\.url)
+        let firstURL = inputs[0]
+        let interactive = appState.resolveInteractiveOutputDirectoryIfNeeded()
+        if interactive.cancelled { return }
+
+        let destDir = interactive.directory ?? OutputManager.resolveOutputDirectory(
+            for: firstURL,
+            preference: appState.outputLocation,
+            customDirectory: appState.customOutputDirectory
+        )
+        guard OutputManager.isOutputDirectoryValid(destDir) else {
+            appState.showError(message: String(localized: "The destination folder is inaccessible or unwritable."))
+            return
+        }
+
+        let baseName = archiveBaseName?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+            ? archiveBaseName!
+            : (inputs.count == 1 ? FileFormat.baseNameByStrippingExtension(from: firstURL) + "_Shareable" : "ShareablePackage")
+        let normalizedPassword = password?.isEmpty == true ? nil : password
+        let totalInputBytes = appState.droppedFiles.reduce(Int64(0)) { $0 + $1.fileSize }
+        let resolveAppState: @MainActor @Sendable () -> AppState? = { [weak appState] in appState }
+
+        isPackaging = true
+        appState.dropFeedbackText = String(localized: "Creating shareable ZIP package from \(inputs.count) file(s)...")
+
+        Task { [weak self] in
+            do {
+                let zipURL = try await ArchiveInspectorEngine.createShareableZip(
+                    inputs: inputs,
+                    outputDirectory: destDir,
+                    archiveBaseName: baseName,
+                    password: normalizedPassword
+                )
+                self?.isPackaging = false
+                guard let appState = resolveAppState() else { return }
+                let zipBytes = (try? FileManager.default.attributesOfItem(atPath: zipURL.path)[.size] as? Int64) ?? 0
+                let zipSizeLabel = ByteCountFormatter.string(fromByteCount: zipBytes, countStyle: .file)
+                appState.dropFeedbackText = normalizedPassword != nil
+                    ? String(localized: "Created encrypted package \"\(zipURL.lastPathComponent)\" (\(zipSizeLabel))")
+                    : String(localized: "Created shareable ZIP \"\(zipURL.lastPathComponent)\" (\(zipSizeLabel))")
+
+                if AppSettings.shared.saveConversionHistory {
+                    appState.historyManager.addEntry(
+                        ConversionHistoryItem(
+                            inputFilename: firstURL.lastPathComponent,
+                            inputFormatName: "\(inputs.count) item(s)",
+                            outputFilename: zipURL.lastPathComponent,
+                            outputFormatName: FileFormat.zip.displayName,
+                            status: .completed,
+                            inputSizeBytes: totalInputBytes,
+                            outputSizeBytes: zipBytes,
+                            presetName: normalizedPassword != nil ? "Encrypted Share Package" : "Shareable ZIP Package",
+                            outputURLPath: zipURL.path,
+                            inputURLPath: firstURL.path,
+                            source: .manual
+                        )
+                    )
+                }
+            } catch {
+                self?.isPackaging = false
+                resolveAppState()?.showError(message: error.localizedDescription)
             }
         }
     }
@@ -1146,9 +1280,14 @@ struct ContextualSmartBarView: View {
     @ObservedObject private var transcriptionCoordinator = SmartBarTranscriptionCoordinator.shared
     @ObservedObject private var stitchCoordinator = SmartBarStitchCoordinator.shared
     @ObservedObject private var targetSizeCoordinator = SmartBarTargetCompressionCoordinator.shared
+    @ObservedObject private var sharePackageCoordinator = SmartBarSharePackageCoordinator.shared
     @State private var trimSheetFile: DroppedFile?
     @State private var showCustomTargetPopover = false
     @State private var customTargetMBInput = "10"
+    @State private var showSharePackagePopover = false
+    @State private var packageArchiveName = "ShareablePackage"
+    @State private var packagePassword = ""
+    @State private var packageConfirmPassword = ""
 
     private var plan: SmartSuggestionPlan {
         SmartSuggestionEngine.suggest(for: appState.droppedFiles)
@@ -1284,6 +1423,17 @@ struct ContextualSmartBarView: View {
                     }
                 }
                 Divider()
+                Section(String(localized: "By Percentage")) {
+                    ForEach(TargetSizePercentagePreset.allCases) { pct in
+                        Button(String(localized: "\(pct.localizedTitle) of Original")) {
+                            SmartBarTargetCompressionCoordinator.shared.startPercentageCompression(
+                                percentage: Double(pct.rawValue),
+                                appState: appState
+                            )
+                        }
+                    }
+                }
+                Divider()
                 Button("Custom MB...") {
                     showCustomTargetPopover = true
                 }
@@ -1374,6 +1524,99 @@ struct ContextualSmartBarView: View {
             .accessibilityLabel(action.title)
             .accessibilityIdentifier("smartbar.action.\(action.id.rawValue)")
 
+        case .transcribeSRT:
+            Menu {
+                ForEach(TranscriptionExportFormat.allCases) { format in
+                    Button(format.displayName) {
+                        SmartBarTranscriptionCoordinator.shared.startTranscribeSRT(
+                            appState: appState,
+                            format: format
+                        )
+                    }
+                }
+            } label: {
+                Label(
+                    transcriptionCoordinator.isTranscribing ? String(localized: "Transcribing...") : action.title,
+                    systemImage: action.systemImage
+                )
+                .font(AppTheme.Typography.caption)
+                .lineLimit(1)
+            }
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(!action.isEnabled || appState.isConverting || transcriptionCoordinator.isTranscribing)
+            .help(action.helpText)
+            .accessibilityLabel(action.title)
+            .accessibilityIdentifier("smartbar.action.\(action.id.rawValue)")
+
+        case .shareablePackage:
+            Menu {
+                Button {
+                    SmartBarSharePackageCoordinator.shared.createPackage(
+                        password: nil,
+                        archiveBaseName: nil,
+                        appState: appState
+                    )
+                } label: {
+                    Label("Create Shareable ZIP", systemImage: "shippingbox.fill")
+                }
+
+                Button {
+                    packagePassword = ""
+                    packageConfirmPassword = ""
+                    showSharePackagePopover = true
+                } label: {
+                    Label("Password-Protected ZIP...", systemImage: "lock.doc")
+                }
+            } label: {
+                Label(
+                    sharePackageCoordinator.isPackaging ? String(localized: "Packaging...") : action.title,
+                    systemImage: action.systemImage
+                )
+                .font(AppTheme.Typography.caption)
+                .lineLimit(1)
+            }
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(!action.isEnabled || appState.isConverting || sharePackageCoordinator.isPackaging)
+            .help(action.helpText)
+            .accessibilityLabel(action.title)
+            .accessibilityIdentifier("smartbar.action.\(action.id.rawValue)")
+            .popover(isPresented: $showSharePackagePopover) {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                    Text("Encrypted Shareable ZIP")
+                        .font(AppTheme.Typography.cardTitle)
+                    TextField("Archive Name", text: $packageArchiveName)
+                        .textFieldStyle(.roundedBorder)
+                    SecureField("Password", text: $packagePassword)
+                        .textFieldStyle(.roundedBorder)
+                    SecureField("Confirm Password", text: $packageConfirmPassword)
+                        .textFieldStyle(.roundedBorder)
+                    HStack {
+                        Spacer()
+                        Button("Cancel") {
+                            showSharePackagePopover = false
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+
+                        Button("Create ZIP") {
+                            showSharePackagePopover = false
+                            SmartBarSharePackageCoordinator.shared.createPackage(
+                                password: packagePassword,
+                                archiveBaseName: packageArchiveName,
+                                appState: appState
+                            )
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                        .disabled(packagePassword.isEmpty || packagePassword != packageConfirmPassword)
+                    }
+                }
+                .padding(AppTheme.Spacing.md)
+                .frame(width: 260)
+            }
+
         default:
             if action.isPrimary {
                 Button {
@@ -1452,7 +1695,7 @@ struct ContextualSmartBarView: View {
             BatchRenamerSheetController.shared.open()
         case .convertAll:
             appState.convertAll()
-        case .resizeImages, .applySavedPreset, .stitchImages, .targetSizeCompress:
+        case .resizeImages, .applySavedPreset, .stitchImages, .targetSizeCompress, .shareablePackage:
             break
         }
     }

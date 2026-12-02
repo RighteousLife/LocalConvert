@@ -11,6 +11,7 @@ struct ContentView: View {
     @ObservedObject var shortcutsController: KeyboardShortcutsSheetController
     @ObservedObject var quickQRController: QuickQRGeneratorController
     @ObservedObject var duplicateFinderController: DuplicateFinderSheetController
+    @ObservedObject var folderAnalyzerController: FolderSpaceAnalyzerSheetController
     @ObservedObject var textAndArchiveController: TextAndArchiveUtilityController
     @ObservedObject private var voiceRecorder = QuickVoiceRecorderService.shared
     let metadataManager: MetadataManager
@@ -22,6 +23,7 @@ struct ContentView: View {
         shortcutsController: KeyboardShortcutsSheetController = .shared,
         quickQRController: QuickQRGeneratorController = .shared,
         duplicateFinderController: DuplicateFinderSheetController = .shared,
+        folderAnalyzerController: FolderSpaceAnalyzerSheetController = .shared,
         textAndArchiveController: TextAndArchiveUtilityController = .shared,
         metadataManager: MetadataManager = .shared
     ) {
@@ -31,6 +33,7 @@ struct ContentView: View {
         self.shortcutsController = shortcutsController
         self.quickQRController = quickQRController
         self.duplicateFinderController = duplicateFinderController
+        self.folderAnalyzerController = folderAnalyzerController
         self.textAndArchiveController = textAndArchiveController
         self.metadataManager = metadataManager
     }
@@ -97,6 +100,12 @@ struct ContentView: View {
                         duplicateFinderController.open(directoryURL: nil)
                     } label: {
                         Label("Find Duplicate Files (SHA-256)...", systemImage: "doc.on.doc.fill")
+                    }
+
+                    Button {
+                        folderAnalyzerController.open(directoryURL: nil)
+                    } label: {
+                        Label("Folder Space Analyzer & Cleanup...", systemImage: "chart.pie.fill")
                     }
 
                     Button {
@@ -210,6 +219,10 @@ struct ContentView: View {
         }
         .sheet(isPresented: $duplicateFinderController.isPresented) {
             DuplicateFinderSheetView(controller: duplicateFinderController)
+                .preferredColorScheme(preferredColorScheme)
+        }
+        .sheet(isPresented: $folderAnalyzerController.isPresented) {
+            FolderSpaceAnalyzerSheetView(controller: folderAnalyzerController)
                 .preferredColorScheme(preferredColorScheme)
         }
         .sheet(isPresented: $textAndArchiveController.isPresented) {

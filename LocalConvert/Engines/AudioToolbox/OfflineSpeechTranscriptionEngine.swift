@@ -7,6 +7,7 @@ import os.log
 enum TranscriptionExportFormat: String, CaseIterable, Identifiable, Codable, Sendable {
     case srt = "srt"
     case txt = "txt"
+    case md = "md"
 
     var id: String { rawValue }
 
@@ -16,6 +17,7 @@ enum TranscriptionExportFormat: String, CaseIterable, Identifiable, Codable, Sen
         switch self {
         case .srt: return .srt
         case .txt: return .txt
+        case .md: return .md
         }
     }
 
@@ -23,6 +25,7 @@ enum TranscriptionExportFormat: String, CaseIterable, Identifiable, Codable, Sen
         switch self {
         case .srt: return "SubRip Subtitles (.srt)"
         case .txt: return "Plain Text (.txt)"
+        case .md: return "Markdown (.md)"
         }
     }
 
@@ -30,6 +33,7 @@ enum TranscriptionExportFormat: String, CaseIterable, Identifiable, Codable, Sen
         switch self {
         case .srt: return ".srt"
         case .txt: return ".txt"
+        case .md: return ".md"
         }
     }
 }
@@ -634,6 +638,7 @@ final class OfflineSpeechTranscriptionEngine: Sendable {
         try Task.checkCancellation()
         progress(.determinate(0.88, message: "Formatting \(exportFormat.shortLabel) output..."))
 
+        let baseName = FileFormat.baseNameByStrippingExtension(from: inputURL)
         let plainText = Self.formatPlainText(segments: segments)
         let formattedContent: String
         switch exportFormat {
@@ -641,6 +646,8 @@ final class OfflineSpeechTranscriptionEngine: Sendable {
             formattedContent = Self.formatSRT(segments: segments)
         case .txt:
             formattedContent = plainText
+        case .md:
+            formattedContent = Self.formatMarkdown(title: baseName, segments: segments)
         }
 
         guard !formattedContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -648,8 +655,6 @@ final class OfflineSpeechTranscriptionEngine: Sendable {
                 "No recognizable speech was detected in '\(inputURL.lastPathComponent)'."
             )
         }
-
-        let baseName = FileFormat.baseNameByStrippingExtension(from: inputURL)
         let reservedOutputURL = try OutputReservationCoordinator.reserveUniqueOutputURL(
             directory: outputDirectory,
             baseName: baseName,
@@ -906,6 +911,33 @@ final class OfflineSpeechTranscriptionEngine: Sendable {
             .map { joinTokens($0) }
             .filter { !$0.isEmpty }
             .joined(separator: "\n\n")
+    }
+
+    static func formatMarkdown(
+        title: String,
+        segments: [TranscriptionSegment],
+        fallbackText: String? = nil
+    ) -> String {
+        let cues = buildSubRipCues(from: segments)
+        let body: String
+        if !cues.isEmpty {
+            body = cues.map { cue in
+                let totalSeconds = max(0, Int(cue.startTime.rounded(.down)))
+                let mins = totalSeconds / 60
+                let secs = totalSeconds % 60
+                let timestamp = String(format: "%02d:%02d", mins, secs)
+                let singleLine = cue.text.replacingOccurrences(of: "\n", with: " ")
+                return "- **[\(timestamp)]** \(singleLine)"
+            }.joined(separator: "\n")
+        } else {
+            let plain = formatPlainText(segments: segments, fallbackText: fallbackText)
+            guard !plain.isEmpty else { return "" }
+            body = plain
+        }
+
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let safeTitle = trimmedTitle.isEmpty ? "Transcript" : trimmedTitle
+        return "# \(safeTitle)\n\n\(body)\n"
     }
 
     // MARK: - Private Text Helpers

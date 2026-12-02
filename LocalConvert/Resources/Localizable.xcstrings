@@ -33,6 +33,22 @@
         }
       }
     },
+    "%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%"
+          }
+        }
+      }
+    },
     "%@\nLast scanned: %@": {
       "localizations": {
         "en": {
@@ -109,6 +125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "%@ of Original": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of Original"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinalin %@'i"
           }
         }
       }
@@ -753,6 +785,22 @@
         }
       }
     },
+    "%lld selected (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld selected (%2$@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld seçili (%2$@)"
+          }
+        }
+      }
+    },
     "%lld shortcuts": {
       "localizations": {
         "en": {
@@ -925,6 +973,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld°"
+          }
+        }
+      }
+    },
+    "(~%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(~%@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(~%@)"
           }
         }
       }
@@ -1409,6 +1473,22 @@
         }
       }
     },
+    "25%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "25%"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%25"
+          }
+        }
+      }
+    },
     "32 kbps · Opus · ~0.25 MB/min": {
       "localizations": {
         "en": {
@@ -1533,6 +1613,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "7 gün"
+          }
+        }
+      }
+    },
+    "75%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "75%"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%75"
           }
         }
       }
@@ -2529,6 +2625,86 @@
         }
       }
     },
+    "Already Compressed Audio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already Compressed Audio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaten Sıkıştırılmış Ses"
+          }
+        }
+      }
+    },
+    "Already Compressed Image": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already Compressed Image"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaten Sıkıştırılmış Görsel"
+          }
+        }
+      }
+    },
+    "Already Compressed Video": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already Compressed Video"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaten Sıkıştırılmış Video"
+          }
+        }
+      }
+    },
+    "Analyze": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyze"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analiz Et"
+          }
+        }
+      }
+    },
+    "Analyze Folder Space": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyze Folder Space"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasör Alanını Analiz Et"
+          }
+        }
+      }
+    },
     "Analyzing audio duration...": {
       "localizations": {
         "en": {
@@ -2573,6 +2749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video süresi analiz ediliyor..."
+          }
+        }
+      }
+    },
+    "Analyzing...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzing..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analiz ediliyor..."
           }
         }
       }
@@ -3137,6 +3329,22 @@
         }
       }
     },
+    "Archives": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archives"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşivler"
+          }
+        }
+      }
+    },
     "Are you sure you want to reset all settings to their default values? This cannot be undone.": {
       "localizations": {
         "en": {
@@ -3341,6 +3549,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ eklendi (%lld satır)."
+          }
+        }
+      }
+    },
+    "Audio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses"
           }
         }
       }
@@ -4225,6 +4449,54 @@
         }
       }
     },
+    "By %:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By %:"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oran:"
+          }
+        }
+      }
+    },
+    "By Category": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By Category"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategoriye Göre"
+          }
+        }
+      }
+    },
+    "By Percentage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By Percentage"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüzdeye Göre"
+          }
+        }
+      }
+    },
     "Calculating SHA-256 and MD5 checksums...": {
       "localizations": {
         "en": {
@@ -4237,6 +4509,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "SHA-256 ve MD5 sağlama toplamları hesaplanıyor..."
+          }
+        }
+      }
+    },
+    "Calculating folder space and identifying cleanup candidates...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculating folder space and identifying cleanup candidates..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasör alanı hesaplanıyor ve temizlik adayları belirleniyor..."
           }
         }
       }
@@ -4849,6 +5137,22 @@
         }
       }
     },
+    "Choose a folder to analyze disk usage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a folder to analyze disk usage"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk kullanımını analiz etmek için bir klasör seçin"
+          }
+        }
+      }
+    },
     "Choose a folder to scan for duplicate files": {
       "localizations": {
         "en": {
@@ -4925,6 +5229,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çıktı klasörü seç"
+          }
+        }
+      }
+    },
+    "Cleanup Candidates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanup Candidates"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temizlik Adayları"
           }
         }
       }
@@ -5937,6 +6257,38 @@
         }
       }
     },
+    "Compressible Video": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compressible Video"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıkıştırılabilir Video"
+          }
+        }
+      }
+    },
+    "Compressing %lld file(s) (%@)...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compressing %1$lld file(s) (%2$@)..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld dosya sıkıştırılıyor (%2$@)..."
+          }
+        }
+      }
+    },
     "Compressing %lld file(s) to ≤ %@...": {
       "localizations": {
         "en": {
@@ -6449,6 +6801,22 @@
         }
       }
     },
+    "Converted outputs are always saved as new files; original sources are never overwritten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Converted outputs are always saved as new files; original sources are never overwritten."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dönüştürülen çıktılar her zaman yeni dosya olarak kaydedilir; orijinallerin üzerine yazılmaz."
+          }
+        }
+      }
+    },
     "Converting %lld of %lld": {
       "localizations": {
         "en": {
@@ -6461,6 +6829,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dönüştürülüyor: %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "Converting to JPG, HEIC, or WebP or setting a target % / MB yields large reductions. Originals remain untouched.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Converting to JPG, HEIC, or WebP or setting a target % / MB yields large reductions. Originals remain untouched."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JPG, HEIC veya WebP'ye dönüştürmek ya da hedef % / MB seçmek büyük küçültme sağlar. Orijinaller korunur."
           }
         }
       }
@@ -6529,6 +6913,22 @@
         }
       }
     },
+    "Copied %lld files (%@) into categorized folders.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied %1$lld files (%2$@) into categorized folders."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld dosya (%2$@) kategorize edilmiş klasörlere kopyalandı."
+          }
+        }
+      }
+    },
     "Copied QR payload to clipboard.": {
       "localizations": {
         "en": {
@@ -6589,6 +6989,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Panoya #HEX ve RGB(r, g, b) değerlerini kopyalar."
+          }
+        }
+      }
+    },
+    "Copies selected files into categorized subfolders without deleting originals": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies selected files into categorized subfolders without deleting originals"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinalleri silmeden seçili dosyaları tür klasörlerine kopyalar"
           }
         }
       }
@@ -6717,6 +7133,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "HTML'yi Kopyala"
+          }
+        }
+      }
+    },
+    "Copy Here": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Here"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buraya Kopyala"
           }
         }
       }
@@ -6961,6 +7393,22 @@
         }
       }
     },
+    "Copy-Organize by Type...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy-Organize by Type..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Türe Göre Kopyala ve Düzenle..."
+          }
+        }
+      }
+    },
     "Corner Radius": {
       "localizations": {
         "en": {
@@ -7089,6 +7537,38 @@
         }
       }
     },
+    "Create Shareable ZIP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create Shareable ZIP"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılabilir ZIP Oluştur"
+          }
+        }
+      }
+    },
+    "Create Shareable ZIP...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create Shareable ZIP..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılabilir ZIP Oluştur..."
+          }
+        }
+      }
+    },
     "Create Unique Filename": {
       "localizations": {
         "en": {
@@ -7101,6 +7581,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Benzersiz Dosya Adı Oluştur"
+          }
+        }
+      }
+    },
+    "Create ZIP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create ZIP"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP Oluştur"
           }
         }
       }
@@ -7169,6 +7665,70 @@
         }
       }
     },
+    "Created encrypted package \"%@\" (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created encrypted package \"%1$@\" (%2$@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" şifreli paketi oluşturuldu (%2$@)"
+          }
+        }
+      }
+    },
+    "Created shareable ZIP \"%@\" (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created shareable ZIP \"%1$@\" (%2$@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" paylaşılabilir ZIP oluşturuldu (%2$@)"
+          }
+        }
+      }
+    },
+    "Created shareable ZIP \"%@\".": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created shareable ZIP \"%@\"."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" paylaşılabilir ZIP oluşturuldu."
+          }
+        }
+      }
+    },
+    "Creates a standard macOS/Windows-compatible Shareable ZIP without altering original files.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creates a standard macOS/Windows-compatible Shareable ZIP without altering original files."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinal dosyaları değiştirmeden macOS/Windows uyumlu standart bir Paylaşılabilir ZIP oluşturur."
+          }
+        }
+      }
+    },
     "Creates an optimized animated GIF with palette generation from kept segments, including rotation and speed.": {
       "localizations": {
         "en": {
@@ -7181,6 +7741,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Döndürme ve hız dahil olmak üzere korunan segmentlerden palet üretimiyle optimize edilmiş hareketli GIF oluşturur."
+          }
+        }
+      }
+    },
+    "Creating shareable ZIP package from %lld file(s)...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creating shareable ZIP package from %lld file(s)..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dosyadan paylaşılabilir ZIP paketi oluşturuluyor..."
           }
         }
       }
@@ -7937,6 +8513,22 @@
         }
       }
     },
+    "Disk image or installer package": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk image or installer package"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk kalıbı veya yükleyici paketi"
+          }
+        }
+      }
+    },
     "Dismiss": {
       "localizations": {
         "en": {
@@ -8061,6 +8653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yalnızca Dock"
+          }
+        }
+      }
+    },
+    "Documents & PDF": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents & PDF"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belgeler ve PDF"
           }
         }
       }
@@ -8285,6 +8893,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bırakma Reddedildi"
+          }
+        }
+      }
+    },
+    "Drop a folder here or click Choose Folder to see largest files, temporary/stale space hogs, and organize copies by category.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop a folder here or click Choose Folder to see largest files, temporary/stale space hogs, and organize copies by category."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En büyük dosyaları, geçici/eski yer kaplayan öğeleri görmek ve kopyaları türe göre düzenlemek için bir klasör bırakın."
           }
         }
       }
@@ -8769,6 +9393,22 @@
         }
       }
     },
+    "Encrypt ZIP with Password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encrypt ZIP with Password"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP'i Parola ile Şifrele"
+          }
+        }
+      }
+    },
     "Encrypt to New PDF": {
       "localizations": {
         "en": {
@@ -8829,6 +9469,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Şifrelenmiş PDF kaydedildi"
+          }
+        }
+      }
+    },
+    "Encrypted Shareable ZIP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encrypted Shareable ZIP"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şifreli Paylaşılabilir ZIP"
           }
         }
       }
@@ -9185,6 +9841,22 @@
         }
       }
     },
+    "Export Transcript...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Transcript..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transkripti Dışa Aktar..."
+          }
+        }
+      }
+    },
     "Export cancelled.": {
       "localizations": {
         "en": {
@@ -9217,6 +9889,22 @@
         }
       }
     },
+    "Export speech from selected audio offline as SubRip (.srt), Plain Text (.txt), or Markdown (.md). Originals remain untouched.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export speech from selected audio offline as SubRip (.srt), Plain Text (.txt), or Markdown (.md). Originals remain untouched."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçili sesteki konuşmayı çevrimdışı olarak SubRip (.srt), Düz Metin (.txt) veya Markdown (.md) olarak dışa aktarın. Orijinaller korunur."
+          }
+        }
+      }
+    },
     "Export...": {
       "localizations": {
         "en": {
@@ -9245,6 +9933,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ dışa aktarıldı"
+          }
+        }
+      }
+    },
+    "Exported %lld transcript files (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported %1$lld transcript files (%2$@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld transkript dosyası dışa aktarıldı (%2$@)"
           }
         }
       }
@@ -10129,6 +10833,22 @@
         }
       }
     },
+    "Files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya"
+          }
+        }
+      }
+    },
     "Files (%lld of %lld selected)": {
       "localizations": {
         "en": {
@@ -10317,6 +11037,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "SHA-256 ile bayt düzeyinde birebir dosyaları bulun ve kopyaları güvenle Çöp Sepetine taşıyın"
+          }
+        }
+      }
+    },
+    "Find largest files, reclaimable space, move extras to Trash, or copy-organize by type": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find largest files, reclaimable space, move extras to Trash, or copy-organize by type"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En büyük dosyaları ve kazanılabilir alanı bulun, fazlalıkları Çöp Sepetine taşıyın veya türe göre kopyalayın"
           }
         }
       }
@@ -10525,6 +11261,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klasör"
+          }
+        }
+      }
+    },
+    "Folder Space Analyzer & Cleanup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder Space Analyzer & Cleanup"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasör Alanı Analizörü ve Temizlik"
+          }
+        }
+      }
+    },
+    "Folder Space Analyzer & Cleanup...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder Space Analyzer & Cleanup..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasör Alanı Analizörü ve Temizlik..."
           }
         }
       }
@@ -10897,6 +11665,22 @@
         }
       }
     },
+    "H.264 MP4 or target MB / % reduces bitrate cleanly without modifying originals.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "H.264 MP4 or target MB / % reduces bitrate cleanly without modifying originals."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "H.264 MP4 veya hedef MB / %, orijinalleri değiştirmeden bit hızını düşürür."
+          }
+        }
+      }
+    },
     "Hardware VideoToolbox H.264 encoding failed and no software H.264 encoder is available in the bundled FFmpeg build. Try WebM output or retry once GPU resources are available.": {
       "localizations": {
         "en": {
@@ -11053,6 +11837,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Her iki simgeyi de gizle"
+          }
+        }
+      }
+    },
+    "High Savings Potential": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High Savings Potential"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüksek Tasarruf Potansiyeli"
           }
         }
       }
@@ -11229,6 +12029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görsel hedef boyut sıkıştırması çıktı üretmedi."
+          }
+        }
+      }
+    },
+    "Images": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görseller"
           }
         }
       }
@@ -12465,6 +13281,38 @@
         }
       }
     },
+    "Large file (≥ %@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large file (≥ %@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Büyük dosya (≥ %@)"
+          }
+        }
+      }
+    },
+    "Largest Files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Largest Files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Büyük Dosyalar"
+          }
+        }
+      }
+    },
     "Last conversion is not compatible with the selected files.": {
       "localizations": {
         "en": {
@@ -12877,6 +13725,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ses Yüksekliğini Dengele (-16 LUFS)"
+          }
+        }
+      }
+    },
+    "Lower bitrate, target %, or Voice / Podcast mono shrinks further without altering originals.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower bitrate, target %, or Voice / Podcast mono shrinks further without altering originals."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha düşük bit hızı, hedef % veya Ses / Podcast mono, orijinalleri bozmadan ek küçültme sağlar."
           }
         }
       }
@@ -13585,6 +14449,22 @@
         }
       }
     },
+    "Move Selected to Trash": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Selected to Trash"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilenleri Çöp Sepetine Taşı"
+          }
+        }
+      }
+    },
     "Move Up in Playlist": {
       "localizations": {
         "en": {
@@ -13709,6 +14589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld yinelenen dosya Çöp Sepetine taşındı (%2$@ geri kazanıldı)."
+          }
+        }
+      }
+    },
+    "Moved %lld file(s) to Trash (%@ reclaimed).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved %1$lld file(s) to Trash (%2$@ reclaimed)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld dosya Çöp Sepetine taşındı (%2$@ yer açıldı)."
           }
         }
       }
@@ -14225,6 +15121,22 @@
         }
       }
     },
+    "No Items Found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Items Found"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öğe Bulunamadı"
+          }
+        }
+      }
+    },
     "No Matching Formats": {
       "localizations": {
         "en": {
@@ -14497,6 +15409,22 @@
         }
       }
     },
+    "No large, temporary, or stale cleanup candidates were found in this folder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No large, temporary, or stale cleanup candidates were found in this folder."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu klasörde büyük, geçici veya eski temizlik adayı bulunamadı."
+          }
+        }
+      }
+    },
     "No matching commands": {
       "localizations": {
         "en": {
@@ -14577,6 +15505,22 @@
         }
       }
     },
+    "No regular files were found in this folder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No regular files were found in this folder."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu klasörde normal dosya bulunamadı."
+          }
+        }
+      }
+    },
     "No saved presets": {
       "localizations": {
         "en": {
@@ -14637,6 +15581,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ içinde geçerli altyazı satırı bulunamadı."
+          }
+        }
+      }
+    },
+    "Non-Destructive Optimization": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non-Destructive Optimization"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıpsız Güvenli Optimizasyon"
           }
         }
       }
@@ -15009,6 +15969,22 @@
         }
       }
     },
+    "Offline Transcript Export": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline Transcript Export"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çevrimdışı Transkript Dışa Aktarma"
+          }
+        }
+      }
+    },
     "On": {
       "localizations": {
         "en": {
@@ -15069,6 +16045,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yalnızca yerel dosyalar bırakılabilir."
+          }
+        }
+      }
+    },
+    "Only regular files can be moved to Trash.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only regular files can be moved to Trash."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca normal dosyalar Çöp Sepetine taşınabilir."
           }
         }
       }
@@ -15681,6 +16673,22 @@
         }
       }
     },
+    "Optimizable PDF": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimizable PDF"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimize Edilebilir PDF"
+          }
+        }
+      }
+    },
     "Optimize File Size": {
       "localizations": {
         "en": {
@@ -15869,6 +16877,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Orijinal Süre"
+          }
+        }
+      }
+    },
+    "Originals untouched until you explicitly Trash selected items": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Originals untouched until you explicitly Trash selected items"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siz seçili öğeleri Çöp Sepetine taşıyana kadar orijinallere dokunulmaz"
+          }
+        }
+      }
+    },
+    "Other": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer"
           }
         }
       }
@@ -16385,6 +17425,38 @@
         }
       }
     },
+    "Package Options": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Package Options"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paket Seçenekleri"
+          }
+        }
+      }
+    },
+    "Packaging...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packaging..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paketleniyor..."
+          }
+        }
+      }
+    },
     "Padding": {
       "localizations": {
         "en": {
@@ -16621,6 +17693,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sahip izinleri ayarlandığında parolayı kaldırmak için sahip parolası gereklidir."
+          }
+        }
+      }
+    },
+    "Password-Protected ZIP...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password-Protected ZIP..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola Korumalı ZIP..."
           }
         }
       }
@@ -18417,6 +19505,22 @@
         }
       }
     },
+    "Ready to share on most email and messaging apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to share on most email and messaging apps."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çoğu e-posta ve mesajlaşma uygulamasında paylaşıma hazır."
+          }
+        }
+      }
+    },
     "Reapplies the most recently undone operation": {
       "localizations": {
         "en": {
@@ -18461,6 +19565,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son Çalınanlar"
+          }
+        }
+      }
+    },
+    "Reclaimable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reclaimable"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kazanılabilir"
           }
         }
       }
@@ -18769,6 +19889,22 @@
         }
       }
     },
+    "Reduce %": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduce %"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "% Küçült"
+          }
+        }
+      }
+    },
     "Reduce Now to Target File Size": {
       "localizations": {
         "en": {
@@ -18781,6 +19917,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hedef Dosya Boyutuna Hemen Küçült"
+          }
+        }
+      }
+    },
+    "Reduce by Percentage (%)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduce by Percentage (%)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüzdeye Göre Küçült (%)"
           }
         }
       }
@@ -18877,6 +20029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ses çıkış aygıtlarını yenile"
+          }
+        }
+      }
+    },
+    "Refused to trash path outside analyzed folder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refused to trash path outside analyzed folder."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analiz edilen klasör dışındaki yol Çöp Sepetine taşınmadı."
           }
         }
       }
@@ -20673,6 +21841,54 @@
         }
       }
     },
+    "Save .json...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save .json..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ".json Kaydet..."
+          }
+        }
+      }
+    },
+    "Save .md...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save .md..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ".md Kaydet..."
+          }
+        }
+      }
+    },
+    "Save .txt...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save .txt..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ".txt Kaydet..."
+          }
+        }
+      }
+    },
     "Save Copy (⌘S)": {
       "localizations": {
         "en": {
@@ -20817,6 +22033,38 @@
         }
       }
     },
+    "Save JSON": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save JSON"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON Kaydet"
+          }
+        }
+      }
+    },
+    "Save Markdown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Markdown"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markdown Kaydet"
+          }
+        }
+      }
+    },
     "Save Metadata (%@)": {
       "localizations": {
         "en": {
@@ -20945,6 +22193,22 @@
         }
       }
     },
+    "Save Text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Text"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metin Kaydet"
+          }
+        }
+      }
+    },
     "Save conversion history": {
       "localizations": {
         "en": {
@@ -20973,6 +22237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geçerli kareyi kaydedin veya panoya kopyalayın"
+          }
+        }
+      }
+    },
+    "Saved \"%@\".": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved \"%@\"."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" kaydedildi."
           }
         }
       }
@@ -21117,6 +22397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Proje %@ konumuna kaydedildi."
+          }
+        }
+      }
+    },
+    "Saved transcript \"%@\"": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved transcript \"%@\""
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" transkripti kaydedildi"
           }
         }
       }
@@ -21613,6 +22909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klasör Seç"
+          }
+        }
+      }
+    },
+    "Select Shown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select Shown"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünenleri Seç"
           }
         }
       }
@@ -22205,6 +23517,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gölge Bulanıklığı"
+          }
+        }
+      }
+    },
+    "Shareable / Encrypted ZIP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shareable / Encrypted ZIP"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılabilir / Şifreli ZIP"
+          }
+        }
+      }
+    },
+    "Shareable ZIP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shareable ZIP"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılabilir ZIP"
+          }
+        }
+      }
+    },
+    "ShareablePackage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ShareablePackage"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaylasilabilirPaket"
           }
         }
       }
@@ -23889,6 +25249,22 @@
         }
       }
     },
+    "Switching to M4A or Opus typically cuts size by 75–92%. Original files stay untouched.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switching to M4A or Opus typically cuts size by 75–92%. Original files stay untouched."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "M4A veya Opus'a geçmek boyutu genellikle %75–92 azaltır. Orijinallere dokunulmaz."
+          }
+        }
+      }
+    },
     "Symbolic links are not allowed for local URL-to-PDF rendering: %@": {
       "localizations": {
         "en": {
@@ -23997,6 +25373,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hedef Biçim"
+          }
+        }
+      }
+    },
+    "Target MB / % adjusts bitrate and resolution as needed; originals stay untouched.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target MB / % adjusts bitrate and resolution as needed; originals stay untouched."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedef MB / %, bit hızını ve çözünürlüğü gerektiği gibi ayarlar; orijinaller korunur."
+          }
+        }
+      }
+    },
+    "Target MB / % recompresses embedded images cleanly without altering the original PDF.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target MB / % recompresses embedded images cleanly without altering the original PDF."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedef MB / %, orijinal PDF'e dokunmadan gömülü görselleri yeniden sıkıştırır."
           }
         }
       }
@@ -24129,6 +25537,22 @@
         }
       }
     },
+    "Target ~%@ (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target ~%1$@ (%2$@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedef ~%1$@ (%2$@)"
+          }
+        }
+      }
+    },
     "Target-size video compression failed.": {
       "localizations": {
         "en": {
@@ -24141,6 +25565,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hedef boyutlu video sıkıştırması başarısız oldu."
+          }
+        }
+      }
+    },
+    "Temporary or log artifact": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporary or log artifact"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçici veya günlük dosyası"
           }
         }
       }
@@ -24577,6 +26017,54 @@
         }
       }
     },
+    "Tip: Under 10 MB; use 5 MB or 50% for faster uploads.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: Under 10 MB; use 5 MB or 50% for faster uploads."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İpucu: 10 MB altı; daha hızlı yükleme için 5 MB veya %50 kullanın."
+          }
+        }
+      }
+    },
+    "Tip: Use 10 MB Discord or 50% for messaging apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: Use 10 MB Discord or 50% for messaging apps."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İpucu: Mesajlaşma uygulamaları için 10 MB Discord veya %50 kullanın."
+          }
+        }
+      }
+    },
+    "Tip: Use 25 MB Email or 10 MB Discord for easy sharing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: Use 25 MB Email or 10 MB Discord for easy sharing."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İpucu: Kolay paylaşım için 25 MB E-posta veya 10 MB Discord kullanın."
+          }
+        }
+      }
+    },
     "Title": {
       "localizations": {
         "en": {
@@ -24849,6 +26337,22 @@
         }
       }
     },
+    "Total Size": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total Size"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplam Boyut"
+          }
+        }
+      }
+    },
     "Trackpad / Mouse Signature Stamp": {
       "localizations": {
         "en": {
@@ -24893,6 +26397,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sona Hizalı"
+          }
+        }
+      }
+    },
+    "Transcribing audio offline...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribing audio offline..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses çevrimdışı yazıya dökülüyor..."
+          }
+        }
+      }
+    },
+    "Transcript Format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcript Format"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transkript Biçimi"
           }
         }
       }
@@ -25313,6 +26849,22 @@
         }
       }
     },
+    "Uncompressed / Lossless Audio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uncompressed / Lossless Audio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıkıştırılmamış / Kayıpsız Ses"
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "en": {
@@ -25649,6 +27201,22 @@
         }
       }
     },
+    "Unused for over 90 days": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unused for over 90 days"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 günden uzun süredir kullanılmamış"
+          }
+        }
+      }
+    },
     "Update available: v%@ (current: v%@).": {
       "localizations": {
         "en": {
@@ -25693,6 +27261,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Büyüt (Upscale)"
+          }
+        }
+      }
+    },
+    "Use target % / MB or lower quality for smaller shares; originals remain untouched.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use target % / MB or lower quality for smaller shares; originals remain untouched."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha küçük paylaşımlar için hedef % / MB veya düşük kalite kullanın; orijinaller korunur."
           }
         }
       }
@@ -25773,6 +27357,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dikey"
+          }
+        }
+      }
+    },
+    "Video": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video"
           }
         }
       }
@@ -26029,6 +27629,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotoğraf ve videoları yerel olarak görüntüleyin, işaretleyin, kırpın ve dışa aktarın"
+          }
+        }
+      }
+    },
+    "View:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View:"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünüm:"
           }
         }
       }

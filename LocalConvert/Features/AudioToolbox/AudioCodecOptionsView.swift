@@ -8,11 +8,13 @@ struct AudioCodecOptionsView: View {
     @Binding var preserveMetadata: Bool
     let sourceInfo: MediaInfo?
     let validation: AudioValidationResult
+    var sourceFormat: FileFormat? = nil
     var primarySourceBytes: Int64? = nil
     var isCompressingTargetSize: Bool = false
     var onReduceToTargetBytes: ((Int64) -> Void)? = nil
 
     @State private var customTargetMBInput: String = "5"
+    @State private var customPercentInput: String = "50"
 
     static let writableAudioFormats: [FileFormat] = FormatCapabilityRegistry.shared
         .writableFormats(in: .audio)
@@ -60,6 +62,24 @@ struct AudioCodecOptionsView: View {
             .replacingOccurrences(of: ",", with: ".")
         guard let mb = Double(normalized), mb.isFinite, mb > 0 else { return nil }
         return max(16_384, Int64((mb * 1_000_000.0).rounded()))
+    }
+
+    private var parsedCustomPercentageBytes: Int64? {
+        guard let sourceBytes = primarySourceBytes, sourceBytes > 0 else { return nil }
+        let normalized = customPercentInput
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+            .replacingOccurrences(of: "%", with: "")
+        guard let pct = Double(normalized) else { return nil }
+        return TargetSizeCompressionCoordinator.targetBytes(forPercentage: pct, originalBytes: sourceBytes)
+    }
+
+    private var compressionGuidance: FormatCompressionGuidance {
+        TargetSizeCompressionCoordinator.guidance(
+            for: sourceFormat,
+            outputFormat: targetFormat,
+            fileSizeBytes: primarySourceBytes
+        )
     }
 
     var body: some View {
@@ -337,6 +357,8 @@ struct AudioCodecOptionsView: View {
                     }
                 }
 
+                formatGuidanceStrip
+
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Quick Size Presets")
                         .font(.caption.weight(.medium))
@@ -398,6 +420,34 @@ struct AudioCodecOptionsView: View {
                     Divider()
                         .overlay(AppTheme.Colors.divider)
 
+                    if let sourceBytes = primarySourceBytes, sourceBytes > 0 {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Reduce by Percentage (%)")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.secondary)
+
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: AppTheme.Spacing.xs) {
+                                    quickPercentageButtons(sourceBytes: sourceBytes, action: onReduceToTargetBytes)
+                                    Spacer(minLength: 4)
+                                    customPercentageControls(action: onReduceToTargetBytes)
+                                }
+
+                                VStack(alignment: .leading, spacing: 6) {
+                                    HStack(spacing: AppTheme.Spacing.xs) {
+                                        quickPercentageButtons(sourceBytes: sourceBytes, action: onReduceToTargetBytes)
+                                    }
+                                    HStack(spacing: AppTheme.Spacing.xs) {
+                                        customPercentageControls(action: onReduceToTargetBytes)
+                                    }
+                                }
+                            }
+                        }
+
+                        Divider()
+                            .overlay(AppTheme.Colors.divider)
+                    }
+
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Reduce Now to Target File Size")
                             .font(.caption.weight(.medium))
@@ -425,6 +475,96 @@ struct AudioCodecOptionsView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("audio.sizeReducer.card")
+    }
+
+    @ViewBuilder
+    private var formatGuidanceStrip: some View {
+        let g = compressionGuidance
+        let tint: Color = (g.kind == .alreadyCompressed) ? AppTheme.Colors.warning : AppTheme.Colors.success
+        HStack(alignment: .top, spacing: AppTheme.Spacing.xs) {
+            Image(systemName: g.kind == .alreadyCompressed ? "info.circle.fill" : "sparkles")
+                .font(.caption)
+                .foregroundStyle(tint)
+                .padding(.top, 1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(g.headline)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Text(g.shareTip.map { "\(g.detail) \($0)" } ?? g.detail)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 6)
+        .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("audio.sizeReducer.guidanceStrip")
+    }
+
+    @ViewBuilder
+    private func quickPercentageButtons(sourceBytes: Int64, action: @escaping (Int64) -> Void) -> some View {
+        ForEach(TargetSizePercentagePreset.allCases) { pct in
+            if let computedBytes = TargetSizeCompressionCoordinator.targetBytes(
+                forPercentage: Double(pct.rawValue),
+                originalBytes: sourceBytes
+            ) {
+                let targetStr = ByteCountFormatter.string(fromByteCount: computedBytes, countStyle: .file)
+                Button {
+                    customPercentInput = "\(pct.rawValue)"
+                    action(computedBytes)
+                } label: {
+                    Text(pct.localizedTitle)
+                        .font(.caption.weight(.medium))
+                        .lineLimit(1)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(isCompressingTargetSize)
+                .help(String(localized: "Target ~\(targetStr) (\(pct.localizedTitle))"))
+                .accessibilityIdentifier("audio.sizeReducer.percent.\(pct.rawValue)")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func customPercentageControls(action: @escaping (Int64) -> Void) -> some View {
+        TextField("50", text: $customPercentInput)
+            .textFieldStyle(.roundedBorder)
+            .frame(width: 48)
+            .multilineTextAlignment(.trailing)
+            .controlSize(.small)
+            .accessibilityIdentifier("audio.sizeReducer.customPercentField")
+
+        Text("%")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: true, vertical: false)
+
+        if let previewBytes = parsedCustomPercentageBytes {
+            Text("(~\(ByteCountFormatter.string(fromByteCount: previewBytes, countStyle: .file)))")
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+
+        Button {
+            if let targetBytes = parsedCustomPercentageBytes {
+                action(targetBytes)
+            }
+        } label: {
+            Label("Reduce %", systemImage: "percent")
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(isCompressingTargetSize || parsedCustomPercentageBytes == nil)
+        .accessibilityIdentifier("audio.sizeReducer.reducePercentButton")
     }
 
     @ViewBuilder

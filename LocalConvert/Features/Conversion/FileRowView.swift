@@ -635,6 +635,7 @@ private struct LiveFileOptionsPopoverView: View {
             fileName: current.fileName,
             inputFormat: current.detectedFormat,
             outputFormat: current.selectedOutputFormat,
+            fileSizeBytes: current.fileSize,
             onOpenVideoTrim: onOpenVideoTrim
         )
     }

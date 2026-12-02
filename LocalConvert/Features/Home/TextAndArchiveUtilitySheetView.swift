@@ -989,7 +989,7 @@ struct TextAndArchiveUtilitySheetView: View {
         var title: String {
             switch self {
             case .inspect: return String(localized: "Inspect & Extract")
-            case .createEncryptedZIP: return String(localized: "Encrypted ZIP")
+            case .createEncryptedZIP: return String(localized: "Shareable / Encrypted ZIP")
             }
         }
     }
@@ -1003,9 +1003,10 @@ struct TextAndArchiveUtilitySheetView: View {
     @State private var extractPassword: String = ""
     @State private var isLoadingArchive: Bool = false
 
-    // Encrypted ZIP Maker State
+    // Shareable / Encrypted ZIP Maker State
     @State private var zipInputURLs: [URL] = []
-    @State private var zipArchiveName: String = "SecureArchive"
+    @State private var zipArchiveName: String = "ShareablePackage"
+    @State private var protectZipWithPassword: Bool = true
     @State private var zipPassword: String = ""
     @State private var zipConfirmPassword: String = ""
     @State private var showZipPassword: Bool = false
@@ -1360,47 +1361,58 @@ struct TextAndArchiveUtilitySheetView: View {
                 }
             }
 
-            AppCard(title: String(localized: "Archive Protection"), icon: "lock.shield") {
+            AppCard(title: String(localized: "Package Options"), icon: "lock.shield") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Text("Archive Name")
                             .font(AppTheme.Typography.caption)
                             .frame(width: 110, alignment: .leading)
-                        TextField("SecureArchive", text: $zipArchiveName)
+                        TextField("ShareablePackage", text: $zipArchiveName)
                             .textFieldStyle(.roundedBorder)
                     }
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text("Password")
-                            .font(AppTheme.Typography.caption)
-                            .frame(width: 110, alignment: .leading)
-                        if showZipPassword {
-                            TextField("Password", text: $zipPassword)
-                                .textFieldStyle(.roundedBorder)
-                        } else {
-                            SecureField("Password", text: $zipPassword)
-                                .textFieldStyle(.roundedBorder)
-                        }
-                        Button {
-                            showZipPassword.toggle()
-                        } label: {
-                            Image(systemName: showZipPassword ? "eye.slash" : "eye")
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                    }
+                    Toggle("Encrypt ZIP with Password", isOn: $protectZipWithPassword)
+                        .toggleStyle(.checkbox)
+                        .font(AppTheme.Typography.caption)
+                        .accessibilityIdentifier("textArchiveUtility.zipPasswordToggle")
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text("Confirm Password")
-                            .font(AppTheme.Typography.caption)
-                            .frame(width: 110, alignment: .leading)
-                        if showZipPassword {
-                            TextField("Confirm Password", text: $zipConfirmPassword)
-                                .textFieldStyle(.roundedBorder)
-                        } else {
-                            SecureField("Confirm Password", text: $zipConfirmPassword)
-                                .textFieldStyle(.roundedBorder)
+                    if protectZipWithPassword {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            Text("Password")
+                                .font(AppTheme.Typography.caption)
+                                .frame(width: 110, alignment: .leading)
+                            if showZipPassword {
+                                TextField("Password", text: $zipPassword)
+                                    .textFieldStyle(.roundedBorder)
+                            } else {
+                                SecureField("Password", text: $zipPassword)
+                                    .textFieldStyle(.roundedBorder)
+                            }
+                            Button {
+                                showZipPassword.toggle()
+                            } label: {
+                                Image(systemName: showZipPassword ? "eye.slash" : "eye")
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                         }
+
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            Text("Confirm Password")
+                                .font(AppTheme.Typography.caption)
+                                .frame(width: 110, alignment: .leading)
+                            if showZipPassword {
+                                TextField("Confirm Password", text: $zipConfirmPassword)
+                                    .textFieldStyle(.roundedBorder)
+                            } else {
+                                SecureField("Confirm Password", text: $zipConfirmPassword)
+                                    .textFieldStyle(.roundedBorder)
+                            }
+                        }
+                    } else {
+                        Text("Creates a standard macOS/Windows-compatible Shareable ZIP without altering original files.")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
@@ -1413,11 +1425,17 @@ struct TextAndArchiveUtilitySheetView: View {
                     if isCreatingZip {
                         ProgressView().controlSize(.small)
                     } else {
-                        Label("Create Encrypted ZIP...", systemImage: "lock.doc")
+                        Label(
+                            protectZipWithPassword
+                                ? String(localized: "Create Encrypted ZIP...")
+                                : String(localized: "Create Shareable ZIP..."),
+                            systemImage: protectZipWithPassword ? "lock.doc" : "shippingbox.fill"
+                        )
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(zipInputURLs.isEmpty || zipPassword.isEmpty || isCreatingZip)
+                .disabled(zipInputURLs.isEmpty || (protectZipWithPassword && zipPassword.isEmpty) || isCreatingZip)
+                .accessibilityIdentifier("textArchiveUtility.createZipButton")
             }
 
             Spacer(minLength: 0)
@@ -1490,28 +1508,70 @@ struct TextAndArchiveUtilitySheetView: View {
                 }
             }
 
-            HStack(spacing: AppTheme.Spacing.sm) {
-                Spacer()
-                Button("Copy HTML") {
-                    copyStringToPasteboard(htmlPreview)
-                    statusBanner = String(localized: "Styled HTML copied to clipboard.")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    Spacer()
+                    markdownExportButtons(htmlPreview: htmlPreview)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
 
-                Button("Save HTML...") {
-                    saveMarkdownHTML(htmlPreview)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: AppTheme.Spacing.xs) {
+                        markdownExportButtons(htmlPreview: htmlPreview)
+                    }
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-
-                Button("Save PDF...") {
-                    saveMarkdownPDF()
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
             }
         }
+    }
+
+    @ViewBuilder
+    private func markdownExportButtons(htmlPreview: String) -> some View {
+        Button("Copy HTML") {
+            copyStringToPasteboard(htmlPreview)
+            statusBanner = String(localized: "Styled HTML copied to clipboard.")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+
+        Button("Save .md...") {
+            saveTextDocument(
+                markdownInput,
+                baseName: "MarkdownNotes",
+                extension: "md",
+                prompt: String(localized: "Save Markdown")
+            )
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityIdentifier("textArchiveUtility.saveMarkdownButton")
+
+        Button("Save .txt...") {
+            saveTextDocument(
+                markdownInput,
+                baseName: "MarkdownNotes",
+                extension: "txt",
+                prompt: String(localized: "Save Text")
+            )
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityIdentifier("textArchiveUtility.savePlainTextButton")
+
+        Button("Save HTML...") {
+            saveMarkdownHTML(htmlPreview)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+
+        Button("Save PDF...") {
+            saveMarkdownPDF()
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private var jsonToolPane: some View {
@@ -1568,6 +1628,19 @@ struct TextAndArchiveUtilitySheetView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .disabled(jsonOutput.isEmpty)
+
+                Button("Save .json...") {
+                    saveTextDocument(
+                        jsonOutput,
+                        baseName: "FormattedJSON",
+                        extension: "json",
+                        prompt: String(localized: "Save JSON")
+                    )
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .disabled(jsonOutput.isEmpty)
+                .accessibilityIdentifier("textArchiveUtility.saveJSONButton")
             }
         }
     }
@@ -1634,6 +1707,19 @@ struct TextAndArchiveUtilitySheetView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .disabled(base64Output.isEmpty)
+
+                Button("Save .txt...") {
+                    saveTextDocument(
+                        base64Output,
+                        baseName: "Base64Output",
+                        extension: "txt",
+                        prompt: String(localized: "Save Text")
+                    )
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .disabled(base64Output.isEmpty)
+                .accessibilityIdentifier("textArchiveUtility.saveBase64Button")
             }
         }
     }
@@ -1763,9 +1849,11 @@ struct TextAndArchiveUtilitySheetView: View {
         statusBanner = nil
         lastSavedURL = nil
 
-        guard zipPassword == zipConfirmPassword else {
-            errorMessage = String(localized: "Passwords do not match.")
-            return
+        if protectZipWithPassword {
+            guard zipPassword == zipConfirmPassword else {
+                errorMessage = String(localized: "Passwords do not match.")
+                return
+            }
         }
 
         let panel = NSOpenPanel()
@@ -1780,14 +1868,16 @@ struct TextAndArchiveUtilitySheetView: View {
         defer { isCreatingZip = false }
 
         do {
-            let outputURL = try await ArchiveInspectorEngine.createEncryptedZip(
+            let outputURL = try await ArchiveInspectorEngine.createShareableZip(
                 inputs: zipInputURLs,
                 outputDirectory: destDir,
                 archiveBaseName: zipArchiveName,
-                password: zipPassword
+                password: protectZipWithPassword ? zipPassword : nil
             )
             lastSavedURL = outputURL
-            statusBanner = String(localized: "Created encrypted ZIP \"\(outputURL.lastPathComponent)\".")
+            statusBanner = protectZipWithPassword
+                ? String(localized: "Created encrypted ZIP \"\(outputURL.lastPathComponent)\".")
+                : String(localized: "Created shareable ZIP \"\(outputURL.lastPathComponent)\".")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -1802,6 +1892,25 @@ struct TextAndArchiveUtilitySheetView: View {
             statusBanner = pretty
                 ? String(localized: "JSON formatted.")
                 : String(localized: "JSON minified.")
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func saveTextDocument(_ content: String, baseName: String, extension ext: String, prompt: String) {
+        errorMessage = nil
+        statusBanner = nil
+        lastSavedURL = nil
+        guard let dir = pickDirectory(prompt: prompt) else { return }
+        do {
+            let saved = try QuickTextToolsEngine.saveOutputData(
+                Data(content.utf8),
+                to: dir,
+                baseName: baseName,
+                extension: ext
+            )
+            lastSavedURL = saved
+            statusBanner = String(localized: "Saved \"\(saved.lastPathComponent)\".")
         } catch {
             errorMessage = error.localizedDescription
         }

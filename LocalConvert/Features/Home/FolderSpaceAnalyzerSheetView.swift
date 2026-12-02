@@ -1,0 +1,672 @@
+import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
+
+// MARK: - Folder Space Analyzer Sheet Controller
+
+@MainActor
+final class FolderSpaceAnalyzerSheetController: ObservableObject {
+    static let shared = FolderSpaceAnalyzerSheetController()
+
+    @Published var isPresented: Bool = false
+    @Published var initialDirectoryURL: URL?
+
+    init(isPresented: Bool = false, initialDirectoryURL: URL? = nil) {
+        self.isPresented = isPresented
+        self.initialDirectoryURL = initialDirectoryURL
+    }
+
+    func open(directoryURL: URL? = nil) {
+        if let directoryURL {
+            initialDirectoryURL = directoryURL
+        }
+        isPresented = true
+    }
+
+    func dismiss() {
+        isPresented = false
+    }
+}
+
+// MARK: - Folder Space Analyzer & Quick Cleanup Sheet View
+
+struct FolderSpaceAnalyzerSheetView: View {
+    enum ViewTab: String, CaseIterable, Identifiable {
+        case cleanup = "Cleanup Candidates"
+        case largest = "Largest Files"
+        case categories = "By Category"
+
+        var id: String { rawValue }
+
+        var localizedTitle: String {
+            switch self {
+            case .cleanup: return String(localized: "Cleanup Candidates")
+            case .largest: return String(localized: "Largest Files")
+            case .categories: return String(localized: "By Category")
+            }
+        }
+    }
+
+    @ObservedObject var controller: FolderSpaceAnalyzerSheetController
+
+    private let directoryPicker: (@MainActor () -> URL?)?
+    private let destinationPicker: (@MainActor () -> URL?)?
+    private let trashHandler: DuplicateFileScannerEngine.TrashHandler
+
+    @State private var selectedDirectoryURL: URL?
+    @State private var includeSubdirectories: Bool = true
+    @State private var selectedTab: ViewTab = .cleanup
+    @State private var isAnalyzing: Bool = false
+    @State private var analysisResult: FolderSpaceAnalysisResult?
+    @State private var selectedFileIDs: Set<String> = []
+    @State private var statusBanner: String?
+    @State private var errorMessage: String?
+    @State private var isDropTargeted: Bool = false
+    @State private var analyzeTask: Task<Void, Never>?
+
+    init(
+        controller: FolderSpaceAnalyzerSheetController = .shared,
+        directoryPicker: (@MainActor () -> URL?)? = nil,
+        destinationPicker: (@MainActor () -> URL?)? = nil,
+        trashHandler: @escaping DuplicateFileScannerEngine.TrashHandler = DuplicateFileScannerEngine.liveTrashHandler
+    ) {
+        self.controller = controller
+        self.directoryPicker = directoryPicker
+        self.destinationPicker = destinationPicker
+        self.trashHandler = trashHandler
+        _selectedDirectoryURL = State(initialValue: controller.initialDirectoryURL)
+    }
+
+    private var activeEntries: [FolderSpaceFileEntry] {
+        guard let analysisResult else { return [] }
+        switch selectedTab {
+        case .cleanup:
+            return analysisResult.cleanupCandidates
+        case .largest, .categories:
+            return analysisResult.largestFiles
+        }
+    }
+
+    private var selectedEntries: [FolderSpaceFileEntry] {
+        guard let analysisResult else { return [] }
+        var seen: Set<String> = []
+        var items: [FolderSpaceFileEntry] = []
+        for entry in (analysisResult.largestFiles + analysisResult.cleanupCandidates) {
+            if selectedFileIDs.contains(entry.id), seen.insert(entry.id).inserted {
+                items.append(entry)
+            }
+        }
+        return items
+    }
+
+    private var selectedBytes: Int64 {
+        selectedEntries.reduce(0) { $0 + $1.fileSize }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            headerBar
+            AppDivider()
+            controlsBar
+            AppDivider()
+
+            mainContentArea
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+                    handleFolderDrop(providers: providers)
+                    return true
+                }
+
+            if let errorMessage {
+                AppInfoBanner(
+                    style: .error,
+                    message: errorMessage,
+                    onDismiss: { self.errorMessage = nil }
+                )
+                .padding(.horizontal, AppTheme.Spacing.lg)
+                .padding(.bottom, AppTheme.Spacing.sm)
+            } else if let statusBanner {
+                AppInfoBanner(
+                    style: .success,
+                    message: statusBanner,
+                    onDismiss: { self.statusBanner = nil }
+                )
+                .padding(.horizontal, AppTheme.Spacing.lg)
+                .padding(.bottom, AppTheme.Spacing.sm)
+            }
+
+            AppDivider()
+            footerBar
+        }
+        .frame(minWidth: 660, idealWidth: 760, maxWidth: 800, minHeight: 460, idealHeight: 520, maxHeight: 560)
+        .appWorkspaceSurface()
+        .onChange(of: controller.initialDirectoryURL) { _, newURL in
+            if let newURL {
+                selectedDirectoryURL = newURL
+            }
+        }
+        .onDisappear {
+            analyzeTask?.cancel()
+            analyzeTask = nil
+        }
+        .onExitCommand {
+            controller.dismiss()
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("folderAnalyzer.sheet")
+    }
+
+    // MARK: - Header & Controls
+
+    private var headerBar: some View {
+        HStack(spacing: AppTheme.Spacing.md) {
+            ZStack {
+                RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                    .fill(AppTheme.Colors.accentTint)
+                    .frame(width: 32, height: 32)
+                Image(systemName: "chart.pie.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(AppTheme.Colors.accent)
+            }
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Folder Space Analyzer & Cleanup")
+                    .font(AppTheme.Typography.sectionTitle)
+                    .lineLimit(1)
+
+                Text("Find largest files, reclaimable space, move extras to Trash, or copy-organize by type")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: AppTheme.Spacing.sm)
+
+            Button("Done") {
+                controller.dismiss()
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityIdentifier("folderAnalyzer.doneButton")
+        }
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.vertical, AppTheme.Spacing.md)
+    }
+
+    private var controlsBar: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    chooseFolderAndOptions
+                    Spacer(minLength: AppTheme.Spacing.xs)
+                    tabPickerControl
+                    analyzeButtonControl
+                }
+
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        chooseFolderAndOptions
+                        Spacer(minLength: 0)
+                        analyzeButtonControl
+                    }
+                    tabPickerControl
+                }
+            }
+        }
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.vertical, AppTheme.Spacing.sm)
+        .background(AppTheme.Colors.subtleSurface)
+    }
+
+    @ViewBuilder
+    private var chooseFolderAndOptions: some View {
+        Button {
+            chooseFolder()
+        } label: {
+            Label(
+                selectedDirectoryURL?.lastPathComponent ?? String(localized: "Choose Folder..."),
+                systemImage: "folder"
+            )
+            .lineLimit(1)
+            .truncationMode(.middle)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .frame(maxWidth: 190, alignment: .leading)
+        .help(selectedDirectoryURL?.path ?? String(localized: "Choose a folder to analyze disk usage"))
+        .accessibilityIdentifier("folderAnalyzer.chooseFolderButton")
+
+        Toggle("Subfolders", isOn: $includeSubdirectories)
+            .toggleStyle(.checkbox)
+            .font(AppTheme.Typography.caption)
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(isAnalyzing)
+    }
+
+    private var tabPickerControl: some View {
+        Picker("View:", selection: $selectedTab) {
+            ForEach(ViewTab.allCases) { tab in
+                Text(tab.localizedTitle).tag(tab)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .controlSize(.small)
+        .frame(maxWidth: 320)
+        .accessibilityIdentifier("folderAnalyzer.tabPicker")
+    }
+
+    private var analyzeButtonControl: some View {
+        Button {
+            startAnalysis()
+        } label: {
+            Label(
+                isAnalyzing ? String(localized: "Analyzing...") : String(localized: "Analyze"),
+                systemImage: "magnifyingglass"
+            )
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(selectedDirectoryURL == nil || isAnalyzing)
+        .accessibilityIdentifier("folderAnalyzer.scanButton")
+    }
+
+    // MARK: - Main Content
+
+    @ViewBuilder
+    private var mainContentArea: some View {
+        if isAnalyzing {
+            VStack(spacing: AppTheme.Spacing.md) {
+                ProgressView()
+                    .controlSize(.large)
+                Text("Calculating folder space and identifying cleanup candidates...")
+                    .font(AppTheme.Typography.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if let result = analysisResult {
+            VStack(spacing: 0) {
+                summaryKPIStrip(for: result)
+                AppDivider()
+
+                if selectedTab == .categories {
+                    categoryBreakdownList(result.categories)
+                } else if activeEntries.isEmpty {
+                    AppEmptyStateView(
+                        icon: "checkmark.seal",
+                        title: String(localized: "No Items Found"),
+                        subtitle: selectedTab == .cleanup
+                            ? String(localized: "No large, temporary, or stale cleanup candidates were found in this folder.")
+                            : String(localized: "No regular files were found in this folder.")
+                    )
+                } else {
+                    fileEntriesList(activeEntries)
+                }
+            }
+        } else {
+            AppEmptyStateView(
+                icon: "folder.badge.questionmark",
+                title: String(localized: "Analyze Folder Space"),
+                subtitle: String(localized: "Drop a folder here or click Choose Folder to see largest files, temporary/stale space hogs, and organize copies by category."),
+                isDropTargeted: isDropTargeted
+            )
+        }
+    }
+
+    private func summaryKPIStrip(for result: FolderSpaceAnalysisResult) -> some View {
+        HStack(spacing: AppTheme.Spacing.md) {
+            kpiPill(
+                title: String(localized: "Total Size"),
+                value: ByteCountFormatter.string(fromByteCount: result.totalBytes, countStyle: .file),
+                tint: AppTheme.Colors.accent
+            )
+            kpiPill(
+                title: String(localized: "Files"),
+                value: "\(result.totalFileCount)",
+                tint: .secondary
+            )
+            kpiPill(
+                title: String(localized: "Reclaimable"),
+                value: ByteCountFormatter.string(fromByteCount: result.reclaimableBytes, countStyle: .file),
+                tint: result.reclaimableBytes > 0 ? AppTheme.Colors.warning : AppTheme.Colors.success
+            )
+            Spacer(minLength: 0)
+            if selectedTab != .categories && !activeEntries.isEmpty {
+                Button(selectedFileIDs.count == activeEntries.count ? String(localized: "Deselect All") : String(localized: "Select Shown")) {
+                    if selectedFileIDs.count == activeEntries.count {
+                        selectedFileIDs.removeAll()
+                    } else {
+                        selectedFileIDs.formUnion(activeEntries.map(\.id))
+                    }
+                }
+                .buttonStyle(.borderless)
+                .font(.caption)
+            }
+        }
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.vertical, AppTheme.Spacing.sm)
+    }
+
+    private func kpiPill(title: String, value: String, tint: Color) -> some View {
+        HStack(spacing: 5) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(tint)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(AppTheme.Colors.subtleSurface, in: Capsule())
+    }
+
+    private func categoryBreakdownList(_ categories: [FolderSpaceCategoryBreakdown]) -> some View {
+        ScrollView {
+            LazyVStack(spacing: AppTheme.Spacing.sm) {
+                ForEach(categories) { item in
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack {
+                            Label(item.category.localizedTitle, systemImage: item.category.systemImage)
+                                .font(AppTheme.Typography.subheadline.weight(.medium))
+                            Spacer()
+                            Text("\(item.fileCount) · \(ByteCountFormatter.string(fromByteCount: item.totalBytes, countStyle: .file)) (\(Int((item.shareOfTotal * 100).rounded()))%)")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                RoundedRectangle(cornerRadius: 4)
+                                    .fill(AppTheme.Colors.subtleSurface)
+                                RoundedRectangle(cornerRadius: 4)
+                                    .fill(AppTheme.Colors.accent)
+                                    .frame(width: max(4, geo.size.width * CGFloat(item.shareOfTotal)))
+                            }
+                        }
+                        .frame(height: 7)
+                    }
+                    .padding(AppTheme.Spacing.sm)
+                    .background(AppTheme.Colors.cardBackground, in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                            .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+                    )
+                }
+            }
+            .padding(AppTheme.Spacing.lg)
+        }
+    }
+
+    private func fileEntriesList(_ entries: [FolderSpaceFileEntry]) -> some View {
+        ScrollView {
+            LazyVStack(spacing: AppTheme.Spacing.xs) {
+                ForEach(entries) { entry in
+                    let isSelected = selectedFileIDs.contains(entry.id)
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Toggle("", isOn: Binding(
+                            get: { isSelected },
+                            set: { checked in
+                                if checked {
+                                    selectedFileIDs.insert(entry.id)
+                                } else {
+                                    selectedFileIDs.remove(entry.id)
+                                }
+                            }
+                        ))
+                        .labelsHidden()
+                        .toggleStyle(.checkbox)
+
+                        Image(systemName: entry.category.systemImage)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 16)
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.fileName)
+                                .font(AppTheme.Typography.subheadline)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Text(entry.cleanupReason.map { "\(entry.relativePath) · \($0)" } ?? entry.relativePath)
+                                .font(.caption2)
+                                .foregroundStyle(entry.isCleanupCandidate ? AppTheme.Colors.warning : .secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+
+                        Spacer(minLength: AppTheme.Spacing.xs)
+
+                        Text(ByteCountFormatter.string(fromByteCount: entry.fileSize, countStyle: .file))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+
+                        Button {
+                            NSWorkspace.shared.activateFileViewerSelecting([entry.url])
+                        } label: {
+                            Image(systemName: "magnifyingglass.circle")
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .help(String(localized: "Reveal in Finder"))
+                    }
+                    .padding(.horizontal, AppTheme.Spacing.sm)
+                    .padding(.vertical, 6)
+                    .background(AppTheme.Colors.cardBackground, in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                            .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+                    )
+                }
+            }
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.vertical, AppTheme.Spacing.sm)
+        }
+    }
+
+    // MARK: - Footer
+
+    private var footerBar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                selectedCountSummary
+                Spacer(minLength: 0)
+                footerActionButtons
+            }
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                selectedCountSummary
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    Spacer(minLength: 0)
+                    footerActionButtons
+                }
+            }
+        }
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.vertical, AppTheme.Spacing.sm)
+        .background(AppTheme.Colors.subtleSurface)
+    }
+
+    private var selectedCountSummary: some View {
+        Group {
+            if selectedEntries.isEmpty {
+                Label("Originals untouched until you explicitly Trash selected items", systemImage: "lock.shield")
+            } else {
+                let bytesLabel = ByteCountFormatter.string(fromByteCount: selectedBytes, countStyle: .file)
+                Text(String(localized: "\(selectedEntries.count) selected (\(bytesLabel))"))
+            }
+        }
+        .font(AppTheme.Typography.caption)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private var footerActionButtons: some View {
+        Button {
+            organizeSelectedByCopy()
+        } label: {
+            Label("Copy-Organize by Type...", systemImage: "folder.badge.plus")
+                .lineLimit(1)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(selectedEntries.isEmpty || isAnalyzing)
+        .help(String(localized: "Copies selected files into categorized subfolders without deleting originals"))
+        .accessibilityIdentifier("folderAnalyzer.organizeButton")
+
+        Button(role: .destructive) {
+            trashSelectedItems()
+        } label: {
+            Label("Move Selected to Trash", systemImage: "trash")
+                .lineLimit(1)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(AppTheme.Colors.error)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(selectedEntries.isEmpty || isAnalyzing)
+        .accessibilityIdentifier("folderAnalyzer.trashButton")
+    }
+
+    // MARK: - Actions
+
+    private func chooseFolder() {
+        if let directoryPicker {
+            if let url = directoryPicker() {
+                selectedDirectoryURL = url
+                errorMessage = nil
+                statusBanner = nil
+            }
+            return
+        }
+
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = String(localized: "Analyze")
+        if panel.runModal() == .OK, let url = panel.url {
+            selectedDirectoryURL = url
+            errorMessage = nil
+            statusBanner = nil
+        }
+    }
+
+    private func chooseDestinationDirectory() -> URL? {
+        if let destinationPicker {
+            return destinationPicker()
+        }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = selectedDirectoryURL
+        panel.prompt = String(localized: "Copy Here")
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    private func startAnalysis() {
+        guard let dir = selectedDirectoryURL, !isAnalyzing else { return }
+        analyzeTask?.cancel()
+        isAnalyzing = true
+        errorMessage = nil
+        statusBanner = nil
+        selectedFileIDs.removeAll()
+
+        let includeSub = includeSubdirectories
+        analyzeTask = Task {
+            do {
+                let result = try await FolderSpaceAnalyzerEngine.analyze(
+                    directoryURL: dir,
+                    includeSubdirectories: includeSub
+                )
+                guard !Task.isCancelled else { return }
+                analysisResult = result
+                selectedFileIDs = Set(result.cleanupCandidates.prefix(25).map(\.id))
+                isAnalyzing = false
+            } catch {
+                guard !Task.isCancelled else { return }
+                errorMessage = error.localizedDescription
+                isAnalyzing = false
+            }
+        }
+    }
+
+    private func organizeSelectedByCopy() {
+        let targets = selectedEntries
+        guard !targets.isEmpty else { return }
+        errorMessage = nil
+        statusBanner = nil
+
+        guard let destDir = chooseDestinationDirectory() else { return }
+        do {
+            let copyResult = try FolderSpaceAnalyzerEngine.organizeByCategoryCopy(
+                entries: targets,
+                destinationRoot: destDir
+            )
+            let sizeStr = ByteCountFormatter.string(fromByteCount: copyResult.totalCopiedBytes, countStyle: .file)
+            statusBanner = String(localized: "Copied \(copyResult.copiedURLs.count) files (\(sizeStr)) into categorized folders.")
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func trashSelectedItems() {
+        guard let result = analysisResult else { return }
+        let urls = selectedEntries.map(\.url)
+        guard !urls.isEmpty else { return }
+        errorMessage = nil
+        statusBanner = nil
+
+        do {
+            let trashResult = try FolderSpaceAnalyzerEngine.moveItemsToTrash(
+                urls: urls,
+                rootDirectory: result.rootDirectory,
+                trashHandler: trashHandler
+            )
+            let trashedSet = Set(trashResult.trashedURLs.map(\.standardizedFileURL.path))
+            selectedFileIDs.subtract(trashedSet)
+
+            if !trashedSet.isEmpty {
+                startAnalysis()
+                let reclaimedStr = ByteCountFormatter.string(fromByteCount: trashResult.reclaimedBytes, countStyle: .file)
+                statusBanner = String(localized: "Moved \(trashResult.trashedURLs.count) file(s) to Trash (\(reclaimedStr) reclaimed).")
+            }
+            if !trashResult.failures.isEmpty {
+                errorMessage = trashResult.failures.map { "\($0.url.lastPathComponent): \($0.reason)" }.joined(separator: "\n")
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func handleFolderDrop(providers: [NSItemProvider]) {
+        Task {
+            for provider in providers {
+                if let item = try? await provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) {
+                    var targetURL: URL?
+                    if let url = item as? URL {
+                        targetURL = url
+                    } else if let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil) {
+                        targetURL = url
+                    }
+                    if let url = targetURL {
+                        var isDir: ObjCBool = false
+                        if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
+                            await MainActor.run {
+                                selectedDirectoryURL = url
+                                errorMessage = nil
+                                statusBanner = nil
+                            }
+                            return
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

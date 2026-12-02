@@ -398,7 +398,57 @@ enum ArchiveInspectorEngine: Sendable {
         )
     }
 
-    // MARK: - Encrypted ZIP Creation (No CLI Password Exposure)
+    // MARK: - Shareable & Encrypted ZIP Creation (No CLI Password Exposure)
+
+    static func createShareableZip(
+        inputs: [URL],
+        outputDirectory: URL,
+        archiveBaseName: String = "ShareablePackage",
+        password: String? = nil,
+        policy: ExistingFileHandling = .createUnique
+    ) async throws -> URL {
+        if let password, !password.isEmpty {
+            return try await createEncryptedZip(
+                inputs: inputs,
+                outputDirectory: outputDirectory,
+                archiveBaseName: archiveBaseName,
+                password: password,
+                policy: policy
+            )
+        }
+        guard FileManager.default.isExecutableFile(atPath: bsdtarPath) else {
+            throw ConversionError.engineNotAvailable("macOS archive tool (/usr/bin/bsdtar) is unavailable.")
+        }
+
+        return try await stageInputsAndCreateZip(
+            inputs: inputs,
+            outputDirectory: outputDirectory,
+            archiveBaseName: archiveBaseName,
+            requireEncryptedHeader: false,
+            policy: policy
+        ) { stageDir, stagedNames, tempZipURL in
+            let proc = Process()
+            proc.executableURL = URL(fileURLWithPath: bsdtarPath)
+            proc.arguments = [
+                "--format=zip",
+                "-cf", tempZipURL.path,
+                "-C", stageDir.path,
+                "--"
+            ] + stagedNames
+            let result = try await AsyncProcessRunner.run(
+                proc,
+                stdin: .nullDevice,
+                timeout: processTimeoutSeconds
+            )
+            guard result.terminationStatus == 0 else {
+                let stderrText = String(data: result.stderr, encoding: .utf8)
+                throw ConversionError.engineExecutionFailed(
+                    "Failed to create Shareable ZIP package.",
+                    underlyingError: stderrText
+                )
+            }
+        }
+    }
 
     static func createEncryptedZip(
         inputs: [URL],
@@ -407,20 +457,66 @@ enum ArchiveInspectorEngine: Sendable {
         password: String,
         policy: ExistingFileHandling = .createUnique
     ) async throws -> URL {
-        guard !inputs.isEmpty else {
-            throw ConversionError.invalidInput("Select at least one file or folder to create an encrypted ZIP.")
-        }
         guard !password.isEmpty else {
             throw ConversionError.invalidInput("Password cannot be empty for an encrypted ZIP archive.")
         }
         if password.contains("\n") || password.contains("\r") || password.contains("\0") {
             throw ConversionError.invalidInput("Password contains unsupported control characters.")
         }
-        try OutputReservationCoordinator.validateWritableDirectory(outputDirectory)
         guard FileManager.default.isExecutableFile(atPath: bsdtarPath),
               FileManager.default.isExecutableFile(atPath: scriptPath) else {
             throw ConversionError.engineNotAvailable("macOS archive tools (/usr/bin/bsdtar, /usr/bin/script) are unavailable.")
         }
+
+        return try await stageInputsAndCreateZip(
+            inputs: inputs,
+            outputDirectory: outputDirectory,
+            archiveBaseName: archiveBaseName,
+            requireEncryptedHeader: true,
+            policy: policy
+        ) { stageDir, stagedNames, tempZipURL in
+            let tarArgs = [
+                "-q", "/dev/null",
+                bsdtarPath,
+                "--format=zip",
+                "--options", "zip:encryption=zipcrypt",
+                "-cf", tempZipURL.path,
+                "-C", stageDir.path,
+                "--"
+            ] + stagedNames
+
+            let (status, outputText, rejectedPassphrase) = try await runInteractiveScriptProcess(
+                executable: scriptPath,
+                arguments: tarArgs,
+                passphrase: password,
+                confirmPassphrase: true
+            )
+
+            if rejectedPassphrase {
+                throw ConversionError.invalidInput("Archive password confirmation was rejected.")
+            }
+
+            guard status == 0 else {
+                throw ConversionError.engineExecutionFailed(
+                    "Failed to create encrypted ZIP archive.",
+                    underlyingError: outputText
+                )
+            }
+        }
+    }
+
+    private static func stageInputsAndCreateZip(
+        inputs: [URL],
+        outputDirectory: URL,
+        archiveBaseName: String,
+        requireEncryptedHeader: Bool,
+        policy: ExistingFileHandling,
+        buildZip: (_ stageDir: URL, _ stagedNames: [String], _ tempZipURL: URL) async throws -> Void
+    ) async throws -> URL {
+        guard !inputs.isEmpty else {
+            throw ConversionError.invalidInput("Select at least one file or folder to create a ZIP archive.")
+        }
+        try OutputReservationCoordinator.validateWritableDirectory(outputDirectory)
 
         let fm = FileManager.default
         for url in inputs {
@@ -447,49 +543,23 @@ enum ArchiveInspectorEngine: Sendable {
 
         let sanitizedBase = sanitizeArchiveBaseName(archiveBaseName)
         let tempZipURL = outputDirectory.appendingPathComponent(
-            ".LocalConvert-enczip-\(UUID().uuidString).zip",
+            ".LocalConvert-zip-\(UUID().uuidString).zip",
             isDirectory: false
         )
         defer { try? fm.removeItem(at: tempZipURL) }
 
-        let tarArgs = [
-            "-q", "/dev/null",
-            bsdtarPath,
-            "--format=zip",
-            "--options", "zip:encryption=zipcrypt",
-            "-cf", tempZipURL.path,
-            "-C", stageDir.path,
-            "--"
-        ] + stagedNames
-
-        let (status, outputText, rejectedPassphrase) = try await runInteractiveScriptProcess(
-            executable: scriptPath,
-            arguments: tarArgs,
-            passphrase: password,
-            confirmPassphrase: true
-        )
-
-        if rejectedPassphrase {
-            throw ConversionError.invalidInput("Archive password confirmation was rejected.")
-        }
-
-        guard status == 0 else {
-            throw ConversionError.engineExecutionFailed(
-                "Failed to create encrypted ZIP archive.",
-                underlyingError: outputText
-            )
-        }
+        try await buildZip(stageDir, stagedNames, tempZipURL)
 
         guard fm.fileExists(atPath: tempZipURL.path),
               let size = (try? fm.attributesOfItem(atPath: tempZipURL.path)[.size] as? NSNumber)?.int64Value,
               size > 0 else {
             throw ConversionError.engineExecutionFailed(
-                "Encrypted ZIP creation produced an empty file.",
+                "ZIP creation produced an empty file.",
                 underlyingError: nil
             )
         }
 
-        guard isZipHeaderEncrypted(url: tempZipURL) else {
+        if requireEncryptedHeader && !isZipHeaderEncrypted(url: tempZipURL) {
             throw ConversionError.engineExecutionFailed(
                 "Created ZIP archive failed encryption header verification.",
                 underlyingError: nil

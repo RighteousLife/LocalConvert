@@ -130,6 +130,39 @@ enum AudioSizeReductionPreset: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+enum TargetSizePercentagePreset: Int, CaseIterable, Identifiable, Sendable {
+    case p25 = 25
+    case p50 = 50
+    case p75 = 75
+
+    var id: Int { rawValue }
+
+    var fraction: Double {
+        Double(rawValue) / 100.0
+    }
+
+    var localizedTitle: String {
+        switch self {
+        case .p25: return String(localized: "25%")
+        case .p50: return String(localized: "50%")
+        case .p75: return String(localized: "75%")
+        }
+    }
+}
+
+enum FormatCompressionGuidanceKind: String, Sendable, Equatable {
+    case lossless
+    case compressible
+    case alreadyCompressed
+}
+
+struct FormatCompressionGuidance: Sendable, Equatable {
+    let kind: FormatCompressionGuidanceKind
+    let headline: String
+    let detail: String
+    let shareTip: String?
+}
+
 // MARK: - Target Size Compression Models
 
 struct TargetSizeCompressionResult: Sendable, Equatable {
@@ -1145,6 +1178,97 @@ enum TargetSizeCompressionCoordinator {
             finalAudioBitrateBps: winningBudget.bitrateBps,
             note: reached ? nil : String(localized: "Reached minimum audio bitrate floor after \(iterationsUsed) pass(es).")
         )
+    }
+
+    // MARK: - Percentage Target Calculation & Unified Size/Share Guidance
+
+    static func targetBytes(forPercentage percent: Double, originalBytes: Int64) -> Int64? {
+        guard percent.isFinite, percent >= 5.0, percent <= 95.0, originalBytes > 0 else {
+            return nil
+        }
+        let rawTarget = Int64((Double(originalBytes) * (percent / 100.0)).rounded())
+        let floorBytes = min(originalBytes, Int64(16_384))
+        return max(floorBytes, min(originalBytes, rawTarget))
+    }
+
+    static func guidance(
+        for format: FileFormat?,
+        outputFormat: FileFormat? = nil,
+        fileSizeBytes: Int64? = nil
+    ) -> FormatCompressionGuidance {
+        let shareTip: String? = {
+            guard let bytes = fileSizeBytes, bytes > 0 else { return nil }
+            if bytes > 25_000_000 {
+                return String(localized: "Tip: Use 25 MB Email or 10 MB Discord for easy sharing.")
+            }
+            if bytes > 10_000_000 {
+                return String(localized: "Tip: Use 10 MB Discord or 50% for messaging apps.")
+            }
+            if bytes > 5_000_000 {
+                return String(localized: "Tip: Under 10 MB; use 5 MB or 50% for faster uploads.")
+            }
+            return String(localized: "Ready to share on most email and messaging apps.")
+        }()
+
+        let resolvedFormat = format ?? outputFormat
+        switch resolvedFormat {
+        case .wav, .flac, .aiff, .alac, .caf, .au, .wv, .mka:
+            return FormatCompressionGuidance(
+                kind: .lossless,
+                headline: String(localized: "Uncompressed / Lossless Audio"),
+                detail: String(localized: "Switching to M4A or Opus typically cuts size by 75–92%. Original files stay untouched."),
+                shareTip: shareTip
+            )
+        case .mp3, .m4a, .aac, .opus, .ogg, .wma, .m4b, .m4r, .ac3, .eac3, .dts:
+            return FormatCompressionGuidance(
+                kind: .alreadyCompressed,
+                headline: String(localized: "Already Compressed Audio"),
+                detail: String(localized: "Lower bitrate, target %, or Voice / Podcast mono shrinks further without altering originals."),
+                shareTip: shareTip
+            )
+        case .png, .tiff, .bmp, .psd, .dng, .cr2, .nef, .arw, .raf, .orf, .tga, .ico:
+            return FormatCompressionGuidance(
+                kind: .compressible,
+                headline: String(localized: "High Savings Potential"),
+                detail: String(localized: "Converting to JPG, HEIC, or WebP or setting a target % / MB yields large reductions. Originals remain untouched."),
+                shareTip: shareTip
+            )
+        case .jpg, .webp, .heic, .avif, .jxl:
+            return FormatCompressionGuidance(
+                kind: .alreadyCompressed,
+                headline: String(localized: "Already Compressed Image"),
+                detail: String(localized: "Use target % / MB or lower quality for smaller shares; originals remain untouched."),
+                shareTip: shareTip
+            )
+        case .mov, .avi, .mkv, .wmv, .flv, .mpg, .asf:
+            return FormatCompressionGuidance(
+                kind: .compressible,
+                headline: String(localized: "Compressible Video"),
+                detail: String(localized: "H.264 MP4 or target MB / % reduces bitrate cleanly without modifying originals."),
+                shareTip: shareTip
+            )
+        case .mp4, .webm, .m4v:
+            return FormatCompressionGuidance(
+                kind: .alreadyCompressed,
+                headline: String(localized: "Already Compressed Video"),
+                detail: String(localized: "Target MB / % adjusts bitrate and resolution as needed; originals stay untouched."),
+                shareTip: shareTip
+            )
+        case .pdf:
+            return FormatCompressionGuidance(
+                kind: .compressible,
+                headline: String(localized: "Optimizable PDF"),
+                detail: String(localized: "Target MB / % recompresses embedded images cleanly without altering the original PDF."),
+                shareTip: shareTip
+            )
+        default:
+            return FormatCompressionGuidance(
+                kind: .compressible,
+                headline: String(localized: "Non-Destructive Optimization"),
+                detail: String(localized: "Converted outputs are always saved as new files; original sources are never overwritten."),
+                shareTip: shareTip
+            )
+        }
     }
 
     // MARK: - Helpers
