@@ -227,6 +227,8 @@ struct ContentView: View {
             }
         case .imageToolbox:
             ImageToolboxView()
+        case .videoToolbox:
+            VideoToolboxView()
         case .metadata:
             MetadataView(metadataManager: metadataManager)
         case .presets:
@@ -290,7 +292,7 @@ struct SidebarView: View {
     var body: some View {
         List(selection: $selection) {
             Section {
-                ForEach(AppNavigationTab.allCases) { tab in
+                ForEach(AppNavigationTab.primarySidebarTabs) { tab in
                     sidebarRow(for: tab)
                 }
             }

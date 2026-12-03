@@ -11,6 +11,7 @@ enum CommandPaletteCategory: String, CaseIterable, Identifiable, Sendable, Hasha
     case preset = "Presets"
     case pdfTool = "PDF Toolbox"
     case imageTool = "Image Toolbox"
+    case videoTool = "Video Toolbox"
 
     var id: String { rawValue }
 
@@ -27,6 +28,7 @@ enum CommandPaletteCategory: String, CaseIterable, Identifiable, Sendable, Hasha
         case .preset: return 3
         case .pdfTool: return 2
         case .imageTool: return 1
+        case .videoTool: return 2
         }
     }
 
@@ -39,6 +41,7 @@ enum CommandPaletteCategory: String, CaseIterable, Identifiable, Sendable, Hasha
         case .preset: return AppTheme.Colors.success
         case .pdfTool: return AppTheme.Colors.warning
         case .imageTool: return .purple
+        case .videoTool: return .orange
         }
     }
 }
@@ -62,6 +65,7 @@ enum CommandPaletteAction: Equatable, Hashable, Sendable {
     case exportRedactedDiagnostics
     case pdfTool(operationID: String)
     case imageSection(ImageToolboxSection)
+    case videoSection(VideoToolboxSection)
     case audioWorkspaceMode(AudioWorkspaceMode)
     case preset(SavedPreset)
 }
@@ -608,6 +612,36 @@ enum CommandPaletteCatalog {
             )
         }
 
+        // 6. Video Toolbox hub & sections
+        let vtMeta = navigationMetadata(for: .videoToolbox)
+        items.append(
+            CommandPaletteItem(
+                id: "tab.video_toolbox",
+                title: tr(AppNavigationTab.videoToolbox.rawValue),
+                subtitle: tr(vtMeta.subtitle),
+                category: .navigation,
+                systemImage: AppNavigationTab.videoToolbox.iconName,
+                keywords: [AppNavigationTab.videoToolbox.rawValue] + vtMeta.keywords,
+                shortcutHint: nil,
+                action: .navigationTab(.videoToolbox)
+            )
+        )
+
+        for section in VideoToolboxSection.allCases {
+            items.append(
+                CommandPaletteItem(
+                    id: "video.\(section.rawValue.lowercased().replacingOccurrences(of: " ", with: "_"))",
+                    title: tr(section.rawValue),
+                    subtitle: tr(section.summary),
+                    category: .videoTool,
+                    systemImage: section.iconName,
+                    keywords: [section.rawValue] + videoSectionKeywords(for: section),
+                    shortcutHint: nil,
+                    action: .videoSection(section)
+                )
+            )
+        }
+
         return items
     }
 
@@ -627,6 +661,8 @@ enum CommandPaletteCatalog {
             return ("Local audio library, waveform editor, and audio tools", "nav_audio_workspace", ["tab", "audio workspace", "audio tools", "audio toolbox", "music", "waveform", "ses çalışma alanı", "ses", "müzik"])
         case .imageToolbox:
             return ("Convert, resize, crop, optimize, remove background, and watermark", "nav_image", ["tab", "image", "photo", "jxl", "webp", "görsel", "görsel araçları", "resim", "fotoğraf"])
+        case .videoToolbox:
+            return ("Compress, merge clips, create GIF/WebP, edit audio tracks, capture frames, and subtitles", nil, ["tab", "video", "video toolbox", "video araçları", "gif", "webp", "merge", "concat", "subtitle", "srt", "vtt", "burn-in", "frame", "altyazı", "birleştir", "kare", "ses ayır", "sıkıştır"])
         case .metadata:
             return ("Inspect, edit, and strip file metadata tags", "nav_metadata", ["tab", "exif", "iptc", "xmp", "privacy", "üst veri", "ust veri", "etiket", "gizlilik"])
         case .presets:
@@ -698,6 +734,23 @@ enum CommandPaletteCatalog {
             return ["image", "icc", "srgb", "display p3", "color profile", "renk profili", "renk yönetimi"]
         case .backgroundRemoval:
             return ["image", "remove background", "transparent", "cutout", "subject", "vision", "arka plan kaldır", "arka plan", "saydam"]
+        }
+    }
+
+    private static func videoSectionKeywords(for section: VideoToolboxSection) -> [String] {
+        switch section {
+        case .compress:
+            return ["video", "compress", "hevc", "h264", "av1", "videotoolbox", "target size", "mb", "sıkıştır", "sikistir", "boyut", "küçült"]
+        case .merge:
+            return ["video", "merge", "concat", "concatenate", "join", "clips", "lossless", "birleştir", "birlestir", "ekle", "klip"]
+        case .gifWebP:
+            return ["video", "gif", "webp", "animated", "loop", "palette", "dither", "hareketli", "animasyon"]
+        case .audioTrack:
+            return ["video", "audio", "extract", "mute", "replace", "mux", "sound", "ses ayır", "sesi kapat", "sessiz", "ses ekle", "ses değiştir"]
+        case .frameCapture:
+            return ["video", "frame", "capture", "snapshot", "still", "contact sheet", "burst", "timecode", "kare", "kare yakala", "ekran görüntüsü"]
+        case .subtitles:
+            return ["video", "subtitle", "subtitles", "captions", "srt", "vtt", "webvtt", "burn-in", "mux", "speech", "transcribe", "altyazı", "altyazi", "deşifre", "yazıya dök"]
         }
     }
 
@@ -1084,6 +1137,9 @@ enum CommandPaletteRouter {
         case .imageSection(let section):
             appState.imageToolboxStore.selectedSection = section
             appState.selectedTab = .imageToolbox
+
+        case .videoSection(let section):
+            appState.openVideoToolbox(section: section)
 
         case .audioWorkspaceMode(let mode):
             appState.audioWorkspace.activeMode = mode

@@ -103,6 +103,7 @@ enum AppNavigationTab: String, Hashable, CaseIterable, Identifiable {
     case audioToolbox = "Audio Toolbox"
     case audioWorkspace = "Audio Workspace"
     case imageToolbox = "Image Toolbox"
+    case videoToolbox = "Video Toolbox"
     case metadata = "Metadata"
     case presets = "Presets"
     case history = "History"
@@ -127,6 +128,20 @@ enum AppNavigationTab: String, Hashable, CaseIterable, Identifiable {
         .settings
     ]
 
+    /// Primary sidebar destinations including toolboxes without shortcut renumbering (`⌘1`–`⌘9`).
+    static let primarySidebarTabs: [AppNavigationTab] = [
+        .convert,
+        .jobs,
+        .pdfToolbox,
+        .audioWorkspace,
+        .imageToolbox,
+        .videoToolbox,
+        .metadata,
+        .presets,
+        .history,
+        .settings
+    ]
+
     /// Secondary sidebar section tabs that open directly inside the main detail workspace.
     static let utilitySidebarTabs: [AppNavigationTab] = [
         .reduceFileSize,
@@ -136,7 +151,7 @@ enum AppNavigationTab: String, Hashable, CaseIterable, Identifiable {
     ]
 
     /// All tabs rendered in the left sidebar across its primary and Tools sections.
-    static let sidebarTabs: [AppNavigationTab] = allCases + utilitySidebarTabs
+    static let sidebarTabs: [AppNavigationTab] = primarySidebarTabs + utilitySidebarTabs
 
     var sidebarAccessibilityIdentifier: String {
         switch self {
@@ -159,6 +174,7 @@ enum AppNavigationTab: String, Hashable, CaseIterable, Identifiable {
         case .audioToolbox: return String(localized: "Audio Toolbox")
         case .audioWorkspace: return String(localized: "Audio Workspace")
         case .imageToolbox: return String(localized: "Image Toolbox")
+        case .videoToolbox: return String(localized: "Video Toolbox")
         case .metadata: return String(localized: "Metadata")
         case .presets: return String(localized: "Presets")
         case .history: return String(localized: "History")
@@ -194,6 +210,8 @@ enum AppNavigationTab: String, Hashable, CaseIterable, Identifiable {
             return String(localized: "Organize audio library, edit waveforms, and run audio tools")
         case .imageToolbox:
             return String(localized: "Resize, optimize, adjust colors, and edit images")
+        case .videoToolbox:
+            return String(localized: "Compress, merge clips, create GIF/WebP, edit audio tracks, capture frames, and generate offline subtitles")
         case .metadata:
             return String(localized: "Inspect, edit, and strip file metadata and EXIF tags")
         case .presets:
@@ -221,6 +239,7 @@ enum AppNavigationTab: String, Hashable, CaseIterable, Identifiable {
         case .audioToolbox: return "waveform"
         case .audioWorkspace: return "music.note.house"
         case .imageToolbox: return "photo.stack"
+        case .videoToolbox: return "film.stack"
         case .metadata: return "tag"
         case .presets: return "slider.horizontal.3"
         case .history: return "clock"
@@ -443,6 +462,7 @@ final class AppState: ObservableObject {
     lazy var audioWorkspace = AudioWorkspaceCoordinator()
     let imageToolboxStore: ImageToolboxStore
     let pdfToolboxStore: PDFToolboxStore
+    let videoToolboxStore: VideoToolboxStore
     let watchFolderManager: WatchFolderManager
     let undoCoordinator: UndoRedoCoordinator
     let historyManager: HistoryManager
@@ -499,6 +519,7 @@ final class AppState: ObservableObject {
         self.audioToolboxStore = AudioToolboxStore(undoCoordinator: undoCoordinator)
         self.imageToolboxStore = ImageToolboxStore(undoCoordinator: undoCoordinator)
         self.pdfToolboxStore = PDFToolboxStore(undoCoordinator: undoCoordinator)
+        self.videoToolboxStore = VideoToolboxStore()
         let watchManager = WatchFolderManager(
             store: WatchFolderStore(fileURL: watchFolderStoreURL),
             conversionManager: manager,
@@ -565,6 +586,15 @@ final class AppState: ObservableObject {
             .sink { [weak self] _ in
                 guard let self else { return }
                 if self.selectedTab == .pdfToolbox {
+                    self.objectWillChange.send()
+                }
+            }
+            .store(in: &storeChangeCancellables)
+
+        videoToolboxStore.objectWillChange
+            .sink { [weak self] _ in
+                guard let self else { return }
+                if self.selectedTab == .videoToolbox {
                     self.objectWillChange.send()
                 }
             }
@@ -728,6 +758,8 @@ final class AppState: ObservableObject {
             break
         case .imageToolbox where categories.contains(.image):
             break
+        case .videoToolbox where categories.contains(.video):
+            break
         case .pdfToolbox where formats.contains(.pdf) || categories.contains(.image):
             break
         case .audioToolbox where categories.contains(.audio) || categories.contains(.video):
@@ -743,6 +775,17 @@ final class AppState: ObservableObject {
     public func openAudioTools() {
         audioWorkspace.activeMode = .audioTools
         selectedTab = .audioWorkspace
+    }
+
+    /// Navigates directly to Video Toolbox and optionally activates a specific section or video URL.
+    public func openVideoToolbox(section: VideoToolboxSection? = nil, videoURL: URL? = nil) {
+        if let section {
+            videoToolboxStore.selectedSection = section
+        }
+        if let videoURL {
+            videoToolboxStore.setPrimaryVideo(videoURL)
+        }
+        selectedTab = .videoToolbox
     }
 
     func openReduceFileSize(initialURLs: [URL]? = nil) {

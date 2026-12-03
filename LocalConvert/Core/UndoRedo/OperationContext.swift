@@ -105,7 +105,7 @@ enum OperationContext: Hashable, Codable, Sendable, Identifiable, CustomStringCo
             return .presets
         case .history:
             return .history
-        case .settings, .reduceFileSize, .utilities, .captureAndMedia, .changes:
+        case .settings, .videoToolbox, .reduceFileSize, .utilities, .captureAndMedia, .changes:
             return nil
         }
     }

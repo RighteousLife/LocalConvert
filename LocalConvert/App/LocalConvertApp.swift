@@ -559,6 +559,10 @@ struct LocalConvertApp: App {
                 }
                 .keyboardShortcut(KeyboardShortcutDescriptor.swiftUIShortcut(forID: "nav_image"))
 
+                Button("Video Toolbox") {
+                    AppLifecycleManager.shared.restoreOrActivateMainWindow(selectTab: .videoToolbox, appState: appState)
+                }
+
                 Button("Metadata") {
                     AppLifecycleManager.shared.restoreOrActivateMainWindow(selectTab: .metadata, appState: appState)
                 }
