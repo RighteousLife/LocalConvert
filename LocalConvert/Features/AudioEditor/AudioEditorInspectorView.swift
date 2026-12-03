@@ -3,6 +3,7 @@ import SwiftUI
 struct AudioEditorInspectorView: View {
     @ObservedObject var store: AudioEditorStore
     @State private var selectedTab: InspectorTab = .clip
+    @State private var inspectorWidth: CGFloat = 244
 
     enum InspectorTab: String, CaseIterable, Identifiable {
         case clip = "Clip"
@@ -14,14 +15,8 @@ struct AudioEditorInspectorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Inspector", selection: $selectedTab) {
-                ForEach(InspectorTab.allCases) { tab in
-                    Text(LocalizedStringKey(tab.rawValue)).tag(tab)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .padding(AppTheme.Spacing.sm)
+            inspectorTabSelector
+                .padding(AppTheme.Spacing.sm)
 
             Divider()
 
@@ -41,8 +36,55 @@ struct AudioEditorInspectorView: View {
                 .padding(AppTheme.Spacing.md)
             }
         }
-        .frame(minWidth: 215, idealWidth: 244, maxWidth: 280)
+        .frame(minWidth: 215, idealWidth: 252, maxWidth: 300)
         .background(AppTheme.Colors.secondarySidebarBackground)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(inspectorWidth - newWidth) > 0.5 {
+                inspectorWidth = newWidth
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var inspectorTabSelector: some View {
+        if inspectorWidth >= 360 {
+            Picker("Inspector", selection: $selectedTab) {
+                ForEach(InspectorTab.allCases) { tab in
+                    Text(LocalizedStringKey(tab.rawValue))
+                        .lineLimit(1)
+                        .tag(tab)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+        } else {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 4), GridItem(.flexible(), spacing: 4)], spacing: 4) {
+                ForEach(InspectorTab.allCases) { tab in
+                    let isSelected = selectedTab == tab
+                    Button {
+                        selectedTab = tab
+                    } label: {
+                        Text(LocalizedStringKey(tab.rawValue))
+                            .font(AppTheme.Typography.caption.weight(isSelected ? .semibold : .regular))
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4)
+                            .background(
+                                isSelected ? AppTheme.Colors.accentTint : AppTheme.Colors.cardBackground,
+                                in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                                    .strokeBorder(
+                                        isSelected ? AppTheme.Colors.accent.opacity(0.45) : AppTheme.Colors.cardBorder,
+                                        lineWidth: 1
+                                    )
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
     }
 
     @ViewBuilder

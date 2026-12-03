@@ -182,7 +182,7 @@ struct ImageConvertCodecSectionView: View {
                                     }
                                     .labelsHidden()
                                     .pickerStyle(.segmented)
-                                    .frame(minWidth: 250, maxWidth: 300)
+                                    .fixedSize(horizontal: true, vertical: false)
                                 }
 
                                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {

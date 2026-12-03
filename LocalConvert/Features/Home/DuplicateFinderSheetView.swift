@@ -49,6 +49,8 @@ struct DuplicateFinderSheetView: View {
     @State private var errorMessage: String? = nil
     @State private var isDropTargeted: Bool = false
     @State private var scanTask: Task<Void, Never>? = nil
+    @State private var controlsBarWidth: CGFloat = 760
+    @State private var footerBarWidth: CGFloat = 760
 
     init(
         controller: DuplicateFinderSheetController = .shared,
@@ -190,31 +192,41 @@ struct DuplicateFinderSheetView: View {
     // MARK: - Controls Bar
 
     private var controlsBar: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: AppTheme.Spacing.sm) {
-                chooseFolderControl
-                subfoldersToggleControl
-                Spacer(minLength: AppTheme.Spacing.xs)
-                keepPolicyControl
-                scanButtonControl
-            }
+        let useSingleRow = controlsBarWidth >= 780
 
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+        return Group {
+            if useSingleRow {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     chooseFolderControl
                     subfoldersToggleControl
-                    Spacer(minLength: 0)
-                }
-                HStack(spacing: AppTheme.Spacing.sm) {
+                    Spacer(minLength: AppTheme.Spacing.xs)
                     keepPolicyControl
-                    Spacer(minLength: 0)
                     scanButtonControl
+                }
+            } else {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        chooseFolderControl
+                        subfoldersToggleControl
+                        Spacer(minLength: 0)
+                    }
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        keepPolicyControl
+                        Spacer(minLength: AppTheme.Spacing.xs)
+                        scanButtonControl
+                    }
                 }
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.subtleSurface)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(controlsBarWidth - newWidth) > 0.5 {
+                controlsBarWidth = newWidth
+            }
+        }
     }
 
     private var chooseFolderControl: some View {
@@ -230,7 +242,7 @@ struct DuplicateFinderSheetView: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
-        .frame(maxWidth: 210, alignment: .leading)
+        .frame(minWidth: 110, maxWidth: 200, alignment: .leading)
         .help(selectedDirectoryURL?.path ?? String(localized: "Choose a folder to scan for duplicate files"))
         .accessibilityIdentifier("duplicateFinder.chooseFolderButton")
     }
@@ -239,19 +251,34 @@ struct DuplicateFinderSheetView: View {
         Toggle("Subfolders", isOn: $includeSubdirectories)
             .toggleStyle(.checkbox)
             .font(AppTheme.Typography.caption)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .disabled(isScanning)
     }
 
     private var keepPolicyControl: some View {
-        Picker("Keep:", selection: $keepPolicy) {
-            ForEach(DuplicateKeepPolicy.allCases) { policy in
-                Text(LocalizedStringKey(policy.rawValue)).tag(policy)
+        HStack(spacing: AppTheme.Spacing.xs) {
+            Text("Keep:")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+
+            Picker("Keep:", selection: $keepPolicy) {
+                ForEach(DuplicateKeepPolicy.allCases) { policy in
+                    Text(LocalizedStringKey(policy.rawValue))
+                        .lineLimit(1)
+                        .tag(policy)
+                }
             }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityLabel(String(localized: "Keep:"))
+            .accessibilityIdentifier("duplicateFinder.policyPicker")
         }
-        .pickerStyle(.segmented)
-        .controlSize(.small)
-        .frame(maxWidth: 210)
-        .accessibilityIdentifier("duplicateFinder.policyPicker")
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private var scanButtonControl: some View {
@@ -262,9 +289,11 @@ struct DuplicateFinderSheetView: View {
                 isScanning ? String(localized: "Scanning...") : String(localized: "Scan"),
                 systemImage: "magnifyingglass"
             )
+            .lineLimit(1)
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
         .disabled(selectedDirectoryURL == nil || isScanning)
         .accessibilityIdentifier("duplicateFinder.scanButton")
     }
@@ -462,35 +491,58 @@ struct DuplicateFinderSheetView: View {
     // MARK: - Footer
 
     private var footerBar: some View {
-        HStack(spacing: AppTheme.Spacing.sm) {
-            let selectedCount = selectedToTrash.count
-            let formattedSelected = ByteCountFormatter.string(fromByteCount: selectedReclaimableBytes, countStyle: .file)
-            Text(
-                selectedCount == 0
-                    ? String(localized: "No duplicates selected")
-                    : (selectedCount == 1
-                        ? String(localized: "1 duplicate selected (\(formattedSelected))")
-                        : String(localized: "\(selectedCount) duplicates selected (\(formattedSelected))"))
-            )
+        let selectedCount = selectedToTrash.count
+        let formattedSelected = ByteCountFormatter.string(fromByteCount: selectedReclaimableBytes, countStyle: .file)
+        let summaryText = selectedCount == 0
+            ? String(localized: "No duplicates selected")
+            : (selectedCount == 1
+                ? String(localized: "1 duplicate selected (\(formattedSelected))")
+                : String(localized: "\(selectedCount) duplicates selected (\(formattedSelected))"))
+
+        let summaryView = Text(summaryText)
             .font(AppTheme.Typography.caption)
             .foregroundStyle(.secondary)
             .lineLimit(1)
+            .truncationMode(.tail)
 
-            Spacer()
-
-            Button {
-                trashSelectedDuplicates()
-            } label: {
-                Label("Move Duplicates to Trash", systemImage: "trash")
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(AppTheme.Colors.error)
-            .controlSize(.regular)
-            .disabled(selectedToTrash.isEmpty || isScanning)
-            .accessibilityIdentifier("duplicateFinder.trashButton")
+        let trashButton = Button {
+            trashSelectedDuplicates()
+        } label: {
+            Label("Move Duplicates to Trash", systemImage: "trash")
+                .lineLimit(1)
         }
+        .buttonStyle(.borderedProminent)
+        .tint(AppTheme.Colors.error)
+        .controlSize(.regular)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(selectedToTrash.isEmpty || isScanning)
+        .accessibilityIdentifier("duplicateFinder.trashButton")
+
+        return Group {
+            if footerBarWidth >= 520 {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    summaryView
+                    Spacer(minLength: AppTheme.Spacing.xs)
+                    trashButton
+                }
+            } else {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    summaryView
+                    HStack {
+                        Spacer(minLength: 0)
+                        trashButton
+                    }
+                }
+            }
+        }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.md)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(footerBarWidth - newWidth) > 0.5 {
+                footerBarWidth = newWidth
+            }
+        }
     }
 
     // MARK: - Actions

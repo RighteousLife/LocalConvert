@@ -66,6 +66,7 @@ struct ImageToolboxView: View {
     @State private var showingSavePresetPopover: Bool = false
     @State private var presetNameInput: String = ""
     @State private var presetDescInput: String = ""
+    @State private var bottomBarWidth: CGFloat = 600
     @State private var bannerMessage: (text: String, isError: Bool)?
     @State private var isDropTargeted: Bool = false
     @State private var pendingMissingProject: ImageProjectDocument?
@@ -588,28 +589,50 @@ struct ImageToolboxView: View {
         .disabled(selectedFiles.isEmpty)
 
         AppBottomActionBar {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: AppTheme.Spacing.md) {
-                    formatAndOverwrite
-                    Spacer(minLength: AppTheme.Spacing.sm)
-                    resetButton
-                    savePresetButton
-                    compareButton
-                    exportButton
-                }
-
-                VStack(spacing: AppTheme.Spacing.sm) {
+            Group {
+                if bottomBarWidth >= 780 {
                     HStack(spacing: AppTheme.Spacing.md) {
                         formatAndOverwrite
-                        Spacer(minLength: 0)
+                        Spacer(minLength: AppTheme.Spacing.sm)
                         resetButton
-                    }
-                    HStack(spacing: AppTheme.Spacing.sm) {
                         savePresetButton
                         compareButton
-                        Spacer(minLength: 0)
                         exportButton
                     }
+                } else if bottomBarWidth >= 500 {
+                    VStack(spacing: AppTheme.Spacing.sm) {
+                        HStack(spacing: AppTheme.Spacing.md) {
+                            formatAndOverwrite
+                            Spacer(minLength: 0)
+                            resetButton
+                        }
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            savePresetButton
+                            compareButton
+                            Spacer(minLength: 0)
+                            exportButton
+                        }
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        formatAndOverwrite
+                        HStack(spacing: AppTheme.Spacing.xs) {
+                            resetButton
+                            savePresetButton
+                            Spacer(minLength: 0)
+                        }
+                        HStack(spacing: AppTheme.Spacing.xs) {
+                            compareButton
+                            Spacer(minLength: 0)
+                            exportButton
+                        }
+                    }
+                }
+            }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+                if abs(bottomBarWidth - newWidth) > 0.5 {
+                    bottomBarWidth = newWidth
                 }
             }
         }

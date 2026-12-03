@@ -105,8 +105,9 @@ struct ToolsAndUtilitiesWorkspaceView: View {
                     )
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             if let initialToolOverride, appState.selectedUtilityTool != initialToolOverride {
                 appState.selectedUtilityTool = initialToolOverride
@@ -121,6 +122,7 @@ struct ToolsAndUtilitiesWorkspaceView: View {
         Picker(String(localized: "Utilities"), selection: initialToolOverride == nil ? selectedToolBinding : .constant(activeTool)) {
             ForEach(UtilityWorkspaceTool.allCases) { tool in
                 Text(tool.localizedTitle)
+                    .lineLimit(1)
                     .tag(tool)
             }
         }
@@ -128,7 +130,7 @@ struct ToolsAndUtilitiesWorkspaceView: View {
         .labelsHidden()
         .controlSize(.regular)
         .accessibilityIdentifier("toolsWorkspace.picker")
-        .frame(maxWidth: .infinity)
+        .frame(minWidth: 0, maxWidth: .infinity)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
     }

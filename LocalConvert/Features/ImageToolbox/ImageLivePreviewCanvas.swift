@@ -33,6 +33,7 @@ struct ImageLivePreviewCanvas: View {
     @State private var panOffset: CGSize = .zero
     @State private var dragStartOffset: CGSize = .zero
     @State private var isHoldingBefore: Bool = false
+    @State private var canvasWidth: CGFloat = 600
 
     var body: some View {
         AppCard(padding: 0) {
@@ -50,61 +51,102 @@ struct ImageLivePreviewCanvas: View {
                 }
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(canvasWidth - newWidth) > 0.5 {
+                canvasWidth = newWidth
+            }
+        }
     }
 
     // MARK: - Toolbar
 
     private var toolbar: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: AppTheme.Spacing.md) {
-                modePicker
-                AppDivider().frame(width: 1, height: 18)
-                zoomControls
-                Spacer(minLength: AppTheme.Spacing.sm)
-                statusAndRenderControls
-            }
-
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                HStack(spacing: AppTheme.Spacing.sm) {
+        Group {
+            if canvasWidth >= 780 {
+                HStack(spacing: AppTheme.Spacing.md) {
                     modePicker
-                    Spacer(minLength: 0)
+                    AppDivider().frame(width: 1, height: 18)
+                    zoomControls
+                    Spacer(minLength: AppTheme.Spacing.sm)
                     statusAndRenderControls
                 }
-                HStack(spacing: AppTheme.Spacing.xs) {
-                    zoomControls
-                    Spacer(minLength: 0)
+            } else if canvasWidth >= 560 {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        modePicker
+                        Spacer(minLength: 0)
+                        statusAndRenderControls
+                    }
+                    HStack(spacing: AppTheme.Spacing.xs) {
+                        zoomControls
+                        Spacer(minLength: 0)
+                    }
                 }
-            }
-
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                HStack(spacing: AppTheme.Spacing.xs) {
+            } else {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                     modePicker
-                    Spacer(minLength: 0)
-                }
-                HStack(spacing: AppTheme.Spacing.xs) {
-                    zoomControls
-                    Spacer(minLength: 0)
-                }
-                HStack(spacing: AppTheme.Spacing.xs) {
-                    statusAndRenderControls
-                    Spacer(minLength: 0)
+                    HStack(spacing: AppTheme.Spacing.xs) {
+                        zoomControls
+                        Spacer(minLength: 0)
+                    }
+                    HStack(spacing: AppTheme.Spacing.xs) {
+                        statusAndRenderControls
+                        Spacer(minLength: 0)
+                    }
                 }
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.md)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.subtleSurface)
     }
 
+    @ViewBuilder
     private var modePicker: some View {
-        Picker("Preview Mode", selection: $mode) {
-            ForEach(ViewMode.allCases) { m in
-                Text(LocalizedStringKey(m.rawValue)).tag(m)
+        if canvasWidth >= 460 {
+            Picker("Preview Mode", selection: $mode) {
+                ForEach(ViewMode.allCases) { m in
+                    Text(LocalizedStringKey(m.rawValue))
+                        .lineLimit(1)
+                        .tag(m)
+                }
             }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .fixedSize(horizontal: true, vertical: false)
+        } else {
+            HStack(spacing: 4) {
+                ForEach(ViewMode.allCases) { m in
+                    let isSelected = mode == m
+                    Button {
+                        mode = m
+                    } label: {
+                        Text(LocalizedStringKey(m.rawValue))
+                            .font(AppTheme.Typography.caption.weight(isSelected ? .semibold : .regular))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.78)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .frame(maxWidth: .infinity)
+                            .background(
+                                isSelected ? AppTheme.Colors.accentTint : AppTheme.Colors.cardBackground,
+                                in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                                    .strokeBorder(
+                                        isSelected ? AppTheme.Colors.accent.opacity(0.45) : AppTheme.Colors.cardBorder,
+                                        lineWidth: 1
+                                    )
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(minWidth: 0, maxWidth: .infinity)
         }
-        .labelsHidden()
-        .pickerStyle(.segmented)
-        .fixedSize(horizontal: true, vertical: false)
     }
 
     private var zoomControls: some View {

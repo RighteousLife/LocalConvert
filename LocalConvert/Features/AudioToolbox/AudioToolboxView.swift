@@ -197,7 +197,7 @@ struct AudioToolboxView: View {
             .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
             .appWorkspaceSurface()
         }
-        .navigationTitle("Audio Toolbox")
+        .navigationTitle(hideEmbeddedAudioEditor ? String(localized: "Audio Workspace") : String(localized: "Audio Toolbox"))
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
             handleDroppedProviders(providers)
         }
@@ -1013,14 +1013,18 @@ struct AudioToolboxView: View {
     private var primaryButtonTitle: String {
         switch selectedSection {
         case .merge:
-            return "Merge \(selectedFiles.count) Tracks"
+            return String(localized: "Merge \(selectedFiles.count) Tracks")
         case .trim:
             if !config.segments.isEmpty {
-                return "Extract \(config.segments.count) Segment\(config.segments.count == 1 ? "" : "s")"
+                return config.segments.count == 1
+                    ? String(localized: "Extract 1 Segment")
+                    : String(localized: "Extract \(config.segments.count) Segments")
             }
-            return config.removeSilence ? "Trim & Clean Audio" : "Export Trimmed Audio"
+            return config.removeSilence ? String(localized: "Trim & Clean Audio") : String(localized: "Export Trimmed Audio")
         default:
-            return selectedFiles.count > 1 ? "Batch Process (\(selectedFiles.count))" : "Process Audio"
+            return selectedFiles.count > 1
+                ? String(localized: "Batch Process (\(selectedFiles.count))")
+                : String(localized: "Process Audio")
         }
     }
 

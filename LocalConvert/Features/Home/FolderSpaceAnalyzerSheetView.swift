@@ -66,6 +66,9 @@ struct FolderSpaceAnalyzerSheetView: View {
     @State private var errorMessage: String?
     @State private var isDropTargeted: Bool = false
     @State private var analyzeTask: Task<Void, Never>?
+    @State private var controlsBarWidth: CGFloat = 760
+    @State private var kpiStripWidth: CGFloat = 760
+    @State private var footerBarWidth: CGFloat = 760
 
     init(
         controller: FolderSpaceAnalyzerSheetController = .shared,
@@ -222,28 +225,37 @@ struct FolderSpaceAnalyzerSheetView: View {
     }
 
     private var controlsBar: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: AppTheme.Spacing.sm) {
-                    chooseFolderAndOptions
-                    Spacer(minLength: AppTheme.Spacing.xs)
-                    tabPickerControl
+        let useSingleRow = controlsBarWidth >= 860
+        let containerLayout = useSingleRow
+            ? AnyLayout(HStackLayout(alignment: .center, spacing: AppTheme.Spacing.sm))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.Spacing.xs))
+
+        return containerLayout {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                chooseFolderAndOptions
+                Spacer(minLength: AppTheme.Spacing.xs)
+                if !useSingleRow {
                     analyzeButtonControl
                 }
-
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        chooseFolderAndOptions
-                        Spacer(minLength: 0)
-                        analyzeButtonControl
-                    }
-                    tabPickerControl
+            }
+            HStack(spacing: AppTheme.Spacing.sm) {
+                tabPickerControl
+                if useSingleRow {
+                    analyzeButtonControl
+                } else {
+                    Spacer(minLength: 0)
                 }
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.subtleSurface)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(controlsBarWidth - newWidth) > 0.5 {
+                controlsBarWidth = newWidth
+            }
+        }
     }
 
     @ViewBuilder
@@ -260,13 +272,14 @@ struct FolderSpaceAnalyzerSheetView: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
-        .frame(maxWidth: 190, alignment: .leading)
+        .frame(minWidth: 110, maxWidth: 190, alignment: .leading)
         .help(selectedDirectoryURL?.path ?? String(localized: "Choose a folder to analyze disk usage"))
         .accessibilityIdentifier("folderAnalyzer.chooseFolderButton")
 
         Toggle("Subfolders", isOn: $includeSubdirectories)
             .toggleStyle(.checkbox)
             .font(AppTheme.Typography.caption)
+            .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .disabled(isAnalyzing)
     }
@@ -274,13 +287,16 @@ struct FolderSpaceAnalyzerSheetView: View {
     private var tabPickerControl: some View {
         Picker("View:", selection: $selectedTab) {
             ForEach(ViewTab.allCases) { tab in
-                Text(tab.localizedTitle).tag(tab)
+                Text(tab.localizedTitle)
+                    .lineLimit(1)
+                    .tag(tab)
             }
         }
         .labelsHidden()
         .pickerStyle(.segmented)
         .controlSize(.small)
-        .frame(minWidth: 250, maxWidth: 340)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel(String(localized: "View:"))
         .accessibilityIdentifier("folderAnalyzer.tabPicker")
     }
 
@@ -292,6 +308,7 @@ struct FolderSpaceAnalyzerSheetView: View {
                 isAnalyzing ? String(localized: "Analyzing...") : String(localized: "Analyze"),
                 systemImage: "magnifyingglass"
             )
+            .lineLimit(1)
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.small)
@@ -345,14 +362,17 @@ struct FolderSpaceAnalyzerSheetView: View {
     }
 
     private func summaryKPIStrip(for result: FolderSpaceAnalysisResult) -> some View {
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-            ViewThatFits(in: .horizontal) {
+        let singleKPIRow = kpiStripWidth >= 660
+        let singleFilterRow = kpiStripWidth >= 560
+
+        return VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            if singleKPIRow {
                 HStack(spacing: AppTheme.Spacing.md) {
                     kpiPillsRow(for: result)
                     Spacer(minLength: 0)
                     activeFilterControls
                 }
-
+            } else {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: AppTheme.Spacing.sm) {
@@ -364,13 +384,13 @@ struct FolderSpaceAnalyzerSheetView: View {
             }
 
             if selectedTab != .categories && !activeEntries.isEmpty {
-                ViewThatFits(in: .horizontal) {
+                if singleFilterRow {
                     HStack(spacing: AppTheme.Spacing.sm) {
                         filterSearchControl
                         categoryFilterPicker
                         quickSelectMenu(for: result)
                     }
-
+                } else {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                         filterSearchControl
                         HStack(spacing: AppTheme.Spacing.sm) {
@@ -382,8 +402,14 @@ struct FolderSpaceAnalyzerSheetView: View {
                 }
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(kpiStripWidth - newWidth) > 0.5 {
+                kpiStripWidth = newWidth
+            }
+        }
     }
 
     private var filterSearchControl: some View {
@@ -614,24 +640,34 @@ struct FolderSpaceAnalyzerSheetView: View {
     // MARK: - Footer
 
     private var footerBar: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: AppTheme.Spacing.sm) {
-                selectedCountSummary
-                Spacer(minLength: 0)
-                footerActionButtons
-            }
+        let useSingleRow = footerBarWidth >= 740
 
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                selectedCountSummary
+        return Group {
+            if useSingleRow {
                 HStack(spacing: AppTheme.Spacing.sm) {
-                    Spacer(minLength: 0)
+                    selectedCountSummary
+                    Spacer(minLength: AppTheme.Spacing.xs)
                     footerActionButtons
+                }
+            } else {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    selectedCountSummary
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Spacer(minLength: 0)
+                        footerActionButtons
+                    }
                 }
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.subtleSurface)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(footerBarWidth - newWidth) > 0.5 {
+                footerBarWidth = newWidth
+            }
+        }
     }
 
     private var selectedCountSummary: some View {

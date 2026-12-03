@@ -9,6 +9,7 @@ struct AudioPlayerBarView: View {
     @State private var localVolume: Double = 1.0
     @State private var showQueuePopover = false
     @State private var showDevicePopover = false
+    @State private var barWidth: CGFloat = 900
 
     private var engine: AudioLibraryPlayerEngine { playback.engine }
 
@@ -21,27 +22,38 @@ struct AudioPlayerBarView: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: AppTheme.Spacing.md) {
-                playerTrackInfoBlock
-                    .frame(minWidth: 165, maxWidth: 260, alignment: .leading)
-                playerTransportBlock
-                    .frame(minWidth: 180, maxWidth: .infinity)
-                playerRightControlsBlock
-            }
+        let useSingleRow = barWidth >= 880
 
-            VStack(spacing: AppTheme.Spacing.xs) {
-                HStack(spacing: AppTheme.Spacing.sm) {
+        return Group {
+            if useSingleRow {
+                HStack(spacing: AppTheme.Spacing.md) {
                     playerTrackInfoBlock
-                        .frame(minWidth: 130, maxWidth: .infinity, alignment: .leading)
+                        .frame(minWidth: 165, maxWidth: 240, alignment: .leading)
+                    playerTransportBlock
+                        .frame(minWidth: 260, maxWidth: .infinity)
                     playerRightControlsBlock
                 }
-                playerTransportBlock
+            } else {
+                VStack(spacing: AppTheme.Spacing.xs) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        playerTrackInfoBlock
+                            .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
+                        playerRightControlsBlock
+                    }
+                    playerTransportBlock
+                        .frame(minWidth: 0, maxWidth: .infinity)
+                }
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.cardBackground)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(barWidth - newWidth) > 0.5 {
+                barWidth = newWidth
+            }
+        }
         .onAppear {
             localVolume = engine.volume
         }
@@ -90,8 +102,11 @@ struct AudioPlayerBarView: View {
                 } label: {
                     Image(systemName: "shuffle")
                         .foregroundStyle(playback.queueManager.queue.isShuffleEnabled ? AppTheme.Colors.accent : .secondary)
+                        .frame(minWidth: 18, minHeight: 18)
                 }
                 .buttonStyle(.plain)
+                .frame(minWidth: 22, minHeight: 22)
+                .fixedSize()
                 .help("Toggle Shuffle")
                 .accessibilityLabel("Shuffle")
                 .accessibilityValue(playback.queueManager.queue.isShuffleEnabled ? "On" : "Off")
@@ -102,8 +117,11 @@ struct AudioPlayerBarView: View {
                 } label: {
                     Image(systemName: "backward.fill")
                         .font(.subheadline)
+                        .frame(minWidth: 18, minHeight: 18)
                 }
                 .buttonStyle(.plain)
+                .frame(minWidth: 22, minHeight: 22)
+                .fixedSize()
                 .disabled(playback.currentTrack == nil && playback.queueRecords.isEmpty)
                 .help("Previous Track (⌘←)")
                 .accessibilityLabel("Previous Track")
@@ -114,8 +132,11 @@ struct AudioPlayerBarView: View {
                 } label: {
                     Image(systemName: playPauseIconName)
                         .font(.title2)
+                        .frame(minWidth: 24, minHeight: 24)
                 }
                 .buttonStyle(.plain)
+                .frame(minWidth: 28, minHeight: 26)
+                .fixedSize()
                 .disabled(playback.currentTrack == nil && playback.queueManager.currentTrackID == nil)
                 .help(isPlaying ? "Pause (Space)" : "Play (Space)")
                 .accessibilityLabel(isPlaying ? "Pause" : "Play")
@@ -126,8 +147,11 @@ struct AudioPlayerBarView: View {
                 } label: {
                     Image(systemName: "forward.fill")
                         .font(.subheadline)
+                        .frame(minWidth: 18, minHeight: 18)
                 }
                 .buttonStyle(.plain)
+                .frame(minWidth: 22, minHeight: 22)
+                .fixedSize()
                 .disabled(playback.queueRecords.isEmpty)
                 .help("Next Track (⌘→)")
                 .accessibilityLabel("Next Track")
@@ -138,13 +162,17 @@ struct AudioPlayerBarView: View {
                 } label: {
                     Image(systemName: repeatIconName)
                         .foregroundStyle(playback.queueManager.queue.repeatMode == .off ? .secondary : AppTheme.Colors.accent)
+                        .frame(minWidth: 18, minHeight: 18)
                 }
                 .buttonStyle(.plain)
+                .frame(minWidth: 22, minHeight: 22)
+                .fixedSize()
                 .help("Cycle Repeat Mode")
                 .accessibilityLabel("Repeat Mode")
                 .accessibilityValue(playback.queueManager.queue.repeatMode.rawValue)
                 .accessibilityIdentifier("audioworkspace.player.repeat")
             }
+            .fixedSize(horizontal: true, vertical: false)
 
             HStack(spacing: AppTheme.Spacing.sm) {
                 Text(AudioLibraryTrackListView.formatDuration(displayedElapsed))
@@ -198,7 +226,6 @@ struct AudioPlayerBarView: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize(horizontal: true, vertical: false)
-            .frame(minWidth: 42)
             .accessibilityLabel("Playback Speed")
             .accessibilityIdentifier("audioworkspace.player.speed")
 

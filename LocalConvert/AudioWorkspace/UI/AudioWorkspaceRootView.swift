@@ -18,6 +18,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
     @State private var searchFocusRequestToken: UInt64 = 0
     @State private var editorInspectorToggleToken: UInt64 = 0
     @State private var isTranscriptionSheetPresented = false
+    @State private var headerWidth: CGFloat = 900
 
     init(
         coordinator: AudioWorkspaceCoordinator,
@@ -216,36 +217,45 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
     }
 
     private var workspaceHeaderBar: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: AppTheme.Spacing.md) {
-                workspaceModeSwitcher
-                Spacer(minLength: AppTheme.Spacing.sm)
-                missingFilesHeaderButton
-            }
-
-            ScrollView(.horizontal, showsIndicators: false) {
+        Group {
+            if headerWidth >= 560 {
                 HStack(spacing: AppTheme.Spacing.md) {
                     workspaceModeSwitcher
+                    Spacer(minLength: AppTheme.Spacing.sm)
                     missingFilesHeaderButton
+                }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: AppTheme.Spacing.md) {
+                        workspaceModeSwitcher
+                        missingFilesHeaderButton
+                    }
                 }
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.cardBackground)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(headerWidth - newWidth) > 0.5 {
+                headerWidth = newWidth
+            }
+        }
     }
 
     private var workspaceModeSwitcher: some View {
         Picker(String(localized: "Audio Workspace Mode"), selection: $localMode) {
             ForEach(AudioWorkspaceMode.allCases) { mode in
                 Text(LocalizedStringKey(mode.rawValue))
+                    .lineLimit(1)
                     .tag(mode)
                     .accessibilityIdentifier(mode.accessibilityIdentifier)
             }
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(maxWidth: 420)
+        .fixedSize(horizontal: true, vertical: false)
         .accessibilityIdentifier("audioworkspace.mode.picker")
     }
 

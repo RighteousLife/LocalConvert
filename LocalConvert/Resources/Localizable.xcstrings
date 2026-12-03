@@ -7509,6 +7509,22 @@
         }
       }
     },
+    "Batch Process (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch Process (%lld)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplu İşle (%lld)"
+          }
+        }
+      }
+    },
     "Batch Rename": {
       "localizations": {
         "en": {
@@ -19547,6 +19563,22 @@
         }
       }
     },
+    "Export Trimmed Audio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Trimmed Audio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kırpılmış Sesi Dışa Aktar"
+          }
+        }
+      }
+    },
     "Export cancelled.": {
       "localizations": {
         "en": {
@@ -19708,6 +19740,22 @@
         }
       }
     },
+    "Extract %lld Segments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract %lld Segments"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Bölüm Çıkar"
+          }
+        }
+      }
+    },
     "Extract & Copy Text (Vision OCR)": {
       "localizations": {
         "en": {
@@ -19720,6 +19768,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Metni Çıkar ve Kopyala (Vision OCR)"
+          }
+        }
+      }
+    },
+    "Extract 1 Segment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract 1 Segment"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Bölüm Çıkar"
           }
         }
       }
@@ -28185,6 +28249,22 @@
         }
       }
     },
+    "Merge %lld Tracks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge %lld Tracks"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Parçayı Birleştir"
+          }
+        }
+      }
+    },
     "Merge Audio": {
       "extractionState": "manual",
       "localizations": {
@@ -28912,6 +28992,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tek Renk Tonu"
+          }
+        }
+      }
+    },
+    "More Editing Actions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Editing Actions"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer Düzenleme İşlemleri"
           }
         }
       }
@@ -37641,6 +37737,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld Görseli İşle"
+          }
+        }
+      }
+    },
+    "Process Audio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Process Audio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesi İşle"
           }
         }
       }
@@ -52965,6 +53077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kırp"
+          }
+        }
+      }
+    },
+    "Trim & Clean Audio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trim & Clean Audio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesi Kırp ve Temizle"
           }
         }
       }

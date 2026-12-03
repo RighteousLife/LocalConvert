@@ -3,42 +3,53 @@ import SwiftUI
 struct TransportBarView: View {
     @ObservedObject var store: AudioEditorStore
     let timelineViewportWidth: Double
+    @State private var barWidth: CGFloat = 960
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: AppTheme.Spacing.md) {
-                transportButtonsSection
-                timecodeReadout
-                levelMetersSection
+        let useSingleRow = barWidth >= 980
 
-                Divider()
-                    .frame(height: 18)
-
-                snapToGridSection
-
-                Spacer(minLength: 8)
-
-                zoomControlsSection
-            }
-
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                HStack(spacing: AppTheme.Spacing.sm) {
+        return Group {
+            if useSingleRow {
+                HStack(spacing: AppTheme.Spacing.md) {
                     transportButtonsSection
                     timecodeReadout
-                    Spacer(minLength: 8)
                     levelMetersSection
-                }
 
-                HStack(spacing: AppTheme.Spacing.sm) {
+                    Divider()
+                        .frame(height: 18)
+
                     snapToGridSection
+
                     Spacer(minLength: 8)
+
                     zoomControlsSection
+                }
+            } else {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        transportButtonsSection
+                        timecodeReadout
+                        Spacer(minLength: 8)
+                        levelMetersSection
+                    }
+
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        snapToGridSection
+                        Spacer(minLength: 8)
+                        zoomControlsSection
+                    }
                 }
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.md)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.cardBackground)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(barWidth - newWidth) > 0.5 {
+                barWidth = newWidth
+            }
+        }
     }
 
     @ViewBuilder
@@ -79,11 +90,15 @@ struct TransportBarView: View {
                 set: { _ in store.toggleGridSnap() }
             )) {
                 Image(systemName: "grid")
+                    .frame(minWidth: 16, minHeight: 16)
             }
             .toggleStyle(.button)
             .controlSize(.small)
+            .frame(minWidth: 26, minHeight: 22)
+            .fixedSize()
             .help("Snap Clips & Selection to Grid")
             .accessibilityLabel("Toggle Snap to Grid")
+            .accessibilityIdentifier("audioworkspace.editor.snap_toggle")
 
             Picker("Grid", selection: Binding(
                 get: { store.project.gridConfig.interval },
@@ -98,6 +113,7 @@ struct TransportBarView: View {
             .frame(width: 96)
             .disabled(!store.project.gridConfig.snapEnabled)
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     @ViewBuilder
@@ -108,7 +124,10 @@ struct TransportBarView: View {
                 store.zoomOut(viewportWidth: timelineViewportWidth)
             } label: {
                 Image(systemName: "minus.magnifyingglass")
+                    .frame(minWidth: 16, minHeight: 16)
             }
+            .frame(minWidth: 24, minHeight: 22)
+            .fixedSize()
             .help("Zoom Out (⌘-)")
             .accessibilityLabel("Zoom Out")
             .accessibilityIdentifier("audioworkspace.editor.zoom_out")
@@ -128,7 +147,10 @@ struct TransportBarView: View {
                 store.zoomIn(viewportWidth: timelineViewportWidth)
             } label: {
                 Image(systemName: "plus.magnifyingglass")
+                    .frame(minWidth: 16, minHeight: 16)
             }
+            .frame(minWidth: 24, minHeight: 22)
+            .fixedSize()
             .help("Zoom In (⌘+)")
             .accessibilityLabel("Zoom In")
             .accessibilityIdentifier("audioworkspace.editor.zoom_in")
@@ -137,6 +159,7 @@ struct TransportBarView: View {
                 store.fitProjectToWindow(viewportWidth: timelineViewportWidth)
             }
             .controlSize(.small)
+            .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .help("Fit Entire Project to Window (⌘0)")
             .accessibilityIdentifier("audioworkspace.editor.zoom_fit")
@@ -145,22 +168,27 @@ struct TransportBarView: View {
                 store.fitSelectionToWindow(viewportWidth: timelineViewportWidth)
             }
             .controlSize(.small)
+            .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .disabled(store.timeline.selectionRange == nil)
             .help("Fit Selected Range to Window")
             .accessibilityIdentifier("audioworkspace.editor.zoom_fit_selection")
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     @ViewBuilder
     private var transportButtonsSection: some View {
-        // Transport buttons
+        // Transport buttons — explicit minimum frames & fixedSize guarantee persistence across all resize cycles.
         HStack(spacing: AppTheme.Spacing.xs) {
             Button {
                 store.returnToBeginning()
             } label: {
                 Image(systemName: "backward.end.fill")
+                    .frame(minWidth: 16, minHeight: 16)
             }
+            .frame(minWidth: 26, minHeight: 22)
+            .fixedSize()
             .help("Return to Beginning (Home)")
             .accessibilityLabel("Return to Beginning")
             .accessibilityIdentifier("audioworkspace.editor.transport.beginning")
@@ -169,7 +197,10 @@ struct TransportBarView: View {
                 store.skip(by: -5.0)
             } label: {
                 Image(systemName: "gobackward.5")
+                    .frame(minWidth: 16, minHeight: 16)
             }
+            .frame(minWidth: 26, minHeight: 22)
+            .fixedSize()
             .help("Skip Backward 5s")
             .accessibilityLabel("Skip Backward 5 Seconds")
             .accessibilityIdentifier("audioworkspace.editor.transport.skip_back")
@@ -178,9 +209,11 @@ struct TransportBarView: View {
                 store.togglePlayPause()
             } label: {
                 Image(systemName: store.playbackEngine.isPlaying ? "pause.fill" : "play.fill")
-                    .frame(width: 22)
+                    .frame(minWidth: 22, minHeight: 16)
             }
             .buttonStyle(.borderedProminent)
+            .frame(minWidth: 32, minHeight: 22)
+            .fixedSize()
             .help("Play / Pause (Space)")
             .accessibilityLabel(store.playbackEngine.isPlaying ? "Pause" : "Play")
             .accessibilityIdentifier("audioworkspace.editor.transport.play_pause")
@@ -189,7 +222,10 @@ struct TransportBarView: View {
                 store.stopPlayback()
             } label: {
                 Image(systemName: "stop.fill")
+                    .frame(minWidth: 16, minHeight: 16)
             }
+            .frame(minWidth: 26, minHeight: 22)
+            .fixedSize()
             .help("Stop")
             .accessibilityLabel("Stop")
             .accessibilityIdentifier("audioworkspace.editor.transport.stop")
@@ -198,7 +234,10 @@ struct TransportBarView: View {
                 store.skip(by: 5.0)
             } label: {
                 Image(systemName: "goforward.5")
+                    .frame(minWidth: 16, minHeight: 16)
             }
+            .frame(minWidth: 26, minHeight: 22)
+            .fixedSize()
             .help("Skip Forward 5s")
             .accessibilityLabel("Skip Forward 5 Seconds")
             .accessibilityIdentifier("audioworkspace.editor.transport.skip_forward")
@@ -211,7 +250,10 @@ struct TransportBarView: View {
             } label: {
                 Label("Play Selection", systemImage: "play.rectangle")
                     .labelStyle(.iconOnly)
+                    .frame(minWidth: 16, minHeight: 16)
             }
+            .frame(minWidth: 26, minHeight: 22)
+            .fixedSize()
             .disabled(store.timeline.selectionRange == nil)
             .help("Play from Selection Start")
             .accessibilityLabel("Play from Selection Start")
@@ -222,14 +264,18 @@ struct TransportBarView: View {
                 set: { _ in store.toggleLoopSelection() }
             )) {
                 Image(systemName: "repeat")
+                    .frame(minWidth: 16, minHeight: 16)
             }
             .toggleStyle(.button)
+            .frame(minWidth: 26, minHeight: 22)
+            .fixedSize()
             .disabled(store.timeline.selectionRange == nil && store.timeline.loopRange == nil)
             .help("Loop Selected Range (L)")
             .accessibilityLabel("Loop Selection")
             .accessibilityValue(store.timeline.isLoopEnabled ? "On" : "Off")
             .accessibilityIdentifier("audioworkspace.editor.transport.loop")
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 

@@ -114,6 +114,8 @@ struct TrackHeaderView: View {
                     Text("Pan")
                         .font(.system(size: 9))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                     Slider(
                         value: Binding(
                             get: { track.pan },
@@ -132,7 +134,7 @@ struct TrackHeaderView: View {
                         }
                     )
                     .controlSize(.mini)
-                    .frame(width: 58)
+                    .frame(minWidth: 44, maxWidth: 56)
                     .accessibilityLabel("Pan for \(track.name)")
                 }
             }

@@ -1028,6 +1028,7 @@ struct TextAndArchiveUtilitySheetView: View {
     @State private var statusBanner: String? = nil
     @State private var lastSavedURL: URL? = nil
     @State private var errorMessage: String? = nil
+    @State private var contentWidth: CGFloat = 760
 
     private let isEmbeddedInWorkspace: Bool
 
@@ -1070,7 +1071,7 @@ struct TextAndArchiveUtilitySheetView: View {
                     urlToPDFTabContent
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
 
             if let errorMessage {
                 AppInfoBanner(
@@ -1108,6 +1109,11 @@ struct TextAndArchiveUtilitySheetView: View {
             idealHeight: isEmbeddedInWorkspace ? nil : 520,
             maxHeight: isEmbeddedInWorkspace ? .infinity : 560
         )
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(contentWidth - newWidth) > 0.5 {
+                contentWidth = newWidth
+            }
+        }
         .appWorkspaceSurface()
         .task(id: controller.selectedArchiveURL) {
             if let incoming = controller.selectedArchiveURL, incoming != archiveURL {
@@ -1128,27 +1134,30 @@ struct TextAndArchiveUtilitySheetView: View {
     // MARK: - Header & Footer
 
     private var headerBar: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: AppTheme.Spacing.md) {
-                headerTitleBlock
-                Spacer(minLength: AppTheme.Spacing.sm)
-                modePickerControl
-                if !isEmbeddedInWorkspace {
-                    doneButtonControl
-                }
-            }
-
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+        Group {
+            if contentWidth >= 740 {
                 HStack(spacing: AppTheme.Spacing.md) {
                     headerTitleBlock
-                    Spacer(minLength: 0)
+                    Spacer(minLength: AppTheme.Spacing.sm)
+                    modePickerControl
                     if !isEmbeddedInWorkspace {
                         doneButtonControl
                     }
                 }
-                modePickerControl
+            } else {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack(spacing: AppTheme.Spacing.md) {
+                        headerTitleBlock
+                        Spacer(minLength: 0)
+                        if !isEmbeddedInWorkspace {
+                            doneButtonControl
+                        }
+                    }
+                    modePickerControl
+                }
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.md)
         .background(AppTheme.Colors.subtleSurface)
@@ -1159,6 +1168,7 @@ struct TextAndArchiveUtilitySheetView: View {
             modePickerControl
             Spacer(minLength: 0)
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
     }
@@ -1190,12 +1200,14 @@ struct TextAndArchiveUtilitySheetView: View {
     private var modePickerControl: some View {
         Picker("Mode", selection: $controller.selectedMode) {
             ForEach(TextAndArchiveUtilityMode.allCases) { mode in
-                Text(mode.displayTitle).tag(mode)
+                Text(mode.displayTitle)
+                    .lineLimit(1)
+                    .tag(mode)
             }
         }
         .labelsHidden()
         .pickerStyle(.segmented)
-        .frame(maxWidth: 290)
+        .fixedSize(horizontal: contentWidth >= 460, vertical: false)
         .accessibilityIdentifier("textArchiveUtility.modePicker")
     }
 
@@ -1233,13 +1245,13 @@ struct TextAndArchiveUtilitySheetView: View {
 
     private var archiveTabContent: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-            ViewThatFits(in: .horizontal) {
+            if contentWidth >= 600 {
                 HStack(spacing: AppTheme.Spacing.md) {
                     archiveModeSegmentedPicker
                     Spacer(minLength: 0)
                     archivePrimaryToolbarButtons
                 }
-
+            } else {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                     archiveModeSegmentedPicker
                     HStack(spacing: AppTheme.Spacing.sm) {
@@ -1255,18 +1267,21 @@ struct TextAndArchiveUtilitySheetView: View {
                 encryptedZipMakerPane
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(AppTheme.Spacing.lg)
     }
 
     private var archiveModeSegmentedPicker: some View {
         Picker("Archive Action", selection: $archiveSubMode) {
             ForEach(ArchiveSubMode.allCases) { mode in
-                Text(mode.title).tag(mode)
+                Text(mode.title)
+                    .lineLimit(1)
+                    .tag(mode)
             }
         }
         .labelsHidden()
         .pickerStyle(.segmented)
-        .frame(maxWidth: 260)
+        .fixedSize(horizontal: contentWidth >= 460, vertical: false)
     }
 
     @ViewBuilder
@@ -1276,17 +1291,21 @@ struct TextAndArchiveUtilitySheetView: View {
                 pickArchiveFile()
             } label: {
                 Label("Choose Archive...", systemImage: "doc.zipper")
+                    .lineLimit(1)
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
         } else {
             Button {
                 pickZipSourceItems()
             } label: {
                 Label("Add Files...", systemImage: "plus")
+                    .lineLimit(1)
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
 
             if !zipInputURLs.isEmpty {
                 Button("Clear") {
@@ -1294,23 +1313,25 @@ struct TextAndArchiveUtilitySheetView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
             }
         }
     }
 
     private var archiveInspectorPane: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-            ViewThatFits(in: .horizontal) {
+            if contentWidth >= 560 {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     archiveInspectorTitleRow
                     Spacer(minLength: 0)
                     archiveEntryFilterField
-                        .frame(width: 210)
+                        .frame(minWidth: 150, maxWidth: 210)
                 }
-
+            } else {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                     archiveInspectorTitleRow
                     archiveEntryFilterField
+                        .frame(minWidth: 0, maxWidth: .infinity)
                 }
             }
 
@@ -1356,7 +1377,7 @@ struct TextAndArchiveUtilitySheetView: View {
                             .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                     )
 
-                    ViewThatFits(in: .horizontal) {
+                    if contentWidth >= 520 {
                         HStack(spacing: AppTheme.Spacing.sm) {
                             if result.hasEncryptedEntries {
                                 archivePasswordField
@@ -1365,7 +1386,7 @@ struct TextAndArchiveUtilitySheetView: View {
                             Spacer(minLength: 0)
                             archiveExtractButton
                         }
-
+                    } else {
                         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                             if result.hasEncryptedEntries {
                                 archivePasswordField
@@ -1388,7 +1409,7 @@ struct TextAndArchiveUtilitySheetView: View {
                 )
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder
@@ -1554,12 +1575,14 @@ struct TextAndArchiveUtilitySheetView: View {
             HStack {
                 Picker("Text Tool", selection: $selectedTextTool) {
                     ForEach(QuickTextToolsEngine.TextToolKind.allCases) { kind in
-                        Text(kind.displayTitle).tag(kind)
+                        Text(kind.displayTitle)
+                            .lineLimit(1)
+                            .tag(kind)
                     }
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(maxWidth: 260)
+                .fixedSize(horizontal: true, vertical: false)
 
                 Spacer()
             }
@@ -1573,6 +1596,7 @@ struct TextAndArchiveUtilitySheetView: View {
                 base64ToolPane
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(AppTheme.Spacing.lg)
     }
 
@@ -1613,12 +1637,12 @@ struct TextAndArchiveUtilitySheetView: View {
                 }
             }
 
-            ViewThatFits(in: .horizontal) {
+            if contentWidth >= 560 {
                 HStack(spacing: AppTheme.Spacing.xs) {
                     Spacer()
                     markdownExportButtons(htmlPreview: htmlPreview)
                 }
-
+            } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: AppTheme.Spacing.xs) {
                         markdownExportButtons(htmlPreview: htmlPreview)

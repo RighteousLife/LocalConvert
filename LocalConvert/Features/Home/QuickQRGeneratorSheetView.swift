@@ -462,10 +462,9 @@ struct QuickQRGeneratorSheetView: View {
                 }
             }
 
-            HStack(spacing: AppTheme.Spacing.sm) {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 Text("Export Resolution")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(.secondary)
+                    .font(AppTheme.Typography.cardTitle)
                 Picker("Export Resolution", selection: $exportScale) {
                     Text("Standard").tag(CGFloat(10))
                     Text("High-Res").tag(CGFloat(14))
@@ -473,7 +472,7 @@ struct QuickQRGeneratorSheetView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(maxWidth: 220)
+                .frame(minWidth: 0, maxWidth: .infinity)
                 .accessibilityLabel("Export Resolution")
             }
 

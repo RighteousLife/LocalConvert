@@ -10,6 +10,7 @@ struct AudioEditorRootView: View {
     var undoMenu: UndoMenuController = .shared
     @State private var timelineViewportWidth: Double = 720
     @State private var showInspector = true
+    @State private var toolbarWidth: CGFloat = 800
 
     var body: some View {
         VStack(spacing: 0) {
@@ -189,41 +190,14 @@ struct AudioEditorRootView: View {
     // MARK: - Top Toolbar
 
     private var projectAndEditToolbar: some View {
-        HStack(spacing: 0) {
-            projectAndEditScrollableTools
+        let showDeleteCluster = toolbarWidth >= 850
+        let showClipboardCluster = toolbarWidth >= 1020
+        let showClipOpsCluster = toolbarWidth >= 1240
+        let showNudgeCluster = toolbarWidth >= 1400
+        let showOverflowMenu = !showNudgeCluster
 
-            Divider().frame(height: 18)
-
-            // Pinned trailing cluster — always fully visible, never clipped at the right edge.
-            HStack(spacing: AppTheme.Spacing.sm) {
-                Toggle(isOn: $showInspector) {
-                    Image(systemName: "sidebar.right")
-                }
-                .toggleStyle(.button)
-                .help("Toggle Inspector (⌘I)")
-                .accessibilityLabel("Toggle Editor Inspector")
-                .accessibilityValue(showInspector ? "Shown" : "Hidden")
-                .accessibilityIdentifier("audioworkspace.editor.inspector_toggle")
-
-                Button {
-                    store.showExportSheet = true
-                } label: {
-                    Label("Export...", systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(.borderedProminent)
-                .fixedSize(horizontal: true, vertical: false)
-                .disabled(store.project.duration <= 0)
-                .accessibilityIdentifier("audioworkspace.editor.export")
-            }
-            .padding(.horizontal, AppTheme.Spacing.md)
-            .padding(.vertical, 6)
-        }
-        .background(AppTheme.Colors.cardBackground)
-    }
-
-    private var projectAndEditScrollableTools: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: AppTheme.Spacing.sm) {
+        return HStack(spacing: AppTheme.Spacing.sm) {
+            HStack(spacing: AppTheme.Spacing.xs + 2) {
                 // Project Actions
                 Menu {
                     Button("New Project") { store.newProject() }
@@ -234,23 +208,35 @@ struct AudioEditorRootView: View {
                     Button("Save Self-Contained Package...") { savePackagePanel() }
                 } label: {
                     Label(store.project.name + (store.isDirty ? " •" : ""), systemImage: "folder")
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
                 .menuStyle(.borderlessButton)
+                .controlSize(.small)
+                .frame(maxWidth: toolbarWidth < 760 ? 128 : 185, alignment: .leading)
+                .accessibilityIdentifier("audioworkspace.editor.project_menu")
 
                 Button {
                     openAudioImportPanel()
                 } label: {
                     Label("Import Audio", systemImage: "plus.circle")
+                        .lineLimit(1)
                 }
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("audioworkspace.editor.import_audio")
 
                 Divider().frame(height: 18)
 
-                // Editing Operations
+                // Primary Editing Operations (always inline)
                 Button {
                     store.splitAtPlayhead()
                 } label: {
                     Label("Split", systemImage: "scissors")
+                        .lineLimit(1)
                 }
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
                 .help("Split at Playhead (⌘E / B / S)")
                 .accessibilityIdentifier("audioworkspace.editor.split")
 
@@ -258,122 +244,245 @@ struct AudioEditorRootView: View {
                     store.trimToSelection()
                 } label: {
                     Label("Trim", systemImage: "crop")
+                        .lineLimit(1)
                 }
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
                 .disabled(store.timeline.selectionRange == nil)
                 .help("Trim to Selection (⌘T)")
                 .accessibilityIdentifier("audioworkspace.editor.trim")
 
-                Button {
-                    store.copySelectedClips()
-                } label: {
-                    Image(systemName: "doc.on.doc")
-                }
-                .disabled(store.selectedClipIDs.isEmpty)
-                .help("Copy Selected Clips")
-
-                Button {
-                    store.cutSelectedClips()
-                } label: {
-                    Image(systemName: "scissors.badge.ellipsis")
-                }
-                .disabled(store.selectedClipIDs.isEmpty)
-                .help("Cut Selected Clips")
-
-                Button {
-                    store.pasteAtPlayhead()
-                } label: {
-                    Image(systemName: "doc.on.clipboard")
-                }
-                .disabled(store.clipboard.isEmpty)
-                .help("Paste at Playhead")
-
-                Button {
-                    store.duplicateSelectedClips()
-                } label: {
-                    Image(systemName: "plus.square.on.square")
-                }
-                .disabled(store.selectedClipIDs.isEmpty)
-                .help("Duplicate Selected Clips")
-
-                Button {
-                    store.consolidateSelectedClips()
-                } label: {
-                    Label("Consolidate", systemImage: "rectangle.compress.vertical")
-                }
-                .disabled(store.selectedClipIDs.count < 2)
-                .help("Consolidate Adjacent Clips")
-
-                Button {
-                    store.insertSilence(duration: 1.0)
-                } label: {
-                    Label("Silence", systemImage: "waveform.path.badge.minus")
-                }
-                .help("Insert 1s Silence at Playhead")
-
-                Button {
-                    _ = store.addMarkerAtPlayhead()
-                } label: {
-                    Label("Marker", systemImage: "bookmark.fill")
-                }
-                .help("Add Marker at Playhead (M)")
-                .accessibilityLabel("Add Marker at Playhead")
-
-                Divider().frame(height: 18)
-
-                // Nudge
-                HStack(spacing: 2) {
+                if showClipboardCluster {
                     Button {
-                        store.nudgeSelectedClips(direction: -1)
+                        store.copySelectedClips()
                     } label: {
-                        Image(systemName: "chevron.left")
+                        Image(systemName: "doc.on.doc")
                     }
+                    .controlSize(.small)
+                    .fixedSize()
                     .disabled(store.selectedClipIDs.isEmpty)
-                    .help("Nudge Left")
-
-                    Picker("", selection: $store.nudgeIncrement) {
-                        Text("10ms").tag(0.01)
-                        Text("50ms").tag(0.05)
-                        Text("100ms").tag(0.1)
-                        Text("500ms").tag(0.5)
-                        Text("1s").tag(1.0)
-                    }
-                    .frame(width: 68)
-                    .labelsHidden()
+                    .help("Copy Selected Clips")
 
                     Button {
-                        store.nudgeSelectedClips(direction: 1)
+                        store.cutSelectedClips()
                     } label: {
-                        Image(systemName: "chevron.right")
+                        Image(systemName: "scissors.badge.ellipsis")
                     }
+                    .controlSize(.small)
+                    .fixedSize()
                     .disabled(store.selectedClipIDs.isEmpty)
-                    .help("Nudge Right")
+                    .help("Cut Selected Clips")
+
+                    Button {
+                        store.pasteAtPlayhead()
+                    } label: {
+                        Image(systemName: "doc.on.clipboard")
+                    }
+                    .controlSize(.small)
+                    .fixedSize()
+                    .disabled(store.clipboard.isEmpty)
+                    .help("Paste at Playhead")
+
+                    Button {
+                        store.duplicateSelectedClips()
+                    } label: {
+                        Image(systemName: "plus.square.on.square")
+                    }
+                    .controlSize(.small)
+                    .fixedSize()
+                    .disabled(store.selectedClipIDs.isEmpty)
+                    .help("Duplicate Selected Clips")
                 }
 
-                Divider().frame(height: 18)
+                if showClipOpsCluster {
+                    Button {
+                        store.consolidateSelectedClips()
+                    } label: {
+                        Label("Consolidate", systemImage: "rectangle.compress.vertical")
+                            .lineLimit(1)
+                    }
+                    .controlSize(.small)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .disabled(store.selectedClipIDs.count < 2)
+                    .help("Consolidate Adjacent Clips")
 
-                Button {
-                    store.deleteSelectionOrClips(ripple: false)
-                } label: {
-                    Image(systemName: "trash")
-                }
-                .disabled(store.selectedClipIDs.isEmpty && store.timeline.selectionRange == nil)
-                .help("Delete Selection / Clips (Delete)")
-                .accessibilityLabel("Delete Selection or Clips")
-                .accessibilityIdentifier("audioworkspace.editor.delete")
+                    Button {
+                        store.insertSilence(duration: 1.0)
+                    } label: {
+                        Label("Silence", systemImage: "waveform.path.badge.minus")
+                            .lineLimit(1)
+                    }
+                    .controlSize(.small)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .help("Insert 1s Silence at Playhead")
 
-                Button {
-                    store.deleteSelectionOrClips(ripple: true)
-                } label: {
-                    Label("Ripple Delete", systemImage: "arrow.left.to.line")
+                    Button {
+                        _ = store.addMarkerAtPlayhead()
+                    } label: {
+                        Label("Marker", systemImage: "bookmark.fill")
+                            .lineLimit(1)
+                    }
+                    .controlSize(.small)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .help("Add Marker at Playhead (M)")
+                    .accessibilityLabel("Add Marker at Playhead")
                 }
-                .disabled(store.selectedClipIDs.isEmpty && store.timeline.selectionRange == nil)
-                .help("Ripple Delete (⌥Delete)")
-                .accessibilityIdentifier("audioworkspace.editor.ripple_delete")
+
+                if showNudgeCluster {
+                    Divider().frame(height: 18)
+
+                    HStack(spacing: 2) {
+                        Button {
+                            store.nudgeSelectedClips(direction: -1)
+                        } label: {
+                            Image(systemName: "chevron.left")
+                        }
+                        .controlSize(.small)
+                        .fixedSize()
+                        .disabled(store.selectedClipIDs.isEmpty)
+                        .help("Nudge Left")
+
+                        Picker("", selection: $store.nudgeIncrement) {
+                            Text("10ms").tag(0.01)
+                            Text("50ms").tag(0.05)
+                            Text("100ms").tag(0.1)
+                            Text("500ms").tag(0.5)
+                            Text("1s").tag(1.0)
+                        }
+                        .controlSize(.small)
+                        .frame(width: 68)
+                        .labelsHidden()
+
+                        Button {
+                            store.nudgeSelectedClips(direction: 1)
+                        } label: {
+                            Image(systemName: "chevron.right")
+                        }
+                        .controlSize(.small)
+                        .fixedSize()
+                        .disabled(store.selectedClipIDs.isEmpty)
+                        .help("Nudge Right")
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                }
+
+                if showDeleteCluster {
+                    Divider().frame(height: 18)
+
+                    Button {
+                        store.deleteSelectionOrClips(ripple: false)
+                    } label: {
+                        Image(systemName: "trash")
+                    }
+                    .controlSize(.small)
+                    .fixedSize()
+                    .disabled(store.selectedClipIDs.isEmpty && store.timeline.selectionRange == nil)
+                    .help("Delete Selection / Clips (Delete)")
+                    .accessibilityLabel("Delete Selection or Clips")
+                    .accessibilityIdentifier("audioworkspace.editor.delete")
+
+                    Button {
+                        store.deleteSelectionOrClips(ripple: true)
+                    } label: {
+                        Label("Ripple Delete", systemImage: "arrow.left.to.line")
+                            .lineLimit(1)
+                    }
+                    .controlSize(.small)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .disabled(store.selectedClipIDs.isEmpty && store.timeline.selectionRange == nil)
+                    .help("Ripple Delete (⌥Delete)")
+                    .accessibilityIdentifier("audioworkspace.editor.ripple_delete")
+                }
+
+                if showOverflowMenu {
+                    Menu {
+                        if !showClipboardCluster {
+                            Button("Copy Selected Clips") { store.copySelectedClips() }
+                                .disabled(store.selectedClipIDs.isEmpty)
+                            Button("Cut Selected Clips") { store.cutSelectedClips() }
+                                .disabled(store.selectedClipIDs.isEmpty)
+                            Button("Paste at Playhead") { store.pasteAtPlayhead() }
+                                .disabled(store.clipboard.isEmpty)
+                            Button("Duplicate Selected Clips") { store.duplicateSelectedClips() }
+                                .disabled(store.selectedClipIDs.isEmpty)
+                            Divider()
+                        }
+                        if !showClipOpsCluster {
+                            Button("Consolidate Adjacent Clips") { store.consolidateSelectedClips() }
+                                .disabled(store.selectedClipIDs.count < 2)
+                            Button("Insert 1s Silence at Playhead") { store.insertSilence(duration: 1.0) }
+                            Button("Add Marker at Playhead") { _ = store.addMarkerAtPlayhead() }
+                            Divider()
+                        }
+                        if !showNudgeCluster {
+                            Button("Nudge Left") { store.nudgeSelectedClips(direction: -1) }
+                                .disabled(store.selectedClipIDs.isEmpty)
+                            Button("Nudge Right") { store.nudgeSelectedClips(direction: 1) }
+                                .disabled(store.selectedClipIDs.isEmpty)
+                        }
+                        if !showDeleteCluster {
+                            Divider()
+                            Button("Delete Selection or Clips", role: .destructive) {
+                                store.deleteSelectionOrClips(ripple: false)
+                            }
+                            .disabled(store.selectedClipIDs.isEmpty && store.timeline.selectionRange == nil)
+                            Button("Ripple Delete", role: .destructive) {
+                                store.deleteSelectionOrClips(ripple: true)
+                            }
+                            .disabled(store.selectedClipIDs.isEmpty && store.timeline.selectionRange == nil)
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .controlSize(.small)
+                    .fixedSize()
+                    .help("More Editing Actions")
+                    .accessibilityLabel("More Editing Actions")
+                    .accessibilityIdentifier("audioworkspace.editor.more_menu")
+                }
             }
-            .padding(.horizontal, AppTheme.Spacing.md)
-            .padding(.vertical, 6)
+
+            Spacer(minLength: AppTheme.Spacing.xs)
+
+            Divider().frame(height: 18)
+
+            // Pinned trailing cluster — always fully visible, never clipped at the right edge.
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Toggle(isOn: $showInspector) {
+                    Image(systemName: "sidebar.right")
+                }
+                .toggleStyle(.button)
+                .controlSize(.small)
+                .fixedSize()
+                .help("Toggle Inspector (⌘I)")
+                .accessibilityLabel("Toggle Editor Inspector")
+                .accessibilityValue(showInspector ? "Shown" : "Hidden")
+                .accessibilityIdentifier("audioworkspace.editor.inspector_toggle")
+
+                Button {
+                    store.showExportSheet = true
+                } label: {
+                    Label("Export...", systemImage: "square.and.arrow.up")
+                        .lineLimit(1)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(store.project.duration <= 0)
+                .accessibilityIdentifier("audioworkspace.editor.export")
+            }
+            .fixedSize(horizontal: true, vertical: false)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, AppTheme.Spacing.md)
+        .padding(.vertical, 6)
+        .background(AppTheme.Colors.cardBackground)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(toolbarWidth - newWidth) > 0.5 {
+                toolbarWidth = newWidth
+            }
+        }
     }
 
     // MARK: - Panels
