@@ -397,6 +397,7 @@ struct ImageOptimizationSectionView: View {
         .controlSize(.mini)
         .fixedSize(horizontal: true, vertical: false)
         .accessibilityLabel("Set target file size to \(label)")
+        .accessibilityIdentifier("imageOptimization.targetPreset.\(bytes)")
         .accessibilityAddTraits(isActive ? [.isSelected] : [])
     }
     

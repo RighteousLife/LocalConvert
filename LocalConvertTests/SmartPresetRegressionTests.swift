@@ -769,17 +769,28 @@ struct SmartPresetRegressionTests {
                     visit(subview)
                 }
             }
-            if let ax = current as? NSAccessibilityProtocol {
-                if let children = ax.accessibilityChildren() {
-                    for child in children {
-                        visit(child as AnyObject)
-                    }
+            if let children = current.accessibilityChildren?() {
+                for child in children {
+                    visit(child as AnyObject)
                 }
             }
         }
 
         visit(element)
         return result
+    }
+
+    private func findAccessibilityElement(withIdentifier identifier: String, in root: AnyObject) -> AnyObject? {
+        for element in findAccessibilityElements(in: root) {
+            if let view = element as? NSView {
+                if view.accessibilityIdentifier() == identifier {
+                    return view
+                }
+            } else if element.accessibilityIdentifier?() == identifier {
+                return element
+            }
+        }
+        return nil
     }
 
     private func findView(withAccessibilityLabel label: String, in root: NSView, window: NSWindow) -> NSView? {
@@ -883,35 +894,23 @@ struct SmartPresetRegressionTests {
             #expect(afterReopen.options.targetFileSizeMB == 1.0)
 
             // 3. Clicking "2 MB" quick preset button preserves exact 2_000_000 bytes across RunLoop
-            let axElements = findAccessibilityElements(in: host2)
-            if let twoMBView = findView(withAccessibilityLabel: "Set target file size to 2 MB", in: host2, window: window2) {
-                if let btn = twoMBView as? NSButton {
-                    btn.performClick(nil)
-                } else {
-                    clickView(twoMBView, in: window2)
-                }
-            } else if let twoMBElement = axElements.first(where: {
-                ($0 as? NSAccessibilityProtocol)?.accessibilityLabel() == "Set target file size to 2 MB"
-                    || ($0 as? NSButton)?.title == "2 MB"
-            }) {
-                if let btn = twoMBElement as? NSButton {
-                    btn.performClick(nil)
-                } else {
-                    _ = (twoMBElement as? NSAccessibilityProtocol)?.accessibilityPerformPress()
-                }
-            } else {
-                // Fallback for headless SwiftUI environments: locate the 4th quick-preset button (_FocusRingView) in the 5-button row
-                let focusRings = findViews(ofType: NSView.self, in: host2).filter {
-                    NSStringFromClass(type(of: $0)).contains("FocusRingView")
-                        && $0.bounds.width > 20 && $0.bounds.width < 90
-                        && $0.bounds.height > 14 && $0.bounds.height < 40
-                }
-                let sortedRow = focusRings.sorted {
-                    $0.convert(NSPoint.zero, to: nil).x < $1.convert(NSPoint.zero, to: nil).x
-                }
-                let twoMBButton = try #require(sortedRow.count >= 4 ? sortedRow[3] : nil)
-                clickView(twoMBButton, in: window2)
+            _ = findAccessibilityElements(in: host2)
+            pumpMainRunLoop(seconds: 0.05)
+
+            let twoMBElement = try #require(
+                findAccessibilityElement(withIdentifier: "imageOptimization.targetPreset.2000000", in: host2)
+            )
+            var invokedTwoMB = false
+            if let btn = twoMBElement as? NSButton {
+                btn.performClick(nil)
+                invokedTwoMB = true
+            } else if twoMBElement.accessibilityPerformPress?() == true {
+                invokedTwoMB = true
+            } else if let view = twoMBElement as? NSView {
+                clickView(view, in: window2)
+                invokedTwoMB = true
             }
+            #expect(invokedTwoMB)
             pumpMainRunLoop()
             let after2MB = try #require(appState.file(for: file.id))
             #expect(after2MB.options.targetFileSizeBytes == 2_000_000)
