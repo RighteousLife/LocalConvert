@@ -90,7 +90,7 @@ struct TransportBarView: View {
                 set: { store.setGridInterval($0) }
             )) {
                 ForEach(TimelineSnapInterval.allCases) { item in
-                    Text(item.rawValue).tag(item)
+                    Text(LocalizedStringKey(item.rawValue)).tag(item)
                 }
             }
             .labelsHidden()

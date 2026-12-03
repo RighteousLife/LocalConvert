@@ -82,7 +82,7 @@ struct ImageMetadataPrivacyView: View {
                                 ForEach(ImageMetadataCategory.allCases) { cat in
                                     let cnt = detail.entries.filter { $0.category == cat }.count
                                     if cnt > 0 {
-                                        Button("\(cat.rawValue) (\(cnt))") { selectedCategory = cat }
+                                        Button("\(String(localized: String.LocalizationValue(cat.rawValue))) (\(cnt))") { selectedCategory = cat }
                                             .controlSize(.small)
                                             .buttonStyle(.bordered)
                                             .tint(selectedCategory == cat ? AppTheme.Colors.accent : .secondary)
@@ -95,7 +95,7 @@ struct ImageMetadataPrivacyView: View {
                         ForEach(filtered.prefix(20)) { entry in
                             let willStrip = diff.removedEntries.contains(where: { $0.id == entry.id })
                             HStack(spacing: AppTheme.Spacing.sm) {
-                                Text(entry.category.rawValue)
+                                Text(LocalizedStringKey(entry.category.rawValue))
                                     .font(.caption2.weight(.medium))
                                     .foregroundStyle(.secondary)
                                     .frame(width: 78, alignment: .leading)
@@ -134,7 +134,7 @@ struct ImageMetadataPrivacyView: View {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
                     Picker("Policy", selection: $config.metadataEdit.policy) {
                         ForEach(ImageMetadataPrivacyPolicy.allCases) { policy in
-                            Text(policy.rawValue).tag(policy)
+                            Text(LocalizedStringKey(policy.rawValue)).tag(policy)
                         }
                     }
                     .pickerStyle(.menu)

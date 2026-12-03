@@ -317,7 +317,7 @@ struct FileOptionsView: View {
                     }
                 )) {
                     ForEach(presets, id: \.self) { preset in
-                        Text(preset.rawValue).tag(preset)
+                        Text(LocalizedStringKey(preset.rawValue)).tag(preset)
                     }
                 }
                 .labelsHidden()
@@ -347,7 +347,7 @@ struct FileOptionsView: View {
                     }
                 )) {
                     ForEach(presets, id: \.self) { preset in
-                        Text(preset.rawValue).tag(preset)
+                        Text(LocalizedStringKey(preset.rawValue)).tag(preset)
                     }
                 }
                 .labelsHidden()
@@ -364,7 +364,7 @@ struct FileOptionsView: View {
                     }
                 )) {
                     ForEach(presets, id: \.self) { preset in
-                        Text("\(preset.rawValue) (\(Int(preset.value * 100))%)").tag(preset)
+                        Text("\(String(localized: String.LocalizationValue(preset.rawValue))) (\(Int(preset.value * 100))%)").tag(preset)
                     }
                 }
                 .labelsHidden()
@@ -422,7 +422,7 @@ struct FileOptionsView: View {
                 }
             )) {
                 ForEach(modes, id: \.self) { mode in
-                    Text(mode.rawValue).tag(mode)
+                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                 }
             }
             .labelsHidden()

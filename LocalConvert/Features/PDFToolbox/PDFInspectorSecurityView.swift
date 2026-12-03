@@ -356,7 +356,11 @@ struct PDFInspectorSecurityView: View {
                 Text("Signer: \(signer)\(sf)")
                     .font(AppTheme.Typography.caption)
             }
-            Text("1. Parsing: \(sig.cmsParsed ? "Valid CMS DER (\(sig.cmsCertificateCount) cert)" : "Unparsed / Unsigned")  •  2. Digest: \(sig.cryptoStatus.rawValue)")
+            let parsingPart = sig.cmsParsed
+                ? String(localized: "Valid CMS DER (\(sig.cmsCertificateCount) cert)")
+                : String(localized: "Unparsed / Unsigned")
+            let digestPart = String(localized: String.LocalizationValue(sig.cryptoStatus.rawValue))
+            Text("1. Parsing: \(parsingPart)  •  2. Digest: \(digestPart)")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             Text("3. Certificate & Chain: \(sig.trustChainStatus)\(sig.isCertificateExpired == true ? " (Expired)" : "")  •  4. Revocation: \(sig.revocationStatus)")

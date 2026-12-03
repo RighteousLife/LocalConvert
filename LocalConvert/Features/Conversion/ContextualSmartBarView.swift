@@ -19,6 +19,10 @@ enum SmartQueueCategory: String, Codable, Equatable, Sendable {
         }
     }
 
+    func localizedTitle(locale: Locale = .current) -> String {
+        displayTitle.isEmpty ? "" : AppLocalization.string(displayTitle, locale: locale)
+    }
+
     var systemImage: String {
         switch self {
         case .empty: return "sparkles"
@@ -119,9 +123,27 @@ enum SmartSuggestionEngine: Sendable {
         return .mixed
     }
 
-    static func suggest(for formats: [FileFormat?]) -> SmartSuggestionPlan {
+    static func suggest(for formats: [FileFormat?], locale: Locale = .current) -> SmartSuggestionPlan {
         let category = classify(formats: formats)
         let resolved = formats.compactMap { $0 }
+
+        func action(
+            id: SmartSuggestionActionID,
+            title titleKey: String,
+            systemImage: String,
+            helpText helpKey: String,
+            isEnabled: Bool = true,
+            isPrimary: Bool = false
+        ) -> ContextualSmartAction {
+            ContextualSmartAction(
+                id: id,
+                title: AppLocalization.string(titleKey, locale: locale),
+                systemImage: systemImage,
+                helpText: AppLocalization.string(helpKey, locale: locale),
+                isEnabled: isEnabled,
+                isPrimary: isPrimary
+            )
+        }
 
         switch category {
         case .empty:
@@ -131,25 +153,25 @@ enum SmartSuggestionEngine: Sendable {
             return SmartSuggestionPlan(
                 category: .pdf,
                 actions: [
-                    ContextualSmartAction(
+                    action(
                         id: .compressPDF,
                         title: "Compress PDF",
                         systemImage: "arrow.down.right.and.arrow.up.left",
                         helpText: "Optimize and reduce PDF file size"
                     ),
-                    ContextualSmartAction(
+                    action(
                         id: .convertToDOCX,
                         title: "Convert to DOCX",
                         systemImage: "doc.text",
                         helpText: "Convert staged PDF files to editable Word (.docx) documents"
                     ),
-                    ContextualSmartAction(
+                    action(
                         id: .pdfToImages,
                         title: "PDF → Images",
                         systemImage: "photo.on.rectangle",
                         helpText: "Render PDF pages as PNG images"
                     ),
-                    ContextualSmartAction(
+                    action(
                         id: .ocrPDF,
                         title: "OCR",
                         systemImage: "text.viewfinder",
@@ -162,25 +184,25 @@ enum SmartSuggestionEngine: Sendable {
             return SmartSuggestionPlan(
                 category: .image,
                 actions: [
-                    ContextualSmartAction(
+                    action(
                         id: .webpOptimize,
                         title: "WebP Optimize",
                         systemImage: "sparkles.rectangle.stack",
                         helpText: "Optimize staged images as web-ready WebP"
                     ),
-                    ContextualSmartAction(
+                    action(
                         id: .removeBackground,
                         title: "Remove Background",
                         systemImage: "person.crop.rectangle",
                         helpText: "Isolate subject and remove image background on-device"
                     ),
-                    ContextualSmartAction(
+                    action(
                         id: .stripMetadata,
                         title: "Strip Metadata/GPS",
                         systemImage: "shield.lefthalf.filled",
                         helpText: "Strip EXIF, GPS location, and camera metadata"
                     ),
-                    ContextualSmartAction(
+                    action(
                         id: .resizeImages,
                         title: "Resize",
                         systemImage: "arrow.up.left.and.arrow.down.right",
@@ -197,28 +219,28 @@ enum SmartSuggestionEngine: Sendable {
             return SmartSuggestionPlan(
                 category: .audioVideo,
                 actions: [
-                    ContextualSmartAction(
+                    action(
                         id: .extractMP3,
                         title: "Extract MP3",
                         systemImage: "music.note",
                         helpText: "Extract or convert audio tracks to MP3",
                         isEnabled: hasExtractableToMP3
                     ),
-                    ContextualSmartAction(
+                    action(
                         id: .compactMP4,
                         title: "Compact MP4",
                         systemImage: "film",
                         helpText: "Transcode staged video to compact H.264/AAC MP4",
                         isEnabled: hasVideo
                     ),
-                    ContextualSmartAction(
+                    action(
                         id: .iphoneRingtoneM4R,
                         title: "iPhone Ringtone (.m4r)",
                         systemImage: "bell.badge",
                         helpText: "Create an iPhone ringtone (.m4r, up to 30s)",
                         isEnabled: hasConvertibleToM4R
                     ),
-                    ContextualSmartAction(
+                    action(
                         id: .trimMedia,
                         title: "Trim",
                         systemImage: "scissors",
@@ -232,13 +254,13 @@ enum SmartSuggestionEngine: Sendable {
             return SmartSuggestionPlan(
                 category: .mixed,
                 actions: [
-                    ContextualSmartAction(
+                    action(
                         id: .applySavedPreset,
                         title: "Apply Saved Preset...",
                         systemImage: "wand.and.stars",
                         helpText: "Apply a saved conversion preset to compatible files in the queue"
                     ),
-                    ContextualSmartAction(
+                    action(
                         id: .convertAll,
                         title: "Convert All",
                         systemImage: "arrow.triangle.2.circlepath",
@@ -251,9 +273,25 @@ enum SmartSuggestionEngine: Sendable {
         }
     }
 
-    static func suggest(for files: [DroppedFile]) -> SmartSuggestionPlan {
-        var plan = suggest(for: files.map(\.detectedFormat))
+    static func suggest(for files: [DroppedFile], locale: Locale = .current) -> SmartSuggestionPlan {
+        var plan = suggest(for: files.map(\.detectedFormat), locale: locale)
         guard !files.isEmpty else { return plan }
+
+        func action(
+            id: SmartSuggestionActionID,
+            title titleKey: String,
+            systemImage: String,
+            helpText helpKey: String,
+            isEnabled: Bool
+        ) -> ContextualSmartAction {
+            ContextualSmartAction(
+                id: id,
+                title: AppLocalization.string(titleKey, locale: locale),
+                systemImage: systemImage,
+                helpText: AppLocalization.string(helpKey, locale: locale),
+                isEnabled: isEnabled
+            )
+        }
 
         let imageCount = files.filter { $0.detectedFormat?.category == .image }.count
         let hasTargetCompressible = files.contains { file in
@@ -268,35 +306,35 @@ enum SmartSuggestionEngine: Sendable {
             return fmt == .pdf || fmt.category == .image || fmt.category == .audio || fmt.category == .video
         }
 
-        let whatsAppGoal = ContextualSmartAction(
+        let whatsAppGoal = action(
             id: .goalWhatsAppDiscord10MB,
             title: "WhatsApp / Discord (<10 MB)",
             systemImage: "paperplane.circle",
             helpText: "Compress queued media or PDFs to fit under 10 MB for WhatsApp and Discord",
             isEnabled: hasTargetCompressible
         )
-        let officialPDFGoal = ContextualSmartAction(
+        let officialPDFGoal = action(
             id: .goalOfficialDocumentPDF5MB,
             title: "Official Document PDF (<5 MB)",
             systemImage: "doc.badge.gearshape",
             helpText: "Convert or compress queued files to an official PDF under 5 MB",
             isEnabled: hasOfficialPDFEligible
         )
-        let privacyGoal = ContextualSmartAction(
+        let privacyGoal = action(
             id: .goalStripPrivacyMetadata,
             title: "Strip Privacy Metadata",
             systemImage: "shield.lefthalf.filled",
             helpText: "Strip EXIF, GPS location, and embedded metadata without overwriting originals",
             isEnabled: hasPrivacyMetadataEligible
         )
-        let batchRenameAction = ContextualSmartAction(
+        let batchRenameAction = action(
             id: .batchRename,
             title: "Batch Rename...",
             systemImage: "character.cursor.ibeam",
             helpText: "Preview and apply batch filename rules to queued files",
             isEnabled: !files.isEmpty
         )
-        let shareablePackageAction = ContextualSmartAction(
+        let shareablePackageAction = action(
             id: .shareablePackage,
             title: "Shareable ZIP",
             systemImage: "shippingbox.fill",
@@ -307,7 +345,7 @@ enum SmartSuggestionEngine: Sendable {
         if plan.category == .audioVideo {
             var updatedActions = plan.actions
             updatedActions.append(
-                ContextualSmartAction(
+                action(
                     id: .transcribeSRT,
                     title: "Transcribe (.srt)",
                     systemImage: "captions.bubble",
@@ -317,7 +355,7 @@ enum SmartSuggestionEngine: Sendable {
             )
             if hasTargetCompressible {
                 updatedActions.append(
-                    ContextualSmartAction(
+                    action(
                         id: .targetSizeCompress,
                         title: "Target Size",
                         systemImage: "arrow.down.right.and.arrow.up.left",
@@ -362,7 +400,7 @@ enum SmartSuggestionEngine: Sendable {
 
             if imageCount >= 2 {
                 insertBeforeConvertAll(
-                    ContextualSmartAction(
+                    action(
                         id: .stitchImages,
                         title: "Stitch Images",
                         systemImage: "rectangle.split.2x1",
@@ -373,7 +411,7 @@ enum SmartSuggestionEngine: Sendable {
             }
             if hasTargetCompressible {
                 insertBeforeConvertAll(
-                    ContextualSmartAction(
+                    action(
                         id: .targetSizeCompress,
                         title: "Target Size",
                         systemImage: "arrow.down.right.and.arrow.up.left",
@@ -391,7 +429,7 @@ enum SmartSuggestionEngine: Sendable {
             }
             if hasAudioOrVideo {
                 insertBeforeConvertAll(
-                    ContextualSmartAction(
+                    action(
                         id: .transcribeSRT,
                         title: "Transcribe (.srt)",
                         systemImage: "captions.bubble",
@@ -407,7 +445,7 @@ enum SmartSuggestionEngine: Sendable {
             var updatedActions = plan.actions
             if imageCount >= 2 {
                 updatedActions.append(
-                    ContextualSmartAction(
+                    action(
                         id: .stitchImages,
                         title: "Stitch Images",
                         systemImage: "rectangle.split.2x1",
@@ -418,7 +456,7 @@ enum SmartSuggestionEngine: Sendable {
             }
             if hasTargetCompressible {
                 updatedActions.append(
-                    ContextualSmartAction(
+                    action(
                         id: .targetSizeCompress,
                         title: "Target Size",
                         systemImage: "arrow.down.right.and.arrow.up.left",
@@ -441,7 +479,7 @@ enum SmartSuggestionEngine: Sendable {
             var updatedActions = plan.actions
             if hasTargetCompressible {
                 updatedActions.append(
-                    ContextualSmartAction(
+                    action(
                         id: .targetSizeCompress,
                         title: "Target Size",
                         systemImage: "arrow.down.right.and.arrow.up.left",
@@ -892,8 +930,8 @@ final class SmartBarTranscriptionCoordinator: ObservableObject {
 
         isTranscribing = true
         appState.dropFeedbackText = targetCount == 1
-            ? "Transcribing \(snapshotTargets[0].file.url.lastPathComponent) to \(format.shortLabel)..."
-            : "Transcribing \(targetCount) media files to \(format.shortLabel)..."
+            ? String(localized: "Transcribing \(snapshotTargets[0].file.url.lastPathComponent) to \(format.shortLabel)...")
+            : String(localized: "Transcribing \(targetCount) media files to \(format.shortLabel)...")
 
         let localeID = Locale.current.identifier
         let resolveAppState: @MainActor @Sendable () -> AppState? = { [weak appState] in appState }
@@ -914,7 +952,7 @@ final class SmartBarTranscriptionCoordinator: ObservableObject {
                         Task { @MainActor in
                             guard let appState = resolveAppState() else { return }
                             if targetCount > 1 {
-                                appState.dropFeedbackText = "Transcribing \(idx + 1)/\(targetCount): \(progress.statusMessage)"
+                                appState.dropFeedbackText = String(localized: "Transcribing \(idx + 1)/\(targetCount): \(progress.statusMessage)")
                             } else {
                                 appState.dropFeedbackText = progress.statusMessage
                             }
@@ -957,7 +995,7 @@ final class SmartBarTranscriptionCoordinator: ObservableObject {
             if let firstError {
                 if let convErr = firstError as? ConversionError {
                     if case .cancelled = convErr {
-                        appState.dropFeedbackText = "Transcription cancelled"
+                        appState.dropFeedbackText = String(localized: "Transcription cancelled")
                         return
                     }
                     appState.showError(
@@ -971,8 +1009,8 @@ final class SmartBarTranscriptionCoordinator: ObservableObject {
                 }
             } else if !outputs.isEmpty {
                 appState.dropFeedbackText = outputs.count == 1
-                    ? "Saved subtitles: \(outputs[0].lastPathComponent)"
-                    : "Saved \(outputs.count) subtitle (.srt) files"
+                    ? String(localized: "Saved subtitles: \(outputs[0].lastPathComponent)")
+                    : String(localized: "Saved \(outputs.count) subtitle (.srt) files")
             }
         }
     }
@@ -1278,6 +1316,7 @@ final class SmartBarSharePackageCoordinator: ObservableObject {
 // MARK: - Contextual Smart Suggestion Bar View
 
 struct ContextualSmartBarView: View {
+    @Environment(\.locale) private var locale
     @EnvironmentObject private var appState: AppState
     @ObservedObject private var presetManager = PresetManager.shared
     @ObservedObject private var transcriptionCoordinator = SmartBarTranscriptionCoordinator.shared
@@ -1293,7 +1332,7 @@ struct ContextualSmartBarView: View {
     @State private var packageConfirmPassword = ""
 
     private var plan: SmartSuggestionPlan {
-        SmartSuggestionEngine.suggest(for: appState.droppedFiles)
+        SmartSuggestionEngine.suggest(for: appState.droppedFiles, locale: locale)
     }
 
     var body: some View {
@@ -1358,11 +1397,12 @@ struct ContextualSmartBarView: View {
     }
 
     private var smartCategoryBadge: some View {
-        HStack(spacing: AppTheme.Spacing.xs) {
+        let localizedCategory = plan.category.localizedTitle(locale: locale)
+        return HStack(spacing: AppTheme.Spacing.xs) {
             Image(systemName: "sparkles")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.Colors.accent)
-            Text(plan.category.displayTitle)
+            Text(localizedCategory)
                 .font(AppTheme.Typography.badge)
                 .foregroundStyle(AppTheme.Colors.accent)
                 .lineLimit(1)
@@ -1376,7 +1416,7 @@ struct ContextualSmartBarView: View {
                 .strokeBorder(AppTheme.Colors.accent.opacity(0.28), lineWidth: 0.75)
         )
         .fixedSize(horizontal: true, vertical: false)
-        .accessibilityLabel("Smart suggestions for \(plan.category.displayTitle)")
+        .accessibilityLabel(String(localized: "Smart suggestions for \(localizedCategory)"))
         .accessibilityIdentifier("smartbar.categoryLabel")
     }
 
@@ -1386,7 +1426,7 @@ struct ContextualSmartBarView: View {
         case .resizeImages:
             Menu {
                 ForEach(SmartResizeOption.allCases) { option in
-                    Button(option.rawValue) {
+                    Button(LocalizedStringKey(option.rawValue)) {
                         SmartBarActionExecutor.applyResize(option, appState: appState)
                     }
                 }
@@ -1423,7 +1463,7 @@ struct ContextualSmartBarView: View {
                 }
             } label: {
                 Label(
-                    stitchCoordinator.isStitching ? "Stitching..." : action.title,
+                    stitchCoordinator.isStitching ? String(localized: "Stitching...") : action.title,
                     systemImage: action.systemImage
                 )
                 .font(AppTheme.Typography.caption)
@@ -1463,7 +1503,7 @@ struct ContextualSmartBarView: View {
                 }
             } label: {
                 Label(
-                    targetSizeCoordinator.isCompressing ? "Compressing..." : action.title,
+                    targetSizeCoordinator.isCompressing ? String(localized: "Compressing...") : action.title,
                     systemImage: action.systemImage
                 )
                 .font(AppTheme.Typography.caption)
@@ -1532,9 +1572,13 @@ struct ContextualSmartBarView: View {
                         Button {
                             let validation = presetManager.apply(preset: preset, to: appState)
                             let count = validation.compatibleURLs.count
-                            appState.dropFeedbackText = count > 0
-                                ? "Applied preset \"\(preset.name)\" to \(count) file\(count == 1 ? "" : "s")"
-                                : "No files compatible with \"\(preset.name)\""
+                            if count == 0 {
+                                appState.dropFeedbackText = String(localized: "No files compatible with \"\(preset.name)\"")
+                            } else if count == 1 {
+                                appState.dropFeedbackText = String(localized: "Applied preset \"\(preset.name)\" to 1 file")
+                            } else {
+                                appState.dropFeedbackText = String(localized: "Applied preset \"\(preset.name)\" to \(count) files")
+                            }
                         } label: {
                             Label(preset.name, systemImage: "wand.and.stars")
                         }
@@ -1686,8 +1730,8 @@ struct ContextualSmartBarView: View {
                 } label: {
                     Label(
                         isBusyTranscribing
-                            ? "Transcribing..."
-                            : (isBusyCompressing ? "Compressing..." : action.title),
+                            ? String(localized: "Transcribing...")
+                            : (isBusyCompressing ? String(localized: "Compressing...") : action.title),
                         systemImage: action.systemImage
                     )
                     .font(AppTheme.Typography.caption)

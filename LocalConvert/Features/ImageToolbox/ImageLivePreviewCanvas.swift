@@ -99,7 +99,7 @@ struct ImageLivePreviewCanvas: View {
     private var modePicker: some View {
         Picker("Preview Mode", selection: $mode) {
             ForEach(ViewMode.allCases) { m in
-                Text(m.rawValue).tag(m)
+                Text(LocalizedStringKey(m.rawValue)).tag(m)
             }
         }
         .labelsHidden()

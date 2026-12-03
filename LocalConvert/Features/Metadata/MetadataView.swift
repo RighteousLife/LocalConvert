@@ -158,7 +158,7 @@ struct MetadataView: View {
                     ForEach(sections) { section in
                         let sectionFields = caps.fields.filter { $0.section == section && $0.id != "artwork" && $0.valueType != .readOnlyTechnical }
                         if !sectionFields.isEmpty {
-                            sectionContainer(title: section.rawValue, icon: section.iconName) {
+                            sectionContainer(title: LocalizedStringKey(section.rawValue), icon: section.iconName) {
                                 VStack(spacing: AppTheme.Spacing.xs + 2) {
                                     ForEach(sectionFields) { field in
                                         MetadataFieldView(
@@ -314,7 +314,7 @@ struct MetadataView: View {
                 HStack(spacing: AppTheme.Spacing.xs + 2) {
                     AppStatusBadge(text: doc.format.displayName, tint: .secondary, style: .rounded)
 
-                    Text(caps.writeStrategy.rawValue)
+                    Text(LocalizedStringKey(caps.writeStrategy.rawValue))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -379,7 +379,7 @@ struct MetadataView: View {
 
     @ViewBuilder
     private var checksumsSection: some View {
-        sectionContainer(title: String(localized: "File Checksums"), icon: "checkmark.shield") {
+        sectionContainer(title: "File Checksums", icon: "checkmark.shield") {
             if isComputingChecksums {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     ProgressView()
@@ -502,7 +502,7 @@ struct MetadataView: View {
         }
     }
 
-    private func sectionContainer<Content: View>(title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
+    private func sectionContainer<Content: View>(title: LocalizedStringKey, icon: String, @ViewBuilder content: () -> Content) -> some View {
         AppCard(title: title, icon: icon, content: content)
     }
     

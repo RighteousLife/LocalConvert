@@ -132,7 +132,7 @@ struct PresetEditView: View {
                 Section("Source Compatibility") {
                     Picker("Input Files:", selection: $constraintMode) {
                         ForEach(ConstraintMode.allCases) { mode in
-                            Text(mode.rawValue).tag(mode)
+                            Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                         }
                     }
                     
@@ -184,7 +184,7 @@ struct PresetEditView: View {
                     if targetFormat.category == .video || targetFormat.category == .audio {
                         Picker("Media Quality:", selection: $mediaQuality) {
                             ForEach(QualityPreset.allCases, id: \.self) { q in
-                                Text(q.rawValue).tag(q)
+                                Text(LocalizedStringKey(q.rawValue)).tag(q)
                             }
                         }
                     }
@@ -193,7 +193,7 @@ struct PresetEditView: View {
                 Section("Output Destination") {
                     Picker("Save To:", selection: $destinationMode) {
                         ForEach(DestinationMode.allCases) { mode in
-                            Text(mode.rawValue).tag(mode)
+                            Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                         }
                     }
                     
@@ -213,7 +213,7 @@ struct PresetEditView: View {
                 Section("Output Naming") {
                     Picker("Filename:", selection: $namingMode) {
                         ForEach(NamingMode.allCases) { mode in
-                            Text(mode.rawValue).tag(mode)
+                            Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                         }
                     }
                     

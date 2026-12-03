@@ -692,7 +692,7 @@ struct VideoTrimSheetView: View {
                             .foregroundStyle(.secondary)
                         Picker("Trimming Mode", selection: $trimMode) {
                             ForEach(VideoTrimMode.allCases) { mode in
-                                Text(mode.rawValue).tag(mode)
+                                Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                             }
                         }
                         .pickerStyle(.segmented)
@@ -706,10 +706,10 @@ struct VideoTrimSheetView: View {
                             .foregroundStyle(.secondary)
                         Picker("Target Format", selection: $selectedTargetFormat) {
                             ForEach(groupedTargetFormats, id: \.group) { section in
-                                Section(header: Text(section.group.rawValue)) {
+                                Section(header: Text(LocalizedStringKey(section.group.rawValue))) {
                                     ForEach(section.formats) { fmt in
                                         let label = fmt == file.detectedFormat
-                                            ? "\(fmt.shortExtensionLabel) (Same as Source)"
+                                            ? "\(fmt.shortExtensionLabel) (\(String(localized: "Same as Source")))"
                                             : fmt.shortExtensionLabel
                                         Text(label).tag(Optional(fmt))
                                     }

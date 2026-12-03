@@ -158,7 +158,7 @@ struct AudioCodecOptionsView: View {
                                         .frame(width: 130, alignment: .leading)
                                     Picker("", selection: $config.bitrateMode) {
                                         ForEach(AudioBitrateMode.allCases) { mode in
-                                            Text(mode.rawValue).tag(mode)
+                                            Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                                         }
                                     }
                                     .pickerStyle(.segmented)
@@ -284,7 +284,7 @@ struct AudioCodecOptionsView: View {
                                 .frame(width: 130, alignment: .leading)
                             Picker("", selection: $config.resamplerEngine) {
                                 ForEach(AudioResamplerEngine.allCases) { engine in
-                                    Text(engine.rawValue).tag(engine)
+                                    Text(LocalizedStringKey(engine.rawValue)).tag(engine)
                                 }
                             }
                             .labelsHidden()
@@ -296,7 +296,7 @@ struct AudioCodecOptionsView: View {
                                     .frame(width: 130, alignment: .leading)
                                 Picker("", selection: $config.ditherMethod) {
                                     ForEach(AudioDitherMethod.allCases) { dither in
-                                        Text(dither.rawValue).tag(dither)
+                                        Text(LocalizedStringKey(dither.rawValue)).tag(dither)
                                     }
                                 }
                                 .labelsHidden()

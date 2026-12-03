@@ -262,7 +262,7 @@ struct ImagePerspectiveEditorView: View {
     private var fillPicker: some View {
         Picker("Fill Mode", selection: $config.perspective.fillMode) {
             ForEach(ImagePerspectiveFillMode.allCases) { m in
-                Text(m.rawValue).tag(m)
+                Text(LocalizedStringKey(m.rawValue)).tag(m)
             }
         }
         .labelsHidden()

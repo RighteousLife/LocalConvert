@@ -81,7 +81,7 @@ struct PresetManagerView: View {
         HStack(spacing: AppTheme.Spacing.md) {
             Picker("Presets Section", selection: $selectedSection) {
                 ForEach(PresetSection.allCases) { section in
-                    Text(section.rawValue).tag(section)
+                    Text(LocalizedStringKey(section.rawValue)).tag(section)
                 }
             }
             .pickerStyle(.segmented)

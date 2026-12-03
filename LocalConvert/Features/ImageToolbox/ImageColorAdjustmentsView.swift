@@ -36,14 +36,14 @@ struct ImageColorAdjustmentsView: View {
                     Button {
                         activeTab = tab
                     } label: {
-                        Text(tab.rawValue)
+                        Text(LocalizedStringKey(tab.rawValue))
                             .lineLimit(1)
                             .frame(maxWidth: .infinity)
                     }
                     .controlSize(.small)
                     .buttonStyle(.bordered)
                     .tint(selected ? AppTheme.Colors.accent : .secondary)
-                    .accessibilityLabel(tab.rawValue)
+                    .accessibilityLabel(LocalizedStringKey(tab.rawValue))
                     .accessibilityValue(selected ? "Selected" : "")
                 }
             }
@@ -159,7 +159,7 @@ struct ImageColorAdjustmentsView: View {
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Picker("Curve Channel", selection: $selectedCurveChannel) {
                             ForEach(ImageToneChannel.allCases) { ch in
-                                Text(ch.rawValue).tag(ch)
+                                Text(LocalizedStringKey(ch.rawValue)).tag(ch)
                             }
                         }
                         .labelsHidden()
@@ -173,7 +173,7 @@ struct ImageColorAdjustmentsView: View {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
                         Picker("Curve Channel", selection: $selectedCurveChannel) {
                             ForEach(ImageToneChannel.allCases) { ch in
-                                Text(ch.rawValue).tag(ch)
+                                Text(LocalizedStringKey(ch.rawValue)).tag(ch)
                             }
                         }
                         .labelsHidden()
@@ -248,7 +248,7 @@ struct ImageColorAdjustmentsView: View {
                 HStack {
                     Picker("Levels Channel", selection: $selectedLevelsChannel) {
                         ForEach(ImageToneChannel.allCases) { ch in
-                            Text(ch.rawValue).tag(ch)
+                            Text(LocalizedStringKey(ch.rawValue)).tag(ch)
                         }
                     }
                     .labelsHidden()
@@ -354,7 +354,7 @@ struct ImageColorAdjustmentsView: View {
                 HStack {
                     Picker("Tonal Region", selection: $selectedBalanceRegion) {
                         ForEach(ImageTonalRegion.allCases) { r in
-                            Text(r.rawValue).tag(r)
+                            Text(LocalizedStringKey(r.rawValue)).tag(r)
                         }
                     }
                     .labelsHidden()

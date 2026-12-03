@@ -143,7 +143,9 @@ struct PDFFormsView: View {
             Text(field.fieldName)
                 .font(AppTheme.Typography.subheadline)
                 .fontWeight(.medium)
-            Text("Page \(field.pageIndex + 1) • \(field.kind.rawValue)\(field.isReadOnly ? " • Read-Only" : "")")
+            let kindLabel = String(localized: String.LocalizationValue(field.kind.rawValue))
+            let readOnlySuffix = field.isReadOnly ? String(localized: " • Read-Only") : ""
+            Text("Page \(field.pageIndex + 1) • \(kindLabel)\(readOnlySuffix)")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }

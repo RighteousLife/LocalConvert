@@ -39,14 +39,14 @@ struct ImageEffectsChainView: View {
                     Button {
                         activeTab = tab
                     } label: {
-                        Text(tab.rawValue)
+                        Text(LocalizedStringKey(tab.rawValue))
                             .lineLimit(1)
                             .frame(maxWidth: .infinity)
                     }
                     .controlSize(.small)
                     .buttonStyle(.bordered)
                     .tint(selected ? AppTheme.Colors.accent : .secondary)
-                    .accessibilityLabel(tab.rawValue)
+                    .accessibilityLabel(LocalizedStringKey(tab.rawValue))
                     .accessibilityValue(selected ? "Selected" : "")
                 }
             }
@@ -77,13 +77,13 @@ struct ImageEffectsChainView: View {
                         Button {
                             store.addEffect(kind, for: url)
                         } label: {
-                            Label(kind.rawValue, systemImage: kind.systemImage)
+                            Label(LocalizedStringKey(kind.rawValue), systemImage: kind.systemImage)
                                 .font(AppTheme.Typography.caption)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .controlSize(.small)
                         .buttonStyle(.bordered)
-                        .accessibilityLabel("Add \(kind.rawValue)")
+                        .accessibilityLabel(String(localized: "Add \(String(localized: String.LocalizationValue(kind.rawValue)))"))
                     }
                 }
 
@@ -127,13 +127,13 @@ struct ImageEffectsChainView: View {
                             .labelsHidden()
                             .toggleStyle(.switch)
                             .controlSize(.small)
-                            .accessibilityLabel("Enable \(slot.kind.rawValue)")
-                            .accessibilityValue(slot.isEnabled ? "On" : "Off")
+                            .accessibilityLabel(String(localized: "Enable \(String(localized: String.LocalizationValue(slot.kind.rawValue)))"))
+                            .accessibilityValue(slot.isEnabled ? Text("On") : Text("Off"))
 
                             Image(systemName: slot.kind.systemImage)
                                 .foregroundStyle(slot.isEnabled ? AppTheme.Colors.accent : .secondary)
 
-                            Text("\(index + 1). \(slot.kind.rawValue)")
+                            Text("\(index + 1). \(String(localized: String.LocalizationValue(slot.kind.rawValue)))")
                                 .font(AppTheme.Typography.cardTitle)
                                 .foregroundStyle(slot.isEnabled ? .primary : .secondary)
 
@@ -148,7 +148,7 @@ struct ImageEffectsChainView: View {
                             .controlSize(.small)
                             .disabled(index == 0)
                             .help("Move Effect Up")
-                            .accessibilityLabel("Move \(slot.kind.rawValue) up")
+                            .accessibilityLabel(String(localized: "Move \(String(localized: String.LocalizationValue(slot.kind.rawValue))) up"))
 
                             Button {
                                 store.moveEffect(id: slot.id, offset: 1, for: url)
@@ -159,14 +159,14 @@ struct ImageEffectsChainView: View {
                             .controlSize(.small)
                             .disabled(index == config.effectStack.count - 1)
                             .help("Move Effect Down")
-                            .accessibilityLabel("Move \(slot.kind.rawValue) down")
+                            .accessibilityLabel(String(localized: "Move \(String(localized: String.LocalizationValue(slot.kind.rawValue))) down"))
 
                             Button("Reset") {
                                 store.resetEffect(id: slot.id, for: url)
                             }
                             .buttonStyle(.bordered)
                             .controlSize(.small)
-                            .accessibilityLabel("Reset \(slot.kind.rawValue)")
+                            .accessibilityLabel(String(localized: "Reset \(String(localized: String.LocalizationValue(slot.kind.rawValue)))"))
 
                             Button {
                                 store.removeEffect(id: slot.id, for: url)
@@ -176,7 +176,7 @@ struct ImageEffectsChainView: View {
                             }
                             .buttonStyle(.plain)
                             .help("Remove Effect")
-                            .accessibilityLabel("Remove \(slot.kind.rawValue)")
+                            .accessibilityLabel(String(localized: "Remove \(String(localized: String.LocalizationValue(slot.kind.rawValue)))"))
                         }
 
                         if slot.isEnabled {
@@ -284,7 +284,7 @@ struct ImageEffectsChainView: View {
                     }
                 )) {
                     ForEach(ImagePhotoFilterStyle.allCases) { st in
-                        Text(st.rawValue).tag(st)
+                        Text(LocalizedStringKey(st.rawValue)).tag(st)
                     }
                 }
                 .labelsHidden()

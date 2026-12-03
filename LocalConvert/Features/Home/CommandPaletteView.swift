@@ -14,6 +14,10 @@ enum CommandPaletteCategory: String, CaseIterable, Identifiable, Sendable, Hasha
 
     var id: String { rawValue }
 
+    func localizedTitle(locale: Locale = .current) -> String {
+        AppLocalization.string(rawValue, locale: locale)
+    }
+
     var priority: Int {
         switch self {
         case .navigation: return 5
@@ -136,144 +140,149 @@ enum CommandPaletteCatalog {
             title: "Merge PDFs",
             subtitle: "Combine multiple PDF documents into one sequential file",
             systemImage: "doc.on.doc",
-            keywords: ["pdf", "combine", "join", "concatenate"]
+            keywords: ["pdf", "combine", "join", "concatenate", "birleştir", "birlestir", "ekle"]
         ),
         PDFToolDescriptor(
             operationID: "separatePages",
             title: "Split Pages",
             subtitle: "Separate multi-up grid PDF pages into individual pages",
             systemImage: "square.split.2x2",
-            keywords: ["pdf", "split", "grid", "separate", "multi-up"]
+            keywords: ["pdf", "split", "grid", "separate", "multi-up", "böl", "bol", "sayfaları böl", "ayır"]
         ),
         PDFToolDescriptor(
             operationID: "splitEveryPage",
             title: "Split Every Page",
             subtitle: "Split each PDF page into a separate document",
             systemImage: "arrow.up.doc",
-            keywords: ["pdf", "split", "burst", "all pages"]
+            keywords: ["pdf", "split", "burst", "all pages", "böl", "bol", "her sayfayı böl", "sayfa ayır"]
         ),
         PDFToolDescriptor(
             operationID: "splitRanges",
             title: "Split by Ranges",
             subtitle: "Extract custom page ranges into individual PDFs",
             systemImage: "scissors",
-            keywords: ["pdf", "split", "ranges", "pages"]
+            keywords: ["pdf", "split", "ranges", "pages", "aralık", "aralığa göre böl", "sayfa aralığı"]
         ),
         PDFToolDescriptor(
             operationID: "extract",
             title: "Extract Pages",
             subtitle: "Extract specific pages from a PDF document",
             systemImage: "doc.text.magnifyingglass",
-            keywords: ["pdf", "extract", "pages"]
+            keywords: ["pdf", "extract", "pages", "çıkar", "cikar", "sayfa çıkar"]
         ),
         PDFToolDescriptor(
             operationID: "delete",
             title: "Delete Pages",
             subtitle: "Remove specified pages from a PDF document",
             systemImage: "trash",
-            keywords: ["pdf", "delete", "remove", "pages"]
+            keywords: ["pdf", "delete", "remove", "pages", "sil", "sayfa sil", "kaldır"]
         ),
         PDFToolDescriptor(
             operationID: "reorder",
             title: "Reorder Pages",
             subtitle: "Reorder PDF pages in a custom sequence",
             systemImage: "arrow.up.arrow.down.square",
-            keywords: ["pdf", "reorder", "arrange", "sort"]
+            keywords: ["pdf", "reorder", "arrange", "sort", "sırala", "sirala", "sayfa sırala", "düzenle"]
         ),
         PDFToolDescriptor(
             operationID: "rotate",
             title: "Rotate Pages",
             subtitle: "Rotate pages in a PDF document by 90°, 180°, or 270°",
             systemImage: "rotate.right",
-            keywords: ["pdf", "rotate", "orientation", "turn"]
+            keywords: ["pdf", "rotate", "orientation", "turn", "döndür", "dondur", "çevir", "sayfa döndür"]
         ),
         PDFToolDescriptor(
             operationID: "compress",
             title: "Compress PDF",
             subtitle: "Optimize and reduce PDF file size with DPI and quality profiles",
             systemImage: "arrow.down.right.and.arrow.up.left",
-            keywords: ["pdf", "compress", "optimize", "shrink", "reduce size"]
+            keywords: ["pdf", "compress", "optimize", "shrink", "reduce size", "sıkıştır", "sikistir", "küçült", "boyut"]
         ),
         PDFToolDescriptor(
             operationID: "ocr",
             title: "OCR & Searchable PDF",
             subtitle: "Recognize scanned text via Apple Vision and embed searchable text",
             systemImage: "text.viewfinder",
-            keywords: ["pdf", "ocr", "scan", "recognize text", "searchable", "vision"]
+            keywords: ["pdf", "ocr", "scan", "recognize text", "searchable", "vision", "metin tanıma", "tara", "aranabilir"]
         ),
         PDFToolDescriptor(
             operationID: "redact",
             title: "Redact PDF",
             subtitle: "Permanently purge selected text, regions, and annotations",
             systemImage: "eye.slash.fill",
-            keywords: ["pdf", "redact", "censor", "purge", "privacy"]
+            keywords: ["pdf", "redact", "censor", "purge", "privacy", "sansürle", "sansurle", "gizle", "karart", "gizlilik"]
         ),
         PDFToolDescriptor(
             operationID: "pdfToImages",
             title: "PDF → Images",
             subtitle: "Render PDF pages into high-resolution image files",
             systemImage: "photo.on.rectangle",
-            keywords: ["pdf", "images", "png", "rasterize", "render", "export"]
+            keywords: ["pdf", "images", "png", "rasterize", "render", "export", "pdf to images", "görseller", "resim", "dışa aktar"]
         ),
         PDFToolDescriptor(
             operationID: "imagesToPDF",
             title: "Images → PDF",
             subtitle: "Combine image files into a single PDF document",
             systemImage: "doc.append",
-            keywords: ["pdf", "images", "combine", "create pdf"]
+            keywords: ["pdf", "images", "combine", "create pdf", "images to pdf", "görsellerden pdf", "resimden pdf", "birleştir"]
         ),
         PDFToolDescriptor(
             operationID: "inspectSecurity",
             title: "Inspect & Security",
             subtitle: "Inspect fonts, encryption, permissions, and PDF security",
             systemImage: "lock.shield",
-            keywords: ["pdf", "security", "password", "encrypt", "decrypt", "permissions", "inspect"]
+            keywords: ["pdf", "security", "password", "encrypt", "decrypt", "permissions", "inspect", "güvenlik", "guvenlik", "şifre", "parola", "incele"]
         ),
         PDFToolDescriptor(
             operationID: "pageStudio",
             title: "Page Studio",
             subtitle: "Visually organize, duplicate, crop, resize, and split PDF pages",
             systemImage: "square.grid.2x2",
-            keywords: ["pdf", "page studio", "organize", "visual"]
+            keywords: ["pdf", "page studio", "organize", "visual", "sayfa stüdyosu", "sayfa düzeni", "kırp", "kirp"]
         ),
         PDFToolDescriptor(
             operationID: "annotate",
             title: "Annotate & Edit",
             subtitle: "Add highlights, notes, callouts, ink, and shapes to PDFs",
             systemImage: "pencil.and.outline",
-            keywords: ["pdf", "annotate", "markup", "highlight", "edit"]
+            keywords: ["pdf", "annotate", "markup", "highlight", "edit", "not", "işaretle", "düzenle", "vurgula"]
         ),
         PDFToolDescriptor(
             operationID: "pdfa",
             title: "PDF/A & Archiving",
             subtitle: "Convert to archival ISO 19005 PDF/A profiles and verify compliance",
             systemImage: "archivebox",
-            keywords: ["pdf", "pdfa", "pdf/a", "archiving", "iso"]
+            keywords: ["pdf", "pdfa", "pdf/a", "archiving", "iso", "arşiv", "arsiv", "arşivleme"]
         ),
         PDFToolDescriptor(
             operationID: "compare",
             title: "Compare PDFs",
             subtitle: "Inspect text and visual pixel diffs between two PDFs",
             systemImage: "doc.on.doc.fill",
-            keywords: ["pdf", "compare", "diff"]
+            keywords: ["pdf", "compare", "diff", "karşılaştır", "karsilastir", "fark"]
         ),
         PDFToolDescriptor(
             operationID: "forms",
             title: "PDF Forms",
             subtitle: "Inspect, edit, and flatten AcroForm PDF fields",
             systemImage: "list.bullet.rectangle",
-            keywords: ["pdf", "forms", "acroform", "flatten"]
+            keywords: ["pdf", "forms", "acroform", "flatten", "form", "formlar", "düzleştir"]
         ),
         PDFToolDescriptor(
             operationID: "normalizePageSizes",
             title: "Normalize Page Sizes",
             subtitle: "Fit every PDF page to a consistent target paper size",
             systemImage: "doc.text.magnifyingglass",
-            keywords: ["pdf", "normalize", "a4", "letter", "paper size"]
+            keywords: ["pdf", "normalize", "a4", "letter", "paper size", "sayfa boyutu", "boyut", "standartlaştır"]
         )
     ]
 
-    static func buildItems(presets: [SavedPreset]) -> [CommandPaletteItem] {
+    static func buildItems(presets: [SavedPreset], locale: Locale = .current) -> [CommandPaletteItem] {
+        let bundle = AppLocalization.bundle(for: locale)
+        func tr(_ key: String) -> String {
+            AppLocalization.string(key, locale: locale)
+        }
+
         var items: [CommandPaletteItem] = []
 
         // 1. Top-level navigation tabs
@@ -283,11 +292,11 @@ enum CommandPaletteCatalog {
             items.append(
                 CommandPaletteItem(
                     id: "tab.\(tab.rawValue.lowercased().replacingOccurrences(of: " ", with: "_"))",
-                    title: tab.rawValue,
-                    subtitle: meta.subtitle,
+                    title: tr(tab.rawValue),
+                    subtitle: tr(meta.subtitle),
                     category: .navigation,
                     systemImage: tab.iconName,
-                    keywords: meta.keywords,
+                    keywords: [tab.rawValue] + meta.keywords,
                     shortcutHint: shortcut,
                     action: .navigationTab(tab)
                 )
@@ -298,11 +307,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "mediaviewer.open",
-                title: "Open Media Viewer (Photo, Markup & Video Editor)",
-                subtitle: "Open an image or video to view, annotate, trim, or crop locally",
+                title: tr("Open Media Viewer (Photo, Markup & Video Editor)"),
+                subtitle: tr("Open an image or video to view, annotate, trim, or crop locally"),
                 category: .mediaViewer,
                 systemImage: "photo.on.rectangle.angled",
-                keywords: ["media viewer", "photo", "image", "video", "markup", "annotate", "trim", "crop", "player", "preview"],
+                keywords: ["Open Media Viewer", "media viewer", "photo", "image", "video", "markup", "annotate", "trim", "crop", "player", "preview", "medya görüntüleyici", "fotoğraf", "video", "kırp", "kirp", "düzenle"],
                 shortcutHint: nil,
                 action: .openMediaViewer
             )
@@ -311,11 +320,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.capture.instant",
-                title: "Capture Screen to Markup (Instant)",
-                subtitle: "Take an immediate screenshot and open it in Media Viewer",
+                title: tr("Capture Screen to Markup (Instant)"),
+                subtitle: tr("Take an immediate screenshot and open it in Media Viewer"),
                 category: .tools,
                 systemImage: "camera.viewfinder",
-                keywords: ["capture", "screenshot", "screen", "markup", "instant", "snap"],
+                keywords: ["Capture Screen to Markup (Instant)", "capture", "screenshot", "screen", "markup", "instant", "snap", "ekran görüntüsü", "ekran yakala", "anında"],
                 shortcutHint: nil,
                 action: .captureScreen(.instant)
             )
@@ -324,11 +333,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.capture.3s",
-                title: "Capture Screen to Markup (3s Timer)",
-                subtitle: "Wait 3 seconds, capture screenshot, and open in Media Viewer",
+                title: tr("Capture Screen to Markup (3s Timer)"),
+                subtitle: tr("Wait 3 seconds, capture screenshot, and open in Media Viewer"),
                 category: .tools,
                 systemImage: "timer",
-                keywords: ["capture", "screenshot", "screen", "timer", "3s", "delay", "markup"],
+                keywords: ["Capture Screen to Markup (3s Timer)", "capture", "screenshot", "screen", "timer", "3s", "delay", "markup", "ekran görüntüsü", "zamanlayıcı", "3 sn"],
                 shortcutHint: nil,
                 action: .captureScreen(.threeSeconds)
             )
@@ -337,11 +346,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.capture.5s",
-                title: "Capture Screen to Markup (5s Timer)",
-                subtitle: "Wait 5 seconds, capture screenshot, and open in Media Viewer",
+                title: tr("Capture Screen to Markup (5s Timer)"),
+                subtitle: tr("Wait 5 seconds, capture screenshot, and open in Media Viewer"),
                 category: .tools,
                 systemImage: "timer",
-                keywords: ["capture", "screenshot", "screen", "timer", "5s", "delay", "markup"],
+                keywords: ["Capture Screen to Markup (5s Timer)", "capture", "screenshot", "screen", "timer", "5s", "delay", "markup", "ekran görüntüsü", "zamanlayıcı", "5 sn"],
                 shortcutHint: nil,
                 action: .captureScreen(.fiveSeconds)
             )
@@ -350,11 +359,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.quick_qr",
-                title: "Quick QR Generator",
-                subtitle: "Generate an offline QR code PNG for a URL, text, or Wi-Fi network",
+                title: tr("Quick QR Generator"),
+                subtitle: tr("Generate an offline QR code PNG for a URL, text, or Wi-Fi network"),
                 category: .tools,
                 systemImage: "qrcode",
-                keywords: ["qr", "qr code", "wifi", "url", "barcode", "generator"],
+                keywords: ["Quick QR Generator", "qr", "qr code", "wifi", "url", "barcode", "generator", "karekod", "qr kod", "oluşturucu"],
                 shortcutHint: nil,
                 action: .openQuickQRGenerator
             )
@@ -363,11 +372,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.keyboard_shortcuts",
-                title: "Keyboard Shortcuts Cheatsheet",
-                subtitle: "View all navigation, editing, conversion, and Media Viewer shortcuts",
+                title: tr("Keyboard Shortcuts Cheatsheet"),
+                subtitle: tr("View all navigation, editing, conversion, and Media Viewer shortcuts"),
                 category: .tools,
                 systemImage: "keyboard",
-                keywords: ["shortcuts", "cheatsheet", "hotkeys", "keys", "help"],
+                keywords: ["Keyboard Shortcuts Cheatsheet", "shortcuts", "cheatsheet", "hotkeys", "keys", "help", "kısayollar", "kisayollar", "klavye kısayolları", "tuşlar"],
                 shortcutHint: "⌘/",
                 action: .openKeyboardShortcuts
             )
@@ -376,11 +385,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.batch_rename",
-                title: "Batch Rename Files",
-                subtitle: "Rename queued files with live Before → After preview, numbering, and undo",
+                title: tr("Batch Rename Files"),
+                subtitle: tr("Rename queued files with live Before → After preview, numbering, and undo"),
                 category: .tools,
                 systemImage: "pencil.and.list.clipboard",
-                keywords: ["batch", "rename", "files", "prefix", "suffix", "numbering", "replace", "case"],
+                keywords: ["Batch Rename Files", "batch", "rename", "files", "prefix", "suffix", "numbering", "replace", "case", "toplu yeniden adlandır", "yeniden adlandır", "dosya adı"],
                 shortcutHint: nil,
                 action: .batchRenameFiles
             )
@@ -389,11 +398,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.duplicate_finder",
-                title: "Find Duplicate Files (SHA-256)",
-                subtitle: "Scan a folder for byte-identical duplicates and move extras safely to Trash",
+                title: tr("Find Duplicate Files (SHA-256)"),
+                subtitle: tr("Scan a folder for byte-identical duplicates and move extras safely to Trash"),
                 category: .tools,
                 systemImage: "doc.on.doc.fill",
-                keywords: ["duplicate", "finder", "sha256", "sha-256", "hash", "cleanup", "trash"],
+                keywords: ["Find Duplicate Files (SHA-256)", "duplicate", "finder", "sha256", "sha-256", "hash", "cleanup", "trash", "yineleme", "yinelenen", "kopya dosya", "temizlik"],
                 shortcutHint: nil,
                 action: .findDuplicateFiles
             )
@@ -402,11 +411,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.reduce_file_size",
-                title: "Reduce File Size...",
-                subtitle: "Shrink audio, images, PDFs, or videos by %, MB, or presets — or package into a Shareable ZIP",
+                title: tr("Reduce File Size..."),
+                subtitle: tr("Shrink audio, images, PDFs, or videos by %, MB, or presets — or package into a Shareable ZIP"),
                 category: .tools,
                 systemImage: "arrow.down.right.and.arrow.up.left",
-                keywords: ["reduce", "file", "size", "compress", "shrink", "mb", "percent", "smaller", "audio", "video", "image", "pdf", "zip", "email", "discord", "whatsapp"],
+                keywords: ["Reduce File Size...", "reduce", "file", "size", "compress", "shrink", "mb", "percent", "smaller", "audio", "video", "image", "pdf", "zip", "email", "discord", "whatsapp", "boyut", "dosya boyutunu küçült", "küçült", "sıkıştır", "sikistir"],
                 shortcutHint: nil,
                 action: .openReduceFileSize
             )
@@ -415,11 +424,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.folder_space_analyzer",
-                title: "Folder Space Analyzer & Cleanup",
-                subtitle: "Find largest files, reclaimable space, move extras to Trash, or copy-organize by type",
+                title: tr("Folder Space Analyzer & Cleanup"),
+                subtitle: tr("Find largest files, reclaimable space, move extras to Trash, or copy-organize by type"),
                 category: .tools,
                 systemImage: "chart.pie.fill",
-                keywords: ["folder", "space", "disk", "analyzer", "cleanup", "largest", "trash", "organize"],
+                keywords: ["Folder Space Analyzer & Cleanup", "folder", "space", "disk", "analyzer", "cleanup", "largest", "trash", "organize", "klasör alanı", "disk alanı", "temizlik", "çözümleyici"],
                 shortcutHint: nil,
                 action: .openFolderSpaceAnalyzer
             )
@@ -428,11 +437,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.audio_size_reducer",
-                title: "Audio File Size Reducer (% / MB / Presets)",
-                subtitle: "Shrink audio by percentage, target MB, or Voice / Balanced / Compact presets",
+                title: tr("Audio File Size Reducer (% / MB / Presets)"),
+                subtitle: tr("Shrink audio by percentage, target MB, or Voice / Balanced / Compact presets"),
                 category: .audioWorkspace,
                 systemImage: "arrow.down.right.and.arrow.up.left",
-                keywords: ["audio", "size", "reduce", "compress", "percent", "mb", "podcast", "voice", "compact", "bitrate"],
+                keywords: ["Audio File Size Reducer (% / MB / Presets)", "audio", "size", "reduce", "compress", "percent", "mb", "podcast", "voice", "compact", "bitrate", "ses boyutu", "ses sıkıştır", "boyut küçült"],
                 shortcutHint: nil,
                 action: .openAudioSizeReducer
             )
@@ -441,11 +450,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.spotify_compatibility",
-                title: "Spotify Local Files Compatibility",
-                subtitle: "Inspect audio tracks for Spotify compatibility, cover art, and safe normalization",
+                title: tr("Spotify Local Files Compatibility"),
+                subtitle: tr("Inspect audio tracks for Spotify compatibility, cover art, and safe normalization"),
                 category: .audioWorkspace,
                 systemImage: "checkmark.seal",
-                keywords: ["spotify", "local", "files", "cover", "art", "tags", "mp3", "m4a", "compatibility"],
+                keywords: ["Spotify Local Files Compatibility", "spotify", "local", "files", "cover", "art", "tags", "mp3", "m4a", "compatibility", "uyumluluk", "yerel dosyalar"],
                 shortcutHint: nil,
                 action: .openSpotifyCompatibility
             )
@@ -454,11 +463,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.archive_inspector",
-                title: "Archive Inspector & Encrypted ZIP",
-                subtitle: "Inspect .zip/.tar/.tgz contents, extract single files, or create shareable & encrypted ZIPs",
+                title: tr("Archive Inspector & Encrypted ZIP"),
+                subtitle: tr("Inspect .zip/.tar/.tgz contents, extract single files, or create shareable & encrypted ZIPs"),
                 category: .tools,
                 systemImage: "archivebox.fill",
-                keywords: ["archive", "zip", "tar", "tgz", "inspect", "extract", "encrypt", "password", "shareable", "package", "bundle"],
+                keywords: ["Archive Inspector & Encrypted ZIP", "archive", "zip", "tar", "tgz", "inspect", "extract", "encrypt", "password", "shareable", "package", "bundle", "arşiv", "arsiv", "şifreli zip", "aç"],
                 shortcutHint: nil,
                 action: .openArchiveInspector
             )
@@ -467,11 +476,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.text_and_url_utility",
-                title: "Markdown / JSON / Base64 / URL-to-PDF",
-                subtitle: "Convert or save Markdown/TXT/JSON, encode/decode Base64, or save a URL to PDF",
+                title: tr("Markdown / JSON / Base64 / URL-to-PDF"),
+                subtitle: tr("Convert or save Markdown/TXT/JSON, encode/decode Base64, or save a URL to PDF"),
                 category: .tools,
                 systemImage: "curlybraces",
-                keywords: ["markdown", "json", "base64", "url", "pdf", "html", "txt", "md", "save", "export", "pretty", "minify", "encode", "decode"],
+                keywords: ["Markdown / JSON / Base64 / URL-to-PDF", "markdown", "json", "base64", "url", "pdf", "html", "txt", "md", "save", "export", "pretty", "minify", "encode", "decode", "metin", "biçimlendir"],
                 shortcutHint: nil,
                 action: .openTextAndURLUtility
             )
@@ -480,11 +489,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.screen_text_ocr",
-                title: "Capture Screen Text (OCR)",
-                subtitle: "Recognize text on screen locally with Apple Vision and copy to clipboard",
+                title: tr("Capture Screen Text (OCR)"),
+                subtitle: tr("Recognize text on screen locally with Apple Vision and copy to clipboard"),
                 category: .tools,
                 systemImage: "text.viewfinder",
-                keywords: ["ocr", "screen", "text", "clipboard", "textsniper", "capture", "vision"],
+                keywords: ["Capture Screen Text (OCR)", "ocr", "screen", "text", "clipboard", "textsniper", "capture", "vision", "ekran metni", "metin yakala", "pano"],
                 shortcutHint: nil,
                 action: .captureScreenTextOCR
             )
@@ -493,11 +502,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.voice_memo",
-                title: "Record Voice Memo",
-                subtitle: "Record an on-device .m4a voice memo and queue it for conversion or transcription",
+                title: tr("Record Voice Memo"),
+                subtitle: tr("Record an on-device .m4a voice memo and queue it for conversion or transcription"),
                 category: .tools,
                 systemImage: "mic.fill",
-                keywords: ["voice", "memo", "record", "audio", "microphone", "m4a", "transcribe"],
+                keywords: ["Record Voice Memo", "voice", "memo", "record", "audio", "microphone", "m4a", "transcribe", "sesli not", "ses kaydı", "mikrofon"],
                 shortcutHint: nil,
                 action: .recordVoiceMemo
             )
@@ -506,11 +515,11 @@ enum CommandPaletteCatalog {
         items.append(
             CommandPaletteItem(
                 id: "tools.export_diagnostics",
-                title: "Export Redacted Diagnostics",
-                subtitle: "Open Privacy & Diagnostics in Settings to export a redacted .zip bundle",
+                title: tr("Export Redacted Diagnostics"),
+                subtitle: tr("Open Privacy & Diagnostics in Settings to export a redacted .zip bundle"),
                 category: .tools,
                 systemImage: "stethoscope",
-                keywords: ["diagnostics", "logs", "export", "zip", "redact", "privacy", "support"],
+                keywords: ["Export Redacted Diagnostics", "diagnostics", "logs", "export", "zip", "redact", "privacy", "support", "tanılama", "günlük", "dışa aktar"],
                 shortcutHint: nil,
                 action: .exportRedactedDiagnostics
             )
@@ -521,11 +530,11 @@ enum CommandPaletteCatalog {
             items.append(
                 CommandPaletteItem(
                     id: "audioworkspace.\(mode.rawValue.lowercased().replacingOccurrences(of: " ", with: "_"))",
-                    title: mode.rawValue,
-                    subtitle: audioWorkspaceSubtitle(for: mode),
+                    title: tr(mode.rawValue),
+                    subtitle: tr(audioWorkspaceSubtitle(for: mode)),
                     category: .audioWorkspace,
                     systemImage: mode.systemImage,
-                    keywords: audioWorkspaceKeywords(for: mode),
+                    keywords: [mode.rawValue] + audioWorkspaceKeywords(for: mode),
                     shortcutHint: nil,
                     action: .audioWorkspaceMode(mode)
                 )
@@ -536,6 +545,7 @@ enum CommandPaletteCatalog {
         for preset in presets {
             var keywords = [
                 "preset",
+                "ön ayar",
                 preset.targetFormat.displayName,
                 preset.targetFormat.fileExtension,
                 preset.isBuiltIn ? "built-in" : "custom"
@@ -547,11 +557,16 @@ enum CommandPaletteCatalog {
             if let category = preset.sourceCategoryConstraint {
                 keywords.append(category.rawValue)
             }
+            let fallbackSubtitle = String(
+                localized: "Convert to \(preset.targetFormat.displayName)",
+                bundle: bundle,
+                locale: locale
+            )
             items.append(
                 CommandPaletteItem(
                     id: "preset.\(preset.id.uuidString)",
                     title: preset.name,
-                    subtitle: preset.description ?? "Convert to \(preset.targetFormat.displayName)",
+                    subtitle: preset.description ?? fallbackSubtitle,
                     category: .preset,
                     systemImage: presetIcon(for: preset.targetFormat.category),
                     keywords: keywords,
@@ -566,11 +581,11 @@ enum CommandPaletteCatalog {
             items.append(
                 CommandPaletteItem(
                     id: "pdf.\(tool.operationID)",
-                    title: tool.title,
-                    subtitle: tool.subtitle,
+                    title: tr(tool.title),
+                    subtitle: tr(tool.subtitle),
                     category: .pdfTool,
                     systemImage: tool.systemImage,
-                    keywords: tool.keywords,
+                    keywords: [tool.title] + tool.keywords,
                     shortcutHint: nil,
                     action: .pdfTool(operationID: tool.operationID)
                 )
@@ -582,11 +597,11 @@ enum CommandPaletteCatalog {
             items.append(
                 CommandPaletteItem(
                     id: "image.\(section.rawValue.lowercased().replacingOccurrences(of: " ", with: "_"))",
-                    title: section.rawValue,
-                    subtitle: section.summary,
+                    title: tr(section.rawValue),
+                    subtitle: tr(section.summary),
                     category: .imageTool,
                     systemImage: section.iconName,
-                    keywords: imageSectionKeywords(for: section),
+                    keywords: [section.rawValue] + imageSectionKeywords(for: section),
                     shortcutHint: nil,
                     action: .imageSection(section)
                 )
@@ -601,33 +616,33 @@ enum CommandPaletteCatalog {
     ) -> (subtitle: String, shortcutID: String?, keywords: [String]) {
         switch tab {
         case .convert:
-            return ("Drop and convert files between formats", "nav_convert", ["tab", "home", "queue", "batch"])
+            return ("Drop and convert files between formats", "nav_convert", ["tab", "home", "queue", "batch", "dönüştür", "donustur", "kuyruk"])
         case .jobs:
-            return ("Monitor active, waiting, and completed conversion jobs", "nav_jobs", ["tab", "jobs center", "queue", "progress"])
+            return ("Monitor active, waiting, and completed conversion jobs", "nav_jobs", ["tab", "jobs center", "queue", "progress", "işler", "isler", "iş merkezi", "görevler"])
         case .pdfToolbox:
-            return ("Merge, split, compress, OCR, redact, and inspect PDFs", "nav_pdf", ["tab", "pdf", "document"])
+            return ("Merge, split, compress, OCR, redact, and inspect PDFs", "nav_pdf", ["tab", "pdf", "document", "pdf araçları", "belge"])
         case .audioToolbox:
-            return ("Convert, trim, normalize, and inspect audio files in Audio Workspace", "nav_audio_workspace", ["tab", "audio", "audio tools", "audio toolbox", "sound"])
+            return ("Convert, trim, normalize, and inspect audio files in Audio Workspace", "nav_audio_workspace", ["tab", "audio", "audio tools", "audio toolbox", "sound", "ses araçları"])
         case .audioWorkspace:
-            return ("Local audio library, waveform editor, and audio tools", "nav_audio_workspace", ["tab", "audio workspace", "audio tools", "audio toolbox", "music", "waveform"])
+            return ("Local audio library, waveform editor, and audio tools", "nav_audio_workspace", ["tab", "audio workspace", "audio tools", "audio toolbox", "music", "waveform", "ses çalışma alanı", "ses", "müzik"])
         case .imageToolbox:
-            return ("Convert, resize, crop, optimize, remove background, and watermark", "nav_image", ["tab", "image", "photo", "jxl", "webp"])
+            return ("Convert, resize, crop, optimize, remove background, and watermark", "nav_image", ["tab", "image", "photo", "jxl", "webp", "görsel", "görsel araçları", "resim", "fotoğraf"])
         case .metadata:
-            return ("Inspect, edit, and strip file metadata tags", "nav_metadata", ["tab", "exif", "iptc", "xmp", "privacy"])
+            return ("Inspect, edit, and strip file metadata tags", "nav_metadata", ["tab", "exif", "iptc", "xmp", "privacy", "üst veri", "ust veri", "etiket", "gizlilik"])
         case .presets:
-            return ("Manage saved conversion presets and watch folders", "nav_presets", ["tab", "presets", "watch folders"])
+            return ("Manage saved conversion presets and watch folders", "nav_presets", ["tab", "presets", "watch folders", "ön ayarlar", "on ayarlar", "izlenen klasörler"])
         case .history:
-            return ("Browse past conversions and Watch Folder activity", "nav_history", ["tab", "history", "log"])
+            return ("Browse past conversions and Watch Folder activity", "nav_history", ["tab", "history", "log", "geçmiş", "gecmis", "kayıtlar"])
         case .settings:
-            return ("Configure output defaults, appearance, and keyboard shortcuts", "nav_settings", ["tab", "preferences", "shortcuts"])
+            return ("Configure output defaults, appearance, and keyboard shortcuts", "nav_settings", ["tab", "preferences", "shortcuts", "ayarlar", "tercihler", "kısayollar"])
         case .reduceFileSize:
-            return ("Shrink audio, images, PDFs, videos, or package into a Shareable ZIP", nil, ["tab", "reduce", "compress", "zip"])
+            return ("Shrink audio, images, PDFs, videos, or package into a Shareable ZIP", nil, ["tab", "reduce", "compress", "zip", "boyut", "küçült", "sıkıştır", "sikistir"])
         case .utilities:
-            return ("Clean up folders, find duplicates, inspect archives, format text, and generate QR codes", nil, ["tab", "tools", "utilities", "cleanup", "duplicates", "qr"])
+            return ("Clean up folders, find duplicates, inspect archives, format text, and generate QR codes", nil, ["tab", "tools", "utilities", "cleanup", "duplicates", "qr", "araçlar", "araclar", "yardımcı araçlar"])
         case .captureAndMedia:
-            return ("Open Media Viewer, capture screen, OCR text, or record a voice memo", nil, ["tab", "capture", "media", "ocr", "voice"])
+            return ("Open Media Viewer, capture screen, OCR text, or record a voice memo", nil, ["tab", "capture", "media", "ocr", "voice", "yakala", "medya", "ekran"])
         case .changes:
-            return ("Inspect reversible Undo/Redo editing history across modules", "editing_history", ["tab", "changes", "undo", "redo", "history"])
+            return ("Inspect reversible Undo/Redo editing history across modules", "editing_history", ["tab", "changes", "undo", "redo", "history", "değişiklikler", "degisiklikler", "geçmiş", "gecmis", "geri al"])
         }
     }
 
@@ -645,44 +660,44 @@ enum CommandPaletteCatalog {
     private static func audioWorkspaceKeywords(for mode: AudioWorkspaceMode) -> [String] {
         switch mode {
         case .library:
-            return ["audio workspace", "library", "tracks", "playlists", "music"]
+            return ["audio workspace", "library", "tracks", "playlists", "music", "kitaplık", "kitaplik", "parçalar", "çalma listesi", "müzik"]
         case .waveformEditor:
-            return ["audio workspace", "waveform", "editor", "timeline", "trim", "cut", "mix"]
+            return ["audio workspace", "waveform", "editor", "timeline", "trim", "cut", "mix", "dalga formu", "düzenleyici", "kırp", "kirp", "kes"]
         case .audioTools:
-            return ["audio workspace", "audio tools", "audio toolbox", "toolbox", "convert", "trim", "normalize", "spotify"]
+            return ["audio workspace", "audio tools", "audio toolbox", "toolbox", "convert", "trim", "normalize", "spotify", "ses araçları", "ses", "kırp", "kirp", "normalleştir"]
         }
     }
 
     private static func imageSectionKeywords(for section: ImageToolboxSection) -> [String] {
         switch section {
         case .convert:
-            return ["image", "convert", "codec", "jxl", "webp", "avif", "heic", "png", "jpg"]
+            return ["image", "convert", "codec", "jxl", "webp", "avif", "heic", "png", "jpg", "dönüştür", "donustur", "biçim"]
         case .adjustments:
-            return ["image", "color", "light", "exposure", "levels", "curves"]
+            return ["image", "color", "light", "exposure", "levels", "curves", "renk", "ışık", "ayarlar", "pozlama"]
         case .effects:
-            return ["image", "effects", "filters", "blur", "sharpen", "grain"]
+            return ["image", "effects", "filters", "blur", "sharpen", "grain", "efekt", "filtre", "bulanıklık", "keskinlik"]
         case .rawDevelop:
-            return ["image", "raw", "camera", "dng", "cr2", "nef"]
+            return ["image", "raw", "camera", "dng", "cr2", "nef", "raw geliştir", "kamera"]
         case .crop:
-            return ["image", "crop", "geometry", "rotate", "straighten", "flip"]
+            return ["image", "crop", "geometry", "rotate", "straighten", "flip", "kırp", "kirp", "döndür", "dondur", "çevir"]
         case .resize:
-            return ["image", "resize", "dimensions", "scale", "width", "height"]
+            return ["image", "resize", "dimensions", "scale", "width", "height", "yeniden boyutlandır", "boyut", "ölçek", "olcek"]
         case .upscale:
-            return ["image", "upscale", "enlarge", "2x", "4x"]
+            return ["image", "upscale", "enlarge", "2x", "4x", "büyüt", "buyut", "çözünürlük artır"]
         case .targetSize:
-            return ["image", "optimize file size", "target size", "budget", "kb", "mb", "compress"]
+            return ["image", "optimize file size", "target size", "budget", "kb", "mb", "compress", "hedef boyut", "dosya boyutu", "sıkıştır", "sikistir"]
         case .compression:
-            return ["image", "compression", "quality", "lossless", "butteraugli"]
+            return ["image", "compression", "quality", "lossless", "butteraugli", "sıkıştırma", "sikistirma", "sıkıştır", "sikistir", "kalite"]
         case .metadata:
-            return ["image", "metadata", "exif", "gps", "privacy", "strip"]
+            return ["image", "metadata", "exif", "gps", "privacy", "strip", "üst veri", "ust veri", "gizlilik", "konum"]
         case .watermark:
-            return ["image", "watermark", "text", "logo", "overlay"]
+            return ["image", "watermark", "text", "logo", "overlay", "filigran", "damga", "yazı", "logo"]
         case .compare:
-            return ["image", "compare", "before", "after", "diff"]
+            return ["image", "compare", "before", "after", "diff", "karşılaştır", "karsilastir", "önce sonra"]
         case .colorManagement:
-            return ["image", "icc", "srgb", "display p3", "color profile"]
+            return ["image", "icc", "srgb", "display p3", "color profile", "renk profili", "renk yönetimi"]
         case .backgroundRemoval:
-            return ["image", "remove background", "transparent", "cutout", "subject", "vision"]
+            return ["image", "remove background", "transparent", "cutout", "subject", "vision", "arka plan kaldır", "arka plan", "saydam"]
         }
     }
 
@@ -741,6 +756,8 @@ enum CommandPaletteSearchEngine {
         raw
             .replacingOccurrences(of: "→", with: " to ")
             .replacingOccurrences(of: "->", with: " to ")
+            .replacingOccurrences(of: "İ", with: "i")
+            .replacingOccurrences(of: "ı", with: "i")
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
             .split(whereSeparator: \.isWhitespace)
             .joined(separator: " ")
@@ -753,8 +770,12 @@ enum CommandPaletteSearchEngine {
     ) -> Int? {
         let normTitle = normalize(item.title)
         let normCategory = normalize(item.category.rawValue)
+        let normLocalizedCategory = normalize(item.category.localizedTitle())
         let normSubtitle = normalize(item.subtitle)
-        let normKeywords = item.keywords.map { normalize($0) }
+        var normKeywords = item.keywords.map { normalize($0) }
+        if normLocalizedCategory != normCategory {
+            normKeywords.append(normLocalizedCategory)
+        }
 
         // First score against the full query string on the primary title.
         var totalScore = 0
@@ -1075,7 +1096,9 @@ enum CommandPaletteRouter {
                 if validation.hasCompatibleFiles {
                     appState.selectedTab = .convert
                     let count = validation.compatibleURLs.count
-                    appState.dropFeedbackText = "Applied preset \"\(preset.name)\" to \(count) file\(count == 1 ? "" : "s")"
+                    appState.dropFeedbackText = count == 1
+                        ? String(localized: "Applied preset \"\(preset.name)\" to 1 file")
+                        : String(localized: "Applied preset \"\(preset.name)\" to \(count) files")
                 } else {
                     appState.selectedTab = .presets
                 }
@@ -1089,6 +1112,7 @@ enum CommandPaletteRouter {
 // MARK: - Command Palette View
 
 struct CommandPaletteView: View {
+    @Environment(\.locale) private var locale
     @EnvironmentObject private var appState: AppState
     @ObservedObject var controller: CommandPaletteController
     @ObservedObject private var presetManager = PresetManager.shared
@@ -1098,7 +1122,7 @@ struct CommandPaletteView: View {
     @FocusState private var isSearchFocused: Bool
 
     private var allItems: [CommandPaletteItem] {
-        CommandPaletteCatalog.buildItems(presets: presetManager.presets)
+        CommandPaletteCatalog.buildItems(presets: presetManager.presets, locale: locale)
     }
 
     private var results: [CommandPaletteItem] {
@@ -1290,7 +1314,7 @@ struct CommandPaletteView: View {
             }
             Spacer(minLength: 0)
             let count = results.count
-            Text("\(count) \(count == 1 ? "result" : "results")")
+            Text(count == 1 ? LocalizedStringKey("1 result") : LocalizedStringKey("\(count) results"))
                 .font(AppTheme.Typography.monoCaption)
         }
         .font(AppTheme.Typography.caption)
@@ -1359,6 +1383,7 @@ private struct CommandPaletteKeycapBadge: View {
 }
 
 private struct CommandPaletteRow: View {
+    @Environment(\.locale) private var locale
     let item: CommandPaletteItem
     let isSelected: Bool
     @State private var isHovered = false
@@ -1414,7 +1439,7 @@ private struct CommandPaletteRow: View {
         )
         .onHover { isHovered = $0 }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(item.title), \(item.category.rawValue)")
+        .accessibilityLabel("\(item.title), \(item.category.localizedTitle(locale: locale))")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
     }
 }

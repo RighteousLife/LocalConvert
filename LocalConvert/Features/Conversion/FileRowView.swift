@@ -72,7 +72,7 @@ struct FileRowView: View {
                             tint: AppTheme.Colors.accent,
                             style: .rounded
                         )
-                        .help("Video Trim (\(trim.mode.rawValue))")
+                        .help("Video Trim (\(String(localized: String.LocalizationValue(trim.mode.rawValue))))")
                         .accessibilityLabel("Video trim active: \(trim.displaySummary)")
                     }
                 }
@@ -114,7 +114,7 @@ struct FileRowView: View {
                                     }
                                 }
                                 ForEach(groupedOutputFormats, id: \.group) { section in
-                                    Section(header: Text(section.group.rawValue)) {
+                                    Section(header: Text(LocalizedStringKey(section.group.rawValue))) {
                                         ForEach(section.formats) { format in
                                             Text(format.shortExtensionLabel).tag(Optional(format))
                                         }

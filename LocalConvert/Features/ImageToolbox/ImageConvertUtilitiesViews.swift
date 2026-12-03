@@ -99,7 +99,7 @@ struct ImageSmartFormatAdvisorView: View {
     private var useCasePicker: some View {
         Picker("Target Use Case", selection: $useCase) {
             ForEach(ImageIntendedUseCase.allCases) { u in
-                Text(u.rawValue).tag(u)
+                Text(LocalizedStringKey(u.rawValue)).tag(u)
             }
         }
         .labelsHidden()
@@ -227,14 +227,14 @@ struct ImageContactSheetBuilderView: View {
 
     private var sortPicker: some View {
         Picker("Sort", selection: $options.sortBy) {
-            ForEach(ImageContactSheetSort.allCases) { s in Text(s.rawValue).tag(s) }
+            ForEach(ImageContactSheetSort.allCases) { s in Text(LocalizedStringKey(s.rawValue)).tag(s) }
         }
         .frame(maxWidth: 150)
     }
 
     private var formatPicker: some View {
         Picker("Format", selection: $options.outputFormat) {
-            ForEach(ImageContactSheetFormat.allCases) { f in Text(f.rawValue).tag(f) }
+            ForEach(ImageContactSheetFormat.allCases) { f in Text(LocalizedStringKey(f.rawValue)).tag(f) }
         }
         .labelsHidden()
         .pickerStyle(.segmented)

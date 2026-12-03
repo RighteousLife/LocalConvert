@@ -773,7 +773,7 @@ struct QuickLookAndCompareView: View {
         HStack(spacing: AppTheme.Spacing.md) {
             Picker("View Mode", selection: $viewMode) {
                 ForEach(ViewMode.allCases) { mode in
-                    Text(mode.rawValue).tag(mode)
+                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                 }
             }
             .labelsHidden()

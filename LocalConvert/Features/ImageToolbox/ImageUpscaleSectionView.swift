@@ -85,7 +85,7 @@ struct ImageUpscaleSectionView: View {
                         ViewThatFits(in: .horizontal) {
                             Picker("Scaling Mode", selection: presetBinding) {
                                 ForEach(ImageUpscalePreset.allCases) { preset in
-                                    Text(preset.rawValue).tag(preset)
+                                    Text(LocalizedStringKey(preset.rawValue)).tag(preset)
                                 }
                             }
                             .labelsHidden()
@@ -147,7 +147,7 @@ struct ImageUpscaleSectionView: View {
                             Spacer(minLength: AppTheme.Spacing.sm)
                             Picker("Interpolation Algorithm", selection: $config.upscale.method) {
                                 ForEach(ImageUpscaleMethod.allCases) { m in
-                                    Text(m.rawValue).tag(m)
+                                    Text(LocalizedStringKey(m.rawValue)).tag(m)
                                 }
                             }
                             .labelsHidden()
@@ -159,7 +159,7 @@ struct ImageUpscaleSectionView: View {
                                 .foregroundStyle(.secondary)
                             Picker("Interpolation Algorithm", selection: $config.upscale.method) {
                                 ForEach(ImageUpscaleMethod.allCases) { m in
-                                    Text(m.rawValue).tag(m)
+                                    Text(LocalizedStringKey(m.rawValue)).tag(m)
                                 }
                             }
                             .labelsHidden()
@@ -194,7 +194,7 @@ struct ImageUpscaleSectionView: View {
                     if config.resizeStrategy != .none {
                         AppInfoBanner(
                             style: .info,
-                            message: "Resize (\(config.resizeStrategy.rawValue)) is also active; Upscale will enlarge the resized output dimensions."
+                            message: "Resize (\(String(localized: String.LocalizationValue(config.resizeStrategy.rawValue)))) is also active; Upscale will enlarge the resized output dimensions."
                         )
                     }
 
@@ -290,7 +290,7 @@ struct ImageUpscaleSectionView: View {
         return Button {
             binding.wrappedValue = preset
         } label: {
-            Text(preset.rawValue)
+            Text(LocalizedStringKey(preset.rawValue))
                 .font(AppTheme.Typography.caption.weight(isSelected ? .semibold : .regular))
                 .padding(.horizontal, AppTheme.Spacing.sm)
                 .padding(.vertical, AppTheme.Spacing.xs)

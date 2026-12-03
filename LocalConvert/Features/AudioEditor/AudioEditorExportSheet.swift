@@ -178,7 +178,7 @@ struct AudioEditorExportSheet: View {
             Form {
                 Picker("Export Scope", selection: $scope) {
                     ForEach(AudioExportScope.allCases) { s in
-                        Text(s.rawValue).tag(s)
+                        Text(LocalizedStringKey(s.rawValue)).tag(s)
                     }
                 }
                 .disabled(exportMode == .bitExactPassThrough)

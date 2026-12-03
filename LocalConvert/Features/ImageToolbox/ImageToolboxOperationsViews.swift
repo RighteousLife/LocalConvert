@@ -62,7 +62,7 @@ struct ImageConvertCodecSectionView: View {
                     Button {
                         activeSubTool = tool
                     } label: {
-                        Text(tool.rawValue)
+                        Text(LocalizedStringKey(tool.rawValue))
                             .lineLimit(1)
                             .frame(maxWidth: .infinity)
                     }
@@ -376,7 +376,7 @@ struct ImageResizeSectionView: View {
                     Button {
                         activeSubTool = tool
                     } label: {
-                        Text(tool.rawValue)
+                        Text(LocalizedStringKey(tool.rawValue))
                             .lineLimit(1)
                             .frame(maxWidth: .infinity)
                     }
@@ -473,7 +473,7 @@ struct ImageResizeSectionView: View {
                             }
                         )) {
                             ForEach(ImageResizeStrategy.allCases) { strat in
-                                Text(strat.rawValue).tag(strat)
+                                Text(LocalizedStringKey(strat.rawValue)).tag(strat)
                             }
                         }
                         .labelsHidden()
@@ -691,7 +691,7 @@ struct ImageResizeSectionView: View {
     private var resamplingPicker: some View {
         Picker("Resampling Filter", selection: $config.resamplingMethod) {
             ForEach(ImageResamplingMethod.allCases, id: \.self) { m in
-                Text(m.rawValue).tag(m)
+                Text(LocalizedStringKey(m.rawValue)).tag(m)
             }
         }
         .labelsHidden()
@@ -874,7 +874,7 @@ struct ImageTargetSizeSectionView: View {
 
         Picker("Unit", selection: $unit) {
             ForEach(SizeUnit.allCases) { u in
-                Text(u.rawValue).tag(u)
+                Text(LocalizedStringKey(u.rawValue)).tag(u)
             }
         }
         .labelsHidden()
@@ -920,7 +920,7 @@ struct ImageCompressionSectionView: View {
                                 applyProfile(profile)
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(profile.rawValue)
+                                    Text(LocalizedStringKey(profile.rawValue))
                                         .font(.subheadline.weight(.semibold))
                                     Text(profileDescription(profile))
                                         .font(.caption2)
@@ -1031,7 +1031,7 @@ struct ImageWatermarkSectionView: View {
 
                     Picker("Watermark Type", selection: $config.watermark.kind) {
                         ForEach(ImageWatermarkKind.allCases) { k in
-                            Text(k.rawValue).tag(k)
+                            Text(LocalizedStringKey(k.rawValue)).tag(k)
                         }
                     }
                     .labelsHidden()
@@ -1185,7 +1185,7 @@ struct ImageColorManagementSectionView: View {
                     Button {
                         activeSubTool = tool
                     } label: {
-                        Text(tool.rawValue)
+                        Text(LocalizedStringKey(tool.rawValue))
                             .lineLimit(1)
                             .frame(maxWidth: .infinity)
                     }
@@ -1275,7 +1275,7 @@ struct ImageColorManagementSectionView: View {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm + 2) {
                     Picker("Target Color Profile", selection: $config.colorTarget) {
                         ForEach(ImageColorProfileTarget.allCases) { target in
-                            Text(target.rawValue).tag(target)
+                            Text(LocalizedStringKey(target.rawValue)).tag(target)
                         }
                     }
                     .labelsHidden()
@@ -1310,7 +1310,7 @@ struct ImageBackgroundRemovalSectionView: View {
 
                     Picker("Background Fill", selection: $config.backgroundRemoval.fillMode) {
                         ForEach(ImageBackgroundFillMode.allCases) { mode in
-                            Text(mode.rawValue).tag(mode)
+                            Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                         }
                     }
                     .labelsHidden()
@@ -1364,7 +1364,7 @@ struct ImageBackgroundRemovalSectionView: View {
 
 struct AnchorGridPicker: View {
     @Binding var selection: ImageAnchorPosition
-    let title: String
+    let title: LocalizedStringKey
 
     private let rows: [[ImageAnchorPosition]] = [
         [.topLeft, .top, .topRight],
@@ -1394,7 +1394,7 @@ struct AnchorGridPicker: View {
                                     }
                             }
                             .buttonStyle(.plain)
-                            .help(pos.rawValue)
+                            .help(String(localized: String.LocalizationValue(pos.rawValue)))
                         }
                     }
                 }

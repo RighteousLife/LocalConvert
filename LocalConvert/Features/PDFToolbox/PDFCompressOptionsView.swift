@@ -18,7 +18,7 @@ struct PDFCompressOptionsView: View {
                 .foregroundStyle(.secondary)
             Picker("Image Codec", selection: $options.imageCodec) {
                 ForEach(PDFImageCompressionCodec.allCases) { codec in
-                    Text(codec.rawValue).tag(codec)
+                    Text(LocalizedStringKey(codec.rawValue)).tag(codec)
                 }
             }
             .labelsHidden()
@@ -69,7 +69,7 @@ struct PDFCompressOptionsView: View {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                     Picker("Preset", selection: $options.profile) {
                         ForEach(PDFCompressionProfile.allCases) { profile in
-                            Text(profile.rawValue).tag(profile)
+                            Text(LocalizedStringKey(profile.rawValue)).tag(profile)
                         }
                     }
                     .onChange(of: options.profile) { _, newProfile in
@@ -78,7 +78,7 @@ struct PDFCompressOptionsView: View {
                         }
                     }
 
-                    Text(options.profile.summary)
+                    Text(LocalizedStringKey(options.profile.summary))
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(.secondary)
 
@@ -86,7 +86,7 @@ struct PDFCompressOptionsView: View {
                         Divider()
                         Picker("Compression Strategy", selection: $options.strategy) {
                             ForEach(PDFCompressionStrategy.allCases) { strat in
-                                Text(strat.rawValue).tag(strat)
+                                Text(LocalizedStringKey(strat.rawValue)).tag(strat)
                             }
                         }
                         .onChange(of: options.strategy) { _, _ in options.profile = .custom }
@@ -153,9 +153,11 @@ struct PDFCompressOptionsView: View {
                     message: "Structure-Preserving mode optimizes embedded screen images while keeping vector text, links, outlines, and forms intact. Note: byte-range /Linearized Fast Web View hint tables are not written by macOS PDFKit."
                 )
             } else {
+                let grayscalePrefix = options.grayscale ? String(localized: "Grayscale, ") : ""
+                let codecName = String(localized: String.LocalizationValue(options.imageCodec.rawValue))
                 AppInfoBanner(
                     style: .warning,
-                    message: "Rasterize Pages mode re-renders each page at \(Int(options.targetDPI)) DPI (\(options.grayscale ? "Grayscale, " : "")\(options.imageCodec.rawValue)), flattening vector text, links, outlines, annotations, and forms into pixels."
+                    message: "Rasterize Pages mode re-renders each page at \(Int(options.targetDPI)) DPI (\(grayscalePrefix)\(codecName)), flattening vector text, links, outlines, annotations, and forms into pixels."
                 )
             }
         }

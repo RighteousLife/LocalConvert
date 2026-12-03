@@ -252,7 +252,7 @@ struct AudioEffectsView: View {
                             .frame(width: 155, alignment: .leading)
                         Picker("", selection: $config.noiseReduction) {
                             ForEach(AudioNoiseReductionLevel.allCases) { level in
-                                Text(level.rawValue).tag(level)
+                                Text(LocalizedStringKey(level.rawValue)).tag(level)
                             }
                         }
                         .pickerStyle(.segmented)
@@ -318,7 +318,7 @@ struct AudioEffectsView: View {
                             .frame(width: 120, alignment: .leading)
                         Picker("", selection: $config.normalizationMode) {
                             ForEach(AudioNormalizationMode.allCases) { mode in
-                                Text(mode.rawValue).tag(mode)
+                                Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                             }
                         }
                         .labelsHidden()

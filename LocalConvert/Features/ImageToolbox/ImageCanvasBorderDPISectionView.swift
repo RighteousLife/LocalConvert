@@ -80,7 +80,7 @@ struct ImageCanvasExtensionCardView: View {
                         }
                     )) {
                         ForEach(ImageCanvasExtensionMode.allCases) { m in
-                            Text(m.rawValue).tag(m)
+                            Text(LocalizedStringKey(m.rawValue)).tag(m)
                         }
                     }
                     .labelsHidden()
@@ -233,7 +233,7 @@ struct ImageCanvasExtensionCardView: View {
     private var fillPicker: some View {
         Picker("Canvas Fill", selection: $config.canvasExtension.fillMode) {
             ForEach(ImageCanvasFillMode.allCases) { f in
-                Text(f.rawValue).tag(f)
+                Text(LocalizedStringKey(f.rawValue)).tag(f)
             }
         }
         .labelsHidden()
@@ -291,7 +291,7 @@ struct ImageBorderFrameCardView: View {
 
                 Picker("Placement", selection: $config.borderFrame.placement) {
                     ForEach(ImageBorderPlacement.allCases) { p in
-                        Text(p.rawValue).tag(p)
+                        Text(LocalizedStringKey(p.rawValue)).tag(p)
                     }
                 }
                 .labelsHidden()
@@ -322,7 +322,7 @@ struct ImageBorderFrameCardView: View {
                 HStack(spacing: AppTheme.Spacing.md) {
                     Picker("Fill Style", selection: $config.borderFrame.fillStyle) {
                         ForEach(ImageBorderFillStyle.allCases) { s in
-                            Text(s.rawValue).tag(s)
+                            Text(LocalizedStringKey(s.rawValue)).tag(s)
                         }
                     }
                     .labelsHidden()

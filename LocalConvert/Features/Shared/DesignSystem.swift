@@ -106,21 +106,69 @@ enum AppTheme {
     }
 }
 
+// MARK: - Bundle-Aware Localization Helper
+
+enum AppLocalization {
+    static func bundle(for locale: Locale = .current) -> Bundle {
+        let candidates: [String] = [
+            locale.identifier,
+            locale.language.languageCode?.identifier ?? ""
+        ].filter { !$0.isEmpty }
+        for code in candidates {
+            if let path = Bundle.main.path(forResource: code, ofType: "lproj"),
+               let bundle = Bundle(path: path) {
+                return bundle
+            }
+        }
+        return .main
+    }
+
+    static func string(_ key: String, locale: Locale = .current) -> String {
+        let resolvedBundle = bundle(for: locale)
+        return String(localized: String.LocalizationValue(key), bundle: resolvedBundle, locale: locale)
+    }
+}
+
 // MARK: - Reusable Design System Components
 
 struct AppCard<Content: View>: View {
-    private let title: String?
+    private let titleText: Text?
     private let icon: String?
     private let padding: CGFloat
     @ViewBuilder private let content: Content
 
     init(
-        title: String? = nil,
+        title: LocalizedStringKey? = nil,
         icon: String? = nil,
         padding: CGFloat = AppTheme.Spacing.md,
         @ViewBuilder content: () -> Content
     ) {
-        self.title = title
+        self.titleText = title.map { Text($0) }
+        self.icon = icon
+        self.padding = padding
+        self.content = content()
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(
+        title: S,
+        icon: String? = nil,
+        padding: CGFloat = AppTheme.Spacing.md,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.titleText = Text(verbatim: String(title))
+        self.icon = icon
+        self.padding = padding
+        self.content = content()
+    }
+
+    init(
+        verbatimTitle: String?,
+        icon: String? = nil,
+        padding: CGFloat = AppTheme.Spacing.md,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.titleText = verbatimTitle.map { Text(verbatim: $0) }
         self.icon = icon
         self.padding = padding
         self.content = content()
@@ -128,14 +176,14 @@ struct AppCard<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-            if let title {
+            if let titleText {
                 HStack(spacing: AppTheme.Spacing.xs + 2) {
                     if let icon {
                         Image(systemName: icon)
                             .font(AppTheme.Typography.cardTitle)
                             .foregroundStyle(AppTheme.Colors.accent)
                     }
-                    Text(title)
+                    titleText
                         .font(AppTheme.Typography.cardTitle)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -171,12 +219,25 @@ struct AppStatusBadge: View {
         case rounded
     }
 
-    let text: String
+    private let badgeText: Text
     var tint: Color = AppTheme.Colors.accent
     var style: ShapeStyle = .capsule
 
+    init(text: LocalizedStringKey, tint: Color = AppTheme.Colors.accent, style: ShapeStyle = .capsule) {
+        self.badgeText = Text(text)
+        self.tint = tint
+        self.style = style
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(text: S, tint: Color = AppTheme.Colors.accent, style: ShapeStyle = .capsule) {
+        self.badgeText = Text(verbatim: String(text))
+        self.tint = tint
+        self.style = style
+    }
+
     var body: some View {
-        Text(text)
+        badgeText
             .font(AppTheme.Typography.badge)
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
@@ -219,11 +280,78 @@ struct AppInfoBanner: View {
     }
 
     let style: BannerStyle
-    let message: String
+    private let messageText: Text
     var icon: String? = nil
-    var actionTitle: String? = nil
+    private let actionTitleText: Text?
     var onAction: (() -> Void)? = nil
     var onDismiss: (() -> Void)? = nil
+
+    init(
+        style: BannerStyle,
+        message: LocalizedStringKey,
+        icon: String? = nil,
+        actionTitle: LocalizedStringKey? = nil,
+        onAction: (() -> Void)? = nil,
+        onDismiss: (() -> Void)? = nil
+    ) {
+        self.style = style
+        self.messageText = Text(message)
+        self.icon = icon
+        self.actionTitleText = actionTitle.map { Text($0) }
+        self.onAction = onAction
+        self.onDismiss = onDismiss
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(
+        style: BannerStyle,
+        message: S,
+        icon: String? = nil,
+        actionTitle: LocalizedStringKey? = nil,
+        onAction: (() -> Void)? = nil,
+        onDismiss: (() -> Void)? = nil
+    ) {
+        self.style = style
+        self.messageText = Text(verbatim: String(message))
+        self.icon = icon
+        self.actionTitleText = actionTitle.map { Text($0) }
+        self.onAction = onAction
+        self.onDismiss = onDismiss
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(
+        style: BannerStyle,
+        message: S,
+        icon: String? = nil,
+        actionTitle: String?,
+        onAction: (() -> Void)? = nil,
+        onDismiss: (() -> Void)? = nil
+    ) {
+        self.style = style
+        self.messageText = Text(verbatim: String(message))
+        self.icon = icon
+        self.actionTitleText = actionTitle.map { Text(verbatim: $0) }
+        self.onAction = onAction
+        self.onDismiss = onDismiss
+    }
+
+    @_disfavoredOverload
+    init(
+        style: BannerStyle,
+        message: LocalizedStringKey,
+        icon: String? = nil,
+        actionTitle: String?,
+        onAction: (() -> Void)? = nil,
+        onDismiss: (() -> Void)? = nil
+    ) {
+        self.style = style
+        self.messageText = Text(message)
+        self.icon = icon
+        self.actionTitleText = actionTitle.map { Text(verbatim: $0) }
+        self.onAction = onAction
+        self.onDismiss = onDismiss
+    }
 
     var body: some View {
         HStack(spacing: AppTheme.Spacing.sm) {
@@ -231,18 +359,20 @@ struct AppInfoBanner: View {
                 .foregroundStyle(style.color)
                 .font(.subheadline)
 
-            Text(message)
+            messageText
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 0)
 
-            if let actionTitle, let onAction {
-                Button(actionTitle, action: onAction)
-                    .controlSize(.small)
-                    .buttonStyle(.borderedProminent)
-                    .fixedSize(horizontal: true, vertical: false)
+            if let actionTitleText, let onAction {
+                Button(action: onAction) {
+                    actionTitleText
+                }
+                .controlSize(.small)
+                .buttonStyle(.borderedProminent)
+                .fixedSize(horizontal: true, vertical: false)
             }
 
             if let onDismiss {
@@ -268,29 +398,92 @@ struct AppInfoBanner: View {
 
 struct AppEmptyStateView<ExtraContent: View>: View {
     let icon: String
-    let title: String
-    let subtitle: String
+    private let titleText: Text
+    private let subtitleText: Text
     var isDropTargeted: Bool = false
-    var primaryButtonTitle: String? = nil
+    private let primaryButtonTitleText: Text?
     var primaryButtonIcon: String? = nil
     var onPrimaryAction: (() -> Void)? = nil
     @ViewBuilder var extraContent: ExtraContent
 
     init(
         icon: String,
-        title: String,
-        subtitle: String,
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey,
         isDropTargeted: Bool = false,
-        primaryButtonTitle: String? = nil,
+        primaryButtonTitle: LocalizedStringKey? = nil,
         primaryButtonIcon: String? = nil,
         onPrimaryAction: (() -> Void)? = nil,
         @ViewBuilder extraContent: () -> ExtraContent = { EmptyView() }
     ) {
         self.icon = icon
-        self.title = title
-        self.subtitle = subtitle
+        self.titleText = Text(title)
+        self.subtitleText = Text(subtitle)
         self.isDropTargeted = isDropTargeted
-        self.primaryButtonTitle = primaryButtonTitle
+        self.primaryButtonTitleText = primaryButtonTitle.map { Text($0) }
+        self.primaryButtonIcon = primaryButtonIcon
+        self.onPrimaryAction = onPrimaryAction
+        self.extraContent = extraContent()
+    }
+
+    @_disfavoredOverload
+    init<T: StringProtocol, U: StringProtocol>(
+        icon: String,
+        title: T,
+        subtitle: U,
+        isDropTargeted: Bool = false,
+        primaryButtonTitle: LocalizedStringKey? = nil,
+        primaryButtonIcon: String? = nil,
+        onPrimaryAction: (() -> Void)? = nil,
+        @ViewBuilder extraContent: () -> ExtraContent = { EmptyView() }
+    ) {
+        self.icon = icon
+        self.titleText = Text(verbatim: String(title))
+        self.subtitleText = Text(verbatim: String(subtitle))
+        self.isDropTargeted = isDropTargeted
+        self.primaryButtonTitleText = primaryButtonTitle.map { Text($0) }
+        self.primaryButtonIcon = primaryButtonIcon
+        self.onPrimaryAction = onPrimaryAction
+        self.extraContent = extraContent()
+    }
+
+    @_disfavoredOverload
+    init<T: StringProtocol, U: StringProtocol>(
+        icon: String,
+        title: T,
+        subtitle: U,
+        isDropTargeted: Bool = false,
+        primaryButtonTitle: String?,
+        primaryButtonIcon: String? = nil,
+        onPrimaryAction: (() -> Void)? = nil,
+        @ViewBuilder extraContent: () -> ExtraContent = { EmptyView() }
+    ) {
+        self.icon = icon
+        self.titleText = Text(verbatim: String(title))
+        self.subtitleText = Text(verbatim: String(subtitle))
+        self.isDropTargeted = isDropTargeted
+        self.primaryButtonTitleText = primaryButtonTitle.map { Text(verbatim: $0) }
+        self.primaryButtonIcon = primaryButtonIcon
+        self.onPrimaryAction = onPrimaryAction
+        self.extraContent = extraContent()
+    }
+
+    @_disfavoredOverload
+    init<U: StringProtocol>(
+        icon: String,
+        title: LocalizedStringKey,
+        subtitle: U,
+        isDropTargeted: Bool = false,
+        primaryButtonTitle: LocalizedStringKey? = nil,
+        primaryButtonIcon: String? = nil,
+        onPrimaryAction: (() -> Void)? = nil,
+        @ViewBuilder extraContent: () -> ExtraContent = { EmptyView() }
+    ) {
+        self.icon = icon
+        self.titleText = Text(title)
+        self.subtitleText = Text(verbatim: String(subtitle))
+        self.isDropTargeted = isDropTargeted
+        self.primaryButtonTitleText = primaryButtonTitle.map { Text($0) }
         self.primaryButtonIcon = primaryButtonIcon
         self.onPrimaryAction = onPrimaryAction
         self.extraContent = extraContent()
@@ -303,23 +496,27 @@ struct AppEmptyStateView<ExtraContent: View>: View {
                 .foregroundStyle(isDropTargeted ? AppTheme.Colors.accent : .secondary)
 
             VStack(spacing: AppTheme.Spacing.xs) {
-                Text(title)
+                titleText
                     .font(AppTheme.Typography.emptyTitle)
                     .foregroundStyle(isDropTargeted ? AppTheme.Colors.accent : .primary)
 
-                Text(subtitle)
+                subtitleText
                     .font(AppTheme.Typography.emptySubtitle)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 440)
             }
 
-            if let primaryButtonTitle, let onPrimaryAction {
+            if let primaryButtonTitleText, let onPrimaryAction {
                 Button(action: onPrimaryAction) {
                     if let primaryButtonIcon {
-                        Label(primaryButtonTitle, systemImage: primaryButtonIcon)
+                        Label {
+                            primaryButtonTitleText
+                        } icon: {
+                            Image(systemName: primaryButtonIcon)
+                        }
                     } else {
-                        Text(primaryButtonTitle)
+                        primaryButtonTitleText
                     }
                 }
                 .buttonStyle(.borderedProminent)
@@ -342,10 +539,19 @@ struct AppEmptyStateView<ExtraContent: View>: View {
 }
 
 struct AppSidebarSectionHeader: View {
-    let title: String
+    private let titleText: Text
+
+    init(title: LocalizedStringKey) {
+        self.titleText = Text(title)
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(title: S) {
+        self.titleText = Text(verbatim: String(title))
+    }
 
     var body: some View {
-        Text(title)
+        titleText
             .font(AppTheme.Typography.sidebarHeader)
             .foregroundStyle(.secondary)
             .textCase(.uppercase)
@@ -353,7 +559,7 @@ struct AppSidebarSectionHeader: View {
 }
 
 struct AppToolboxSidebarRow<Trailing: View>: View {
-    let title: String
+    private let titleText: Text
     let systemImage: String
     var isSelected: Bool = false
     @ViewBuilder var trailing: () -> Trailing
@@ -361,12 +567,25 @@ struct AppToolboxSidebarRow<Trailing: View>: View {
     @Environment(\.backgroundProminence) private var backgroundProminence
 
     init(
-        _ title: String,
+        _ title: LocalizedStringKey,
         systemImage: String,
         isSelected: Bool = false,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
-        self.title = title
+        self.titleText = Text(title)
+        self.systemImage = systemImage
+        self.isSelected = isSelected
+        self.trailing = trailing
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(
+        _ title: S,
+        systemImage: String,
+        isSelected: Bool = false,
+        @ViewBuilder trailing: @escaping () -> Trailing
+    ) {
+        self.titleText = Text(verbatim: String(title))
         self.systemImage = systemImage
         self.isSelected = isSelected
         self.trailing = trailing
@@ -380,7 +599,7 @@ struct AppToolboxSidebarRow<Trailing: View>: View {
                 .frame(width: 22, alignment: .center)
                 .foregroundStyle(backgroundProminence == .increased ? Color.white : AppTheme.Colors.accent)
 
-            Text(title)
+            titleText
                 .lineLimit(1)
                 .truncationMode(.tail)
 
@@ -394,7 +613,18 @@ struct AppToolboxSidebarRow<Trailing: View>: View {
 
 extension AppToolboxSidebarRow where Trailing == EmptyView {
     init(
-        _ title: String,
+        _ title: LocalizedStringKey,
+        systemImage: String,
+        isSelected: Bool = false
+    ) {
+        self.init(title, systemImage: systemImage, isSelected: isSelected) {
+            EmptyView()
+        }
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(
+        _ title: S,
         systemImage: String,
         isSelected: Bool = false
     ) {
@@ -415,13 +645,24 @@ struct AppSidebarIndicatorDot: View {
 }
 
 struct AppToolboxSidebarHeader: View {
-    let title: String
+    private let titleText: Text
     var badgeText: String? = nil
+
+    init(title: LocalizedStringKey, badgeText: String? = nil) {
+        self.titleText = Text(title)
+        self.badgeText = badgeText
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(title: S, badgeText: String? = nil) {
+        self.titleText = Text(verbatim: String(title))
+        self.badgeText = badgeText
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: AppTheme.Spacing.xs + 2) {
-                Text(title)
+                titleText
                     .font(AppTheme.Typography.sectionTitle)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -439,9 +680,22 @@ struct AppToolboxSidebarHeader: View {
 }
 
 struct AppHeaderPill: View {
-    let text: String
+    private let pillText: Text
     var systemImage: String? = nil
     var tint: Color = .secondary
+
+    init(text: LocalizedStringKey, systemImage: String? = nil, tint: Color = .secondary) {
+        self.pillText = Text(text)
+        self.systemImage = systemImage
+        self.tint = tint
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(text: S, systemImage: String? = nil, tint: Color = .secondary) {
+        self.pillText = Text(verbatim: String(text))
+        self.systemImage = systemImage
+        self.tint = tint
+    }
 
     var body: some View {
         HStack(spacing: AppTheme.Spacing.xs) {
@@ -449,7 +703,7 @@ struct AppHeaderPill: View {
                 Image(systemName: systemImage)
                     .font(AppTheme.Typography.badge)
             }
-            Text(text)
+            pillText
                 .font(AppTheme.Typography.monoCaption)
                 .lineLimit(1)
         }
@@ -463,12 +717,21 @@ struct AppHeaderPill: View {
 }
 
 struct AppLoadingStateView: View {
-    let message: String
+    private let messageText: Text
+
+    init(message: LocalizedStringKey) {
+        self.messageText = Text(message)
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(message: S) {
+        self.messageText = Text(verbatim: String(message))
+    }
 
     var body: some View {
         VStack(spacing: AppTheme.Spacing.md) {
             ProgressView()
-            Text(message)
+            messageText
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(.secondary)
         }
@@ -478,19 +741,32 @@ struct AppLoadingStateView: View {
 }
 
 struct AppToolboxHeader<Accessory: View>: View {
-    let title: String
-    let subtitle: String
+    private let titleText: Text
+    private let subtitleText: Text
     var metadataText: String? = nil
     @ViewBuilder var accessory: Accessory
 
     init(
-        title: String,
-        subtitle: String,
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey,
         metadataText: String? = nil,
         @ViewBuilder accessory: () -> Accessory = { EmptyView() }
     ) {
-        self.title = title
-        self.subtitle = subtitle
+        self.titleText = Text(title)
+        self.subtitleText = Text(subtitle)
+        self.metadataText = metadataText
+        self.accessory = accessory()
+    }
+
+    @_disfavoredOverload
+    init<T: StringProtocol, U: StringProtocol>(
+        title: T,
+        subtitle: U,
+        metadataText: String? = nil,
+        @ViewBuilder accessory: () -> Accessory = { EmptyView() }
+    ) {
+        self.titleText = Text(verbatim: String(title))
+        self.subtitleText = Text(verbatim: String(subtitle))
         self.metadataText = metadataText
         self.accessory = accessory()
     }
@@ -499,7 +775,7 @@ struct AppToolboxHeader<Accessory: View>: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
-                    Text(title)
+                    titleText
                         .font(AppTheme.Typography.pageTitle)
                         .lineLimit(1)
 
@@ -514,7 +790,7 @@ struct AppToolboxHeader<Accessory: View>: View {
 
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                     HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
-                        Text(title)
+                        titleText
                             .font(AppTheme.Typography.pageTitle)
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -530,7 +806,7 @@ struct AppToolboxHeader<Accessory: View>: View {
                 }
             }
 
-            Text(subtitle)
+            subtitleText
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
@@ -550,18 +826,31 @@ struct AppFileSelectionStripItem: Identifiable {
 }
 
 struct AppFileSelectionStrip<Trailing: View>: View {
-    let title: String
+    private let titleText: Text
     let items: [AppFileSelectionStripItem]
     let onToggleItem: (UUID) -> Void
     @ViewBuilder var trailingControls: Trailing
 
     init(
-        title: String,
+        title: LocalizedStringKey,
         items: [AppFileSelectionStripItem],
         onToggleItem: @escaping (UUID) -> Void,
         @ViewBuilder trailingControls: () -> Trailing
     ) {
-        self.title = title
+        self.titleText = Text(title)
+        self.items = items
+        self.onToggleItem = onToggleItem
+        self.trailingControls = trailingControls()
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(
+        title: S,
+        items: [AppFileSelectionStripItem],
+        onToggleItem: @escaping (UUID) -> Void,
+        @ViewBuilder trailingControls: () -> Trailing
+    ) {
+        self.titleText = Text(verbatim: String(title))
         self.items = items
         self.onToggleItem = onToggleItem
         self.trailingControls = trailingControls()
@@ -573,7 +862,7 @@ struct AppFileSelectionStrip<Trailing: View>: View {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: AppTheme.Spacing.sm) {
-                        Text(title)
+                        titleText
                             .font(AppTheme.Typography.caption.weight(.medium))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -583,7 +872,7 @@ struct AppFileSelectionStrip<Trailing: View>: View {
                     }
 
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                        Text(title)
+                        titleText
                             .font(AppTheme.Typography.caption.weight(.medium))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -632,7 +921,7 @@ struct AppFileSelectionStrip<Trailing: View>: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(item.formatLabel.isEmpty ? item.title : "\(item.title), \(item.formatLabel)")
-                            .accessibilityValue(item.isSelected ? "Selected" : "Not selected")
+                            .accessibilityValue(item.isSelected ? Text("Selected") : Text("Not selected"))
                         }
                     }
                 }

@@ -47,7 +47,15 @@ struct PDFArchivalView: View {
                         Button {
                             validateSelectedFile()
                         } label: {
-                            Label(isValidating ? "Validating..." : "Validate Current PDF Against \(selectedProfile.rawValue)", systemImage: "checkmark.shield")
+                            Label {
+                                Text(
+                                    isValidating
+                                        ? LocalizedStringKey("Validating...")
+                                        : LocalizedStringKey("Validate Current PDF Against \(selectedProfile.rawValue)")
+                                )
+                            } icon: {
+                                Image(systemName: "checkmark.shield")
+                            }
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
@@ -62,7 +70,11 @@ struct PDFArchivalView: View {
                         HStack(spacing: AppTheme.Spacing.xs) {
                             Image(systemName: report.isCompliant ? "checkmark.circle.fill" : "xmark.octagon.fill")
                                 .foregroundStyle(report.isCompliant ? AppTheme.Colors.success : AppTheme.Colors.error)
-                            Text(report.isCompliant ? "Passed checks for \(report.profile.rawValue)" : "Failed \(report.failedRequirements.count) requirement(s) for \(report.profile.rawValue)")
+                            Text(
+                                report.isCompliant
+                                    ? LocalizedStringKey("Passed checks for \(report.profile.rawValue)")
+                                    : LocalizedStringKey("Failed \(report.failedRequirements.count) requirement(s) for \(report.profile.rawValue)")
+                            )
                                 .font(AppTheme.Typography.subheadline)
                                 .fontWeight(.semibold)
                             Spacer()

@@ -29,7 +29,7 @@ struct AudioEffectChainEditorView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
             Picker("FX Target", selection: $scope) {
-                ForEach(ScopeSelection.allCases) { s in Text(s.rawValue).tag(s) }
+                ForEach(ScopeSelection.allCases) { s in Text(LocalizedStringKey(s.rawValue)).tag(s) }
             }
             .labelsHidden()
             .pickerStyle(.segmented)
@@ -75,7 +75,7 @@ struct AudioEffectChainEditorView: View {
                             Button {
                                 store.addEffectSlot(kind, to: target)
                             } label: {
-                                Label(kind.rawValue, systemImage: kind.systemImage)
+                                Label(LocalizedStringKey(kind.rawValue), systemImage: kind.systemImage)
                             }
                         }
                     }
@@ -97,7 +97,9 @@ struct AudioEffectChainEditorView: View {
                 }
 
                 if slots.isEmpty {
-                    Text("No live effects on this \(scope.rawValue.lowercased()). Use '+ Add FX' or load a preset.")
+                    Text(scope == .track
+                         ? "No live effects on this track. Use '+ Add FX' or load a preset."
+                         : "No live effects on Master. Use '+ Add FX' or load a preset.")
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 4)
@@ -107,7 +109,9 @@ struct AudioEffectChainEditorView: View {
                     }
                 }
             } else {
-                Text("Select a \(scope.rawValue.lowercased()) to configure its real-time effect chain.")
+                Text(scope == .track
+                     ? "Select a track to configure its real-time effect chain."
+                     : "Open a project to configure the master effect chain.")
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(.secondary)
             }
@@ -128,7 +132,7 @@ struct AudioEffectChainEditorView: View {
                 }
                 .buttonStyle(.plain)
 
-                Text(slot.kind.rawValue)
+                Text(LocalizedStringKey(slot.kind.rawValue))
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -251,7 +255,7 @@ struct AudioEffectChainEditorView: View {
                             }
                         }
                     )) {
-                        ForEach(EQFilterType.allCases) { ft in Text(ft.rawValue).tag(ft) }
+                        ForEach(EQFilterType.allCases) { ft in Text(LocalizedStringKey(ft.rawValue)).tag(ft) }
                     }
                     .labelsHidden()
                     .controlSize(.mini)
@@ -392,7 +396,7 @@ struct AudioEffectChainEditorView: View {
                 }
             }
         )) {
-            ForEach(ReverbRoomPreset.allCases) { r in Text(r.rawValue).tag(r) }
+            ForEach(ReverbRoomPreset.allCases) { r in Text(LocalizedStringKey(r.rawValue)).tag(r) }
         }
         .controlSize(.mini)
 

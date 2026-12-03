@@ -189,7 +189,7 @@ struct PDFPageNormalizationView: View {
     private var customUnitPicker: some View {
         Picker("Unit", selection: $customUnit) {
             ForEach(PDFMeasurementUnit.allCases) { unit in
-                Text(unit.rawValue).tag(unit)
+                Text(LocalizedStringKey(unit.rawValue)).tag(unit)
             }
         }
         .labelsHidden()

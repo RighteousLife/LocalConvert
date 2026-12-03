@@ -611,14 +611,14 @@ struct PDFPageOrganizerAndSecurityView: View {
                     HStack(spacing: AppTheme.Spacing.md) {
                         Picker("Position", selection: $pageNumberPosition) {
                             ForEach(PDFPageNumberPosition.allCases) { pos in
-                                Text(pos.rawValue).tag(pos)
+                                Text(LocalizedStringKey(pos.rawValue)).tag(pos)
                             }
                         }
                         .frame(maxWidth: 170)
 
                         Picker("Format", selection: $pageNumberFormat) {
                             ForEach(PDFPageNumberFormat.allCases) { fmt in
-                                Text(fmt.rawValue).tag(fmt)
+                                Text(LocalizedStringKey(fmt.rawValue)).tag(fmt)
                             }
                         }
                         .frame(maxWidth: 120)
@@ -640,12 +640,12 @@ struct PDFPageOrganizerAndSecurityView: View {
                         HStack(spacing: AppTheme.Spacing.sm) {
                             Picker("Position", selection: $pageNumberPosition) {
                                 ForEach(PDFPageNumberPosition.allCases) { pos in
-                                    Text(pos.rawValue).tag(pos)
+                                    Text(LocalizedStringKey(pos.rawValue)).tag(pos)
                                 }
                             }
                             Picker("Format", selection: $pageNumberFormat) {
                                 ForEach(PDFPageNumberFormat.allCases) { fmt in
-                                    Text(fmt.rawValue).tag(fmt)
+                                    Text(LocalizedStringKey(fmt.rawValue)).tag(fmt)
                                 }
                             }
                         }

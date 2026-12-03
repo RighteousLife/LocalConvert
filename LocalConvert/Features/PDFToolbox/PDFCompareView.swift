@@ -112,7 +112,7 @@ struct PDFCompareView: View {
                                     Text("Slot \(pd.pageNumber)")
                                         .font(AppTheme.Typography.caption)
                                         .fontWeight(.semibold)
-                                    Text(pd.status.rawValue)
+                                    Text(LocalizedStringKey(pd.status.rawValue))
                                         .font(.caption2)
                                         .lineLimit(1)
                                 }

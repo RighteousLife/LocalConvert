@@ -859,7 +859,7 @@ struct WatchFolderEditSheetView: View {
 
                     Picker("Output Destination", selection: $outputMode) {
                         ForEach(OutputMode.allCases) { mode in
-                            Text(mode.rawValue).tag(mode)
+                            Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                         }
                     }
 
@@ -886,7 +886,7 @@ struct WatchFolderEditSheetView: View {
 
                     Picker("If Output Exists", selection: $collisionPolicy) {
                         ForEach(ExistingFileHandling.allCases, id: \.self) { policy in
-                            Text(policy.rawValue).tag(policy)
+                            Text(LocalizedStringKey(policy.rawValue)).tag(policy)
                         }
                     }
                 }

@@ -100,7 +100,7 @@ struct ImageCropRotateSectionView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
             Picker("Geometry Tool", selection: $editorMode) {
                 ForEach(CropEditorMode.allCases) { m in
-                    Text(m.rawValue).tag(m)
+                    Text(LocalizedStringKey(m.rawValue)).tag(m)
                 }
             }
             .labelsHidden()
@@ -174,7 +174,7 @@ struct ImageCropRotateSectionView: View {
                 .foregroundStyle(.secondary)
             Picker("Grid Overlay", selection: $config.cropTransform.overlayGrid) {
                 ForEach(ImageCropOverlayGrid.allCases) { g in
-                    Text(g.rawValue).tag(g)
+                    Text(LocalizedStringKey(g.rawValue)).tag(g)
                 }
             }
             .labelsHidden()
@@ -744,7 +744,7 @@ struct ImageCropRotateSectionView: View {
                         Button {
                             applyAspectRatioPreset(preset)
                         } label: {
-                            Text(preset.rawValue)
+                            Text(LocalizedStringKey(preset.rawValue))
                                 .font(AppTheme.Typography.caption.weight(isSelected ? .semibold : .regular))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, AppTheme.Spacing.xs + 1)
@@ -897,7 +897,7 @@ struct ImageCropRotateSectionView: View {
                             HStack(spacing: AppTheme.Spacing.xs) {
                                 Image(systemName: shape.systemImage)
                                     .font(AppTheme.Typography.caption)
-                                Text(shape.rawValue)
+                                Text(LocalizedStringKey(shape.rawValue))
                                     .font(AppTheme.Typography.caption.weight(selected ? .semibold : .regular))
                                     .lineLimit(1)
                             }
@@ -1032,7 +1032,7 @@ struct ImageCropRotateSectionView: View {
                 .foregroundStyle(.secondary)
             Picker("Outside Area Fill", selection: $config.cropTransform.shapeBackgroundFill) {
                 ForEach(ImageBackgroundFillMode.allCases) { m in
-                    Text(m.rawValue).tag(m)
+                    Text(LocalizedStringKey(m.rawValue)).tag(m)
                 }
             }
             .labelsHidden()

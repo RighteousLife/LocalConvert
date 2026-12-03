@@ -245,8 +245,8 @@ struct AudioToolboxView: View {
 
         VStack(spacing: 0) {
             AppToolboxHeader(
-                title: selectedSection.rawValue,
-                subtitle: selectedSection.summary,
+                title: LocalizedStringKey(selectedSection.rawValue),
+                subtitle: LocalizedStringKey(selectedSection.summary),
                 metadataText: selectedSection == .spotifyCompatibility ? nil : audioMetadataText
             )
 
@@ -958,7 +958,7 @@ struct AudioToolboxView: View {
         HStack(spacing: AppTheme.Spacing.sm) {
             Picker("Scope", selection: configBinding.silenceTrimScope) {
                 ForEach(AudioSilenceTrimScope.allCases) { scope in
-                    Text(scope.rawValue).tag(scope)
+                    Text(LocalizedStringKey(scope.rawValue)).tag(scope)
                 }
             }
             .frame(minWidth: 150, maxWidth: 210)

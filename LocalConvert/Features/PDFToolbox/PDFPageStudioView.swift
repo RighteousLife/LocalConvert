@@ -475,7 +475,7 @@ struct PDFPageStudioView: View {
 
             Picker("Scaling Behavior", selection: $resizeMode) {
                 ForEach(PDFPageResizeMode.allCases) { mode in
-                    Text(mode.rawValue).tag(mode)
+                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                 }
             }
             Toggle("Match each page's portrait/landscape orientation", isOn: $resizeMatchOrientation)

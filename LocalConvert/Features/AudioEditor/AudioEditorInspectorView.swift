@@ -133,7 +133,7 @@ struct AudioEditorInspectorView: View {
                             }
                         }
                     )) {
-                        ForEach(ClipFadeCurve.allCases) { c in Text(c.rawValue).tag(c) }
+                        ForEach(ClipFadeCurve.allCases) { c in Text(LocalizedStringKey(c.rawValue)).tag(c) }
                     }
                     .controlSize(.mini)
                 }
@@ -175,7 +175,7 @@ struct AudioEditorInspectorView: View {
                             }
                         }
                     )) {
-                        ForEach(ClipFadeCurve.allCases) { c in Text(c.rawValue).tag(c) }
+                        ForEach(ClipFadeCurve.allCases) { c in Text(LocalizedStringKey(c.rawValue)).tag(c) }
                     }
                     .controlSize(.mini)
                 }
@@ -189,7 +189,7 @@ struct AudioEditorInspectorView: View {
                     }
                 }
             )) {
-                ForEach(ClipFadeCurve.allCases) { c in Text(c.rawValue).tag(c) }
+                ForEach(ClipFadeCurve.allCases) { c in Text(LocalizedStringKey(c.rawValue)).tag(c) }
             }
 
             Picker("Channels", selection: Binding(
@@ -200,7 +200,7 @@ struct AudioEditorInspectorView: View {
                     }
                 }
             )) {
-                ForEach(AudioEditorChannelMode.allCases) { m in Text(m.rawValue).tag(m) }
+                ForEach(AudioEditorChannelMode.allCases) { m in Text(LocalizedStringKey(m.rawValue)).tag(m) }
             }
 
             Toggle("Swap L/R Channels", isOn: Binding(

@@ -271,7 +271,7 @@ struct PDFAnnotationStudioView: View {
     private var zoomSegmentedPicker: some View {
         Picker("Zoom", selection: $zoomMode) {
             ForEach(ZoomMode.allCases) { mode in
-                Text(mode.rawValue).tag(mode)
+                Text(LocalizedStringKey(mode.rawValue)).tag(mode)
             }
         }
         .pickerStyle(.segmented)
@@ -292,7 +292,7 @@ struct PDFAnnotationStudioView: View {
                 activeStyle.opacity = 1.0
             }
         } label: {
-            Label(tool.rawValue, systemImage: tool.systemImage)
+            Label(LocalizedStringKey(tool.rawValue), systemImage: tool.systemImage)
                 .font(AppTheme.Typography.caption)
                 .lineLimit(1)
         }
@@ -586,7 +586,12 @@ struct PDFAnnotationStudioView: View {
         let selectedRecord = draft.records.first(where: { $0.id == selectedAnnotationID })
 
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-            AppCard(title: selectedRecord == nil ? "Default Style" : "\(selectedRecord!.kind.rawValue) Style", icon: "slider.horizontal.3") {
+            AppCard(
+                title: selectedRecord == nil
+                    ? LocalizedStringKey("Default Style")
+                    : LocalizedStringKey("\(String(localized: String.LocalizationValue(selectedRecord!.kind.rawValue))) Style"),
+                icon: "slider.horizontal.3"
+            ) {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                     // Color swatches + ColorPicker
                     Text("Color")
@@ -781,7 +786,7 @@ struct PDFAnnotationStudioView: View {
                 .font(.caption)
                 .foregroundStyle(swatch)
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(rec.kind.rawValue) • p.\(rec.pageIndex + 1)")
+                Text("\(String(localized: String.LocalizationValue(rec.kind.rawValue))) • p.\(rec.pageIndex + 1)")
                     .font(AppTheme.Typography.caption)
                     .fontWeight(isSelected ? .semibold : .regular)
                 if !rec.contents.isEmpty {

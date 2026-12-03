@@ -428,7 +428,8 @@ struct LocalConvertApp: App {
                     isPresented: $urlSchemeCoordinator.isConfirmationPresented,
                     presenting: urlSchemeCoordinator.pendingConversionRequest
                 ) { request in
-                    Button("Convert \(request.stagedURLs.count == 1 ? "File" : "\(request.stagedURLs.count) Files")") {
+                    let count = request.stagedURLs.count
+                    Button(count == 1 ? String(localized: "Convert File") : String(localized: "Convert \(count) Files")) {
                         urlSchemeCoordinator.confirmPendingConversion(appState: appState)
                     }
                     .accessibilityIdentifier("url_scheme.confirm_button")

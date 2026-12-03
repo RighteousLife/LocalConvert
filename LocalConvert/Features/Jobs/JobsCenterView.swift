@@ -108,9 +108,15 @@ struct JobsCenterView: View {
     }
 
     private var filteredEmptyStateView: some View {
-        AppEmptyStateView(
+        let emptyTitle: LocalizedStringKey = switch filter {
+        case .all: "No Conversion Jobs"
+        case .active: "No Active Jobs"
+        case .completed: "No Completed Jobs"
+        case .failed: "No Failed Jobs"
+        }
+        return AppEmptyStateView(
             icon: "line.3.horizontal.decrease.circle",
-            title: "No \(filter.rawValue) Jobs",
+            title: emptyTitle,
             subtitle: "Try selecting 'All' to see all conversion jobs.",
             primaryButtonTitle: "Show All Jobs",
             onPrimaryAction: { filter = .all }
