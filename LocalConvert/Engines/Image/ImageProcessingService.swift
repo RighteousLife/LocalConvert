@@ -570,11 +570,14 @@ enum ImageProcessingService {
         }
         try Task.checkCancellation()
 
-        // 4B. Conventional High-Quality Upscale (2x-4x, Custom Scale, Target Size)
+        // 4B. Conventional High-Quality or Optional Local CoreML Super-Resolution Upscale
         if config.upscale.enabled {
             progress(0.64, "Upscaling (\(config.upscale.method.rawValue))...")
             if let maxPrev = previewMaxDimension {
                 var proxyUpCfg = config.upscale
+                if proxyUpCfg.method == .coreMLSuperResolution {
+                    proxyUpCfg.method = .lanczosDetail
+                }
                 let capScale = min(1.0, Double(maxPrev) / Double(max(1, max(expectedOut.width, expectedOut.height))))
                 proxyUpCfg.preset = .targetDimensions
                 proxyUpCfg.targetWidth = max(1, Int((Double(expectedOut.width) * capScale).rounded()))
@@ -582,6 +585,40 @@ enum ImageProcessingService {
                 proxyUpCfg.preserveAspectRatio = false
                 let upRes = try ImageUpscaleService.upscale(cgImage: working, config: proxyUpCfg)
                 working = upRes.cgImage
+            } else if config.upscale.method == .coreMLSuperResolution {
+                let resolvedModel = await MainActor.run { () -> (CoreMLUpscaleModelDescriptor, URL)? in
+                    let manager = CoreMLUpscaleModelManager.shared
+                    guard let desc = manager.descriptor(for: config.upscale.coreMLModelID),
+                          let url = manager.compiledModelURL(for: desc.id) else {
+                        return nil
+                    }
+                    return (desc, url)
+                }
+                if let (descriptor, modelURL) = resolvedModel {
+                    let targetDims = ImageDimensionCalculator.upscaledDimensions(
+                        currentWidth: working.width,
+                        currentHeight: working.height,
+                        upscale: config.upscale
+                    )
+                    working = try await CoreMLUpscaleEngine.upscale(
+                        cgImage: working,
+                        descriptor: descriptor,
+                        modelURL: modelURL,
+                        targetWidth: targetDims.width,
+                        targetHeight: targetDims.height,
+                        progress: nil
+                    )
+                    progress(0.68, "CoreML super-resolution complete")
+                    if targetDims.clampedByMemoryGuard {
+                        warnings.append("Upscale output exceeded safety bounds (16,384 px edge / 100 MP limit) and was clamped to \(working.width)×\(working.height).")
+                    }
+                } else {
+                    var fallbackCfg = config.upscale
+                    fallbackCfg.method = .lanczosDetail
+                    let upRes = try ImageUpscaleService.upscale(cgImage: working, config: fallbackCfg)
+                    working = upRes.cgImage
+                    warnings.append(String(localized: "No local CoreML super-resolution model is installed; used native Lanczos + Detail Recovery instead."))
+                }
             } else {
                 let upRes = try ImageUpscaleService.upscale(cgImage: working, config: config.upscale)
                 working = upRes.cgImage

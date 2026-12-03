@@ -1,19 +1,21 @@
 import Foundation
 import AppKit
 import ImageIO
+import Combine
 import os.log
 
 // MARK: - Conversion Queue
 
-/// Manages a queue of conversion jobs with configurable concurrency limits
+/// Manages a queue of conversion jobs with configurable energy-aware concurrency limits,
+/// sleep-prevention assertions, and post-batch completion actions.
 @MainActor
 final class ConversionQueue: ObservableObject {
     
     private let logger = Logger(subsystem: "com.localconvert.app", category: "ConversionQueue")
     
-    /// Maximum number of concurrent conversions
+    /// Dynamic maximum number of concurrent conversions considering battery & Low Power Mode.
     var maxConcurrent: Int {
-        AppSettings.shared.concurrentConversions.count
+        currentConcurrencyDecision().maxWorkers
     }
     
     @Published private(set) var pendingJobs: [ConversionJob] = []
@@ -22,6 +24,12 @@ final class ConversionQueue: ObservableObject {
     @Published private(set) var failedCount: Int = 0
     @Published private(set) var cancelledCount: Int = 0
     @Published private(set) var totalCount: Int = 0
+
+    // Energy & sleep state published for Jobs UI
+    @Published private(set) var isEnergyThrottled: Bool = false
+    @Published private(set) var effectiveWorkerLimit: Int = 1
+    @Published private(set) var isPreventingSystemSleep: Bool = false
+    @Published private(set) var pendingSleepCountdownSeconds: Int? = nil
     
     /// Optional callback invoked when a batch starts from an idle queue
     var onQueueStarted: (@MainActor () -> Void)?
@@ -31,12 +39,22 @@ final class ConversionQueue: ObservableObject {
     
     private let conversionManager: ConversionManager
     private let undoCoordinator: UndoRedoCoordinator
+    private let settings: AppSettings
+    private let powerEnvironmentProvider: @Sendable () -> PowerEnvironmentSnapshot
+    private let sleepAssertionController: SystemSleepAssertionController
+    private let sleepExecutor: (@MainActor () -> Void)?
+    private let completionActionHandler: (@MainActor (BatchCompletionAction, [URL], Int, Int, Int) -> Void)?
+    private let sleepCountdownDurationSeconds: Int
+
     private(set) var batchCompletedOutputURLs: [URL] = []
     private(set) var lastBatchCompletedOutputURLs: [URL] = []
     private var inFlightJobIDs: Set<UUID> = []
     private var inFlightJobCosts: [UUID: Int] = [:]
     private var preCancelledInFlightJobIDs: Set<UUID> = []
     private var pendingUndoChain: Task<Void, Never>?
+    private var sleepCountdownTask: Task<Void, Never>?
+    private var settingsCancellable: AnyCancellable?
+    private var wasBatchManuallyCancelled: Bool = false
     private(set) var activeWorkloadCost: Int = 0
 
     nonisolated static func jobSlotCost(for job: ConversionJob) -> Int {
@@ -74,16 +92,90 @@ final class ConversionQueue: ObservableObject {
     
     init(
         conversionManager: ConversionManager,
-        undoCoordinator: UndoRedoCoordinator = .shared
+        undoCoordinator: UndoRedoCoordinator = .shared,
+        settings: AppSettings = .shared,
+        powerEnvironmentProvider: @escaping @Sendable () -> PowerEnvironmentSnapshot = { .live() },
+        sleepAssertionController: SystemSleepAssertionController? = nil,
+        sleepExecutor: (@MainActor () -> Void)? = nil,
+        completionActionHandler: (@MainActor (BatchCompletionAction, [URL], Int, Int, Int) -> Void)? = nil,
+        sleepCountdownSeconds: Int = 10
     ) {
         self.conversionManager = conversionManager
         self.undoCoordinator = undoCoordinator
+        self.settings = settings
+        self.powerEnvironmentProvider = powerEnvironmentProvider
+        self.sleepAssertionController = sleepAssertionController ?? SystemSleepAssertionController()
+        self.sleepExecutor = sleepExecutor
+        self.completionActionHandler = completionActionHandler
+        self.sleepCountdownDurationSeconds = max(1, sleepCountdownSeconds)
+
         self.conversionManager.onPendingCancel = { [weak self] jobId in
             self?.handleExternalCancellation(jobId: jobId)
         }
         self.conversionManager.onActiveRemove = { [weak self] jobId in
             self?.handleExternalRemoval(jobId: jobId)
         }
+
+        let initial = currentConcurrencyDecision()
+        self.effectiveWorkerLimit = initial.maxWorkers
+        self.isEnergyThrottled = initial.isEnergyThrottled
+
+        settingsCancellable = settings.objectWillChange.sink { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshPowerStateAndSchedule()
+            }
+        }
+        NotificationCenter.default.addObserver(
+            forName: NSNotification.Name.NSProcessInfoPowerStateDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshPowerStateAndSchedule()
+            }
+        }
+    }
+
+    func currentConcurrencyDecision() -> EffectiveConcurrencyDecision {
+        QueuePowerController.resolveConcurrency(
+            configured: settings.concurrentConversions,
+            reduceOnBatteryOrLowPower: settings.reduceConcurrencyOnBatteryOrLowPower,
+            batteryWorkerCap: settings.batteryModeMaxWorkers,
+            environment: powerEnvironmentProvider()
+        )
+    }
+
+    func refreshPowerStateAndSchedule() {
+        let decision = currentConcurrencyDecision()
+        effectiveWorkerLimit = decision.maxWorkers
+        isEnergyThrottled = decision.isEnergyThrottled
+        if isProcessing {
+            syncSleepAssertion(shouldHold: settings.preventSleepWhileConverting)
+            processNext()
+        } else {
+            syncSleepAssertion(shouldHold: false)
+        }
+    }
+
+    func cancelPendingSleepCountdown() {
+        sleepCountdownTask?.cancel()
+        sleepCountdownTask = nil
+        pendingSleepCountdownSeconds = nil
+    }
+
+    func releasePowerAssertionsForTermination() {
+        cancelPendingSleepCountdown()
+        sleepAssertionController.releaseIfHeld()
+        isPreventingSystemSleep = false
+    }
+
+    private func syncSleepAssertion(shouldHold: Bool) {
+        if shouldHold {
+            _ = sleepAssertionController.acquireIfNeeded()
+        } else {
+            sleepAssertionController.releaseIfHeld()
+        }
+        isPreventingSystemSleep = sleepAssertionController.isAssertionHeld
     }
     
     // MARK: - Queue Management
@@ -91,11 +183,13 @@ final class ConversionQueue: ObservableObject {
     /// Enqueue multiple jobs for processing
     func enqueue(jobs: [ConversionJob]) {
         guard !jobs.isEmpty else { return }
+        cancelPendingSleepCountdown()
         if activeJobCount == 0 && pendingJobs.isEmpty {
             completedCount = 0
             failedCount = 0
             cancelledCount = 0
             totalCount = 0
+            wasBatchManuallyCancelled = false
             preCancelledInFlightJobIDs.removeAll()
             batchCompletedOutputURLs.removeAll()
         }
@@ -104,6 +198,7 @@ final class ConversionQueue: ObservableObject {
         }
         pendingJobs.append(contentsOf: jobs)
         totalCount += jobs.count
+        syncSleepAssertion(shouldHold: settings.preventSleepWhileConverting)
         onQueueStarted?()
         processNext()
         
@@ -117,6 +212,8 @@ final class ConversionQueue: ObservableObject {
     
     /// Cancel all pending and active jobs
     func cancelAll() {
+        cancelPendingSleepCountdown()
+        wasBatchManuallyCancelled = true
         let pendingCount = pendingJobs.count
         pendingJobs.removeAll()
         let activeToCancel = inFlightJobIDs.subtracting(preCancelledInFlightJobIDs)
@@ -129,6 +226,7 @@ final class ConversionQueue: ObservableObject {
         activeWorkloadCost = 0
         batchCompletedOutputURLs.removeAll()
         conversionManager.cancelAll()
+        syncSleepAssertion(shouldHold: false)
         onQueueCompleted?()
         
         logger.info("All jobs cancelled. Total cancelled: \(self.cancelledCount, privacy: .public)")
@@ -136,6 +234,8 @@ final class ConversionQueue: ObservableObject {
     
     /// Reset the queue counters
     func reset() {
+        cancelPendingSleepCountdown()
+        wasBatchManuallyCancelled = false
         pendingJobs.removeAll()
         inFlightJobIDs.removeAll()
         inFlightJobCosts.removeAll()
@@ -148,6 +248,7 @@ final class ConversionQueue: ObservableObject {
         cancelledCount = 0
         totalCount = 0
         batchCompletedOutputURLs.removeAll()
+        syncSleepAssertion(shouldHold: false)
     }
     
     // MARK: - Progress
@@ -172,10 +273,14 @@ final class ConversionQueue: ObservableObject {
     // MARK: - Private
     
     private func processNext() {
+        let decision = currentConcurrencyDecision()
+        effectiveWorkerLimit = decision.maxWorkers
+        isEnergyThrottled = decision.isEnergyThrottled
+
         while let nextJob = pendingJobs.first {
             let cost = Self.jobSlotCost(for: nextJob)
             let canSchedule = (activeJobCount == 0)
-                || (activeWorkloadCost + cost <= maxConcurrent && activeJobCount < maxConcurrent)
+                || (activeWorkloadCost + cost <= decision.maxWorkers && activeJobCount < decision.maxWorkers)
             guard canSchedule else { break }
 
             pendingJobs.removeFirst()
@@ -184,7 +289,7 @@ final class ConversionQueue: ObservableObject {
             inFlightJobIDs.insert(nextJob.id)
             inFlightJobCosts[nextJob.id] = cost
 
-            conversionManager.submit(job: nextJob) { [weak self] status in
+            conversionManager.submit(job: nextJob, taskPriority: decision.taskPriority) { [weak self] status in
                 self?.handleJobCompletion(job: nextJob, status: status)
             }
         }
@@ -256,6 +361,11 @@ final class ConversionQueue: ObservableObject {
     private func finalizeQueueIfIdle() {
         if activeJobCount == 0 && pendingJobs.isEmpty {
             _ = ConversionManager.cleanStaleTemporaryFiles()
+            syncSleepAssertion(shouldHold: false)
+
+            let completedOutputs = batchCompletedOutputURLs
+            let cleanCompletion = !wasBatchManuallyCancelled && completedCount > 0 && cancelledCount < totalCount
+
             if totalCount > 1 {
                 AppNotificationManager.shared.notifyBatchCompleted(
                     total: totalCount,
@@ -264,11 +374,84 @@ final class ConversionQueue: ObservableObject {
                     cancelled: cancelledCount
                 )
             }
-            executeAfterConversionAction()
-            lastBatchCompletedOutputURLs = batchCompletedOutputURLs
+
+            if cleanCompletion {
+                executeBatchCompletionAction(outputURLs: completedOutputs)
+            } else {
+                wasBatchManuallyCancelled = false
+            }
+
+            if settings.batchCompletionAction != .revealOutputFolder && settings.batchCompletionAction != .notifyAndReveal {
+                executeAfterConversionAction()
+            }
+
+            lastBatchCompletedOutputURLs = completedOutputs
             batchCompletedOutputURLs.removeAll()
             onQueueCompleted?()
         }
+    }
+
+    private func executeBatchCompletionAction(outputURLs: [URL]) {
+        let action = settings.batchCompletionAction
+        guard action != .none else { return }
+
+        if let completionActionHandler {
+            completionActionHandler(action, outputURLs, totalCount, completedCount, failedCount)
+        }
+
+        switch action {
+        case .none:
+            break
+        case .sendNotification:
+            if totalCount == 1 && !isAutomatedTestEnvironment() {
+                // Single-job batch notification when notifyBatchCompleted skipped totalCount == 1
+                AppNotificationManager.shared.notifyBatchCompleted(total: 2, completed: 1, failed: failedCount, cancelled: 0)
+            }
+        case .revealOutputFolder:
+            if !outputURLs.isEmpty && !isAutomatedTestEnvironment() {
+                NSWorkspace.shared.activateFileViewerSelecting(outputURLs)
+            }
+        case .notifyAndReveal:
+            if totalCount == 1 && !isAutomatedTestEnvironment() {
+                AppNotificationManager.shared.notifyBatchCompleted(total: 2, completed: 1, failed: failedCount, cancelled: 0)
+            }
+            if !outputURLs.isEmpty && !isAutomatedTestEnvironment() {
+                NSWorkspace.shared.activateFileViewerSelecting(outputURLs)
+            }
+        case .putMacToSleep:
+            startSleepCountdown()
+        }
+    }
+
+    private func startSleepCountdown() {
+        cancelPendingSleepCountdown()
+        pendingSleepCountdownSeconds = sleepCountdownDurationSeconds
+        let executor = self.sleepExecutor
+        sleepCountdownTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            while let remaining = self.pendingSleepCountdownSeconds, remaining > 0 {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                if Task.isCancelled { return }
+                let next = remaining - 1
+                if next <= 0 {
+                    self.pendingSleepCountdownSeconds = nil
+                    if let executor {
+                        executor()
+                    } else {
+                        QueuePowerController.triggerSystemSleep()
+                    }
+                    return
+                } else {
+                    self.pendingSleepCountdownSeconds = next
+                }
+            }
+        }
+    }
+
+    private func isAutomatedTestEnvironment() -> Bool {
+        ProcessInfo.processInfo.environment["LOCALCONVERT_UITEST"] == "1"
+            || NSClassFromString("XCTestCase") != nil
+            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
     
     func flushPendingUndoRecords() async {

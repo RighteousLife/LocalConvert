@@ -1031,7 +1031,7 @@ struct ImageCropRotateSectionView: View {
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(.secondary)
             Picker("Outside Area Fill", selection: $config.cropTransform.shapeBackgroundFill) {
-                ForEach(ImageBackgroundFillMode.allCases) { m in
+                ForEach([ImageBackgroundFillMode.transparent, .solidColor]) { m in
                     Text(LocalizedStringKey(m.rawValue)).tag(m)
                 }
             }

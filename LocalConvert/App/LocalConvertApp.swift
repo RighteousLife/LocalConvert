@@ -79,6 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated {
+            AppState.shared?.conversionQueue.releasePowerAssertionsForTermination()
             AppLifecycleManager.shared.prepareForTermination(appState: AppState.shared)
         }
     }

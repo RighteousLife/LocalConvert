@@ -431,6 +431,18 @@ private struct PerformanceSettingsSection: View {
     @AppStorage("settings.concurrentConversions", store: AppStoragePaths.userDefaults)
     private var concurrentConversionsRaw: String = ConcurrentConversionLimit.automatic.rawValue
 
+    @AppStorage("settings.reduceConcurrencyOnBatteryOrLowPower", store: AppStoragePaths.userDefaults)
+    private var reduceConcurrencyOnBatteryOrLowPower: Bool = true
+
+    @AppStorage("settings.batteryModeMaxWorkers", store: AppStoragePaths.userDefaults)
+    private var batteryModeMaxWorkers: Int = 2
+
+    @AppStorage("settings.preventSleepWhileConverting", store: AppStoragePaths.userDefaults)
+    private var preventSleepWhileConverting: Bool = true
+
+    @AppStorage("settings.batchCompletionAction", store: AppStoragePaths.userDefaults)
+    private var batchCompletionActionRaw: String = BatchCompletionAction.none.rawValue
+
     private var concurrentConversionsBinding: Binding<ConcurrentConversionLimit> {
         Binding(
             get: { ConcurrentConversionLimit(rawValue: concurrentConversionsRaw) ?? .automatic },
@@ -438,14 +450,76 @@ private struct PerformanceSettingsSection: View {
         )
     }
 
+    private var reduceOnBatteryBinding: Binding<Bool> {
+        Binding(
+            get: { reduceConcurrencyOnBatteryOrLowPower },
+            set: { AppSettings.shared.reduceConcurrencyOnBatteryOrLowPower = $0 }
+        )
+    }
+
+    private var batteryMaxWorkersBinding: Binding<Int> {
+        Binding(
+            get: { batteryModeMaxWorkers },
+            set: { AppSettings.shared.batteryModeMaxWorkers = $0 }
+        )
+    }
+
+    private var preventSleepBinding: Binding<Bool> {
+        Binding(
+            get: { preventSleepWhileConverting },
+            set: { AppSettings.shared.preventSleepWhileConverting = $0 }
+        )
+    }
+
+    private var batchCompletionActionBinding: Binding<BatchCompletionAction> {
+        Binding(
+            get: { BatchCompletionAction(rawValue: batchCompletionActionRaw) ?? .none },
+            set: { AppSettings.shared.batchCompletionAction = $0 }
+        )
+    }
+
     var body: some View {
-        Section("Performance") {
+        Section("Performance & Energy") {
             Picker("Maximum Concurrent Conversions", selection: concurrentConversionsBinding) {
-                ForEach(ConcurrentConversionLimit.allCases, id: \.self) { limit in
+                ForEach(ConcurrentConversionLimit.availableCases(), id: \.self) { limit in
                     Text(LocalizedStringKey(limit.rawValue)).tag(limit)
                 }
             }
             .accessibilityLabel("Maximum Concurrent Conversions")
+            .accessibilityIdentifier("settings.performance.maxWorkers")
+
+            Toggle("Reduce concurrency on Battery or Low Power Mode", isOn: reduceOnBatteryBinding)
+                .accessibilityLabel("Reduce concurrency on Battery or Low Power Mode")
+                .accessibilityIdentifier("settings.performance.batteryThrottle")
+
+            if reduceConcurrencyOnBatteryOrLowPower {
+                Picker("Battery Mode Worker Cap", selection: batteryMaxWorkersBinding) {
+                    Text("1 Worker").tag(1)
+                    Text("2 Workers").tag(2)
+                }
+                .padding(.leading, 12)
+                .accessibilityLabel("Battery Mode Worker Cap")
+                .accessibilityIdentifier("settings.performance.batteryWorkerCap")
+            }
+
+            Toggle("Prevent Mac from sleeping while converting", isOn: preventSleepBinding)
+                .accessibilityLabel("Prevent Mac from sleeping while converting")
+                .accessibilityIdentifier("settings.performance.preventSleep")
+
+            Picker("On Batch Completion", selection: batchCompletionActionBinding) {
+                ForEach(BatchCompletionAction.allCases) { action in
+                    Text(LocalizedStringKey(action.rawValue)).tag(action)
+                }
+            }
+            .accessibilityLabel("On Batch Completion")
+            .accessibilityIdentifier("settings.performance.batchCompletionAction")
+
+            if batchCompletionActionBinding.wrappedValue == .putMacToSleep {
+                Text("A 10-second cancellable countdown appears in Jobs before putting your Mac to sleep.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }

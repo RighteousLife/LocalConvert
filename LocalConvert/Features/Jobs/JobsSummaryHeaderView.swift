@@ -116,6 +116,8 @@ struct JobsSummaryHeaderView: View {
                 count: failedCount,
                 color: failedCount > 0 ? AppTheme.Colors.error : .secondary
             )
+
+            JobsPowerStatusPills(queue: appState.conversionQueue)
         }
     }
 
@@ -230,6 +232,36 @@ struct JobsSummaryHeaderView: View {
                 .fontWeight(.semibold)
                 .monospacedDigit()
                 .foregroundStyle(color)
+        }
+    }
+}
+
+private struct JobsPowerStatusPills: View {
+    @ObservedObject var queue: ConversionQueue
+    @AppStorage("settings.batchCompletionAction", store: AppStoragePaths.userDefaults)
+    private var batchCompletionActionRaw: String = BatchCompletionAction.none.rawValue
+
+    private var batchAction: BatchCompletionAction {
+        BatchCompletionAction(rawValue: batchCompletionActionRaw) ?? .none
+    }
+
+    var body: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            if queue.isEnergyThrottled {
+                let workersText = queue.effectiveWorkerLimit == 1
+                    ? String(localized: "Energy Saver · 1 worker")
+                    : String(localized: "Energy Saver · \(queue.effectiveWorkerLimit) workers")
+                AppStatusBadge(text: workersText, tint: AppTheme.Colors.warning)
+                    .help("Battery or Low Power Mode active: capping concurrency and running on efficiency QoS")
+                    .accessibilityIdentifier("jobs.powerStatusPill")
+            }
+
+            if batchAction != .none {
+                let shortTitle = String(localized: String.LocalizationValue(batchAction.shortPillTitle))
+                AppStatusBadge(text: shortTitle, tint: AppTheme.Colors.accent)
+                    .help(String(localized: "On batch completion: \(String(localized: String.LocalizationValue(batchAction.rawValue)))"))
+                    .accessibilityIdentifier("jobs.completionActionPill")
+            }
         }
     }
 }

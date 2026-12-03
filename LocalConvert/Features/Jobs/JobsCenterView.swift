@@ -57,6 +57,8 @@ struct JobsCenterView: View {
         VStack(spacing: 0) {
             // Header Summary & Filters
             JobsSummaryHeaderView(filter: $filter)
+
+            JobsSleepCountdownBanner(queue: appState.conversionQueue)
             
             AppDivider()
             
@@ -131,6 +133,27 @@ struct JobsCenterView: View {
         if panel.runModal() == .OK {
             appState.addFiles(urls: panel.urls)
             appState.selectedTab = .convert
+        }
+    }
+}
+
+private struct JobsSleepCountdownBanner: View {
+    @ObservedObject var queue: ConversionQueue
+
+    var body: some View {
+        if let remaining = queue.pendingSleepCountdownSeconds {
+            AppInfoBanner(
+                style: .warning,
+                message: String(localized: "Batch complete. Putting your Mac to sleep in \(remaining)s..."),
+                icon: "moon.zzz",
+                actionTitle: String(localized: "Cancel Sleep"),
+                onAction: {
+                    queue.cancelPendingSleepCountdown()
+                }
+            )
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.vertical, AppTheme.Spacing.xs)
+            .accessibilityIdentifier("jobs.sleepCountdown.cancel")
         }
     }
 }

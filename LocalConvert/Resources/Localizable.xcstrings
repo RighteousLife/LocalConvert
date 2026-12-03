@@ -215,6 +215,23 @@
         }
       }
     },
+    "%@ does not support alpha transparency. Switch Output to PNG, WebP, or JPEG XL (.jxl) to keep a transparent background.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ does not support alpha transparency. Switch Output to PNG, WebP, or JPEG XL (.jxl) to keep a transparent background."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ alfa şeffaflığını desteklemiyor. Şeffaf arka planı korumak için çıktıyı PNG, WebP veya JPEG XL (.jxl) olarak değiştirin."
+          }
+        }
+      }
+    },
     "%@ of %@": {
       "localizations": {
         "en": {
@@ -1039,6 +1056,23 @@
         }
       }
     },
+    "%lld px": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld px"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld px"
+          }
+        }
+      }
+    },
     "%lld results": {
       "extractionState": "manual",
       "localizations": {
@@ -1595,6 +1629,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 Ölçü (4 Vuruş)"
+          }
+        }
+      }
+    },
+    "1 Worker": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Worker"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Çalışan"
           }
         }
       }
@@ -2320,6 +2371,23 @@
         }
       }
     },
+    "2 Workers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Workers"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Çalışan"
+          }
+        }
+      }
+    },
     "2.1": {
       "extractionState": "manual",
       "localizations": {
@@ -2851,6 +2919,23 @@
         }
       }
     },
+    "5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5"
+          }
+        }
+      }
+    },
     "5 MB": {
       "localizations": {
         "en": {
@@ -3066,6 +3151,23 @@
         }
       }
     },
+    "7": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7"
+          }
+        }
+      }
+    },
     "7 days": {
       "localizations": {
         "en": {
@@ -3161,6 +3263,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%78 kalite, hızlı ve net paylaşım"
+          }
+        }
+      }
+    },
+    "8": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8"
           }
         }
       }
@@ -3343,6 +3462,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "> 0 MB"
+          }
+        }
+      }
+    },
+    "A 10-second cancellable countdown appears in Jobs before putting your Mac to sleep.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A 10-second cancellable countdown appears in Jobs before putting your Mac to sleep."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac uykuya geçmeden önce İşlemler ekranında iptal edilebilir 10 saniyelik bir geri sayım gösterilir."
           }
         }
       }
@@ -7743,6 +7879,23 @@
         }
       }
     },
+    "Background Blur: %lld px": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Background Blur: %lld px"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka Plan Bulanıklığı: %lld px"
+          }
+        }
+      }
+    },
     "Background Color": {
       "extractionState": "manual",
       "localizations": {
@@ -7773,6 +7926,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arka Plan Dolgusu"
+          }
+        }
+      }
+    },
+    "Background Mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Background Mode"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka Plan Modu"
           }
         }
       }
@@ -8054,6 +8224,23 @@
         }
       }
     },
+    "Batch complete. Putting your Mac to sleep in %llds...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch complete. Putting your Mac to sleep in %llds..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplu işlem tamamlandı. Mac %lld sn içinde uykuya geçirilecek..."
+          }
+        }
+      }
+    },
     "Batch mode: %lld files selected. Each PDF will be processed individually in the queue.": {
       "localizations": {
         "en": {
@@ -8098,6 +8285,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kuyruktaki dosyaları canlı önizleme ile toplu yeniden adlandırın"
+          }
+        }
+      }
+    },
+    "Battery Mode Worker Cap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery Mode Worker Cap"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pil Modu Çalışan Sınırı"
+          }
+        }
+      }
+    },
+    "Battery or Low Power Mode active: capping concurrency and running on efficiency QoS": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery or Low Power Mode active: capping concurrency and running on efficiency QoS"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pil veya Düşük Güç Modu etkin: eşzamanlılık sınırlandırılıyor ve verimlilik QoS üzerinde çalışıyor"
           }
         }
       }
@@ -8431,6 +8652,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bulanık"
+          }
+        }
+      }
+    },
+    "Blurred Background": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blurred Background"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bulanık Arka Plan"
           }
         }
       }
@@ -9241,6 +9479,23 @@
         }
       }
     },
+    "Cancel Sleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Sleep"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uykuyu İptal Et"
+          }
+        }
+      }
+    },
     "Cancel all active conversions": {
       "extractionState": "manual",
       "localizations": {
@@ -9368,6 +9623,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kaynak video dosyasının üzerine yazılamaz. Farklı bir çıktı adı seçin."
+          }
+        }
+      }
+    },
+    "Cannot remove background from a zero-sized image.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot remove background from a zero-sized image."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıfır boyutlu bir görselin arka planı kaldırılamaz."
           }
         }
       }
@@ -14817,6 +15089,91 @@
         }
       }
     },
+    "CoreML Super-Resolution": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML Super-Resolution"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML Süper Çözünürlük"
+          }
+        }
+      }
+    },
+    "CoreML Super-Resolution (Optional)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML Super-Resolution (Optional)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML Süper Çözünürlük (İsteğe Bağlı)"
+          }
+        }
+      }
+    },
+    "CoreML super-resolution complete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML super-resolution complete"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML süper çözünürlük tamamlandı"
+          }
+        }
+      }
+    },
+    "CoreML super-resolution inference failed: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML super-resolution inference failed: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML süper çözünürlük çıkarımı başarısız: %@"
+          }
+        }
+      }
+    },
+    "CoreML upscale model not found: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML upscale model not found: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML ölçekleme modeli bulunamadı: %@"
+          }
+        }
+      }
+    },
     "Corner Radius": {
       "localizations": {
         "en": {
@@ -15531,6 +15888,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kırpma köşe yarıçapı"
+          }
+        }
+      }
+    },
+    "Crop to Subject Bounds": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crop to Subject Bounds"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Özne Sınırlarına Kırp"
           }
         }
       }
@@ -16693,6 +17067,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sil"
+          }
+        }
+      }
+    },
+    "Delete \"%@\" from Application Support? Your original downloaded model file outside LocalConvert will not be touched.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete \"%@\" from Application Support? Your original downloaded model file outside LocalConvert will not be touched."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" modeli Application Support içinden silinsin mi? LocalConvert dışındaki orijinal model dosyanıza dokunulmaz."
           }
         }
       }
@@ -18698,6 +19089,23 @@
         }
       }
     },
+    "Edge Feathering: %@ px": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge Feathering: %@ px"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kenar Yumuşatma: %@ px"
+          }
+        }
+      }
+    },
     "Edge Padding (px)": {
       "extractionState": "manual",
       "localizations": {
@@ -19787,6 +20195,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bitiş:"
+          }
+        }
+      }
+    },
+    "Energy Saver · %lld workers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energy Saver · %lld workers"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enerji Tasarrufu · %lld çalışan"
+          }
+        }
+      }
+    },
+    "Energy Saver · 1 worker": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energy Saver · 1 worker"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enerji Tasarrufu · 1 çalışan"
           }
         }
       }
@@ -21593,6 +22035,40 @@
         }
       }
     },
+    "Failed to compile CoreML model: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to compile CoreML model: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML modeli derlenemedi: %@"
+          }
+        }
+      }
+    },
+    "Failed to composite foreground segmentation mask.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to composite foreground segmentation mask."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ön plan bölümleme maskesi birleştirilemedi."
+          }
+        }
+      }
+    },
     "Failed to construct subtitle attributed string.": {
       "localizations": {
         "en": {
@@ -21785,6 +22261,23 @@
         }
       }
     },
+    "Failed to rasterize foreground segmentation mask.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to rasterize foreground segmentation mask."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ön plan bölümleme maskesi oluşturulamadı."
+          }
+        }
+      }
+    },
     "Failed to remove localconvert CLI helper: %@": {
       "localizations": {
         "en": {
@@ -21797,6 +22290,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "localconvert CLI yardımcısı kaldırılamadı: %@"
+          }
+        }
+      }
+    },
+    "Failed to render background-removed image.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to render background-removed image."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka planı kaldırılmış görsel oluşturulamadı."
           }
         }
       }
@@ -25396,6 +25906,23 @@
         }
       }
     },
+    "Import CoreML Model...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import CoreML Model..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML Modeli İçe Aktar..."
+          }
+        }
+      }
+    },
     "Import Files": {
       "localizations": {
         "en": {
@@ -25442,6 +25969,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "JSON İçe Aktar"
+          }
+        }
+      }
+    },
+    "Import Local CoreML Super-Resolution Model": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Local CoreML Super-Resolution Model"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yerel CoreML Süper Çözünürlük Modelini İçe Aktar"
+          }
+        }
+      }
+    },
+    "Imported CoreML model \"%@\" (%lld×).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported CoreML model \"%@\" (%lld×)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML modeli \"%@\" içe aktarıldı (%lld×)."
           }
         }
       }
@@ -25525,6 +26086,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dahil"
+          }
+        }
+      }
+    },
+    "Incompatible CoreML super-resolution model: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incompatible CoreML super-resolution model: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyumsuz CoreML süper çözünürlük modeli: %@"
           }
         }
       }
@@ -26459,6 +27037,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yüklü"
+          }
+        }
+      }
+    },
+    "Installed Model": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed Model"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurulu Model"
           }
         }
       }
@@ -30540,6 +31135,23 @@
         }
       }
     },
+    "Model must expose an image input and an image output feature.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model must expose an image input and an image output feature."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model bir görsel girdisi ve bir görsel çıktısı özelliği sunmalıdır."
+          }
+        }
+      }
+    },
     "Moderate": {
       "extractionState": "manual",
       "localizations": {
@@ -32756,6 +33368,23 @@
         }
       }
     },
+    "No foreground subject could be detected for background removal.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No foreground subject could be detected for background removal."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka plan kaldırma için ön plan öznesi algılanamadı."
+          }
+        }
+      }
+    },
     "No image or video file found on the clipboard.": {
       "localizations": {
         "en": {
@@ -32835,6 +33464,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu parçada canlı efekt yok. '+ Efekt Ekle'yi kullanın veya bir ön ayar yükleyin."
+          }
+        }
+      }
+    },
+    "No local CoreML super-resolution model is installed; used native Lanczos + Detail Recovery instead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No local CoreML super-resolution model is installed; used native Lanczos + Detail Recovery instead."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yerel CoreML süper çözünürlük modeli kurulu değil; bunun yerine yerleşik Lanczos + Detay İyileştirme kullanıldı."
           }
         }
       }
@@ -33578,6 +34224,23 @@
         }
       }
     },
+    "Notification + Reveal Output Folder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification + Reveal Output Folder"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildirim + Çıktı Klasörünü Göster"
+          }
+        }
+      }
+    },
     "Notifications": {
       "localizations": {
         "en": {
@@ -33590,6 +34253,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bildirimler"
+          }
+        }
+      }
+    },
+    "Notify": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notify"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildir"
+          }
+        }
+      }
+    },
+    "Notify + Reveal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notify + Reveal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildir + Göster"
           }
         }
       }
@@ -33966,6 +34663,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Açık"
+          }
+        }
+      }
+    },
+    "On Batch Completion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On Batch Completion"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplu İşlem Bitiminde"
+          }
+        }
+      }
+    },
+    "On batch completion: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On batch completion: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplu işlem bitiminde: %@"
           }
         }
       }
@@ -36843,6 +37574,23 @@
         }
       }
     },
+    "Padding:": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padding:"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boşluk:"
+          }
+        }
+      }
+    },
     "Page %@": {
       "extractionState": "manual",
       "localizations": {
@@ -37694,6 +38442,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Performans"
+          }
+        }
+      }
+    },
+    "Performance & Energy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performance & Energy"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performans ve Enerji"
           }
         }
       }
@@ -39329,6 +40094,23 @@
         }
       }
     },
+    "Prevent Mac from sleeping while converting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prevent Mac from sleeping while converting"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dönüştürme sırasında Mac'in uykuya geçmesini önle"
+          }
+        }
+      }
+    },
     "Preview In": {
       "localizations": {
         "en": {
@@ -39902,6 +40684,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kullanılmayan kurtarma öğelerini temizle"
+          }
+        }
+      }
+    },
+    "Put Mac to Sleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put Mac to Sleep"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'i Uyut"
           }
         }
       }
@@ -41689,6 +42488,23 @@
         }
       }
     },
+    "Reduce concurrency on Battery or Low Power Mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduce concurrency on Battery or Low Power Mode"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pil veya Düşük Güç Modunda eşzamanlılığı azalt"
+          }
+        }
+      }
+    },
     "Reduced %@ → %@": {
       "localizations": {
         "en": {
@@ -42208,6 +43024,23 @@
         }
       }
     },
+    "Remove CoreML Model": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove CoreML Model"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML Modelini Kaldır"
+          }
+        }
+      }
+    },
     "Remove Effect": {
       "extractionState": "manual",
       "localizations": {
@@ -42286,6 +43119,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sonuncuyu Kaldır"
+          }
+        }
+      }
+    },
+    "Remove Model...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Model..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modeli Kaldır..."
           }
         }
       }
@@ -42634,6 +43484,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Altyazı izini kaldır"
+          }
+        }
+      }
+    },
+    "Removed CoreML model \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed CoreML model \"%@\"."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML modeli \"%@\" kaldırıldı."
           }
         }
       }
@@ -44541,6 +45408,23 @@
         }
       }
     },
+    "Reveal Output Folder in Finder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reveal Output Folder in Finder"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıktı Klasörünü Finder'da Göster"
+          }
+        }
+      }
+    },
     "Reveal Source in Finder": {
       "localizations": {
         "en": {
@@ -45470,6 +46354,23 @@
         }
       }
     },
+    "Run Vision Cutout": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Vision Cutout"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vision Kesimi Çalıştır"
+          }
+        }
+      }
+    },
     "Run Vision Cutout in Live Preview": {
       "extractionState": "manual",
       "localizations": {
@@ -45516,6 +46417,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ hazır ayarını çalıştır"
+          }
+        }
+      }
+    },
+    "Running CoreML super-resolution tile %lld/%lld...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running CoreML super-resolution tile %lld/%lld..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML süper çözünürlük döşemesi çalıştırılıyor (%lld/%lld)..."
           }
         }
       }
@@ -46044,6 +46962,23 @@
         }
       }
     },
+    "Save Cutout Copy...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Cutout Copy..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kesimi Kopya Olarak Kaydet..."
+          }
+        }
+      }
+    },
     "Save Frame as JPEG...": {
       "localizations": {
         "en": {
@@ -46514,6 +47449,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geçerli kareyi kaydedin veya panoya kopyalayın"
+          }
+        }
+      }
+    },
+    "Save cutout to a separate file without modifying the original image": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save cutout to a separate file without modifying the original image"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinal görseli değiştirmeden kesimi ayrı bir dosyaya kaydeder"
           }
         }
       }
@@ -47714,6 +48666,23 @@
         }
       }
     },
+    "Select a .mlpackage or .mlmodelc super-resolution model stored on this Mac.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a .mlpackage or .mlmodelc super-resolution model stored on this Mac."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Mac'te kayıtlı bir .mlpackage veya .mlmodelc süper çözünürlük modeli seçin."
+          }
+        }
+      }
+    },
     "Select a .zip, .tar, or .tgz archive to browse entries and extract single files safely.": {
       "localizations": {
         "en": {
@@ -48470,6 +49439,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seçici Gizlilik Temizleyici ve Kopyaya Kayıt"
+          }
+        }
+      }
+    },
+    "Send Notification": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send Notification"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildirim Gönder"
           }
         }
       }
@@ -49635,6 +50621,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zaten aranabilir metin içeren sayfaları atla"
+          }
+        }
+      }
+    },
+    "Sleep Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep Mac"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'i Uyut"
           }
         }
       }
@@ -52376,6 +53379,23 @@
         }
       }
     },
+    "Switch Output to PNG": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch Output to PNG"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıktıyı PNG Yap"
+          }
+        }
+      }
+    },
     "Switch between the active editing context and all contexts": {
       "extractionState": "manual",
       "localizations": {
@@ -54197,6 +55217,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ton (Tint)"
+          }
+        }
+      }
+    },
+    "Tip: Select \"CoreML Super-Resolution\" under Interpolation Algorithm to export with the selected model.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: Select \"CoreML Super-Resolution\" under Interpolation Algorithm to export with the selected model."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İpucu: Seçili modelle dışa aktarmak için Enterpolasyon Algoritması altından \"CoreML Süper Çözünürlük\" seçeneğini belirleyin."
           }
         }
       }
@@ -56574,6 +57611,23 @@
         }
       }
     },
+    "Unsupported CoreML model format (%@). Select a .mlpackage or .mlmodelc super-resolution model.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported CoreML model format (%@). Select a .mlpackage or .mlmodelc super-resolution model."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desteklenmeyen CoreML model biçimi (%@). Bir .mlpackage veya .mlmodelc süper çözünürlük modeli seçin."
+          }
+        }
+      }
+    },
     "Unsupported Media Viewer format": {
       "localizations": {
         "en": {
@@ -58931,6 +59985,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "ZIP Paketi"
+          }
+        }
+      }
+    },
+    "Zero neural weights are bundled inside LocalConvert to keep the app lightweight. Import a local CoreML (.mlpackage or .mlmodelc) super-resolution model to enable tiled Neural Engine upscaling.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zero neural weights are bundled inside LocalConvert to keep the app lightweight. Import a local CoreML (.mlpackage or .mlmodelc) super-resolution model to enable tiled Neural Engine upscaling."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulamayı hafif tutmak için LocalConvert içine sinir ağı ağırlıkları eklenmemiştir. Döşemeli Neural Engine ölçekleme için yerel bir CoreML (.mlpackage veya .mlmodelc) süper çözünürlük modeli içe aktarın."
           }
         }
       }

@@ -719,7 +719,7 @@ enum CommandPaletteCatalog {
         case .resize:
             return ["image", "resize", "dimensions", "scale", "width", "height", "yeniden boyutlandır", "boyut", "ölçek", "olcek"]
         case .upscale:
-            return ["image", "upscale", "enlarge", "2x", "4x", "büyüt", "buyut", "çözünürlük artır"]
+            return ["image", "upscale", "super resolution", "coreml", "neural", "enlarge", "2x", "4x", "büyüt", "buyut", "çözünürlük artır", "süper çözünürlük", "super cozunurluk"]
         case .targetSize:
             return ["image", "optimize file size", "target size", "budget", "kb", "mb", "compress", "hedef boyut", "dosya boyutu", "sıkıştır", "sikistir"]
         case .compression:
@@ -733,7 +733,7 @@ enum CommandPaletteCatalog {
         case .colorManagement:
             return ["image", "icc", "srgb", "display p3", "color profile", "renk profili", "renk yönetimi"]
         case .backgroundRemoval:
-            return ["image", "remove background", "transparent", "cutout", "subject", "vision", "arka plan kaldır", "arka plan", "saydam"]
+            return ["image", "remove background", "background removal", "transparent", "cutout", "subject", "vision", "arka plan kaldır", "arka plan", "dekupe", "şeffaf", "seffaf", "saydam", "sil"]
         }
     }
 

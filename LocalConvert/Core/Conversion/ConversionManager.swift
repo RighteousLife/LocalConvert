@@ -271,14 +271,18 @@ final class ConversionManager: ObservableObject {
         }
     }
     
-    func submit(job: ConversionJob, onComplete: (@MainActor @Sendable (ConversionJobStatus) -> Void)? = nil) {
+    func submit(
+        job: ConversionJob,
+        taskPriority: TaskPriority = .userInitiated,
+        onComplete: (@MainActor @Sendable (ConversionJobStatus) -> Void)? = nil
+    ) {
         if !activeJobs.contains(where: { $0.id == job.id }) {
             activeJobs.append(job)
         }
         jobStatuses[job.id] = .waiting
         persistActiveQueueSnapshot()
         
-        let task = Task {
+        let task = Task(priority: taskPriority) {
             await executeJob(job, onComplete: onComplete)
         }
         tasks[job.id] = task

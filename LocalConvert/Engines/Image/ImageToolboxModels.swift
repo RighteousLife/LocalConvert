@@ -165,6 +165,7 @@ enum ImageUpscaleMethod: String, CaseIterable, Codable, Sendable, Identifiable {
     case lanczosDetail = "Lanczos + Detail Recovery"
     case lanczos = "Lanczos 3 (Sharp)"
     case bicubic = "Bicubic (Smooth)"
+    case coreMLSuperResolution = "CoreML Super-Resolution"
 
     var id: String { rawValue }
 }
@@ -179,6 +180,23 @@ struct ImageUpscaleConfig: Codable, Sendable, Equatable, Hashable {
     var method: ImageUpscaleMethod = .lanczosDetail
     var detailEnhancement: Double = 0.35   // 0.0 ... 1.0
     var artifactReduction: Double = 0.0    // 0.0 ... 1.0
+    var coreMLModelID: String? = nil
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
+        preset = try c.decodeIfPresent(ImageUpscalePreset.self, forKey: .preset) ?? .scale2x
+        scaleFactor = try c.decodeIfPresent(Double.self, forKey: .scaleFactor) ?? 2.0
+        targetWidth = try c.decodeIfPresent(Int.self, forKey: .targetWidth)
+        targetHeight = try c.decodeIfPresent(Int.self, forKey: .targetHeight)
+        preserveAspectRatio = try c.decodeIfPresent(Bool.self, forKey: .preserveAspectRatio) ?? true
+        method = try c.decodeIfPresent(ImageUpscaleMethod.self, forKey: .method) ?? .lanczosDetail
+        detailEnhancement = try c.decodeIfPresent(Double.self, forKey: .detailEnhancement) ?? 0.35
+        artifactReduction = try c.decodeIfPresent(Double.self, forKey: .artifactReduction) ?? 0.0
+        coreMLModelID = try c.decodeIfPresent(String.self, forKey: .coreMLModelID)
+    }
 
     var effectiveScaleFactor: Double {
         preset.fixedScaleFactor ?? max(1.0, min(8.0, scaleFactor))
@@ -458,6 +476,7 @@ struct ImageWatermarkConfig: Codable, Sendable, Equatable, Hashable {
 enum ImageBackgroundFillMode: String, CaseIterable, Codable, Sendable, Identifiable {
     case transparent = "Transparent"
     case solidColor = "Solid Color"
+    case blurredBackground = "Blurred Background"
 
     var id: String { rawValue }
 }
@@ -466,7 +485,23 @@ struct ImageBackgroundRemovalConfig: Codable, Sendable, Equatable, Hashable {
     var enabled: Bool = false
     var fillMode: ImageBackgroundFillMode = .transparent
     var solidColor: CodableRGBAColor = .white
-    var edgeRefinement: Double = 1.5     // 0...8 px mask feather/refinement
+    var edgeRefinement: Double = 1.5        // 0...4 px mask feather/softness
+    var blurRadius: Double = 14.0           // 1...40 px background Gaussian blur
+    var cropToSubjectBounds: Bool = false
+    var cropPaddingPixels: Int = 16
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
+        fillMode = try c.decodeIfPresent(ImageBackgroundFillMode.self, forKey: .fillMode) ?? .transparent
+        solidColor = try c.decodeIfPresent(CodableRGBAColor.self, forKey: .solidColor) ?? .white
+        edgeRefinement = max(0.0, min(8.0, try c.decodeIfPresent(Double.self, forKey: .edgeRefinement) ?? 1.5))
+        blurRadius = max(1.0, min(50.0, try c.decodeIfPresent(Double.self, forKey: .blurRadius) ?? 14.0))
+        cropToSubjectBounds = try c.decodeIfPresent(Bool.self, forKey: .cropToSubjectBounds) ?? false
+        cropPaddingPixels = max(0, min(200, try c.decodeIfPresent(Int.self, forKey: .cropPaddingPixels) ?? 16))
+    }
 }
 
 // MARK: - Perspective Correction Models

@@ -1,4 +1,6 @@
 import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
 
 // MARK: - Dedicated Image Upscaler Section
 
@@ -6,6 +8,11 @@ struct ImageUpscaleSectionView: View {
     @Binding var config: ImageToolboxConfig
     let sourceDims: (width: Int, height: Int, bytes: Int64)?
     let telemetry: ImageProcessingTelemetry?
+
+    @ObservedObject private var modelManager = CoreMLUpscaleModelManager.shared
+    @State private var isImportingModel = false
+    @State private var modelStatusMessage: (text: String, isError: Bool)?
+    @State private var pendingRemovalModel: CoreMLUpscaleModelDescriptor?
 
     private var baseDims: (width: Int, height: Int) {
         let rawW = sourceDims?.width ?? 1000
@@ -36,6 +43,10 @@ struct ImageUpscaleSectionView: View {
     private var estimatedRawBufferMB: Double {
         let out = previewUpscaleResult
         return Double(out.width * out.height * 4) / (1024.0 * 1024.0)
+    }
+
+    private var selectedCoreMLDescriptor: CoreMLUpscaleModelDescriptor? {
+        modelManager.descriptor(for: config.upscale.coreMLModelID)
     }
 
     var body: some View {
@@ -167,28 +178,30 @@ struct ImageUpscaleSectionView: View {
                         }
                     }
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text("Detail Recovery / Crispness")
-                            .fixedSize()
-                        Spacer(minLength: AppTheme.Spacing.sm)
-                        Slider(value: $config.upscale.detailEnhancement, in: 0...1, step: 0.05)
-                            .frame(minWidth: 90, maxWidth: 210)
-                        Text("\(Int((config.upscale.detailEnhancement * 100).rounded()))%")
-                            .font(AppTheme.Typography.monoCaption)
-                            .foregroundStyle(.secondary)
-                            .frame(width: 42, alignment: .trailing)
-                    }
+                    if config.upscale.method != .coreMLSuperResolution {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            Text("Detail Recovery / Crispness")
+                                .fixedSize()
+                            Spacer(minLength: AppTheme.Spacing.sm)
+                            Slider(value: $config.upscale.detailEnhancement, in: 0...1, step: 0.05)
+                                .frame(minWidth: 90, maxWidth: 210)
+                            Text("\(Int((config.upscale.detailEnhancement * 100).rounded()))%")
+                                .font(AppTheme.Typography.monoCaption)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 42, alignment: .trailing)
+                        }
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text("Pre-Upscale Artifact Smoothing")
-                            .fixedSize()
-                        Spacer(minLength: AppTheme.Spacing.sm)
-                        Slider(value: $config.upscale.artifactReduction, in: 0...1, step: 0.05)
-                            .frame(minWidth: 90, maxWidth: 210)
-                        Text("\(Int((config.upscale.artifactReduction * 100).rounded()))%")
-                            .font(AppTheme.Typography.monoCaption)
-                            .foregroundStyle(.secondary)
-                            .frame(width: 42, alignment: .trailing)
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            Text("Pre-Upscale Artifact Smoothing")
+                                .fixedSize()
+                            Spacer(minLength: AppTheme.Spacing.sm)
+                            Slider(value: $config.upscale.artifactReduction, in: 0...1, step: 0.05)
+                                .frame(minWidth: 90, maxWidth: 210)
+                            Text("\(Int((config.upscale.artifactReduction * 100).rounded()))%")
+                                .font(AppTheme.Typography.monoCaption)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 42, alignment: .trailing)
+                        }
                     }
 
                     if config.resizeStrategy != .none {
@@ -207,6 +220,8 @@ struct ImageUpscaleSectionView: View {
                 }
             }
 
+            coreMLSuperResolutionCard
+
             // Metrics & Memory Footprint Card
             AppCard(title: "Upscale Review & Memory Estimate", icon: "chart.bar.xaxis") {
                 let out = previewUpscaleResult
@@ -221,14 +236,208 @@ struct ImageUpscaleSectionView: View {
                     metricCell(label: "Working Bitmap RAM", value: String(format: "~%.1f MB", estimatedRawBufferMB))
                 }
             }
+        }
+        .alert(
+            "Remove CoreML Model",
+            isPresented: Binding(
+                get: { pendingRemovalModel != nil },
+                set: { if !$0 { pendingRemovalModel = nil } }
+            ),
+            presenting: pendingRemovalModel
+        ) { model in
+            Button("Remove", role: .destructive) {
+                removeModel(model)
+            }
+            Button("Cancel", role: .cancel) {
+                pendingRemovalModel = nil
+            }
+        } message: { model in
+            Text("Delete \"\(model.displayName)\" from Application Support? Your original downloaded model file outside LocalConvert will not be touched.")
+        }
+    }
 
-            // Honest AI Super-Resolution Feasibility Notice
-            AppInfoBanner(
-                style: .info,
-                message: "Conventional GPU/Core Image Upscaling active (multi-step Lanczos + Unsharp Detail Recovery). LocalConvert does not currently bundle neural super-resolution Core ML weights (such as Real-ESRGAN, ~16–67 MB); true Core ML Neural Engine super-resolution is planned as an optional future model pack.",
-                icon: "cpu"
+    // MARK: - Optional Local CoreML Super-Resolution Card
+
+    private var coreMLSuperResolutionCard: some View {
+        AppCard(title: "CoreML Super-Resolution (Optional)", icon: "cpu") {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                if modelManager.installedModels.isEmpty {
+                    Text("Zero neural weights are bundled inside LocalConvert to keep the app lightweight. Import a local CoreML (.mlpackage or .mlmodelc) super-resolution model to enable tiled Neural Engine upscaling.")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Button {
+                            openCoreMLModelPicker()
+                        } label: {
+                            if isImportingModel {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Label("Import CoreML Model...", systemImage: "square.and.arrow.down")
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .disabled(isImportingModel)
+                        .accessibilityIdentifier("imageToolbox.upscale.coreml.import")
+
+                        Spacer(minLength: 0)
+                    }
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.md) {
+                            coreMLModelPicker
+                            Spacer(minLength: AppTheme.Spacing.sm)
+                            if let desc = selectedCoreMLDescriptor {
+                                coreMLModelBadges(desc)
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            coreMLModelPicker
+                            if let desc = selectedCoreMLDescriptor {
+                                coreMLModelBadges(desc)
+                            }
+                        }
+                    }
+
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            importAnotherButton
+                            removeSelectedButton
+                            Spacer(minLength: 0)
+                        }
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            importAnotherButton
+                            removeSelectedButton
+                        }
+                    }
+
+                    if config.upscale.method != .coreMLSuperResolution {
+                        Text("Tip: Select \"CoreML Super-Resolution\" under Interpolation Algorithm to export with the selected model.")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                if let msg = modelStatusMessage {
+                    AppInfoBanner(
+                        style: msg.isError ? .warning : .success,
+                        message: msg.text,
+                        onDismiss: { modelStatusMessage = nil }
+                    )
+                }
+            }
+        }
+    }
+
+    private var coreMLModelPicker: some View {
+        let binding = Binding<String>(
+            get: { selectedCoreMLDescriptor?.id ?? modelManager.installedModels.first?.id ?? "" },
+            set: { newID in
+                config.upscale.coreMLModelID = newID
+                config.upscale.method = .coreMLSuperResolution
+                config.upscale.enabled = true
+            }
+        )
+        return Picker("Installed Model", selection: binding) {
+            ForEach(modelManager.installedModels) { model in
+                Text(model.displayName).tag(model.id)
+            }
+        }
+        .frame(minWidth: 180, maxWidth: 280)
+        .accessibilityIdentifier("imageToolbox.upscale.coreml.picker")
+    }
+
+    private func coreMLModelBadges(_ desc: CoreMLUpscaleModelDescriptor) -> some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            AppStatusBadge(text: "\(desc.scaleFactor)×", tint: AppTheme.Colors.accent)
+            AppStatusBadge(
+                text: ByteCountFormatter.string(fromByteCount: desc.diskSizeBytes, countStyle: .file),
+                tint: .secondary
             )
         }
+    }
+
+    private var importAnotherButton: some View {
+        Button {
+            openCoreMLModelPicker()
+        } label: {
+            if isImportingModel {
+                ProgressView().controlSize(.small)
+            } else {
+                Label("Import CoreML Model...", systemImage: "plus")
+            }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(isImportingModel)
+        .accessibilityIdentifier("imageToolbox.upscale.coreml.import")
+    }
+
+    @ViewBuilder
+    private var removeSelectedButton: some View {
+        if let desc = selectedCoreMLDescriptor {
+            Button(role: .destructive) {
+                pendingRemovalModel = desc
+            } label: {
+                Label("Remove Model...", systemImage: "trash")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityIdentifier("imageToolbox.upscale.coreml.remove")
+        }
+    }
+
+    private func openCoreMLModelPicker() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.treatsFilePackagesAsDirectories = false
+        panel.title = String(localized: "Import Local CoreML Super-Resolution Model")
+        panel.message = String(localized: "Select a .mlpackage or .mlmodelc super-resolution model stored on this Mac.")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        isImportingModel = true
+        modelStatusMessage = nil
+        Task {
+            do {
+                let imported = try await modelManager.importModel(from: url)
+                await MainActor.run {
+                    config.upscale.coreMLModelID = imported.id
+                    config.upscale.method = .coreMLSuperResolution
+                    config.upscale.enabled = true
+                    isImportingModel = false
+                    modelStatusMessage = (String(localized: "Imported CoreML model \"\(imported.displayName)\" (\(imported.scaleFactor)×)."), false)
+                }
+            } catch {
+                await MainActor.run {
+                    isImportingModel = false
+                    modelStatusMessage = (error.localizedDescription, true)
+                }
+            }
+        }
+    }
+
+    private func removeModel(_ model: CoreMLUpscaleModelDescriptor) {
+        do {
+            try modelManager.removeModel(id: model.id)
+            if config.upscale.coreMLModelID == model.id {
+                config.upscale.coreMLModelID = modelManager.installedModels.first?.id
+                if modelManager.installedModels.isEmpty && config.upscale.method == .coreMLSuperResolution {
+                    config.upscale.method = .lanczosDetail
+                }
+            }
+            modelStatusMessage = (String(localized: "Removed CoreML model \"\(model.displayName)\"."), false)
+        } catch {
+            modelStatusMessage = (error.localizedDescription, true)
+        }
+        pendingRemovalModel = nil
     }
 
     @ViewBuilder

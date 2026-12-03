@@ -220,6 +220,24 @@ enum AppStoragePaths {
         cachesDirectory.appendingPathComponent("AudioEditorProxies", isDirectory: true)
     }
 
+    static var coreMLUpscaleModelsDirectory: URL {
+        if let sandbox = activeTestSandboxRoot {
+            let dir = sandbox
+                .appendingPathComponent("ApplicationSupport", isDirectory: true)
+                .appendingPathComponent("LocalConvert", isDirectory: true)
+                .appendingPathComponent("Models", isDirectory: true)
+                .appendingPathComponent("Upscale", isDirectory: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            return dir
+        }
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base
+            .appendingPathComponent("LocalConvert", isDirectory: true)
+            .appendingPathComponent("Models", isDirectory: true)
+            .appendingPathComponent("Upscale", isDirectory: true)
+    }
+
     struct AudioWorkspaceStoragePaths: Sendable, Equatable {
         let libraryDatabaseURL: URL
         let waveformCacheDirectory: URL

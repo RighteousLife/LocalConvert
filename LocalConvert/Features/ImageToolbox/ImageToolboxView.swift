@@ -509,9 +509,10 @@ struct ImageToolboxView: View {
         case .backgroundRemoval:
             ImageBackgroundRemovalSectionView(
                 config: configBinding,
-                outputFormat: targetFormat,
+                outputFormat: targetFormatBinding,
                 isGeneratingPreview: isUpdatingLivePreview,
-                onGeneratePreview: { scheduleLivePreview(immediate: true) }
+                onGeneratePreview: { scheduleLivePreview(immediate: true) },
+                onExportCopy: { exportImages() }
             )
         }
     }

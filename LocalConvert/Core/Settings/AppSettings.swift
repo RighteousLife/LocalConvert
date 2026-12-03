@@ -54,16 +54,32 @@ enum ConcurrentConversionLimit: String, CaseIterable, Sendable {
     case two = "2"
     case three = "3"
     case four = "4"
+    case five = "5"
     case six = "6"
+    case seven = "7"
+    case eight = "8"
     
     var count: Int {
         switch self {
-        case .automatic: return max(1, ProcessInfo.processInfo.activeProcessorCount / 2)
+        case .automatic: return max(1, min(8, ProcessInfo.processInfo.activeProcessorCount / 2))
         case .one: return 1
         case .two: return 2
         case .three: return 3
         case .four: return 4
+        case .five: return 5
         case .six: return 6
+        case .seven: return 7
+        case .eight: return 8
+        }
+    }
+
+    static func availableCases(processorCount: Int = ProcessInfo.processInfo.activeProcessorCount) -> [ConcurrentConversionLimit] {
+        let cap = min(8, max(1, processorCount))
+        return allCases.filter { limit in
+            switch limit {
+            case .automatic: return true
+            default: return limit.count <= cap
+            }
         }
     }
 }
@@ -481,6 +497,10 @@ final class AppSettings: ObservableObject {
         self._preserveMetadataByDefault = AppStorage(wrappedValue: true, "settings.preserveMetadataByDefault", store: defaults)
         self._defaultPDFDPI = AppStorage(wrappedValue: 150.0, "settings.defaultPDFDPI", store: defaults)
         self._concurrentConversionsRaw = AppStorage(wrappedValue: ConcurrentConversionLimit.automatic.rawValue, "settings.concurrentConversions", store: defaults)
+        self._reduceConcurrencyOnBatteryOrLowPower = AppStorage(wrappedValue: true, "settings.reduceConcurrencyOnBatteryOrLowPower", store: defaults)
+        self._batteryModeMaxWorkersRaw = AppStorage(wrappedValue: 2, "settings.batteryModeMaxWorkers", store: defaults)
+        self._preventSleepWhileConverting = AppStorage(wrappedValue: true, "settings.preventSleepWhileConverting", store: defaults)
+        self._batchCompletionActionRaw = AppStorage(wrappedValue: BatchCompletionAction.none.rawValue, "settings.batchCompletionAction", store: defaults)
         self._notifyOnConversionCompleted = AppStorage(wrappedValue: true, "settings.notifyOnConversionCompleted", store: defaults)
         self._notifyOnConversionFailed = AppStorage(wrappedValue: true, "settings.notifyOnConversionFailed", store: defaults)
         self._notifyOnBatchCompleted = AppStorage(wrappedValue: true, "settings.notifyOnBatchCompleted", store: defaults)
@@ -703,6 +723,28 @@ final class AppSettings: ObservableObject {
     var concurrentConversions: ConcurrentConversionLimit {
         get { ConcurrentConversionLimit(rawValue: concurrentConversionsRaw) ?? .automatic }
         set { concurrentConversionsRaw = newValue.rawValue }
+    }
+
+    @AppStorage("settings.reduceConcurrencyOnBatteryOrLowPower")
+    var reduceConcurrencyOnBatteryOrLowPower: Bool = true
+
+    @AppStorage("settings.batteryModeMaxWorkers")
+    private var batteryModeMaxWorkersRaw: Int = 2
+
+    var batteryModeMaxWorkers: Int {
+        get { max(1, min(2, batteryModeMaxWorkersRaw)) }
+        set { batteryModeMaxWorkersRaw = max(1, min(2, newValue)) }
+    }
+
+    @AppStorage("settings.preventSleepWhileConverting")
+    var preventSleepWhileConverting: Bool = true
+
+    @AppStorage("settings.batchCompletionAction")
+    private var batchCompletionActionRaw: String = BatchCompletionAction.none.rawValue
+
+    var batchCompletionAction: BatchCompletionAction {
+        get { BatchCompletionAction(rawValue: batchCompletionActionRaw) ?? .none }
+        set { batchCompletionActionRaw = newValue.rawValue }
     }
     
     // MARK: - Notifications
@@ -936,6 +978,10 @@ final class AppSettings: ObservableObject {
         preserveMetadataByDefault = true
         defaultPDFDPI = 150.0
         concurrentConversionsRaw = ConcurrentConversionLimit.automatic.rawValue
+        reduceConcurrencyOnBatteryOrLowPower = true
+        batteryModeMaxWorkersRaw = 2
+        preventSleepWhileConverting = true
+        batchCompletionActionRaw = BatchCompletionAction.none.rawValue
         notifyOnConversionCompleted = true
         notifyOnConversionFailed = true
         notifyOnBatchCompleted = true
