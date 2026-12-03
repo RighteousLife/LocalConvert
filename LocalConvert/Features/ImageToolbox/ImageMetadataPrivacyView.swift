@@ -73,18 +73,20 @@ struct ImageMetadataPrivacyView: View {
                 let diff = ImageMetadataInspectorService.previewDiff(snapshot: detail, payload: config.metadataEdit)
                 AppCard(title: "EXIF, IPTC, XMP & TIFF Tags (\(detail.entries.count) found)", icon: "list.bullet.rectangle") {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                        HStack(spacing: AppTheme.Spacing.xs) {
-                            Button("All (\(detail.entries.count))") { selectedCategory = nil }
-                                .controlSize(.small)
-                                .buttonStyle(.bordered)
-                                .tint(selectedCategory == nil ? AppTheme.Colors.accent : .secondary)
-                            ForEach(ImageMetadataCategory.allCases) { cat in
-                                let cnt = detail.entries.filter { $0.category == cat }.count
-                                if cnt > 0 {
-                                    Button("\(cat.rawValue) (\(cnt))") { selectedCategory = cat }
-                                        .controlSize(.small)
-                                        .buttonStyle(.bordered)
-                                        .tint(selectedCategory == cat ? AppTheme.Colors.accent : .secondary)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: AppTheme.Spacing.xs) {
+                                Button("All (\(detail.entries.count))") { selectedCategory = nil }
+                                    .controlSize(.small)
+                                    .buttonStyle(.bordered)
+                                    .tint(selectedCategory == nil ? AppTheme.Colors.accent : .secondary)
+                                ForEach(ImageMetadataCategory.allCases) { cat in
+                                    let cnt = detail.entries.filter { $0.category == cat }.count
+                                    if cnt > 0 {
+                                        Button("\(cat.rawValue) (\(cnt))") { selectedCategory = cat }
+                                            .controlSize(.small)
+                                            .buttonStyle(.bordered)
+                                            .tint(selectedCategory == cat ? AppTheme.Colors.accent : .secondary)
+                                    }
                                 }
                             }
                         }
@@ -212,37 +214,48 @@ struct ImageMetadataPrivacyView: View {
 
                     Divider()
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Button("Save Privacy-Cleaned Copy...") {
-                            guard let src = sourceURL else { return }
-                            let panel = NSSavePanel()
-                            panel.nameFieldStringValue = "\(src.deletingPathExtension().lastPathComponent)_clean.\(src.pathExtension)"
-                            if panel.runModal() == .OK, let dest = panel.url {
-                                onSaveMetadataNow(dest)
-                            }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            privacySaveButtons
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
-                        .disabled(sourceURL == nil)
 
-                        Button("Apply In-Place to Source File", role: .destructive) {
-                            showInPlaceConfirmation = true
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            privacySaveButtons
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .disabled(sourceURL == nil)
-                        .alert("Overwrite Source File Metadata?", isPresented: $showInPlaceConfirmation) {
-                            Button("Cancel", role: .cancel) {}
-                            Button("Apply In-Place", role: .destructive) {
-                                onSaveMetadataNow(nil)
-                            }
-                        } message: {
-                            Text("This modifies the original image file directly. Use \"Save Privacy-Cleaned Copy...\" if you want to keep the original untouched.")
+                    }
+                    .alert("Overwrite Source File Metadata?", isPresented: $showInPlaceConfirmation) {
+                        Button("Cancel", role: .cancel) {}
+                        Button("Apply In-Place", role: .destructive) {
+                            onSaveMetadataNow(nil)
                         }
+                    } message: {
+                        Text("This modifies the original image file directly. Use \"Save Privacy-Cleaned Copy...\" if you want to keep the original untouched.")
                     }
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var privacySaveButtons: some View {
+        Button("Save Privacy-Cleaned Copy...") {
+            guard let src = sourceURL else { return }
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = "\(src.deletingPathExtension().lastPathComponent)_clean.\(src.pathExtension)"
+            if panel.runModal() == .OK, let dest = panel.url {
+                onSaveMetadataNow(dest)
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .disabled(sourceURL == nil)
+
+        Button("Apply In-Place to Source File", role: .destructive) {
+            showInPlaceConfirmation = true
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .disabled(sourceURL == nil)
     }
 
     @ViewBuilder

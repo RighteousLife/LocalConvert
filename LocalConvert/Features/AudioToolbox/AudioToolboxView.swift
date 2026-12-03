@@ -67,6 +67,7 @@ struct AudioToolboxView: View {
     @State private var isTranscribingAudio = false
     @State private var transcriptExportFormat: TranscriptionExportFormat = .md
     @State private var isDropTargeted = false
+    @State private var showingSaveInPlaceConfirmation = false
 
     private var visibleSections: [AudioToolboxSection] {
         hideEmbeddedAudioEditor
@@ -773,11 +774,23 @@ struct AudioToolboxView: View {
                     Button("Revert") { metadataManager.revert() }
                         .disabled(!metadataManager.isDirty || metadataManager.isSaving)
                     Button("Save In-Place") {
-                        Task { _ = await metadataManager.saveInPlace(context: .audioToolbox) }
+                        showingSaveInPlaceConfirmation = true
                     }
                     .buttonStyle(.bordered)
                     .disabled(!metadataManager.isDirty || metadataManager.isSaving || !caps.canWrite)
                     .help("Overwrite tags in the original audio file (supports Undo)")
+                    .confirmationDialog(
+                        "Overwrite Original File?",
+                        isPresented: $showingSaveInPlaceConfirmation,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Overwrite Original", role: .destructive) {
+                            Task { _ = await metadataManager.saveInPlace(context: .audioToolbox) }
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("This updates audio tags directly inside the original file on disk (Undo is supported). Choose \"Save Copy...\" to keep the original untouched.")
+                    }
                     Button("Save Copy...") {
                         presentAudioMetadataSaveCopyPanel()
                     }

@@ -336,7 +336,8 @@ struct AudioEditorExportSheet: View {
             }
         }
         .padding(AppTheme.Spacing.lg)
-        .frame(minWidth: 520, idealWidth: 560, maxWidth: 600, minHeight: 460, idealHeight: 540, maxHeight: 560)
+        .frame(minWidth: 500, idealWidth: 560, maxWidth: 640, minHeight: 440, idealHeight: 580)
+        .appWorkspaceSurface()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("audioworkspace.export.sheet")
         .onAppear {

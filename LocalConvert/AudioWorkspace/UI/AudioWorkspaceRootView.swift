@@ -10,6 +10,11 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
     private let audioToolsContent: () -> AudioToolsContent
 
     @State private var localMode: AudioWorkspaceMode = .library
+    @State private var libraryAvailableWidth: CGFloat = 900
+
+    static func shouldShowLibraryInspector(userRequested: Bool, availableWidth: CGFloat) -> Bool {
+        userRequested && availableWidth >= 680
+    }
     @State private var searchFocusRequestToken: UInt64 = 0
     @State private var editorInspectorToggleToken: UInt64 = 0
     @State private var isTranscriptionSheetPresented = false
@@ -55,7 +60,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
                             coordinator: coordinator,
                             store: coordinator.libraryStore
                         )
-                        .frame(minWidth: 168, idealWidth: 210, maxWidth: 260)
+                        .frame(minWidth: 150, idealWidth: 196, maxWidth: 250)
 
                         AudioLibraryTrackListView(
                             coordinator: coordinator,
@@ -64,13 +69,21 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
                             searchFocusRequestToken: searchFocusRequestToken,
                             onOpenInEditor: openInWaveformEditor
                         )
-                        .frame(minWidth: 220, maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(minWidth: 200, maxWidth: .infinity, maxHeight: .infinity)
 
-                        if coordinator.isInspectorVisible {
+                        if Self.shouldShowLibraryInspector(
+                            userRequested: coordinator.isInspectorVisible,
+                            availableWidth: libraryAvailableWidth
+                        ) {
                             AudioLibraryInspectorView(
                                 store: coordinator.libraryStore,
                                 record: coordinator.libraryStore.primaryInspectedRecord
                             )
+                        }
+                    }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+                        if abs(libraryAvailableWidth - newWidth) > 0.5 {
+                            libraryAvailableWidth = newWidth
                         }
                     }
 
@@ -856,10 +869,10 @@ private struct OfflineTranscriptionSheetView: View {
                 }
                 .frame(height: 120)
                 .background(AppTheme.Colors.subtleSurface)
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
                 .overlay(
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
-                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                        .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                 )
 
                 HStack(spacing: AppTheme.Spacing.sm) {

@@ -151,11 +151,11 @@ struct JobRowView: View {
         }
         .padding(.vertical, AppTheme.Spacing.sm + 2)
         .padding(.horizontal, AppTheme.Spacing.md)
-        .background(AppTheme.Colors.cardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
+        .background(AppTheme.Colors.subtleSurface)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
         .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
         )
         .contextMenu {
             contextMenuItems
@@ -218,7 +218,7 @@ struct JobRowView: View {
                         .frame(width: 24, height: 24)
                         .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .help("Cancel conversion")
                 .accessibilityLabel("Cancel conversion")
                 
@@ -233,7 +233,7 @@ struct JobRowView: View {
                                 .frame(width: 24, height: 24)
                                 .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless)
                         .help("Open output file")
                         .accessibilityLabel("Open output file")
                         
@@ -245,7 +245,7 @@ struct JobRowView: View {
                                 .frame(width: 24, height: 24)
                                 .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless)
                         .help("Show output in Finder")
                         .accessibilityLabel("Show output in Finder")
                         
@@ -257,7 +257,7 @@ struct JobRowView: View {
                                 .frame(width: 24, height: 24)
                                 .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless)
                         .help("Copy output file path")
                         .accessibilityLabel("Copy output path")
 
@@ -292,7 +292,7 @@ struct JobRowView: View {
                         .frame(width: 24, height: 24)
                         .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .help("Remove from Jobs")
                 .accessibilityLabel("Remove from Jobs")
                 
@@ -306,7 +306,7 @@ struct JobRowView: View {
                         .frame(width: 24, height: 24)
                         .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .help("View error details")
                 .accessibilityLabel("View error details")
                 
@@ -319,7 +319,7 @@ struct JobRowView: View {
                         .frame(width: 24, height: 24)
                         .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .help("Retry conversion")
                 .accessibilityLabel("Retry conversion")
                 
@@ -332,7 +332,7 @@ struct JobRowView: View {
                         .frame(width: 24, height: 24)
                         .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .help("Remove from Jobs")
                 .accessibilityLabel("Remove from Jobs")
                 
@@ -346,7 +346,7 @@ struct JobRowView: View {
                         .frame(width: 24, height: 24)
                         .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .help("Retry conversion")
                 .accessibilityLabel("Retry conversion")
                 
@@ -359,7 +359,7 @@ struct JobRowView: View {
                         .frame(width: 24, height: 24)
                         .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .help("Remove from Jobs")
                 .accessibilityLabel("Remove from Jobs")
             }
@@ -476,10 +476,10 @@ struct ErrorDetailsSheet: View {
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
                 .background(AppTheme.Colors.elevatedSurface)
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
                 .overlay(
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
-                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                        .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                 )
                 .frame(maxHeight: 140)
                 .padding(.top, AppTheme.Spacing.xs)
@@ -504,7 +504,8 @@ struct ErrorDetailsSheet: View {
             }
         }
         .padding(AppTheme.Spacing.xl)
-        .frame(width: 500, height: 380)
+        .frame(minWidth: 440, idealWidth: 500, maxWidth: 620, minHeight: 340, idealHeight: 380)
+        .appWorkspaceSurface()
         .onExitCommand { isPresented = false }
     }
 }

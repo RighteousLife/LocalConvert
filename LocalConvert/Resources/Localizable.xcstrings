@@ -5614,6 +5614,7 @@
       }
     },
     "Clear Completed": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5694,6 +5695,7 @@
       }
     },
     "Clear Failed": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18241,6 +18243,7 @@
       }
     },
     "Overwrite Original": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -30228,6 +30231,210 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geçerli görünürlük: %@"
+          }
+        }
+      }
+    },
+    "Overwrite Original File?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overwrite Original File?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinal Dosyanın Üzerine Yazılsın mı?"
+          }
+        }
+      }
+    },
+    "This updates metadata tags directly inside the original file on disk (Undo is supported). Choose \"Save Copy...\" to keep the original untouched.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This updates metadata tags directly inside the original file on disk (Undo is supported). Choose \"Save Copy...\" to keep the original untouched."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu işlem diskteki orijinal dosyanın üst veri etiketlerini doğrudan günceller (Geri Alma desteklenir). Orijinal dosyayı korumak için \"Kopyayı Kaydet...\" seçeneğini kullanın."
+          }
+        }
+      }
+    },
+    "This updates audio tags directly inside the original file on disk (Undo is supported). Choose \"Save Copy...\" to keep the original untouched.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This updates audio tags directly inside the original file on disk (Undo is supported). Choose \"Save Copy...\" to keep the original untouched."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu işlem diskteki orijinal ses dosyasının etiketlerini doğrudan günceller (Geri Alma desteklenir). Orijinal dosyayı korumak için \"Kopyayı Kaydet...\" seçeneğini kullanın."
+          }
+        }
+      }
+    },
+    "Clip Timing & Pitch / Time Stretch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clip Timing & Pitch / Time Stretch"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip Zamanlaması ve Perde / Süre Esnetme"
+          }
+        }
+      }
+    },
+    "%@ (Unsupported for Generation)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Unsupported for Generation)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Üretim İçin Desteklenmiyor)"
+          }
+        }
+      }
+    },
+    "Quick Actions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Actions"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı İşlemler"
+          }
+        }
+      }
+    },
+    "Choice Selection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choice Selection"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçim"
+          }
+        }
+      }
+    },
+    "Native Camera RAW (CIRAWFilter) Develop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Native Camera RAW (CIRAWFilter) Develop"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yerel Camera RAW (CIRAWFilter) Geliştirme"
+          }
+        }
+      }
+    },
+    "macOS Camera RAW (CIRAWFilter) could not decode this file; standard ImageIO fallback is active and RAW-specific sliders are bypassed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS Camera RAW (CIRAWFilter) could not decode this file; standard ImageIO fallback is active and RAW-specific sliders are bypassed."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS Camera RAW (CIRAWFilter) bu dosyayı çözemedi; standart ImageIO yedeği etkin ve RAW sürgüleri devre dışı bırakıldı."
+          }
+        }
+      }
+    },
+    "The currently selected image (%@) is not a Camera RAW sensor file. Load DNG, CR2, CR3, NEF, ARW, RAF, RW2, ORF, PEF, or SRW to unlock native Core Image CIRAWFilter sensor controls.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The currently selected image (%@) is not a Camera RAW sensor file. Load DNG, CR2, CR3, NEF, ARW, RAF, RW2, ORF, PEF, or SRW to unlock native Core Image CIRAWFilter sensor controls."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçili görsel (%@) bir Camera RAW sensör dosyası değil. Yerel Core Image CIRAWFilter sensör kontrollerini açmak için DNG, CR2, CR3, NEF, ARW, RAF, RW2, ORF, PEF veya SRW yükleyin."
+          }
+        }
+      }
+    },
+    "Conventional GPU/Core Image Upscaling active (multi-step Lanczos + Unsharp Detail Recovery). LocalConvert does not currently bundle neural super-resolution Core ML weights (such as Real-ESRGAN, ~16–67 MB); true Core ML Neural Engine super-resolution is planned as an optional future model pack.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conventional GPU/Core Image Upscaling active (multi-step Lanczos + Unsharp Detail Recovery). LocalConvert does not currently bundle neural super-resolution Core ML weights (such as Real-ESRGAN, ~16–67 MB); true Core ML Neural Engine super-resolution is planned as an optional future model pack."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geleneksel GPU/Core Image Ölçekleme etkin (çok adımlı Lanczos + Keskinleştirme). LocalConvert şu anda nöral süper çözünürlük Core ML ağırlıklarını (Real-ESRGAN vb.) paketlemez; Core ML Neural Engine süper çözünürlük isteğe bağlı ek paket olarak planlanmaktadır."
+          }
+        }
+      }
+    },
+    "All underlying text, hidden layers, pixels, and intersecting annotations inside %lld region(s) and specified search terms will be permanently stripped from the new output PDF. Your original PDF will not be modified.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All underlying text, hidden layers, pixels, and intersecting annotations inside %lld region(s) and specified search terms will be permanently stripped from the new output PDF. Your original PDF will not be modified."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bölgedeki ve belirtilen arama terimlerindeki tüm metin, gizli katmanlar, pikseller ve kesişen açıklamalar yeni çıktı PDF dosyasından kalıcı olarak silinecektir. Orijinal PDF dosyanız değiştirilmez."
           }
         }
       }

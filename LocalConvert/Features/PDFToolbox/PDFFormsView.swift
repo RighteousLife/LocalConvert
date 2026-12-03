@@ -60,27 +60,24 @@ struct PDFFormsView: View {
                         }
                     } else {
                         AppCard(title: "AcroForm Fields (\(draft.fields.count))", icon: "square.and.pencil") {
-                            ScrollView {
-                                VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                                    ForEach(draft.fields) { field in
-                                        ViewThatFits(in: .horizontal) {
-                                            HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
-                                                formFieldLabel(field)
-                                                    .frame(minWidth: 160, maxWidth: 210, alignment: .leading)
-                                                Spacer(minLength: AppTheme.Spacing.sm)
-                                                formFieldControl(for: field, fileURL: file.url)
-                                            }
-
-                                            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                                                formFieldLabel(field)
-                                                formFieldControl(for: field, fileURL: file.url)
-                                            }
+                            LazyVStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                                ForEach(draft.fields) { field in
+                                    ViewThatFits(in: .horizontal) {
+                                        HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
+                                            formFieldLabel(field)
+                                                .frame(minWidth: 160, maxWidth: 210, alignment: .leading)
+                                            Spacer(minLength: AppTheme.Spacing.sm)
+                                            formFieldControl(for: field, fileURL: file.url)
                                         }
-                                        Divider()
+
+                                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                                            formFieldLabel(field)
+                                            formFieldControl(for: field, fileURL: file.url)
+                                        }
                                     }
+                                    Divider()
                                 }
                             }
-                            .frame(minHeight: 160, maxHeight: 260)
                         }
 
                         if let jsNote = inspection.javaScriptNote, inspection.hasJavaScriptActions {
@@ -173,11 +170,12 @@ struct PDFFormsView: View {
                     .disabled(field.isReadOnly)
                     .frame(maxWidth: 260)
             } else {
-                Picker("", selection: choiceBinding(for: field, url: fileURL)) {
+                Picker("Choice Selection", selection: choiceBinding(for: field, url: fileURL)) {
                     ForEach(field.choices, id: \.self) { opt in
                         Text(opt).tag(opt)
                     }
                 }
+                .labelsHidden()
                 .disabled(field.isReadOnly)
                 .frame(maxWidth: 260)
             }

@@ -52,7 +52,7 @@ struct PDFPageNormalizationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-            AppCard(title: "Normalize Page Sizes", icon: "doc.text.magnifyingglass") {
+            AppCard(title: "Normalize Page Sizes", icon: "arrow.up.right.and.arrow.down.left.rectangle") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
                     if let sourceURL {
                         Label(sourceURL.lastPathComponent, systemImage: "doc.fill")
@@ -157,24 +157,43 @@ struct PDFPageNormalizationView: View {
             }
             .frame(maxWidth: 300)
         case .custom:
-            HStack(spacing: AppTheme.Spacing.sm) {
-                TextField("Width", text: $customWidth)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(maxWidth: 120)
-                    .accessibilityLabel("Custom page width")
-                Text("×")
-                TextField("Height", text: $customHeight)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(maxWidth: 120)
-                    .accessibilityLabel("Custom page height")
-                Picker("Unit", selection: $customUnit) {
-                    ForEach(PDFMeasurementUnit.allCases) { unit in
-                        Text(unit.rawValue).tag(unit)
-                    }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    customDimensionFields
+                    customUnitPicker
                 }
-                .frame(maxWidth: 100)
+
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    customDimensionFields
+                    customUnitPicker
+                }
             }
         }
+    }
+
+    @ViewBuilder
+    private var customDimensionFields: some View {
+        HStack(spacing: AppTheme.Spacing.sm) {
+            TextField("Width", text: $customWidth)
+                .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 120)
+                .accessibilityLabel("Custom page width")
+            Text("×")
+            TextField("Height", text: $customHeight)
+                .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 120)
+                .accessibilityLabel("Custom page height")
+        }
+    }
+
+    private var customUnitPicker: some View {
+        Picker("Unit", selection: $customUnit) {
+            ForEach(PDFMeasurementUnit.allCases) { unit in
+                Text(unit.rawValue).tag(unit)
+            }
+        }
+        .labelsHidden()
+        .frame(maxWidth: 100)
     }
 
     private func reviewSheet(_ item: Review) -> some View {
@@ -195,13 +214,19 @@ struct PDFPageNormalizationView: View {
                 Label("Detected structures may not survive this rewrite", systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(AppTheme.Colors.warning)
                     .font(AppTheme.Typography.body)
-                ForEach(item.preflight.detectedFeatures) { feature in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(feature.title).fontWeight(.semibold)
-                        Text(feature.detail).foregroundStyle(.secondary)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        ForEach(item.preflight.detectedFeatures) { feature in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(feature.title).fontWeight(.semibold)
+                                Text(feature.detail).foregroundStyle(.secondary)
+                            }
+                            .font(AppTheme.Typography.caption)
+                        }
                     }
-                    .font(AppTheme.Typography.caption)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .frame(maxHeight: 160)
             } else {
                 Text("No listed interactive or structural features were detected by this inspection.")
                     .foregroundStyle(.secondary)

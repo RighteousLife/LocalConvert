@@ -225,7 +225,7 @@ struct ImageUpscaleSectionView: View {
             // Honest AI Super-Resolution Feasibility Notice
             AppInfoBanner(
                 style: .info,
-                message: "Conventional GPU/Core Image Upscaling active (multi-step Lanczos + Unsharp Detail Recovery). LocalConvert does not bundle neural super-resolution Core ML weights (such as Real-ESRGAN, ~16–67 MB) in v1.0; true Core ML Neural Engine super-resolution is planned as an optional future model pack.",
+                message: "Conventional GPU/Core Image Upscaling active (multi-step Lanczos + Unsharp Detail Recovery). LocalConvert does not currently bundle neural super-resolution Core ML weights (such as Real-ESRGAN, ~16–67 MB); true Core ML Neural Engine super-resolution is planned as an optional future model pack.",
                 icon: "cpu"
             )
         }

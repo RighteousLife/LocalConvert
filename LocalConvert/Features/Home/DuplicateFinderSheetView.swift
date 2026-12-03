@@ -190,56 +190,83 @@ struct DuplicateFinderSheetView: View {
     // MARK: - Controls Bar
 
     private var controlsBar: some View {
-        HStack(spacing: AppTheme.Spacing.sm) {
-            Button {
-                chooseFolder()
-            } label: {
-                Label(
-                    selectedDirectoryURL?.lastPathComponent ?? String(localized: "Choose Folder..."),
-                    systemImage: "folder"
-                )
-                .lineLimit(1)
-                .truncationMode(.middle)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                chooseFolderControl
+                subfoldersToggleControl
+                Spacer(minLength: AppTheme.Spacing.xs)
+                keepPolicyControl
+                scanButtonControl
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .frame(maxWidth: 210, alignment: .leading)
-            .help(selectedDirectoryURL?.path ?? String(localized: "Choose a folder to scan for duplicate files"))
-            .accessibilityIdentifier("duplicateFinder.chooseFolderButton")
 
-            Toggle("Subfolders", isOn: $includeSubdirectories)
-                .toggleStyle(.checkbox)
-                .font(AppTheme.Typography.caption)
-                .disabled(isScanning)
-
-            Spacer(minLength: AppTheme.Spacing.xs)
-
-            Picker("Keep:", selection: $keepPolicy) {
-                ForEach(DuplicateKeepPolicy.allCases) { policy in
-                    Text(LocalizedStringKey(policy.rawValue)).tag(policy)
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    chooseFolderControl
+                    subfoldersToggleControl
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    keepPolicyControl
+                    Spacer(minLength: 0)
+                    scanButtonControl
                 }
             }
-            .pickerStyle(.segmented)
-            .controlSize(.small)
-            .frame(width: 210)
-            .accessibilityIdentifier("duplicateFinder.policyPicker")
-
-            Button {
-                startScan()
-            } label: {
-                Label(
-                    isScanning ? String(localized: "Scanning...") : String(localized: "Scan"),
-                    systemImage: "magnifyingglass"
-                )
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .disabled(selectedDirectoryURL == nil || isScanning)
-            .accessibilityIdentifier("duplicateFinder.scanButton")
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.subtleSurface)
+    }
+
+    private var chooseFolderControl: some View {
+        Button {
+            chooseFolder()
+        } label: {
+            Label(
+                selectedDirectoryURL?.lastPathComponent ?? String(localized: "Choose Folder..."),
+                systemImage: "folder"
+            )
+            .lineLimit(1)
+            .truncationMode(.middle)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .frame(maxWidth: 210, alignment: .leading)
+        .help(selectedDirectoryURL?.path ?? String(localized: "Choose a folder to scan for duplicate files"))
+        .accessibilityIdentifier("duplicateFinder.chooseFolderButton")
+    }
+
+    private var subfoldersToggleControl: some View {
+        Toggle("Subfolders", isOn: $includeSubdirectories)
+            .toggleStyle(.checkbox)
+            .font(AppTheme.Typography.caption)
+            .disabled(isScanning)
+    }
+
+    private var keepPolicyControl: some View {
+        Picker("Keep:", selection: $keepPolicy) {
+            ForEach(DuplicateKeepPolicy.allCases) { policy in
+                Text(LocalizedStringKey(policy.rawValue)).tag(policy)
+            }
+        }
+        .pickerStyle(.segmented)
+        .controlSize(.small)
+        .frame(maxWidth: 210)
+        .accessibilityIdentifier("duplicateFinder.policyPicker")
+    }
+
+    private var scanButtonControl: some View {
+        Button {
+            startScan()
+        } label: {
+            Label(
+                isScanning ? String(localized: "Scanning...") : String(localized: "Scan"),
+                systemImage: "magnifyingglass"
+            )
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .disabled(selectedDirectoryURL == nil || isScanning)
+        .accessibilityIdentifier("duplicateFinder.scanButton")
     }
 
     // MARK: - Main Content

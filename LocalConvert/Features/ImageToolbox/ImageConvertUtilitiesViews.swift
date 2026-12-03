@@ -196,28 +196,13 @@ struct ImageContactSheetBuilderView: View {
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(.secondary)
 
-                HStack(spacing: AppTheme.Spacing.sm) {
-                    Button {
-                        generateSheet()
-                    } label: {
-                        Label(isGenerating ? "Building..." : "Generate Contact Sheet", systemImage: "square.grid.3x3")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        contactSheetActionButtons
                     }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(selectedURLs.isEmpty || isGenerating)
-
-                    if isGenerating {
-                        Button("Cancel") {
-                            activeTask?.cancel()
-                            isGenerating = false
-                        }
-                        .buttonStyle(.bordered)
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        contactSheetActionButtons
                     }
-
-                    Button("Export \(options.outputFormat.rawValue)...") {
-                        exportSheet()
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(lastResult == nil)
                 }
 
                 if isGenerating {
@@ -254,6 +239,31 @@ struct ImageContactSheetBuilderView: View {
         .labelsHidden()
         .pickerStyle(.segmented)
         .fixedSize()
+    }
+
+    @ViewBuilder
+    private var contactSheetActionButtons: some View {
+        Button {
+            generateSheet()
+        } label: {
+            Label(isGenerating ? "Building..." : "Generate Contact Sheet", systemImage: "square.grid.3x3")
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(selectedURLs.isEmpty || isGenerating)
+
+        if isGenerating {
+            Button("Cancel") {
+                activeTask?.cancel()
+                isGenerating = false
+            }
+            .buttonStyle(.bordered)
+        }
+
+        Button("Export \(options.outputFormat.rawValue)...") {
+            exportSheet()
+        }
+        .buttonStyle(.bordered)
+        .disabled(lastResult == nil)
     }
 
     private func generateSheet() {
@@ -387,53 +397,64 @@ struct ImageBatchRenameView: View {
                     }
                 }
 
-                HStack {
-                    Button("Apply Safe Rename") {
-                        do {
-                            let manifest = try ImageBatchRenameService.executePlan(plan)
-                            statusMessage = "Renamed \(manifest.appliedMoves.count) file(s) safely."
-                            if !manifest.appliedMoves.isEmpty {
-                                AppState.shared?.applyRenamedURLs(manifest.appliedMoves)
-                                let cmd = BatchRenameUndoCommand(
-                                    title: "Batch Rename \(manifest.appliedMoves.count) File(s)",
-                                    context: .imageToolbox,
-                                    manifest: manifest,
-                                    onURLsMoved: { moves in
-                                        AppState.shared?.applyRenamedURLs(moves)
-                                    }
-                                )
-                                lastRenameCommandID = cmd.id
-                                Task { await undoCoordinator.record(cmd) }
-                            }
-                        } catch {
-                            statusMessage = "Rename failed & rolled back: \(error.localizedDescription)"
-                        }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        batchRenameActionControls(plan: plan)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(plan.filter(\.isChanged).isEmpty)
-
-                    if canUndoLastRenameViaCoordinator {
-                        Button("Undo Last Rename") {
-                            Task {
-                                undoCoordinator.lastError = nil
-                                await undoCoordinator.undo(in: .imageToolbox)
-                                if let err = undoCoordinator.lastError {
-                                    statusMessage = "Undo failed: \(err.localizedDescription)"
-                                } else {
-                                    statusMessage = "Reverted rename back to original filenames."
-                                }
-                            }
-                        }
-                        .buttonStyle(.bordered)
-                    }
-
-                    if let statusMessage {
-                        Text(statusMessage)
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        batchRenameActionControls(plan: plan)
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func batchRenameActionControls(plan: [ImageBatchRenamePlanItem]) -> some View {
+        Button("Apply Safe Rename") {
+            do {
+                let manifest = try ImageBatchRenameService.executePlan(plan)
+                statusMessage = "Renamed \(manifest.appliedMoves.count) file(s) safely."
+                if !manifest.appliedMoves.isEmpty {
+                    AppState.shared?.applyRenamedURLs(manifest.appliedMoves)
+                    let cmd = BatchRenameUndoCommand(
+                        title: "Batch Rename \(manifest.appliedMoves.count) File(s)",
+                        context: .imageToolbox,
+                        manifest: manifest,
+                        onURLsMoved: { moves in
+                            AppState.shared?.applyRenamedURLs(moves)
+                        }
+                    )
+                    lastRenameCommandID = cmd.id
+                    Task { await undoCoordinator.record(cmd) }
+                }
+            } catch {
+                statusMessage = "Rename failed & rolled back: \(error.localizedDescription)"
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(plan.filter(\.isChanged).isEmpty)
+
+        if canUndoLastRenameViaCoordinator {
+            Button("Undo Last Rename") {
+                Task {
+                    undoCoordinator.lastError = nil
+                    await undoCoordinator.undo(in: .imageToolbox)
+                    if let err = undoCoordinator.lastError {
+                        statusMessage = "Undo failed: \(err.localizedDescription)"
+                    } else {
+                        statusMessage = "Reverted rename back to original filenames."
+                    }
+                }
+            }
+            .buttonStyle(.bordered)
+        }
+
+        if let statusMessage {
+            Text(statusMessage)
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -458,34 +479,21 @@ struct ImageDuplicateFinderView: View {
                     Slider(value: $thresholdPercent, in: 60...100, step: 2)
                 }
 
-                HStack {
-                    Button {
-                        runScan()
-                    } label: {
-                        Label(isScanning ? "Scanning..." : "Scan \(sourceURLs.count) Image(s)", systemImage: "magnifyingglass")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        duplicateFinderActionButtons
                     }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(sourceURLs.count < 2 || isScanning)
-
-                    if isScanning {
-                        Button("Cancel") { scanTask?.cancel(); isScanning = false }
-                            .buttonStyle(.bordered)
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        duplicateFinderActionButtons
                     }
-
-                    if !selectedForRemoval.isEmpty {
-                        Button("Move \(selectedForRemoval.count) Selected to Trash", role: .destructive) {
-                            showTrashConfirmation = true
-                        }
-                        .buttonStyle(.bordered)
-                        .alert("Move Selected Images to Trash?", isPresented: $showTrashConfirmation) {
-                            Button("Cancel", role: .cancel) {}
-                            Button("Move \(selectedForRemoval.count) to Trash", role: .destructive) {
-                                moveSelectedToTrash()
-                            }
-                        } message: {
-                            Text("\(selectedForRemoval.count) selected file(s) will be moved to the macOS Trash. You can restore them from Trash later if needed.")
-                        }
+                }
+                .alert("Move Selected Images to Trash?", isPresented: $showTrashConfirmation) {
+                    Button("Cancel", role: .cancel) {}
+                    Button("Move \(selectedForRemoval.count) to Trash", role: .destructive) {
+                        moveSelectedToTrash()
                     }
+                } message: {
+                    Text("\(selectedForRemoval.count) selected file(s) will be moved to the macOS Trash. You can restore them from Trash later if needed.")
                 }
 
                 if isScanning {
@@ -542,6 +550,29 @@ struct ImageDuplicateFinderView: View {
             RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
                 .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
         )
+    }
+
+    @ViewBuilder
+    private var duplicateFinderActionButtons: some View {
+        Button {
+            runScan()
+        } label: {
+            Label(isScanning ? "Scanning..." : "Scan \(sourceURLs.count) Image(s)", systemImage: "magnifyingglass")
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(sourceURLs.count < 2 || isScanning)
+
+        if isScanning {
+            Button("Cancel") { scanTask?.cancel(); isScanning = false }
+                .buttonStyle(.bordered)
+        }
+
+        if !selectedForRemoval.isEmpty {
+            Button("Move \(selectedForRemoval.count) Selected to Trash", role: .destructive) {
+                showTrashConfirmation = true
+            }
+            .buttonStyle(.bordered)
+        }
     }
 
     private func runScan() {

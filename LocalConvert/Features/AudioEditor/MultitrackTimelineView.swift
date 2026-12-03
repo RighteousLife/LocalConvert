@@ -28,94 +28,98 @@ struct MultitrackTimelineView: View {
     var body: some View {
         GeometryReader { geo in
             let laneAreaWidth = max(140.0, Double(geo.size.width - headerWidth))
-            HStack(spacing: 0) {
-                // Left Fixed Track Headers Column
-                VStack(spacing: 0) {
-                    // Ruler spacer
-                    HStack {
-                        Text("Tracks (\(store.project.tracks.count))")
-                            .font(AppTheme.Typography.sidebarHeader)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Button {
-                            store.addTrack()
-                        } label: {
-                            Image(systemName: "plus")
-                        }
-                        .buttonStyle(.plain)
-                        .help("Add Track")
-                        .accessibilityLabel("Add Track")
-                        .accessibilityIdentifier("audioworkspace.editor.add_track")
-                    }
-                    .padding(.horizontal, 10)
-                    .frame(height: 28)
-                    .background(AppTheme.Colors.subtleSurface)
-                    .overlay(Rectangle().frame(height: 1).foregroundStyle(AppTheme.Colors.divider), alignment: .bottom)
+            let totalTracksHeight = max(rowHeight, CGFloat(store.project.tracks.count) * rowHeight)
+            let minContentHeight = max(geo.size.height, Self.rulerHeight + totalTracksHeight)
 
-                    ScrollView(.vertical) {
-                        VStack(spacing: 0) {
-                            ForEach(Array(store.project.tracks.enumerated()), id: \.element.id) { idx, track in
-                                TrackHeaderView(
-                                    store: store,
-                                    track: track,
-                                    trackIndex: idx,
-                                    totalTracks: store.project.tracks.count,
-                                    rowHeight: rowHeight
+            ScrollView(.vertical) {
+                HStack(alignment: .top, spacing: 0) {
+                    // Left Fixed Track Headers Column (vertically synchronized with timeline lanes)
+                    VStack(spacing: 0) {
+                        HStack {
+                            Text("Tracks (\(store.project.tracks.count))")
+                                .font(AppTheme.Typography.sidebarHeader)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Button {
+                                store.addTrack()
+                            } label: {
+                                Image(systemName: "plus")
+                            }
+                            .buttonStyle(.plain)
+                            .help("Add Track")
+                            .accessibilityLabel("Add Track")
+                            .accessibilityIdentifier("audioworkspace.editor.add_track")
+                        }
+                        .padding(.horizontal, 10)
+                        .frame(height: Self.rulerHeight)
+                        .background(AppTheme.Colors.subtleSurface)
+                        .overlay(Rectangle().frame(height: 1).foregroundStyle(AppTheme.Colors.divider), alignment: .bottom)
+
+                        ForEach(Array(store.project.tracks.enumerated()), id: \.element.id) { idx, track in
+                            TrackHeaderView(
+                                store: store,
+                                track: track,
+                                trackIndex: idx,
+                                totalTracks: store.project.tracks.count,
+                                rowHeight: rowHeight
+                            )
+                        }
+
+                        Spacer(minLength: 0)
+                    }
+                    .frame(width: headerWidth)
+                    .frame(minHeight: minContentHeight, alignment: .top)
+                    .background(AppTheme.Colors.secondarySidebarBackground)
+                    .overlay(Rectangle().frame(width: 1).foregroundStyle(AppTheme.Colors.divider), alignment: .trailing)
+
+                    // Right Horizontally Scrollable Timeline Area
+                    ScrollView(.horizontal) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            TimeRulerView(store: store, timelineWidth: timelineWidth)
+                                .overlay(Rectangle().frame(height: 1).foregroundStyle(AppTheme.Colors.divider), alignment: .bottom)
+
+                            ZStack(alignment: .topLeading) {
+                                if store.project.gridConfig.snapEnabled {
+                                    gridLinesOverlay
+                                }
+
+                                VStack(spacing: 0) {
+                                    ForEach(Array(store.project.tracks.enumerated()), id: \.element.id) { idx, track in
+                                        trackLane(track: track, index: idx)
+                                    }
+                                }
+                                .frame(width: timelineWidth)
+
+                                // Selection Range Overlay across all tracks
+                                if let sel = store.timeline.selectionRange {
+                                    let sx = sel.lowerBound * store.timeline.pixelsPerSecond
+                                    let sw = max(2, (sel.upperBound - sel.lowerBound) * store.timeline.pixelsPerSecond)
+                                    Rectangle()
+                                        .fill(AppTheme.Colors.accent.opacity(0.12))
+                                        .overlay(
+                                            Rectangle()
+                                                .stroke(AppTheme.Colors.accent.opacity(0.45), lineWidth: 1)
+                                        )
+                                        .frame(width: sw, height: totalTracksHeight)
+                                        .offset(x: sx)
+                                        .allowsHitTesting(false)
+                                }
+
+                                // Independent lightweight 60 Hz playhead layer (never invalidates static waveform Canvas)
+                                TimelinePlayheadLayer(
+                                    playheadState: store.playheadState,
+                                    pixelsPerSecond: store.timeline.pixelsPerSecond,
+                                    height: totalTracksHeight
                                 )
                             }
                         }
+                        .frame(width: timelineWidth)
+                        .frame(minHeight: minContentHeight, alignment: .topLeading)
                     }
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
+                    .background(AppTheme.Colors.workspaceBackground)
+                    .accessibilityIdentifier("audioworkspace.editor.timeline")
                 }
-                .frame(width: headerWidth)
-                .background(AppTheme.Colors.secondarySidebarBackground)
-                .overlay(Rectangle().frame(width: 1).foregroundStyle(AppTheme.Colors.divider), alignment: .trailing)
-
-                // Right Scrollable Timeline Area
-                ScrollView([.horizontal, .vertical]) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        TimeRulerView(store: store, timelineWidth: timelineWidth)
-                            .overlay(Rectangle().frame(height: 1).foregroundStyle(AppTheme.Colors.divider), alignment: .bottom)
-
-                        ZStack(alignment: .topLeading) {
-                            if store.project.gridConfig.snapEnabled {
-                                gridLinesOverlay
-                            }
-
-                            VStack(spacing: 0) {
-                                ForEach(Array(store.project.tracks.enumerated()), id: \.element.id) { idx, track in
-                                    trackLane(track: track, index: idx)
-                                }
-                            }
-                            .frame(width: timelineWidth)
-
-                            // Selection Range Overlay across all tracks
-                            if let sel = store.timeline.selectionRange {
-                                let sx = sel.lowerBound * store.timeline.pixelsPerSecond
-                                let sw = max(2, (sel.upperBound - sel.lowerBound) * store.timeline.pixelsPerSecond)
-                                Rectangle()
-                                    .fill(AppTheme.Colors.accent.opacity(0.12))
-                                    .overlay(
-                                        Rectangle()
-                                            .stroke(AppTheme.Colors.accent.opacity(0.45), lineWidth: 1)
-                                    )
-                                    .frame(width: sw, height: max(rowHeight, CGFloat(store.project.tracks.count) * rowHeight))
-                                    .offset(x: sx)
-                                    .allowsHitTesting(false)
-                            }
-
-                            // Independent lightweight 60 Hz playhead layer (never invalidates static waveform Canvas)
-                            TimelinePlayheadLayer(
-                                playheadState: store.playheadState,
-                                pixelsPerSecond: store.timeline.pixelsPerSecond,
-                                height: max(rowHeight, CGFloat(store.project.tracks.count) * rowHeight)
-                            )
-                        }
-                    }
-                    .frame(width: timelineWidth, alignment: .topLeading)
-                }
-                .frame(minWidth: 0, maxWidth: .infinity)
-                .background(AppTheme.Colors.workspaceBackground)
-                .accessibilityIdentifier("audioworkspace.editor.timeline")
             }
             .onAppear { viewportWidth = laneAreaWidth }
             .onChange(of: geo.size.width) { _, _ in viewportWidth = laneAreaWidth }

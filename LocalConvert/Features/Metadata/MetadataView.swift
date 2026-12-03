@@ -55,6 +55,7 @@ struct MetadataView: View {
     @ObservedObject var metadataManager: MetadataManager
     @State private var isTargeted: Bool = false
     @State private var showDiscardAlert: Bool = false
+    @State private var showingSaveInPlaceConfirmation: Bool = false
     @State private var fileChecksums: FileChecksums? = nil
     @State private var checksumError: String? = nil
     @State private var isComputingChecksums: Bool = false
@@ -247,9 +248,7 @@ struct MetadataView: View {
             .accessibilityLabel("Revert unsaved metadata changes")
 
             Button("Save In-Place") {
-                Task {
-                    _ = await metadataManager.saveInPlace(context: .metadata)
-                }
+                showingSaveInPlaceConfirmation = true
             }
             .buttonStyle(.bordered)
             .controlSize(.regular)
@@ -257,6 +256,20 @@ struct MetadataView: View {
             .disabled(!metadataManager.isDirty || metadataManager.isSaving || !canWrite)
             .help("Overwrite metadata in the original file on disk (supports Undo)")
             .accessibilityLabel("Save metadata changes in-place to original file")
+            .confirmationDialog(
+                "Overwrite Original File?",
+                isPresented: $showingSaveInPlaceConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Overwrite Original", role: .destructive) {
+                    Task {
+                        _ = await metadataManager.saveInPlace(context: .metadata)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This updates metadata tags directly inside the original file on disk (Undo is supported). Choose \"Save Copy...\" to keep the original untouched.")
+            }
 
             Button(action: {
                 presentSaveCopyPanel()

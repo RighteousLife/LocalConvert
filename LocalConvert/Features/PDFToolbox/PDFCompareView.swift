@@ -29,6 +29,7 @@ struct PDFCompareView: View {
                     Text(file.fileName).tag(Optional(file.id))
                 }
             }
+            .labelsHidden()
         }
 
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
@@ -41,6 +42,7 @@ struct PDFCompareView: View {
                     Text(file.fileName).tag(Optional(file.id))
                 }
             }
+            .labelsHidden()
         }
     }
 

@@ -1233,41 +1233,18 @@ struct TextAndArchiveUtilitySheetView: View {
 
     private var archiveTabContent: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-            HStack(spacing: AppTheme.Spacing.md) {
-                Picker("Archive Action", selection: $archiveSubMode) {
-                    ForEach(ArchiveSubMode.allCases) { mode in
-                        Text(mode.title).tag(mode)
-                    }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.md) {
+                    archiveModeSegmentedPicker
+                    Spacer(minLength: 0)
+                    archivePrimaryToolbarButtons
                 }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 260)
 
-                Spacer(minLength: 0)
-
-                if archiveSubMode == .inspect {
-                    Button {
-                        pickArchiveFile()
-                    } label: {
-                        Label("Choose Archive...", systemImage: "doc.zipper")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                } else {
-                    Button {
-                        pickZipSourceItems()
-                    } label: {
-                        Label("Add Files...", systemImage: "plus")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-
-                    if !zipInputURLs.isEmpty {
-                        Button("Clear") {
-                            zipInputURLs.removeAll()
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    archiveModeSegmentedPicker
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        archivePrimaryToolbarButtons
+                        Spacer(minLength: 0)
                     }
                 }
             }
@@ -1281,23 +1258,60 @@ struct TextAndArchiveUtilitySheetView: View {
         .padding(AppTheme.Spacing.lg)
     }
 
+    private var archiveModeSegmentedPicker: some View {
+        Picker("Archive Action", selection: $archiveSubMode) {
+            ForEach(ArchiveSubMode.allCases) { mode in
+                Text(mode.title).tag(mode)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 260)
+    }
+
+    @ViewBuilder
+    private var archivePrimaryToolbarButtons: some View {
+        if archiveSubMode == .inspect {
+            Button {
+                pickArchiveFile()
+            } label: {
+                Label("Choose Archive...", systemImage: "doc.zipper")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        } else {
+            Button {
+                pickZipSourceItems()
+            } label: {
+                Label("Add Files...", systemImage: "plus")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+
+            if !zipInputURLs.isEmpty {
+                Button("Clear") {
+                    zipInputURLs.removeAll()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+        }
+    }
+
     private var archiveInspectorPane: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-            HStack(spacing: AppTheme.Spacing.sm) {
-                Text(archiveURL?.lastPathComponent ?? String(localized: "No archive selected"))
-                    .font(AppTheme.Typography.cardTitle)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-
-                if inspectionResult?.hasEncryptedEntries == true {
-                    AppStatusBadge(text: String(localized: "Encrypted"), tint: AppTheme.Colors.warning, style: .rounded)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    archiveInspectorTitleRow
+                    Spacer(minLength: 0)
+                    archiveEntryFilterField
+                        .frame(width: 210)
                 }
 
-                Spacer(minLength: 0)
-
-                TextField("Filter entries...", text: $archiveSearchText)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: 210)
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    archiveInspectorTitleRow
+                    archiveEntryFilterField
+                }
             }
 
             if isLoadingArchive {
@@ -1342,23 +1356,25 @@ struct TextAndArchiveUtilitySheetView: View {
                             .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                     )
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        if result.hasEncryptedEntries {
-                            SecureField("Archive password", text: $extractPassword)
-                                .textFieldStyle(.roundedBorder)
-                                .frame(width: 200)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            if result.hasEncryptedEntries {
+                                archivePasswordField
+                                    .frame(width: 200)
+                            }
+                            Spacer(minLength: 0)
+                            archiveExtractButton
                         }
 
-                        Spacer(minLength: 0)
-
-                        Button {
-                            Task { await extractSelectedEntry() }
-                        } label: {
-                            Label("Extract Selected File...", systemImage: "square.and.arrow.down")
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            if result.hasEncryptedEntries {
+                                archivePasswordField
+                            }
+                            HStack {
+                                Spacer(minLength: 0)
+                                archiveExtractButton
+                            }
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
-                        .disabled(selectedArchiveEntry == nil || selectedArchiveEntry?.isDirectory == true)
                     }
                 }
             } else {
@@ -1373,6 +1389,41 @@ struct TextAndArchiveUtilitySheetView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private var archiveInspectorTitleRow: some View {
+        HStack(spacing: AppTheme.Spacing.sm) {
+            Text(archiveURL?.lastPathComponent ?? String(localized: "No archive selected"))
+                .font(AppTheme.Typography.cardTitle)
+                .lineLimit(1)
+                .truncationMode(.middle)
+
+            if inspectionResult?.hasEncryptedEntries == true {
+                AppStatusBadge(text: String(localized: "Encrypted"), tint: AppTheme.Colors.warning, style: .rounded)
+            }
+        }
+    }
+
+    private var archiveEntryFilterField: some View {
+        TextField("Filter entries...", text: $archiveSearchText)
+            .textFieldStyle(.roundedBorder)
+    }
+
+    private var archivePasswordField: some View {
+        SecureField("Archive password", text: $extractPassword)
+            .textFieldStyle(.roundedBorder)
+    }
+
+    private var archiveExtractButton: some View {
+        Button {
+            Task { await extractSelectedEntry() }
+        } label: {
+            Label("Extract Selected File...", systemImage: "square.and.arrow.down")
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .disabled(selectedArchiveEntry == nil || selectedArchiveEntry?.isDirectory == true)
     }
 
     private var encryptedZipMakerPane: some View {

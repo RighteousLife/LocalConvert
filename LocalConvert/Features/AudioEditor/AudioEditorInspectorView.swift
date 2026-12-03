@@ -234,7 +234,7 @@ struct AudioEditorInspectorView: View {
         if let clip = store.primarySelectedClip {
             Divider()
 
-            DisclosureGroup("Clip Timing & Legacy Proxy FX") {
+            DisclosureGroup("Clip Timing & Pitch / Time Stretch") {
                 VStack(alignment: .leading, spacing: 8) {
                     effectSlider("Pitch Shift", undoTitle: "Pitch Shift", value: continuousEffectBinding(clip.id, \.pitchSemitones, "Pitch Shift"), range: -12...12, unit: "st")
                     effectSlider("Time Stretch", undoTitle: "Time Stretch", value: continuousEffectBinding(clip.id, \.timeStretch, "Time Stretch"), range: 0.5...2.0, unit: "x")

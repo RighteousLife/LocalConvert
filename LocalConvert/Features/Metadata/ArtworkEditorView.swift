@@ -23,12 +23,12 @@ struct ArtworkEditorView: View {
         HStack(alignment: .top, spacing: AppTheme.Spacing.lg) {
             // Artwork Preview
             ZStack {
-                RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.md)
                     .fill(AppTheme.Colors.cardBackground)
                     .frame(width: 110, height: 110)
                     .overlay(
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
-                            .stroke(isTargeted ? AppTheme.Colors.accent : Color.primary.opacity(0.08), lineWidth: isTargeted ? 2 : 1)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                            .stroke(isTargeted ? AppTheme.Colors.accent : AppTheme.Colors.cardBorder, lineWidth: isTargeted ? 2 : 1)
                     )
                 
                 if let image = artwork?.image {

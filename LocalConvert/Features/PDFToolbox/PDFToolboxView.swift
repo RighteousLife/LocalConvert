@@ -188,7 +188,7 @@ struct PDFToolboxView: View {
                         .tag("forms")
                     AppToolboxSidebarRow(String(localized: "Inspect & Security"), systemImage: "lock.shield", isSelected: selectedOperation == "inspectSecurity")
                         .tag("inspectSecurity")
-                    AppToolboxSidebarRow(String(localized: "Normalize Page Sizes"), systemImage: "doc.text.magnifyingglass", isSelected: selectedOperation == "normalizePageSizes")
+                    AppToolboxSidebarRow(String(localized: "Normalize Page Sizes"), systemImage: "arrow.up.right.and.arrow.down.left.rectangle", isSelected: selectedOperation == "normalizePageSizes")
                         .tag("normalizePageSizes")
                 } header: {
                     AppSidebarSectionHeader(title: String(localized: "PDF Pro Tools"))
@@ -307,13 +307,14 @@ struct PDFToolboxView: View {
                                     let isImage = file.detectedFormat?.category == .image
 
                                     HStack(spacing: AppTheme.Spacing.sm) {
-                                        Button {
-                                            toggleSelection(for: file.id)
-                                        } label: {
-                                            Image(systemName: isSelected ? "checkmark.square.fill" : "square")
-                                                .foregroundStyle(isSelected ? AppTheme.Colors.accent : .secondary)
+                                        Toggle(isOn: Binding(
+                                            get: { isSelected },
+                                            set: { _ in toggleSelection(for: file.id) }
+                                        )) {
+                                            Text(isSelected ? String(localized: "Deselect \(file.fileName)") : String(localized: "Select \(file.fileName)"))
                                         }
-                                        .buttonStyle(.plain)
+                                        .toggleStyle(.checkbox)
+                                        .labelsHidden()
                                         .accessibilityLabel(isSelected ? String(localized: "Deselect \(file.fileName)") : String(localized: "Select \(file.fileName)"))
 
                                         Image(systemName: isImage ? "photo" : "doc.fill")
@@ -416,7 +417,7 @@ struct PDFToolboxView: View {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
                 if singleFile.detectedFormat == .pdf {
                     PDFPreviewThumbnailsView(pdfURL: singleFile.url, password: pdfPassword.isEmpty ? nil : pdfPassword)
-                        .frame(height: 160)
+                        .frame(height: 300)
                         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
                         .accessibilityLabel("PDF Document Preview and Thumbnails")
                 }
@@ -590,9 +591,9 @@ struct PDFToolboxView: View {
         }
         .padding(AppTheme.Spacing.sm)
         .background(AppTheme.Colors.warningTint)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
         .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
                 .strokeBorder(AppTheme.Colors.warning.opacity(0.25), lineWidth: 1)
         )
     }

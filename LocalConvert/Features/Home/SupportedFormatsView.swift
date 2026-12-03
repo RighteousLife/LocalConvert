@@ -69,7 +69,7 @@ struct SupportedFormatsView: View {
                                 Image(systemName: "xmark.circle.fill")
                                     .foregroundStyle(.secondary)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.borderless)
                             .accessibilityLabel("Clear search")
                         }
                     }

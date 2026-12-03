@@ -36,6 +36,8 @@ struct PDFPageOrganizerAndSecurityView: View {
     @State private var redactSearchTermsInput: String = ""
     @State private var redactDragStartNorm: CGPoint? = nil
     @State private var redactDragCurrentNorm: CGPoint? = nil
+    @State private var showingRedactionConfirmation: Bool = false
+    @State private var pendingRedactionFile: DroppedFile? = nil
 
     // 3. Signature Canvas State
     @State private var signatureStrokes: [[CGPoint]] = []
@@ -193,18 +195,15 @@ struct PDFPageOrganizerAndSecurityView: View {
                         .foregroundStyle(.secondary)
                 }
             } else {
-                ScrollView {
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 110, maximum: 136), spacing: AppTheme.Spacing.sm)],
-                        spacing: AppTheme.Spacing.sm
-                    ) {
-                        ForEach(Array(pageSpecs.enumerated()), id: \.element.id) { idx, spec in
-                            organizerThumbnailTile(displayNumber: idx + 1, spec: spec)
-                        }
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 110, maximum: 136), spacing: AppTheme.Spacing.sm)],
+                    spacing: AppTheme.Spacing.sm
+                ) {
+                    ForEach(Array(pageSpecs.enumerated()), id: \.element.id) { idx, spec in
+                        organizerThumbnailTile(displayNumber: idx + 1, spec: spec)
                     }
-                    .padding(AppTheme.Spacing.sm)
                 }
-                .frame(minHeight: 220, maxHeight: 310)
+                .padding(AppTheme.Spacing.sm)
                 .background(AppTheme.Colors.subtleSurface)
                 .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
                 .overlay(
@@ -429,7 +428,8 @@ struct PDFPageOrganizerAndSecurityView: View {
                 }
 
                 Button {
-                    runTrueRedaction(on: file)
+                    pendingRedactionFile = file
+                    showingRedactionConfirmation = true
                 } label: {
                     Label("Apply True Redaction", systemImage: "eye.slash.fill")
                         .frame(maxWidth: .infinity)
@@ -437,6 +437,19 @@ struct PDFPageOrganizerAndSecurityView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(.red)
                 .disabled((redactRegions.isEmpty && redactSearchTermsInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) || isProcessing)
+                .alert("Confirm Permanent Redaction", isPresented: $showingRedactionConfirmation) {
+                    Button("Cancel", role: .cancel) {
+                        pendingRedactionFile = nil
+                    }
+                    Button("Permanently Redact to New PDF", role: .destructive) {
+                        if let targetFile = pendingRedactionFile {
+                            runTrueRedaction(on: targetFile)
+                        }
+                        pendingRedactionFile = nil
+                    }
+                } message: {
+                    Text("All underlying text, hidden layers, pixels, and intersecting annotations inside \(redactRegions.count) region(s) and specified search terms will be permanently stripped from the new output PDF. Your original PDF will not be modified.")
+                }
             }
         }
     }

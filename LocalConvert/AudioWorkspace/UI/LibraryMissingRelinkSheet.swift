@@ -86,7 +86,8 @@ struct LibraryMissingRelinkSheet: View {
             }
         }
         .padding(AppTheme.Spacing.lg)
-        .frame(width: 620, height: 480)
+        .frame(minWidth: 540, idealWidth: 620, maxWidth: 740, minHeight: 400, idealHeight: 480)
+        .appWorkspaceSurface()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("audioworkspace.relink.sheet")
         .onAppear {

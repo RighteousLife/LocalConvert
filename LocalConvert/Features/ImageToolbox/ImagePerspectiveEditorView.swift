@@ -18,29 +18,46 @@ struct ImagePerspectiveEditorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
-            AppCard(padding: 0) {
-                VStack(spacing: 0) {
+            if showComparison, let corrected = correctedPreview, let before = previewImage {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                     toolbar
-                    AppDivider()
-                    canvasViewport
-                        .frame(minHeight: 320, maxHeight: 420)
-                        .background(AppTheme.Colors.elevatedSurface)
-                        .clipped()
-                    AppDivider()
-                    HStack {
-                        Text(showComparison ? "Showing rectified output vs original quad." : "Drag any of the 4 corner handles to define the document or plane boundary.")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        if let statusNote {
-                            Text(statusNote)
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+                    ImageLivePreviewCanvas(
+                        beforeImage: before,
+                        afterImage: corrected,
+                        beforeFormat: "INPUT",
+                        afterFormat: "RECTIFIED",
+                        telemetry: nil,
+                        isLoading: isProcessingPreview,
+                        statusText: "Rectifying perspective...",
+                        minCanvasHeight: 300
+                    )
+                }
+            } else {
+                AppCard(padding: 0) {
+                    VStack(spacing: 0) {
+                        toolbar
+                        AppDivider()
+                        canvasViewport
+                            .frame(minHeight: 320, maxHeight: 420)
+                            .background(AppTheme.Colors.elevatedSurface)
+                            .clipped()
+                        AppDivider()
+                        HStack {
+                            Text("Drag any of the 4 corner handles to define the document or plane boundary.")
                                 .font(AppTheme.Typography.caption)
-                                .foregroundStyle(AppTheme.Colors.accent)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            if let statusNote {
+                                Text(statusNote)
+                                    .font(AppTheme.Typography.caption)
+                                    .foregroundStyle(AppTheme.Colors.accent)
+                            }
                         }
+                        .padding(.horizontal, AppTheme.Spacing.md)
+                        .padding(.vertical, AppTheme.Spacing.sm)
+                        .background(AppTheme.Colors.subtleSurface)
                     }
-                    .padding(.horizontal, AppTheme.Spacing.md)
-                    .padding(.vertical, AppTheme.Spacing.sm)
-                    .background(AppTheme.Colors.subtleSurface)
                 }
             }
 

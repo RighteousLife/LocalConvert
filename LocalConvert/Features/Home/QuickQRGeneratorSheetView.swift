@@ -216,7 +216,7 @@ struct QuickQRGeneratorSheetView: View {
     private let isEmbeddedInWorkspace: Bool
 
     @State private var payloadKind: QuickQRGenerator.PayloadKind = .url
-    @State private var urlOrText: String = "https://"
+    @State private var urlOrText: String = ""
     @State private var wifiSSID: String = ""
     @State private var wifiPassword: String = ""
     @State private var wifiEncryption: QuickQRGenerator.WiFiEncryption = .wpa
@@ -309,12 +309,21 @@ struct QuickQRGeneratorSheetView: View {
     }
 
     private var twoColumnContent: some View {
-        HStack(alignment: .top, spacing: AppTheme.Spacing.lg) {
-            inputColumn
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: AppTheme.Spacing.lg) {
+                inputColumn
+                    .frame(minWidth: 290, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-            previewColumn
-                .frame(width: isEmbeddedInWorkspace ? 210 : 230)
+                previewColumn
+                    .frame(width: isEmbeddedInWorkspace ? 210 : 230)
+            }
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
+                inputColumn
+                previewColumn
+                    .frame(maxWidth: 260)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
         }
     }
 
@@ -475,10 +484,10 @@ struct QuickQRGeneratorSheetView: View {
     private var previewColumn: some View {
         VStack(spacing: AppTheme.Spacing.sm) {
             ZStack {
-                RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.md)
                     .fill(Color.white)
                     .overlay(
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.md)
                             .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                     )
 

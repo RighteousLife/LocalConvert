@@ -141,33 +141,21 @@ struct PDFRedactionView: View {
     private func redactionPreviewColumn(file: DroppedFile, draft: PDFRedactionDraft) -> some View {
         // Interactive Visual Page Redaction Preview Canvas
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Button {
-                    if currentPageIndex > 0 { currentPageIndex -= 1; loadCurrentPage() }
-                } label: {
-                    Image(systemName: "chevron.left")
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    redactionPageStepper
+                    Spacer()
+                    Text("Drag on page to draw redaction box")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(currentPageIndex <= 0)
 
-                Text("Page \(currentPageIndex + 1) of \(max(1, totalPages))")
-                    .font(.caption)
-                    .monospacedDigit()
-
-                Button {
-                    if currentPageIndex + 1 < totalPages { currentPageIndex += 1; loadCurrentPage() }
-                } label: {
-                    Image(systemName: "chevron.right")
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                    redactionPageStepper
+                    Text("Drag on page to draw redaction box")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(currentPageIndex + 1 >= totalPages)
-
-                Spacer()
-                Text("Drag on page to draw redaction box")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
             }
 
             GeometryReader { geo in
@@ -262,6 +250,33 @@ struct PDFRedactionView: View {
                 )
             }
             .frame(minHeight: 280)
+        }
+    }
+
+    @ViewBuilder
+    private var redactionPageStepper: some View {
+        HStack {
+            Button {
+                if currentPageIndex > 0 { currentPageIndex -= 1; loadCurrentPage() }
+            } label: {
+                Image(systemName: "chevron.left")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(currentPageIndex <= 0)
+
+            Text("Page \(currentPageIndex + 1) of \(max(1, totalPages))")
+                .font(.caption)
+                .monospacedDigit()
+
+            Button {
+                if currentPageIndex + 1 < totalPages { currentPageIndex += 1; loadCurrentPage() }
+            } label: {
+                Image(systemName: "chevron.right")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(currentPageIndex + 1 >= totalPages)
         }
     }
 

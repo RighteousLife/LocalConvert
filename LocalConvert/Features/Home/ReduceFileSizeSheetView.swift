@@ -538,7 +538,7 @@ struct ReduceFileSizeSheetView: View {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.secondary)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless)
                         .disabled(isRunning)
                         .accessibilityLabel(String(localized: "Remove \(candidate.filename)"))
                     }

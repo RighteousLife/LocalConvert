@@ -544,6 +544,7 @@ struct AudioLibraryTrackListView: View {
                 }
             }
             .listStyle(.inset)
+            .scrollContentBackground(.hidden)
             .accessibilityIdentifier("audioworkspace.library.duplicates_list")
         }
     }

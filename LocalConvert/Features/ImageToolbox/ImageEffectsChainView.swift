@@ -541,7 +541,7 @@ struct ImageRAWDevelopView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
             if !isRAWFile {
                 AppCard(title: "Camera RAW Development", icon: "camera.aperture") {
-                    Text("The currently selected image (\(inputFormat?.shortExtensionLabel ?? "Raster")) is not a Camera RAW sensor file. Load DNG, CR2, CR3, NEF, ARW, RAF, RW2, ORF, PEF, or SRW to unlock native Core Image `CIRAWFilter` sensor controls.")
+                    Text("The currently selected image (\(inputFormat?.shortExtensionLabel ?? "Raster")) is not a Camera RAW sensor file. Load DNG, CR2, CR3, NEF, ARW, RAF, RW2, ORF, PEF, or SRW to unlock native Core Image CIRAWFilter sensor controls.")
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -549,11 +549,11 @@ struct ImageRAWDevelopView: View {
                 if usedRAWFallback {
                     AppInfoBanner(
                         style: .warning,
-                        message: "macOS Camera RAW (`CIRAWFilter`) could not decode this file; standard ImageIO fallback is active and RAW-specific sliders are bypassed."
+                        message: "macOS Camera RAW (CIRAWFilter) could not decode this file; standard ImageIO fallback is active and RAW-specific sliders are bypassed."
                     )
                 }
 
-                AppCard(title: "Native Camera RAW (`CIRAWFilter`) Develop", icon: "camera.aperture") {
+                AppCard(title: "Native Camera RAW (CIRAWFilter) Develop", icon: "camera.aperture") {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                         HStack {
                             Toggle("Use Core Image RAW Demosaicing", isOn: $config.rawDevelop.useRAWFilter)

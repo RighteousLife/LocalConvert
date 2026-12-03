@@ -761,25 +761,25 @@ struct ImageCropRotateSectionView: View {
                 }
 
                 if config.cropTransform.effectiveRatioPreset == .customRatio {
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text("Custom Ratio:")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                        TextField("W", value: $config.cropTransform.customAspectWidth, format: .number)
-                            .textFieldStyle(.roundedBorder)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 68)
-                        Text(":").foregroundStyle(.secondary)
-                        TextField("H", value: $config.cropTransform.customAspectHeight, format: .number)
-                            .textFieldStyle(.roundedBorder)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 68)
-                        Button("Apply Ratio") {
-                            applyAspectRatioPreset(.customRatio)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            customRatioDimensionFields
+                            Button("Apply Ratio") {
+                                applyAspectRatioPreset(.customRatio)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            Spacer(minLength: 0)
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        Spacer(minLength: 0)
+
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            customRatioDimensionFields
+                            Button("Apply Ratio") {
+                                applyAspectRatioPreset(.customRatio)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
                     }
                 }
 
@@ -807,6 +807,24 @@ struct ImageCropRotateSectionView: View {
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var customRatioDimensionFields: some View {
+        HStack(spacing: AppTheme.Spacing.sm) {
+            Text("Custom Ratio:")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+            TextField("W", value: $config.cropTransform.customAspectWidth, format: .number)
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 68)
+            Text(":").foregroundStyle(.secondary)
+            TextField("H", value: $config.cropTransform.customAspectHeight, format: .number)
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 68)
         }
     }
 

@@ -77,24 +77,16 @@ struct PDFOCRView: View {
                         }
                     }
 
-                    HStack(spacing: AppTheme.Spacing.lg) {
-                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
-                            Text("Page Ranges (Optional)")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                            TextField("All pages (e.g. 1-3, 5)", text: ocrBinding(title: "Edit OCR Page Range", coalesceKey: "ocr_ranges", get: \.pageRanges, set: { $0.pageRanges = $1 }))
-                                .textFieldStyle(.roundedBorder)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.lg) {
+                            ocrPageRangeField
                                 .frame(minWidth: 160, maxWidth: 210)
+                            ocrDPISlider
                         }
 
-                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
-                            Text("Rasterization DPI: \(Int(options.renderDPI))")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                            Slider(value: ocrBinding(title: "Change OCR Resolution", coalesceKey: "ocr_dpi", get: \.renderDPI, set: { $0.renderDPI = $1 }), in: 120...300, step: 20)
-                                .frame(minWidth: 130, maxWidth: 160)
-                                .accessibilityLabel("OCR rasterization resolution")
-                                .accessibilityValue("\(Int(options.renderDPI)) DPI")
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                            ocrPageRangeField
+                            ocrDPISlider
                         }
                     }
 
@@ -152,6 +144,28 @@ struct PDFOCRView: View {
         }
         .onChange(of: options.recognitionLevel) {
             loadLanguages()
+        }
+    }
+
+    private var ocrPageRangeField: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+            Text("Page Ranges (Optional)")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+            TextField("All pages (e.g. 1-3, 5)", text: ocrBinding(title: "Edit OCR Page Range", coalesceKey: "ocr_ranges", get: \.pageRanges, set: { $0.pageRanges = $1 }))
+                .textFieldStyle(.roundedBorder)
+        }
+    }
+
+    private var ocrDPISlider: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+            Text("Rasterization DPI: \(Int(options.renderDPI))")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+            Slider(value: ocrBinding(title: "Change OCR Resolution", coalesceKey: "ocr_dpi", get: \.renderDPI, set: { $0.renderDPI = $1 }), in: 120...300, step: 20)
+                .frame(minWidth: 130, maxWidth: 180)
+                .accessibilityLabel("OCR rasterization resolution")
+                .accessibilityValue("\(Int(options.renderDPI)) DPI")
         }
     }
 

@@ -1581,7 +1581,7 @@ struct VideoViewerEditorView: View {
             }
         }
         .padding(AppTheme.Spacing.lg)
-        .frame(width: 490, height: 360)
+        .frame(minWidth: 440, idealWidth: 500, maxWidth: 600, minHeight: 340, idealHeight: 390)
         .background(AppTheme.Colors.workspaceBackground)
     }
 

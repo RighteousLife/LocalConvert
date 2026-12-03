@@ -377,31 +377,22 @@ struct AudioEffectsView: View {
 
                     if let m = measuredLoudness {
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 14) {
-                                if let lufs = m.integratedLUFS {
-                                    Text("Integrated: \(String(format: "%.1f LUFS", lufs))")
-                                }
-                                if let lra = m.loudnessRangeLU {
-                                    Text("LRA: \(String(format: "%.1f LU", lra))")
-                                }
-                                if let tp = m.truePeakDBTP {
-                                    Text("True Peak: \(String(format: "%.1f dBTP", tp))")
-                                }
-                            }
-                            HStack(spacing: 14) {
-                                if let maxDB = m.maxVolumeDB {
-                                    Text("Sample Peak: \(String(format: "%.1f dBFS", maxDB))")
-                                }
-                                if let meanDB = m.meanVolumeDB {
-                                    Text("Mean: \(String(format: "%.1f dBFS", meanDB))")
-                                }
-                                if let thresh = m.thresholdLUFS {
-                                    Text("Thresh: \(String(format: "%.1f LUFS", thresh))")
-                                }
-                                if let offset = m.loudnormTargetOffset {
-                                    Text("2-Pass Offset: \(String(format: "%+.2f dB", offset))")
-                                }
-                            }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 14) {
+                            loudnessPrimaryMetrics(m)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            loudnessPrimaryMetrics(m)
+                        }
+                    }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 14) {
+                            loudnessSecondaryMetrics(m)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            loudnessSecondaryMetrics(m)
+                        }
+                    }
                             if let actualMode = m.normalizationTypeUsed {
                                 let modeNote = actualMode == "dynamic"
                                     ? "Pass-2 Mode: Dynamic (true-peak ceiling prevents linear gain)"
@@ -437,16 +428,54 @@ struct AudioEffectsView: View {
                         formatted: String(format: "%.0f%%", config.stereoWidth * 100)
                     )
 
-                    HStack {
-                        Toggle("Swap Left & Right Channels", isOn: $config.swapChannels)
-                        Spacer()
-                        Button("Reset All Effects") {
-                            resetEffectsOnly()
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Toggle("Swap Left & Right Channels", isOn: $config.swapChannels)
+                            Spacer()
+                            Button("Reset All Effects") {
+                                resetEffectsOnly()
+                            }
+                            .controlSize(.small)
                         }
-                        .controlSize(.small)
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            Toggle("Swap Left & Right Channels", isOn: $config.swapChannels)
+                            Button("Reset All Effects") {
+                                resetEffectsOnly()
+                            }
+                            .controlSize(.small)
+                        }
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func loudnessPrimaryMetrics(_ m: AudioLoudnessMeasurement) -> some View {
+        if let lufs = m.integratedLUFS {
+            Text("Integrated: \(String(format: "%.1f LUFS", lufs))")
+        }
+        if let lra = m.loudnessRangeLU {
+            Text("LRA: \(String(format: "%.1f LU", lra))")
+        }
+        if let tp = m.truePeakDBTP {
+            Text("True Peak: \(String(format: "%.1f dBTP", tp))")
+        }
+    }
+
+    @ViewBuilder
+    private func loudnessSecondaryMetrics(_ m: AudioLoudnessMeasurement) -> some View {
+        if let maxDB = m.maxVolumeDB {
+            Text("Sample Peak: \(String(format: "%.1f dBFS", maxDB))")
+        }
+        if let meanDB = m.meanVolumeDB {
+            Text("Mean: \(String(format: "%.1f dBFS", meanDB))")
+        }
+        if let thresh = m.thresholdLUFS {
+            Text("Thresh: \(String(format: "%.1f LUFS", thresh))")
+        }
+        if let offset = m.loudnormTargetOffset {
+            Text("2-Pass Offset: \(String(format: "%+.2f dB", offset))")
         }
     }
 

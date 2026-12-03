@@ -346,34 +346,20 @@ struct FolderSpaceAnalyzerSheetView: View {
 
     private func summaryKPIStrip(for result: FolderSpaceAnalysisResult) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-            HStack(spacing: AppTheme.Spacing.md) {
-                kpiPill(
-                    title: String(localized: "Total Size"),
-                    value: ByteCountFormatter.string(fromByteCount: result.totalBytes, countStyle: .file),
-                    tint: AppTheme.Colors.accent
-                )
-                kpiPill(
-                    title: String(localized: "Files"),
-                    value: "\(result.totalFileCount)",
-                    tint: .secondary
-                )
-                kpiPill(
-                    title: String(localized: "Reclaimable"),
-                    value: ByteCountFormatter.string(fromByteCount: result.reclaimableBytes, countStyle: .file),
-                    tint: result.reclaimableBytes > 0 ? AppTheme.Colors.warning : AppTheme.Colors.success
-                )
-                Spacer(minLength: 0)
-                if !searchQuery.isEmpty || categoryFilter != nil {
-                    Text(String(localized: "Showing \(filteredActiveEntries.count) of \(activeEntries.count)"))
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    Button("Clear Filters") {
-                        searchQuery = ""
-                        categoryFilter = nil
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.md) {
+                    kpiPillsRow(for: result)
+                    Spacer(minLength: 0)
+                    activeFilterControls
+                }
+
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            kpiPillsRow(for: result)
+                        }
                     }
-                    .buttonStyle(.borderless)
-                    .font(.caption)
-                    .accessibilityIdentifier("folderAnalyzer.clearFiltersButton")
+                    activeFilterControls
                 }
             }
 
@@ -479,6 +465,43 @@ struct FolderSpaceAnalyzerSheetView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
         .background(AppTheme.Colors.subtleSurface, in: Capsule())
+    }
+
+    @ViewBuilder
+    private func kpiPillsRow(for result: FolderSpaceAnalysisResult) -> some View {
+        kpiPill(
+            title: String(localized: "Total Size"),
+            value: ByteCountFormatter.string(fromByteCount: result.totalBytes, countStyle: .file),
+            tint: AppTheme.Colors.accent
+        )
+        kpiPill(
+            title: String(localized: "Files"),
+            value: "\(result.totalFileCount)",
+            tint: .secondary
+        )
+        kpiPill(
+            title: String(localized: "Reclaimable"),
+            value: ByteCountFormatter.string(fromByteCount: result.reclaimableBytes, countStyle: .file),
+            tint: result.reclaimableBytes > 0 ? AppTheme.Colors.warning : AppTheme.Colors.success
+        )
+    }
+
+    @ViewBuilder
+    private var activeFilterControls: some View {
+        if !searchQuery.isEmpty || categoryFilter != nil {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Text(String(localized: "Showing \(filteredActiveEntries.count) of \(activeEntries.count)"))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Button("Clear Filters") {
+                    searchQuery = ""
+                    categoryFilter = nil
+                }
+                .buttonStyle(.borderless)
+                .font(.caption)
+                .accessibilityIdentifier("folderAnalyzer.clearFiltersButton")
+            }
+        }
     }
 
     private func categoryBreakdownList(_ categories: [FolderSpaceCategoryBreakdown]) -> some View {

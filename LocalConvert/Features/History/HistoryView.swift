@@ -165,7 +165,7 @@ struct HistoryView: View {
         }
         .alert("Clear Completed History", isPresented: $showingClearCompletedAlert) {
             Button("Cancel", role: .cancel) { }
-            Button("Clear All", role: .destructive) {
+            Button("Clear Completed", role: .destructive) {
                 historyManager.clearCompleted()
             }
         } message: {
@@ -174,7 +174,7 @@ struct HistoryView: View {
         }
         .alert("Clear Failed History", isPresented: $showingClearFailedAlert) {
             Button("Cancel", role: .cancel) { }
-            Button("Clear All", role: .destructive) {
+            Button("Clear Failed", role: .destructive) {
                 historyManager.clearFailed()
             }
         } message: {
@@ -202,7 +202,7 @@ struct HistoryView: View {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .help("Clear Search")
                 .accessibilityLabel("Clear Search")
                 .accessibilityIdentifier("history.searchClear")
@@ -475,7 +475,7 @@ struct HistoryRowView: View {
                                 .frame(width: 24, height: 24)
                                 .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless)
                         .help("Open output file")
                         .accessibilityLabel("Open output file")
                         
@@ -487,7 +487,7 @@ struct HistoryRowView: View {
                                 .frame(width: 24, height: 24)
                                 .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless)
                         .help("Show in Finder")
                         .accessibilityLabel("Show output in Finder")
                         
@@ -499,7 +499,7 @@ struct HistoryRowView: View {
                                 .frame(width: 24, height: 24)
                                 .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless)
                         .help("Copy output path")
                         .accessibilityLabel("Copy output path")
 

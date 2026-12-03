@@ -73,7 +73,7 @@ struct JobsSummaryHeaderView: View {
         .background(AppTheme.Colors.subtleSurface)
         .alert("Clear Completed Jobs", isPresented: $showingClearCompletedAlert) {
             Button("Cancel", role: .cancel) { }
-            Button("Clear All", role: .destructive) {
+            Button("Clear Completed", role: .destructive) {
                 appState.conversionManager.clearCompletedJobs()
             }
         } message: {
@@ -81,7 +81,7 @@ struct JobsSummaryHeaderView: View {
         }
         .alert("Clear Failed Jobs", isPresented: $showingClearFailedAlert) {
             Button("Cancel", role: .cancel) { }
-            Button("Clear All", role: .destructive) {
+            Button("Clear Failed", role: .destructive) {
                 appState.conversionManager.clearFailedJobs()
             }
         } message: {

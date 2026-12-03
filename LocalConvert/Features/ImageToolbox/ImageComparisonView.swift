@@ -19,21 +19,17 @@ struct ImageComparisonView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
                 if let qr = snapshot?.qualityReport, qr.differenceMapImage != nil {
-                    HStack {
-                        Picker("Comparison View", selection: $showDifferenceMap) {
-                            Text("Before / After Canvas").tag(false)
-                            Text("Pixel Difference Map").tag(true)
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            comparisonModePicker
+                            Spacer()
+                            recomputeComparisonButton
                         }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
-                        .frame(maxWidth: 320)
 
-                        Spacer()
-                        Button { onRefresh() } label: {
-                            Label("Recompute", systemImage: "arrow.clockwise")
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            comparisonModePicker
+                            recomputeComparisonButton
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
                     }
                 }
 
@@ -46,7 +42,7 @@ struct ImageComparisonView: View {
                                 .frame(minHeight: 280, maxHeight: 380)
                                 .frame(maxWidth: .infinity)
                                 .background(Color.black)
-                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
+                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
                             Text("Dark blue/black indicates near-zero delta; yellow/magenta highlights pixel shift or compression residuals.")
                                 .font(AppTheme.Typography.caption)
                                 .foregroundStyle(.secondary)
@@ -121,6 +117,24 @@ struct ImageComparisonView: View {
             .padding(AppTheme.Spacing.lg)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var comparisonModePicker: some View {
+        Picker("Comparison View", selection: $showDifferenceMap) {
+            Text("Before / After Canvas").tag(false)
+            Text("Pixel Difference Map").tag(true)
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 320)
+    }
+
+    private var recomputeComparisonButton: some View {
+        Button { onRefresh() } label: {
+            Label("Recompute", systemImage: "arrow.clockwise")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
     }
 
     private func metricBox(label: String, value: String) -> some View {

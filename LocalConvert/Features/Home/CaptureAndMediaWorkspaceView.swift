@@ -179,7 +179,7 @@ struct CaptureAndMediaWorkspaceView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(iconTint)
                     .frame(width: 24, height: 24)
-                    .background(iconTint.opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .background(iconTint.opacity(0.14), in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
 
                 Text(title)
                     .font(AppTheme.Typography.cardTitle)

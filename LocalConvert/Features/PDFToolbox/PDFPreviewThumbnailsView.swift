@@ -21,7 +21,7 @@ struct PDFPreviewThumbnailsView: NSViewRepresentable {
         let thumbnailView = PDFThumbnailView()
         thumbnailView.translatesAutoresizingMaskIntoConstraints = false
         thumbnailView.pdfView = pdfView
-        thumbnailView.thumbnailSize = NSSize(width: 80, height: 100)
+        thumbnailView.thumbnailSize = NSSize(width: 68, height: 84)
 
         container.addSubview(pdfView)
         container.addSubview(thumbnailView)
@@ -30,7 +30,7 @@ struct PDFPreviewThumbnailsView: NSViewRepresentable {
             thumbnailView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             thumbnailView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             thumbnailView.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            thumbnailView.heightAnchor.constraint(equalToConstant: 100),
+            thumbnailView.heightAnchor.constraint(equalToConstant: 84),
 
             pdfView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             pdfView.trailingAnchor.constraint(equalTo: container.trailingAnchor),

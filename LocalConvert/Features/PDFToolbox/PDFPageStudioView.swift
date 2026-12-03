@@ -63,43 +63,40 @@ struct PDFPageStudioView: View {
                             .foregroundStyle(.secondary)
                     }
                 } else {
-                    ScrollView {
-                        LazyVGrid(
-                            columns: [GridItem(.adaptive(minimum: 128, maximum: 156), spacing: AppTheme.Spacing.md)],
-                            spacing: AppTheme.Spacing.md
-                        ) {
-                            ForEach(Array(draft.pages.enumerated()), id: \.element.id) { idx, pageDesc in
-                                PDFPageGridTile(
-                                    pageDescriptor: pageDesc,
-                                    displayIndex: idx + 1,
-                                    primaryURL: file.url,
-                                    password: password.isEmpty ? nil : password,
-                                    isSelected: selectedPageIDs.contains(pageDesc.id),
-                                    onTap: { isExtend in
-                                        toggleSelection(pageDesc.id, extend: isExtend)
-                                    }
-                                )
-                                .onDrag {
-                                    draggedPageID = pageDesc.id
-                                    return NSItemProvider(object: pageDesc.id.uuidString as NSString)
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 128, maximum: 156), spacing: AppTheme.Spacing.md)],
+                        spacing: AppTheme.Spacing.md
+                    ) {
+                        ForEach(Array(draft.pages.enumerated()), id: \.element.id) { idx, pageDesc in
+                            PDFPageGridTile(
+                                pageDescriptor: pageDesc,
+                                displayIndex: idx + 1,
+                                primaryURL: file.url,
+                                password: password.isEmpty ? nil : password,
+                                isSelected: selectedPageIDs.contains(pageDesc.id),
+                                onTap: { isExtend in
+                                    toggleSelection(pageDesc.id, extend: isExtend)
                                 }
-                                .onDrop(of: [UTType.text], delegate: PDFPageDropDelegate(
-                                    targetID: pageDesc.id,
-                                    draggedID: $draggedPageID,
-                                    onReorder: { fromID, toID in
-                                        movePage(fromID: fromID, toID: toID, for: file.url)
-                                    }
-                                ))
+                            )
+                            .onDrag {
+                                draggedPageID = pageDesc.id
+                                return NSItemProvider(object: pageDesc.id.uuidString as NSString)
                             }
+                            .onDrop(of: [UTType.text], delegate: PDFPageDropDelegate(
+                                targetID: pageDesc.id,
+                                draggedID: $draggedPageID,
+                                onReorder: { fromID, toID in
+                                    movePage(fromID: fromID, toID: toID, for: file.url)
+                                }
+                            ))
                         }
-                        .padding(AppTheme.Spacing.xs)
                     }
-                    .frame(minHeight: 300, maxHeight: 460)
+                    .padding(AppTheme.Spacing.sm)
                     .background(AppTheme.Colors.subtleSurface)
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
                     .overlay(
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
-                            .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                            .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                     )
                 }
 
@@ -366,34 +363,39 @@ struct PDFPageStudioView: View {
                 .frame(height: 260)
             }
 
-            HStack(spacing: AppTheme.Spacing.md) {
-                VStack(alignment: .leading) {
-                    Text("Left: \(Int((cropDraftRect.x * 100).rounded()))%").font(AppTheme.Typography.caption)
-                    Slider(value: Binding(
-                        get: { cropDraftRect.x },
-                        set: { newX in cropDraftRect = NormalizedPDFCropRect(x: newX, y: cropDraftRect.y, width: cropDraftRect.width, height: cropDraftRect.height) }
-                    ), in: 0...0.45)
+            Grid(alignment: .leading, horizontalSpacing: AppTheme.Spacing.lg, verticalSpacing: AppTheme.Spacing.sm) {
+                GridRow {
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                        Text("Left: \(Int((cropDraftRect.x * 100).rounded()))%").font(AppTheme.Typography.caption)
+                        Slider(value: Binding(
+                            get: { cropDraftRect.x },
+                            set: { newX in cropDraftRect = NormalizedPDFCropRect(x: newX, y: cropDraftRect.y, width: cropDraftRect.width, height: cropDraftRect.height) }
+                        ), in: 0...0.45)
+                    }
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                        Text("Top: \(Int((cropDraftRect.y * 100).rounded()))%").font(AppTheme.Typography.caption)
+                        Slider(value: Binding(
+                            get: { cropDraftRect.y },
+                            set: { newY in cropDraftRect = NormalizedPDFCropRect(x: cropDraftRect.x, y: newY, width: cropDraftRect.width, height: cropDraftRect.height) }
+                        ), in: 0...0.45)
+                    }
                 }
-                VStack(alignment: .leading) {
-                    Text("Top: \(Int((cropDraftRect.y * 100).rounded()))%").font(AppTheme.Typography.caption)
-                    Slider(value: Binding(
-                        get: { cropDraftRect.y },
-                        set: { newY in cropDraftRect = NormalizedPDFCropRect(x: cropDraftRect.x, y: newY, width: cropDraftRect.width, height: cropDraftRect.height) }
-                    ), in: 0...0.45)
-                }
-                VStack(alignment: .leading) {
-                    Text("Width: \(Int((cropDraftRect.width * 100).rounded()))%").font(AppTheme.Typography.caption)
-                    Slider(value: Binding(
-                        get: { cropDraftRect.width },
-                        set: { newW in cropDraftRect = NormalizedPDFCropRect(x: cropDraftRect.x, y: cropDraftRect.y, width: newW, height: cropDraftRect.height) }
-                    ), in: 0.15...1.0)
-                }
-                VStack(alignment: .leading) {
-                    Text("Height: \(Int((cropDraftRect.height * 100).rounded()))%").font(AppTheme.Typography.caption)
-                    Slider(value: Binding(
-                        get: { cropDraftRect.height },
-                        set: { newH in cropDraftRect = NormalizedPDFCropRect(x: cropDraftRect.x, y: cropDraftRect.y, width: cropDraftRect.width, height: newH) }
-                    ), in: 0.15...1.0)
+
+                GridRow {
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                        Text("Width: \(Int((cropDraftRect.width * 100).rounded()))%").font(AppTheme.Typography.caption)
+                        Slider(value: Binding(
+                            get: { cropDraftRect.width },
+                            set: { newW in cropDraftRect = NormalizedPDFCropRect(x: cropDraftRect.x, y: cropDraftRect.y, width: newW, height: cropDraftRect.height) }
+                        ), in: 0.15...1.0)
+                    }
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                        Text("Height: \(Int((cropDraftRect.height * 100).rounded()))%").font(AppTheme.Typography.caption)
+                        Slider(value: Binding(
+                            get: { cropDraftRect.height },
+                            set: { newH in cropDraftRect = NormalizedPDFCropRect(x: cropDraftRect.x, y: cropDraftRect.y, width: cropDraftRect.width, height: newH) }
+                        ), in: 0.15...1.0)
+                    }
                 }
             }
 

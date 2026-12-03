@@ -317,7 +317,7 @@ struct MenuBarDropPopoverView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .help("Dismiss and clear staged files")
                 .accessibilityLabel("Dismiss dropped files")
                 .accessibilityIdentifier("menubar.drop.dismiss")

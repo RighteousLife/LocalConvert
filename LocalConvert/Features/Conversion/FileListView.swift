@@ -30,7 +30,6 @@ struct FileListView: View {
             if !appState.isConverting && !appState.droppedFiles.isEmpty {
                 AppDivider()
                 ContextualSmartBarView()
-                quickActionsStrip
             }
             
             AppDivider()
@@ -249,6 +248,10 @@ struct FileListView: View {
             .fixedSize(horizontal: true, vertical: false)
             .disabled(appState.isConverting || appState.droppedFiles.isEmpty)
             .accessibilityLabel("Apply saved preset to queue")
+
+            if hasQuickActionsContent {
+                quickActionsMenu
+            }
             
             Button(action: addMoreFiles) {
                 Label("Add Files", systemImage: "plus")
@@ -387,103 +390,57 @@ struct FileListView: View {
         .fixedSize(horizontal: true, vertical: false)
     }
     
-    // MARK: - Quick Actions Strip
-    
+    // MARK: - Folded Quick Actions Menu
+
+    private var hasQuickActionsContent: Bool {
+        appState.lastConversionConfig != nil
+            || !appState.quickConvertFormats.isEmpty
+            || !appState.quickPresets.isEmpty
+    }
+
     @ViewBuilder
-    private var quickActionsStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: AppTheme.Spacing.md) {
-                // Repeat Last Conversion
-                if let last = appState.lastConversionConfig {
-                    if appState.isRepeatConversionCompatible {
-                        Button(action: {
-                            appState.repeatLastConversion()
-                        }) {
-                            Label(String(localized: "Repeat: \(last.summary)"), systemImage: "arrow.clockwise")
-                                .font(.caption)
-                        }
-                        .controlSize(.small)
-                        .buttonStyle(.borderedProminent)
-                        .tint(.accentColor)
-                        .keyboardShortcut("r", modifiers: [.command, .shift])
-                        .help(String(localized: "Repeat last conversion (\(last.summary)) (⌘⇧R)"))
-                        .accessibilityLabel(String(localized: "Repeat last conversion: \(last.summary)"))
-                        .accessibilityHint("Applies previous conversion settings and starts conversion.")
-                    } else {
-                        Label(String(localized: "Repeat: \(last.summary)"), systemImage: "arrow.clockwise")
-                            .font(.caption)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, AppTheme.Spacing.sm)
-                            .padding(.vertical, 3)
-                            .background(AppTheme.Colors.neutralTint)
-                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
-                                    .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
-                            )
-                            .help("Your last conversion isn't compatible with the selected files.")
-                            .accessibilityLabel("Repeat last conversion — unavailable for the selected files")
-                            .accessibilityHint("Last conversion is not compatible with the selected files.")
-                    }
-                    
-                    AppDivider()
-                        .frame(width: 1, height: 14)
+    private var quickActionsMenu: some View {
+        Menu {
+            if let last = appState.lastConversionConfig {
+                Button {
+                    appState.repeatLastConversion()
+                } label: {
+                    Label(String(localized: "Repeat: \(last.summary)"), systemImage: "arrow.clockwise")
                 }
-                
-                // Quick Convert Formats
-                if !appState.quickConvertFormats.isEmpty {
-                    HStack(spacing: AppTheme.Spacing.xs + 2) {
-                        Text("Quick Convert:")
-                            .font(AppTheme.Typography.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
-                        
-                        ForEach(appState.quickConvertFormats, id: \.self) { format in
-                            Button(format.shortExtensionLabel) {
-                                appState.quickConvert(to: format)
-                            }
-                            .controlSize(.small)
-                            .buttonStyle(.bordered)
-                            .font(.caption)
-                            .help(String(localized: "Convert all files to \(format.displayName)"))
-                            .accessibilityLabel(String(localized: "Quick convert to \(format.displayName)"))
-                            .accessibilityHint(String(localized: "Sets all files to \(format.displayName) and starts conversion."))
-                        }
-                    }
-                }
-                
-                // Quick Presets
-                if !appState.quickPresets.isEmpty {
-                    AppDivider()
-                        .frame(width: 1, height: 14)
-                    
-                    HStack(spacing: AppTheme.Spacing.xs + 2) {
-                        Text("Quick Presets:")
-                            .font(AppTheme.Typography.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
-                        
-                        ForEach(appState.quickPresets) { preset in
-                            Button(action: {
-                                PresetManager.shared.apply(preset: preset, to: appState)
-                            }) {
-                                Label(preset.name, systemImage: "bolt.fill")
-                                    .font(.caption)
-                            }
-                            .controlSize(.small)
-                            .buttonStyle(.bordered)
-                            .help(String(localized: "Apply preset: \(preset.name)"))
-                            .accessibilityLabel(String(localized: "Apply preset \(preset.name)"))
-                            .accessibilityHint(String(localized: "Applies the \(preset.name) preset to all files."))
+                .disabled(!appState.isRepeatConversionCompatible)
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+            }
+
+            if !appState.quickConvertFormats.isEmpty {
+                Section("Quick Convert:") {
+                    ForEach(appState.quickConvertFormats, id: \.self) { format in
+                        Button(format.displayName) {
+                            appState.quickConvert(to: format)
                         }
                     }
                 }
             }
-            .padding(.horizontal, AppTheme.Spacing.lg)
-            .padding(.vertical, AppTheme.Spacing.xs + 3)
+
+            if !appState.quickPresets.isEmpty {
+                Section("Quick Presets:") {
+                    ForEach(appState.quickPresets) { preset in
+                        Button {
+                            PresetManager.shared.apply(preset: preset, to: appState)
+                        } label: {
+                            Label(preset.name, systemImage: "bolt.fill")
+                        }
+                    }
+                }
+            }
+        } label: {
+            Label("Quick Actions", systemImage: "bolt.circle")
         }
-        .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity)
-        .background(AppTheme.Colors.subtleSurface)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(appState.isConverting || appState.droppedFiles.isEmpty)
+        .help("Quick Convert formats, Repeat Last Conversion, and compatible presets")
+        .accessibilityLabel("Quick Actions")
+        .accessibilityIdentifier("filelist.quickActionsMenu")
     }
     
     // MARK: - File List Area

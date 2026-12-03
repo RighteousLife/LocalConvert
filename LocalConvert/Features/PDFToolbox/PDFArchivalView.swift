@@ -10,22 +10,23 @@ struct PDFArchivalView: View {
     @State private var validationError: String? = nil
     @State private var isValidating: Bool = false
 
+    static func profilePickerLabel(for profile: PDFAProfile) -> String {
+        profile.isGenerationSupported
+            ? profile.rawValue
+            : String(localized: "\(profile.rawValue) (Unsupported for Generation)")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             AppCard(title: "Archival Conformance Profile", icon: "archivebox") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                     Picker("Target Profile", selection: $selectedProfile) {
                         ForEach(PDFAProfile.allCases) { profile in
-                            HStack {
-                                Text(profile.rawValue)
-                                if !profile.isGenerationSupported {
-                                    Text("(Unsupported for Generation)")
-                                }
-                            }
-                            .tag(profile)
+                            Text(Self.profilePickerLabel(for: profile))
+                                .tag(profile)
                         }
                     }
-                    .frame(maxWidth: 340)
+                    .frame(maxWidth: 360)
 
                     Text("Standard: \(selectedProfile.isoStandard)")
                         .font(AppTheme.Typography.caption)

@@ -92,70 +92,64 @@ struct PDFInspectorSecurityView: View {
 
     @ViewBuilder
     private func overviewPanel(_ r: PDFDocumentInspectionReport) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-                AppCard(title: "Document Structure", icon: "doc.text.magnifyingglass") {
-                    Grid(alignment: .leading, horizontalSpacing: AppTheme.Spacing.lg, verticalSpacing: AppTheme.Spacing.xs) {
-                        infoRow("PDF Version", r.pdfVersion)
-                        infoRow("Pages", "\(r.pageCount) (\(r.orientationsSummary))")
-                        infoRow("Page Dimensions", r.pageDimensionsSummary)
-                        infoRow("File Size", ByteCountFormatter.string(fromByteCount: r.fileSizeBytes, countStyle: .file))
-                        infoRow("Annotations / Forms", "\(r.annotationCount) annotation(s), \(r.formFieldCount) form field(s)\(r.hasAcroForm ? " [AcroForm]" : "")\(r.hasXFA ? " [XFA]" : "")")
-                        infoRow("Digital Signatures", r.hasDigitalSignatures ? r.signatureFieldNames.joined(separator: ", ") : "None")
-                        infoRow("Transparency", r.hasTransparency ? "Present (/Group or /SMask)" : "None Detected")
-                    }
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+            AppCard(title: "Document Structure", icon: "doc.text.magnifyingglass") {
+                Grid(alignment: .leading, horizontalSpacing: AppTheme.Spacing.lg, verticalSpacing: AppTheme.Spacing.xs) {
+                    infoRow("PDF Version", r.pdfVersion)
+                    infoRow("Pages", "\(r.pageCount) (\(r.orientationsSummary))")
+                    infoRow("Page Dimensions", r.pageDimensionsSummary)
+                    infoRow("File Size", ByteCountFormatter.string(fromByteCount: r.fileSizeBytes, countStyle: .file))
+                    infoRow("Annotations / Forms", "\(r.annotationCount) annotation(s), \(r.formFieldCount) form field(s)\(r.hasAcroForm ? " [AcroForm]" : "")\(r.hasXFA ? " [XFA]" : "")")
+                    infoRow("Digital Signatures", r.hasDigitalSignatures ? r.signatureFieldNames.joined(separator: ", ") : "None")
+                    infoRow("Transparency", r.hasTransparency ? "Present (/Group or /SMask)" : "None Detected")
                 }
+            }
 
-                AppCard(title: "Metadata & XMP", icon: "info.circle") {
-                    Grid(alignment: .leading, horizontalSpacing: AppTheme.Spacing.lg, verticalSpacing: AppTheme.Spacing.xs) {
-                        infoRow("Title", r.title ?? "—")
-                        infoRow("Author", r.author ?? "—")
-                        infoRow("Subject", r.subject ?? "—")
-                        infoRow("Creator", r.creator ?? "—")
-                        infoRow("Producer", r.producer ?? "—")
-                        infoRow("Created", r.creationDate?.formatted(date: .abbreviated, time: .shortened) ?? "—")
-                        infoRow("Modified", r.modificationDate?.formatted(date: .abbreviated, time: .shortened) ?? "—")
-                        infoRow("XMP Stream", r.xmpSummary ?? "None")
-                    }
+            AppCard(title: "Metadata & XMP", icon: "info.circle") {
+                Grid(alignment: .leading, horizontalSpacing: AppTheme.Spacing.lg, verticalSpacing: AppTheme.Spacing.xs) {
+                    infoRow("Title", r.title ?? "—")
+                    infoRow("Author", r.author ?? "—")
+                    infoRow("Subject", r.subject ?? "—")
+                    infoRow("Creator", r.creator ?? "—")
+                    infoRow("Producer", r.producer ?? "—")
+                    infoRow("Created", r.creationDate?.formatted(date: .abbreviated, time: .shortened) ?? "—")
+                    infoRow("Modified", r.modificationDate?.formatted(date: .abbreviated, time: .shortened) ?? "—")
+                    infoRow("XMP Stream", r.xmpSummary ?? "None")
                 }
             }
         }
-        .frame(maxHeight: 340)
     }
 
     @ViewBuilder
     private func fontsPanel(_ r: PDFDocumentInspectionReport) -> some View {
         AppCard(title: "Embedded & Referenced Fonts (\(r.unembeddedFontsCount) unembedded)", icon: "textformat") {
-            ScrollView {
-                if r.fonts.isEmpty {
-                    Text("No font dictionaries referenced (document may be raster or outlined vector paths).")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(AppTheme.Spacing.sm)
-                } else {
-                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                        ForEach(r.fonts) { font in
-                            HStack {
-                                Image(systemName: font.isEmbedded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                                    .foregroundStyle(font.isEmbedded ? AppTheme.Colors.success : AppTheme.Colors.warning)
-                                Text(font.name)
-                                    .font(AppTheme.Typography.subheadline)
-                                    .fontWeight(.medium)
-                                Spacer()
-                                Text(font.subtype)
-                                    .font(AppTheme.Typography.caption)
-                                    .foregroundStyle(.secondary)
-                                AppStatusBadge(
-                                    text: font.isEmbedded ? "Embedded" : "Not Embedded",
-                                    tint: font.isEmbedded ? AppTheme.Colors.success : AppTheme.Colors.warning
-                                )
-                            }
-                            Divider()
+            if r.fonts.isEmpty {
+                Text("No font dictionaries referenced (document may be raster or outlined vector paths).")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(AppTheme.Spacing.sm)
+            } else {
+                LazyVStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    ForEach(r.fonts) { font in
+                        HStack {
+                            Image(systemName: font.isEmbedded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                                .foregroundStyle(font.isEmbedded ? AppTheme.Colors.success : AppTheme.Colors.warning)
+                            Text(font.name)
+                                .font(AppTheme.Typography.subheadline)
+                                .fontWeight(.medium)
+                            Spacer()
+                            Text(font.subtype)
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                            AppStatusBadge(
+                                text: font.isEmbedded ? "Embedded" : "Not Embedded",
+                                tint: font.isEmbedded ? AppTheme.Colors.success : AppTheme.Colors.warning
+                            )
                         }
+                        Divider()
                     }
                 }
             }
-            .frame(minHeight: 160, maxHeight: 280)
         }
     }
 
@@ -172,46 +166,42 @@ struct PDFInspectorSecurityView: View {
                     )
                 }
 
-                ScrollView {
-                    if r.images.isEmpty {
-                        Text("No embedded XObject image streams detected.")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(AppTheme.Spacing.sm)
-                    } else {
-                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                            ForEach(r.images) { img in
-                                HStack {
-                                    Text("Page \(img.pageNumber)")
-                                        .font(AppTheme.Typography.caption)
-                                        .fontWeight(.semibold)
-                                    Text("\(img.width)×\(img.height)px")
-                                        .font(AppTheme.Typography.caption)
-                                        .monospacedDigit()
-                                    Text("• \(img.colorSpace)")
-                                        .font(AppTheme.Typography.caption)
-                                    Text("• \(img.compressionFilter)")
-                                        .font(AppTheme.Typography.caption)
-                                        .foregroundStyle(.secondary)
-                                    if img.hasSoftMask {
-                                        AppStatusBadge(text: "Alpha SMask", tint: AppTheme.Colors.warning)
-                                    }
-                                    Spacer()
+                if r.images.isEmpty {
+                    Text("No embedded XObject image streams detected.")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(AppTheme.Spacing.sm)
+                } else {
+                    LazyVStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        ForEach(r.images) { img in
+                            HStack {
+                                Text("Page \(img.pageNumber)")
+                                    .font(AppTheme.Typography.caption)
+                                    .fontWeight(.semibold)
+                                Text("\(img.width)×\(img.height)px")
+                                    .font(AppTheme.Typography.caption)
+                                    .monospacedDigit()
+                                Text("• \(img.colorSpace)")
+                                    .font(AppTheme.Typography.caption)
+                                Text("• \(img.compressionFilter)")
+                                    .font(AppTheme.Typography.caption)
+                                    .foregroundStyle(.secondary)
+                                if img.hasSoftMask {
+                                    AppStatusBadge(text: "Alpha SMask", tint: AppTheme.Colors.warning)
                                 }
-                                Divider()
+                                Spacer()
                             }
+                            Divider()
                         }
                     }
                 }
-                .frame(minHeight: 140, maxHeight: 240)
             }
         }
     }
 
     @ViewBuilder
     private func securityPanel(_ r: PDFDocumentInspectionReport) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
                 AppCard(title: "Current Security Inspection", icon: "shield.checkerboard") {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
                         Text("Status: \(r.encryptionCipherSummary)")
@@ -325,8 +315,6 @@ struct PDFInspectorSecurityView: View {
                 }
             }
         }
-        .frame(maxHeight: 320)
-    }
 
     @ViewBuilder
     private func signatureRow(_ sig: PDFDigitalSignatureInfo) -> some View {

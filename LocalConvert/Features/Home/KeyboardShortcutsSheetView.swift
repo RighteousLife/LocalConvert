@@ -93,16 +93,30 @@ enum KeyboardShortcutsCatalog: Sendable {
         return entries
     }
 
-    static func groupedEntries(matching query: String = "") -> [(category: String, entries: [AppShortcutEntry])] {
+    private static func localizationBundle(for locale: Locale) -> Bundle {
+        if let langCode = locale.language.languageCode?.identifier,
+           let path = Bundle.main.path(forResource: langCode, ofType: "lproj"),
+           let localizedBundle = Bundle(path: path) {
+            return localizedBundle
+        }
+        return .main
+    }
+
+    static func groupedEntries(matching query: String = "", locale: Locale = .current) -> [(category: String, entries: [AppShortcutEntry])] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let filtered: [AppShortcutEntry]
         if trimmed.isEmpty {
             filtered = allEntries
         } else {
+            let bundle = localizationBundle(for: locale)
             filtered = allEntries.filter { entry in
-                entry.action.localizedCaseInsensitiveContains(trimmed)
+                let localizedAction = String(localized: String.LocalizationValue(entry.action), bundle: bundle, locale: locale)
+                let localizedCategory = String(localized: String.LocalizationValue(entry.category), bundle: bundle, locale: locale)
+                return entry.action.localizedCaseInsensitiveContains(trimmed)
+                    || localizedAction.localizedCaseInsensitiveContains(trimmed)
                     || entry.shortcut.localizedCaseInsensitiveContains(trimmed)
                     || entry.category.localizedCaseInsensitiveContains(trimmed)
+                    || localizedCategory.localizedCaseInsensitiveContains(trimmed)
             }
         }
 
@@ -224,6 +238,11 @@ struct KeyboardShortcutsSheetView: View {
         .padding(.horizontal, AppTheme.Spacing.md)
         .padding(.vertical, AppTheme.Spacing.xs + 3)
         .background(AppTheme.Colors.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+        )
         .padding(.horizontal, AppTheme.Spacing.xl)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.subtleSurface)
