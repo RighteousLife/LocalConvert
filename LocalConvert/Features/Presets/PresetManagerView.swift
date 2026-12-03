@@ -2,17 +2,12 @@ import SwiftUI
 import AppKit
 
 struct PresetManagerView: View {
-    enum PresetSection: String, CaseIterable, Identifiable {
-        case presets = "Presets"
-        case watchFolders = "Watch Folders"
-
-        var id: String { rawValue }
-    }
+    typealias PresetSection = PresetsWorkspaceSection
 
     @ObservedObject var presetManager = PresetManager.shared
     @EnvironmentObject var appState: AppState
     
-    @State private var selectedSection: PresetSection = .presets
+    @State private var selectedSection: PresetsWorkspaceSection = .presets
     @State private var selectedPresetId: UUID?
     @State private var isShowingCreateSheet = false
     @State private var presetToEdit: SavedPreset?
@@ -20,6 +15,7 @@ struct PresetManagerView: View {
     @State private var showResetConfirmation = false
     @State private var presetToDelete: SavedPreset?
     @State private var applyFeedbackMessage: String?
+    @State private var headerWidth: CGFloat = 680
     
     private var selectedPreset: SavedPreset? {
         if let id = selectedPresetId {
@@ -45,6 +41,8 @@ struct PresetManagerView: View {
                 switch selectedSection {
                 case .presets:
                     presetsSplitView
+                case .pipelines:
+                    PipelinesWorkspaceView()
                 case .watchFolders:
                     WatchFoldersSectionView(manager: appState.watchFolderManager, presetManager: presetManager)
                 }
@@ -52,6 +50,18 @@ struct PresetManagerView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationTitle("Presets")
+        .onAppear {
+            if let req = presetManager.requestedSection {
+                selectedSection = req
+                presetManager.requestedSection = nil
+            }
+        }
+        .onChange(of: presetManager.requestedSection) { _, newSec in
+            if let req = newSec {
+                selectedSection = req
+                presetManager.requestedSection = nil
+            }
+        }
         .sheet(isPresented: $isShowingCreateSheet) {
             PresetEditView()
                 .appPreferredColorScheme()
@@ -79,18 +89,28 @@ struct PresetManagerView: View {
 
     private var sectionHeaderBar: some View {
         HStack(spacing: AppTheme.Spacing.md) {
-            Picker("Presets Section", selection: $selectedSection) {
-                ForEach(PresetSection.allCases) { section in
-                    Text(LocalizedStringKey(section.rawValue)).tag(section)
+            let picker = Picker("Presets Section", selection: $selectedSection) {
+                ForEach(PresetsWorkspaceSection.allCases) { section in
+                    Text(LocalizedStringKey(section.rawValue))
+                        .lineLimit(1)
+                        .tag(section)
                 }
             }
-            .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(maxWidth: 260)
-            .accessibilityLabel("Presets and Watch Folders")
+            .accessibilityLabel("Presets, Pipelines, and Watch Folders")
             .accessibilityIdentifier("presets.sectionPicker")
 
-            Spacer()
+            if headerWidth >= 520 {
+                picker
+                    .pickerStyle(.segmented)
+                    .fixedSize(horizontal: true, vertical: false)
+            } else {
+                picker
+                    .pickerStyle(.menu)
+                    .frame(maxWidth: 200)
+            }
+
+            Spacer(minLength: 0)
 
             if !appState.watchFolderManager.rules.isEmpty {
                 let activeCount = appState.watchFolderManager.rules.filter {
@@ -107,6 +127,11 @@ struct PresetManagerView: View {
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.subtleSurface)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+            if abs(headerWidth - w) > 1 {
+                headerWidth = w
+            }
+        }
     }
 
     private var presetsSplitView: some View {
@@ -405,6 +430,20 @@ struct PresetManagerView: View {
                 .fixedSize(horizontal: true, vertical: false)
                 .accessibilityLabel("Delete preset")
             }
+
+            Button {
+                presetManager.togglePinForQuickActions(id: preset.id)
+            } label: {
+                Label(
+                    preset.isPinnedForQuickActions ? String(localized: "Pinned") : String(localized: "Pin Quick Action"),
+                    systemImage: preset.isPinnedForQuickActions ? "pin.fill" : "pin"
+                )
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityIdentifier("presets.pinQuickAction")
+            .help("Pin this preset to Finder Quick Actions")
 
             Button("Duplicate") {
                 if let dup = presetManager.duplicate(id: preset.id) {

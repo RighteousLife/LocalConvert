@@ -176,6 +176,14 @@ enum AppStoragePaths {
         applicationSupportDirectory.appendingPathComponent("presets.json", isDirectory: false)
     }
 
+    static var pipelinesFileURL: URL {
+        applicationSupportDirectory.appendingPathComponent("pipelines.json", isDirectory: false)
+    }
+
+    static var quickActionsManifestURL: URL {
+        applicationSupportDirectory.appendingPathComponent("quick-actions-manifest.json", isDirectory: false)
+    }
+
     static var watchFoldersFileURL: URL {
         if let sandbox = activeTestSandboxRoot {
             let dir = sandbox.appendingPathComponent("WatchFolders", isDirectory: true)

@@ -796,5 +796,52 @@ struct LocalConvertShortcuts: AppShortcutsProvider {
             shortTitle: "Run Saved Preset",
             systemImageName: "slider.horizontal.3"
         )
+
+        AppShortcut(
+            intent: ReduceFileSizeIntent(),
+            phrases: [
+                "Reduce file size with \(.applicationName)",
+                "Compress file with \(.applicationName)"
+            ],
+            shortTitle: "Reduce File Size",
+            systemImageName: "gauge.with.dots.needle.33percent"
+        )
+
+        AppShortcut(
+            intent: CompressPDFIntent(),
+            phrases: [
+                "Compress PDF with \(.applicationName)"
+            ],
+            shortTitle: "Compress PDF",
+            systemImageName: "doc.zipper"
+        )
+
+        AppShortcut(
+            intent: RemoveImageBackgroundIntent(),
+            phrases: [
+                "Remove image background with \(.applicationName)",
+                "Cut out image subject with \(.applicationName)"
+            ],
+            shortTitle: "Remove Image Background",
+            systemImageName: "person.crop.rectangle"
+        )
+
+        AppShortcut(
+            intent: RunPipelineIntent(),
+            phrases: [
+                "Run automation pipeline with \(.applicationName)"
+            ],
+            shortTitle: "Run Pipeline",
+            systemImageName: "point.3.connected.trianglepath.dotted"
+        )
+
+        AppShortcut(
+            intent: GenerateVideoSubtitlesIntent(),
+            phrases: [
+                "Generate subtitles with \(.applicationName)"
+            ],
+            shortTitle: "Generate Subtitles",
+            systemImageName: "captions.bubble"
+        )
     }
 }

@@ -11,7 +11,8 @@
 
 <p align="center">
   <a href="https://github.com/RighteousLife/LocalConvert/releases/latest">Latest Release</a> ·
-  <a href="https://github.com/RighteousLife/LocalConvert/releases/tag/v2.0.0">v2.0.0</a> ·
+  <a href="https://github.com/RighteousLife/LocalConvert/releases/tag/v2.0.1">v2.0.1</a> ·
+  <a href="#showcase">Showcase</a> ·
   <a href="#features">Features</a> ·
   <a href="#supported-formats">Formats</a> ·
   <a href="#installation">Installation</a> ·
@@ -22,23 +23,38 @@
 
 ## Why LocalConvert?
 
-LocalConvert is a native macOS application built with **Swift and SwiftUI** for converting, inspecting, editing, and organizing images, PDFs, Office/iWork/Apple data documents, audio, video, subtitles, and archives.
+LocalConvert is a native macOS application built with **Swift and SwiftUI** for converting, inspecting, editing, optimizing, and automating workflows across images, PDFs, Office/iWork/Apple data documents, audio, video, subtitles, and archives.
 
-Your files stay on your Mac. All file conversions, OCR, speech transcription, redaction, and metadata workflows run **100% locally offline** with **zero background telemetry or analytics**, and the released application does not require Homebrew, Python, or separate command-line tools. Network access is strictly **opt-in** and occurs only when you explicitly click **Check for Updates** or confirm rendering an `http`/`https` web page in **URL to PDF**.
+Your files stay on your Mac. All file conversions, OCR, speech transcription, Vision background removal, redaction, pipelines, and metadata workflows run **100% locally offline** with **zero background telemetry or analytics**, and the released application does not require Homebrew, Python, or separate command-line tools. Network access is strictly **opt-in** and occurs only when you explicitly click **Check for Updates** or confirm rendering an `http`/`https` web page in **URL to PDF**.
 
-**LocalConvert 2.0.0 is available as a self-contained Apple Silicon DMG.**
+**Latest tagged release: LocalConvert 2.0.1 (`arm64` DMG & ZIP).** Newer automation features (Video Toolbox Studio, Vision Background Removal, Multi-Step Automation Pipelines, expanded Apple Shortcuts, and Pinned Finder Quick Actions) are live on `main` ahead of the next release tag.
 
 ## Download
 
-### LocalConvert 2.0.0
+### LocalConvert 2.0.1
 
-- **[Download the Apple Silicon DMG](https://github.com/RighteousLife/LocalConvert/releases/download/v2.0.0/LocalConvert-2.0.0-arm64.dmg)**
-- **[Verify the SHA-256 checksum](https://github.com/RighteousLife/LocalConvert/releases/download/v2.0.0/SHA256SUMS.txt)**
-- **[View the full release](https://github.com/RighteousLife/LocalConvert/releases/tag/v2.0.0)**
+- **[Download the Apple Silicon DMG](https://github.com/RighteousLife/LocalConvert/releases/download/v2.0.1/LocalConvert-2.0.1-arm64.dmg)**
+- **[Download the Apple Silicon ZIP](https://github.com/RighteousLife/LocalConvert/releases/download/v2.0.1/LocalConvert-2.0.1-arm64.zip)**
+- **[Verify the SHA-256 checksums](https://github.com/RighteousLife/LocalConvert/releases/download/v2.0.1/SHA256SUMS.txt)**
+- **[View the v2.0.1 release](https://github.com/RighteousLife/LocalConvert/releases/tag/v2.0.1)**
 
 **Requirements:** Apple Silicon Mac (`arm64`), macOS 15.0 or later.
 
-> **Distribution note:** The current GitHub release is **ad-hoc signed and not notarized by Apple**. macOS may therefore require manual approval the first time the application is opened. See [Installation](#installation).
+> **Distribution note:** GitHub releases are **ad-hoc signed and not notarized by Apple**. macOS may therefore require approving the first launch (or clearing quarantine with `xattr -cr /Applications/LocalConvert.app`). See [Installation](#installation).
+
+## Showcase
+
+| Convert Workspace (Dark) | Convert Workspace (Light) |
+|---|---|
+| ![Convert Workspace Dark](docs/screenshots/convert-dark.png) | ![Convert Workspace Light](docs/screenshots/convert-light.png) |
+
+| Video Toolbox Studio & Offline Auto-Subtitles | Image Toolbox — Apple Vision Background Removal |
+|---|---|
+| ![Video Toolbox Auto-Subtitles](docs/screenshots/video-toolbox-subtitles.png) | ![Image Toolbox Background Removal](docs/screenshots/image-toolbox-bg-removal.png) |
+
+| Multi-Step Automation Pipelines & Quick Actions | Command Palette (`⌘K`) |
+|---|---|
+| ![Multi-Step Automation Pipelines](docs/screenshots/presets-pipelines.png) | ![Command Palette](docs/screenshots/command-palette.png) |
 
 ## Features
 
@@ -46,12 +62,13 @@ Your files stay on your Mac. All file conversions, OCR, speech transcription, re
 
 - **Image Toolbox Pro (`⌘5`)**:
   - **Universal JPEG XL (`libjxl 0.13.0`)**: Full read & write (`* ↔ JXL`), lossy/lossless encoding, compression effort `1–9`, 8/16-bit precision, alpha, animated JXL (`GIF/APNG ↔ JXL`), embedded ICC/EXIF/XMP container boxes, and lossless `JPEG ↔ JXL` bitstream transcoding & bit-exact JPEG reconstruction
+  - **On-Device Vision Background Removal & Subject Cutout**: Apple Vision foreground instance mask segmentation (`Transparent`, `Solid Color`, or `Blurred Background`), edge feathering/refinement, subject-bounds cropping, alpha-strip safeguards, and split-slider / side-by-side Before/After zoom inspector
+  - **Optional User-Imported CoreML Super-Resolution**: Zero model weights bundled — import local CoreML `.mlmodelc` / `.mlpackage` upscalers into Application Support for feathered tiled on-device super-resolution alongside bicubic/Lanczos resampling
   - **Batch Resize & Resampling**: Exact dimensions, percentage, max width/height, fit inside, fill (crop-to-fit), Nearest / Bilinear / Bicubic / Lanczos resampling, post-resize sharpening, and multi-size preset export
   - **Crop, Rotate & Flip**: Aspect presets, custom pixel size, 3×3 anchor positioning, normalized rectangle crop, `90°`/`180°` rotation, and horizontal/vertical mirror
   - **Optimize File Size & Compression Profiles**: Target max file size search (KB/MB presets + honest quality-floor tradeoff reporting) and 6 compression profiles (`Maximum Quality`, `Balanced`, `Small File`, `Web Optimized`, `Archive / Lossless`, `Custom`)
   - **Metadata & Privacy Cleaner**: EXIF/IPTC/TIFF/XMP/GPS/camera audit, 1-click GPS or full metadata strip, selective scrub, and inline edit across ImageIO formats and JXL containers
   - **Watermark & Color Management**: Positioned (9-anchor) or tiled text/logo image watermarks with opacity/rotation/margin; ICC inspection plus `sRGB` and `Display P3` conversion
-  - **On-Device Background Removal & Interactive Compare**: Apple Vision foreground instance mask segmentation (transparent or solid fill with alpha-strip warnings) and split-slider / side-by-side Before/After zoom inspector
 - **Media Viewer & Studio Editors**:
   - **Photo Viewer & Quick Photo Editor**: Crop, rotate/flip, color adjustments, annotations, pinned floating image window, and 1-click handoff to Convert queue
   - **Video Viewer & Quick Video Cutter**: Frame-accurate trim, stream copy or re-encode, and subtitle overlay (`QuickVideoCutterEngine`)
@@ -77,8 +94,14 @@ Your files stay on your Mac. All file conversions, OCR, speech transcription, re
 - **Apple iWork (`IWorkConversionBridge`)**: Read-only `.pages`, `.numbers`, and `.key` conversion to PDF, DOCX, XLSX, PPTX, RTF, TXT, or CSV when Apple Pages, Numbers, or Keynote are installed (plus embedded PDF preview extraction)
 - **Apple Data & Structured Formats**: Binary/XML `.plist` ↔ `JSON` / `XML`, `.webloc` → `JSON` / `TXT` / `MD` / `CSV`, `.ics` (iCalendar) & `.vcf` (vCard) → `JSON` / `CSV` / `TXT`, plus native RFC 4180 `CSV ↔ TSV`
 
-### Audio Workspace (`⌘4`), Speech-to-Text & Video
+### Audio Workspace (`⌘4`), Speech-to-Text & Video Toolbox Studio
 
+- **Video Toolbox Studio & Offline Auto-Subtitles**:
+  - **Hardware-Accelerated Target-Size Compression**: Apple Silicon `VideoToolbox` HEVC/AV1 target-size encoding and quality controls
+  - **Lossless Concatenation (`Merge Clips`)**: Stream-copy and normalized concatenation of video clips
+  - **GIF & Animated WebP Export**: Palette-optimized GIF and animated WebP creation with FPS, width, and loop controls
+  - **Audio Track & Frame Capture**: Extract, replace, or mute video audio tracks cleanly; capture frame-accurate stills
+  - **Offline Auto-Subtitles**: Generate timestamped `.srt` / `.vtt` subtitles offline with inline cue editing, soft-muxing, and burned-in subtitle export
 - **Unified Audio Workspace (`⌘4`)**:
   - **Audio Library**: SQLite FTS5 indexed library, metadata/artwork extraction, duplicate detection, and inline audio playback
   - **Waveform & Multitrack Audio Editor**: Disk-cached waveform pyramid (`.lcwave`), non-destructive range trim, multi-segment extraction, heterogeneous merge, speed/pitch scaling, fades, reverse, silence removal, and CoreAudio preview
@@ -88,20 +111,20 @@ Your files stay on your Mac. All file conversions, OCR, speech transcription, re
   - **Spotify Compatibility & Safe Normalization**: Inspect MP3, M4A, MP4, M4B, M4P, FLAC, WAV, OGG, and Opus tracks against Spotify Desktop Local Files compatibility rules (`Officially Documented`, `Conditional Compatibility`, `Unsupported Format`, `DRM Protected`, `Unknown`, `Incompatible Video Container`), validate JPEG/PNG cover art magic bytes, and write safe normalized copies (ID3v2.3.0 UTF-16 + `USLT` lyrics + `APIC` Front Cover for MP3; native `moov.udta.meta.ilst` atoms + `stco`/`co64` offset shifting for AAC M4A/MP4) while preserving bit-exact compressed audio packets verified via SHA-256 `streamhash`
 - **Audio formats**: MP3, WAV, FLAC, M4A, M4B, M4R (iPhone ringtone), AAC, OGG, OPUS, AIFF, CAF, ALAC, AC-3, E-AC-3, DTS, WMA, AU, WV, MKA (plus read-only AMR, APE)
 - **Video**: MP4, MOV, MKV, WebM, AVI, WMV, M4V, 3GP, 3G2, MPG, TS, FLV, F4V, VOB, M2V (plus read-only OGV, MTS, M2TS)
-- Video → GIF/APNG, audio extraction, route-aware soft-subtitle handling, and Apple VideoToolbox acceleration where supported
 
-### Metadata (`⌘6`), Jobs (`⌘2`), Presets (`⌘7`) & History (`⌘8`)
+### Metadata (`⌘6`), Jobs (`⌘2`), Pipelines (`⌘7`) & History (`⌘8`)
 
 - **Metadata Editor (`⌘6`)**: View, edit, validate cover artwork, and strip EXIF/IPTC/TIFF/XMP, ID3, Vorbis, QuickTime/MP4 atoms, lyrics, and PDF metadata
 - **Contextual Smart Bar & Target Presets**: One-click target-size compression (`WhatsApp/Discord 10MB`, `Official Document PDF 5MB`), strip privacy metadata, transcribe to SRT, and live savings metrics with Savings Goals
 - **Archive Inspector & File Utilities**: Browse & safely extract ZIP, 7Z, TAR, TGZ, TBZ2, TXZ (with Zip-Slip path validation and encrypted ZIP support), Text Tools (Markdown/JSON/Base64), Quick QR Generator, Batch File Renamer with Filename Token Builder, and Duplicate File Scanner
-- **Jobs, Presets, Watch Folders & History**: Multi-file queue with configurable concurrency, undo/redo (`⌘Z` / `⇧⌘Z` / `⌥⌘Z`), saved presets, watch folders, searchable conversion history with provenance filtering (`Manual` / `Watch Folder`), and technical diagnostics bundle export
+- **Energy-Aware Batch Queue & Jobs Center (`⌘2`)**: Configurable concurrency with automatic battery / macOS Low Power Mode throttling, `IOPMAssertion` sleep prevention during active batches, post-batch completion actions (sound, notification, Reveal in Finder, or cancellable sleep countdown), undo/redo (`⌘Z` / `⇧⌘Z` / `⌥⌘Z`), and diagnostics bundle export
+- **Presets, Multi-Step Automation Pipelines & Watch Folders (`⌘7`)**: Compose ordered multi-step automation workflows (`Strip Metadata` → `Resize` → `Remove Background` → `Compress PDF` → `Target File Size` → `Video Operation` → `Convert / Optimize`) executed inside an isolated staging directory with atomic final output; trigger saved presets or pipelines automatically from Watch Folders
 
 ### macOS Integration & Localization
 
-- **Finder Quick Actions Extension (`LocalConvertQuickActions.appex`)** & Finder Services (`NSServices`)
-- **AppIntents (`ConvertFilesIntent`, `RunSavedPresetIntent`)** for Apple Shortcuts and Siri
-- **Command Palette (`⌘K`)** & Keyboard Shortcuts reference (`⌘/`)
+- **Apple Shortcuts (`AppIntents`)**: Native automation actions (`ConvertFileIntent`, `ReduceFileSizeIntent`, `CompressPDFIntent`, `RemoveImageBackgroundIntent`, `RunPipelineIntent`, `GenerateVideoSubtitlesIntent`, `ConvertFilesIntent`, and `RunSavedPresetIntent`) managed from **Settings → Automation**
+- **Finder Quick Actions (`LocalConvertQuickActions.appex`) & Services**: Right-click files in Finder to launch LocalConvert, or choose from your pinned Favorite Presets & Pipelines directly inside the Finder Quick Action chooser
+- **Command Palette (`⌘K`)** & Keyboard Shortcuts reference (`⌘/`): Fuzzy search across workspaces, Video/Image/PDF tools, audio DSP modes, presets, pipelines, and quick actions
 - **Bilingual Localization**: Full English (`en`) and Turkish (`tr`) interface localization (`Localizable.xcstrings`)
 - Drag-and-drop files/folders, smart folder import, `localconvert://` URL scheme, optional menu bar mode, Light/Dark appearance, and full accessibility identifiers
 
@@ -123,18 +146,21 @@ See [docs/FORMAT_COMPATIBILITY.md](docs/FORMAT_COMPATIBILITY.md) for full read/w
 
 ## Installation
 
-1. Download `LocalConvert-2.0.0-arm64.dmg` from [GitHub Releases](https://github.com/RighteousLife/LocalConvert/releases/latest).
+1. Download `LocalConvert-2.0.1-arm64.dmg` (or `LocalConvert-2.0.1-arm64.zip`) from [GitHub Releases](https://github.com/RighteousLife/LocalConvert/releases/latest).
 2. Open the DMG.
 3. Drag **LocalConvert** to **Applications**.
 4. Open LocalConvert from Applications or Spotlight.
 
-Because the current release is ad-hoc signed and not notarized, macOS may block the first launch.
+Because releases are ad-hoc signed and not notarized by Apple, macOS Gatekeeper may quarantine the downloaded bundle on first launch.
 
-If that happens:
+If that happens, either:
 
-1. Right-click (or Control-click) **LocalConvert.app** in Applications.
-2. Choose **Open**.
-3. Confirm **Open** in the macOS security dialog.
+1. Right-click (or Control-click) **LocalConvert.app** in Applications, choose **Open**, and confirm **Open**, **or**
+2. Clear the quarantine extended attribute in Terminal:
+
+```bash
+xattr -cr /Applications/LocalConvert.app
+```
 
 This is expected for the current open-source distribution model. The release should not be interpreted as Apple-notarized or Gatekeeper-approved.
 

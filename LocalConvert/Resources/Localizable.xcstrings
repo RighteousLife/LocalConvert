@@ -1122,6 +1122,23 @@
         }
       }
     },
+    "%lld selected files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld selected files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld seçili dosya"
+          }
+        }
+      }
+    },
     "%lld shortcuts": {
       "localizations": {
         "en": {
@@ -1150,6 +1167,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld gösteriliyor"
+          }
+        }
+      }
+    },
+    "%lld step(s)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld step(s)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld adım"
           }
         }
       }
@@ -3648,6 +3682,40 @@
         }
       }
     },
+    "Action & Output": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action & Output"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlem ve Çıktı"
+          }
+        }
+      }
+    },
+    "Action Type": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action Type"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlem Türü"
+          }
+        }
+      }
+    },
     "Active": {
       "localizations": {
         "en": {
@@ -4273,6 +4341,23 @@
         }
       }
     },
+    "Add Step": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Step"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adım Ekle"
+          }
+        }
+      }
+    },
     "Add Suffix (e.g. _converted)": {
       "extractionState": "manual",
       "localizations": {
@@ -4353,6 +4438,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vurgu, altı çizili, üstü çizili, yapışkan not, açıklama metni, serbest çizim, şekil ve oklar ekleyin."
+          }
+        }
+      }
+    },
+    "Add at least one step below to build this workflow.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add at least one step below to build this workflow."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iş akışını oluşturmak için aşağıdan en az bir adım ekleyin."
           }
         }
       }
@@ -5845,6 +5947,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Aygıtı"
+          }
+        }
+      }
+    },
+    "Apple Shortcuts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Shortcuts"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Kestirmeler"
           }
         }
       }
@@ -7859,6 +7978,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otomasyon"
+          }
+        }
+      }
+    },
+    "Automation Pipeline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automation Pipeline"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomasyon İş Akışı"
+          }
+        }
+      }
+    },
+    "Available Native Actions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Available Native Actions"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılabilir Yerleşik İşlemler"
           }
         }
       }
@@ -12699,6 +12852,23 @@
         }
       }
     },
+    "Compress Video to Target Size": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compress Video to Target Size"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videoyu Hedef Boyuta Sıkıştır"
+          }
+        }
+      }
+    },
     "Compress images under an exact file size budget (e.g. 100 KB, 500 KB, 1 MB) via bounded quality optimization.": {
       "localizations": {
         "en": {
@@ -13867,6 +14037,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosyayı Dönüştür"
+          }
+        }
+      }
+    },
+    "Convert File, Reduce File Size, Compress PDF, Remove Image Background, Run Automation Pipeline, Run Saved Preset, and Generate Subtitles Offline.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert File, Reduce File Size, Compress PDF, Remove Image Background, Run Automation Pipeline, Run Saved Preset, and Generate Subtitles Offline."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya Dönüştür, Dosya Boyutunu Küçült, PDF Sıkıştır, Görsel Arka Planını Kaldır, İş Akışı Çalıştır, Kayıtlı Ön Ayarı Çalıştır ve Çevrimdışı Altyazı Oluştur."
+          }
+        }
+      }
+    },
+    "Convert Format / Optimize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert Format / Optimize"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biçimi Dönüştür / Eniyile"
           }
         }
       }
@@ -15484,6 +15688,23 @@
         }
       }
     },
+    "Create a composable multi-step workflow to chain metadata removal, resizing, Vision cutouts, PDF compression, or video tools.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a composable multi-step workflow to chain metadata removal, resizing, Vision cutouts, PDF compression, or video tools."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üst veri temizleme, yeniden boyutlandırma, Vision arka plan kaldırma, PDF sıkıştırma veya video araçlarını zincirleyen çok adımlı bir iş akışı oluşturun."
+          }
+        }
+      }
+    },
     "Create an iPhone ringtone (.m4r, up to 30s)": {
       "extractionState": "manual",
       "localizations": {
@@ -15888,6 +16109,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kırpma köşe yarıçapı"
+          }
+        }
+      }
+    },
+    "Crop to Subject": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crop to Subject"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Özneye Kırp"
           }
         }
       }
@@ -17088,6 +17326,23 @@
         }
       }
     },
+    "Delete \"%@\"? Watch Folders referencing this pipeline will pause until updated.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete \"%@\"? Watch Folders referencing this pipeline will pause until updated."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" silinsin mi? Bu iş akışına bağlı İzlenen Klasörler güncellenene kadar duraklatılır."
+          }
+        }
+      }
+    },
     "Delete / Ripple Delete Selection": {
       "localizations": {
         "en": {
@@ -17183,6 +17438,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sayfa Sil"
+          }
+        }
+      }
+    },
+    "Delete Pipeline?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Pipeline?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışı Silinsin mi?"
           }
         }
       }
@@ -17317,6 +17589,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "İzlenen Klasör Kuralı Silinsin mi?"
+          }
+        }
+      }
+    },
+    "Delete pipeline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete pipeline"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışını sil"
           }
         }
       }
@@ -21382,6 +21671,23 @@
         }
       }
     },
+    "Extract Audio Track": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract Audio Track"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses Parçasını Çıkar"
+          }
+        }
+      }
+    },
     "Extract Here": {
       "localizations": {
         "en": {
@@ -22653,6 +22959,23 @@
         }
       }
     },
+    "Filename Template:": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filename Template:"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya Adı Şablonu:"
+          }
+        }
+      }
+    },
     "Filename:": {
       "extractionState": "manual",
       "localizations": {
@@ -23193,6 +23516,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sığdır (Oranı Koru)"
+          }
+        }
+      }
+    },
+    "Fit Bounds": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fit Bounds"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sınırlara Sığdır"
           }
         }
       }
@@ -24346,6 +24686,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "3×3 İletişim Sayfası Oluştur"
+          }
+        }
+      }
+    },
+    "Generate Subtitles (.srt)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generate Subtitles (.srt)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altyazı Oluştur (.srt)"
           }
         }
       }
@@ -28934,6 +29291,23 @@
         }
       }
     },
+    "LocalConvert Quick Actions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalConvert Quick Actions"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalConvert Hızlı İşlemler"
+          }
+        }
+      }
+    },
     "LocalConvert never checks for updates automatically in the background. A single network request to GitHub Releases is made only when you click Check for Updates.": {
       "localizations": {
         "en": {
@@ -30093,6 +30467,40 @@
         }
       }
     },
+    "Max %lldpx H": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max %lldpx H"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maks %lldpx Y"
+          }
+        }
+      }
+    },
+    "Max %lldpx W": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max %lldpx W"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maks %lldpx G"
+          }
+        }
+      }
+    },
     "Max Height": {
       "extractionState": "manual",
       "localizations": {
@@ -30139,6 +30547,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "En Fazla Genişlik"
+          }
+        }
+      }
+    },
+    "Max Width (px):": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max Width (px):"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maks Genişlik (px):"
           }
         }
       }
@@ -30998,6 +31423,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eksik Dosyalar, %lld parça"
+          }
+        }
+      }
+    },
+    "Missing Pipeline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing Pipeline"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eksik İş Akışı"
           }
         }
       }
@@ -32120,6 +32562,23 @@
         }
       }
     },
+    "My Pipelines": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My Pipelines"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışlarım"
+          }
+        }
+      }
+    },
     "My Presets": {
       "extractionState": "manual",
       "localizations": {
@@ -32395,6 +32854,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni Görünüm Ön Ayarı Adı..."
+          }
+        }
+      }
+    },
+    "New Pipeline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Pipeline"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni İş Akışı"
           }
         }
       }
@@ -32988,6 +33464,23 @@
         }
       }
     },
+    "No Pipeline Selected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Pipeline Selected"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışı Seçilmedi"
+          }
+        }
+      }
+    },
     "No Preset Selected": {
       "extractionState": "manual",
       "localizations": {
@@ -33198,6 +33691,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Özel klasör seçilmedi"
+          }
+        }
+      }
+    },
+    "No custom pipelines yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No custom pipelines yet"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz özel iş akışı yok"
           }
         }
       }
@@ -35319,6 +35829,23 @@
         }
       }
     },
+    "Open Shortcuts App": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Shortcuts App"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kestirmeler Uygulamasını Aç"
+          }
+        }
+      }
+    },
     "Open Speech Settings": {
       "localizations": {
         "en": {
@@ -35527,6 +36054,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dönüştür Sekmesinde Aç"
+          }
+        }
+      }
+    },
+    "Open in LocalConvert": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in LocalConvert"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalConvert'te Aç"
           }
         }
       }
@@ -37000,6 +37544,23 @@
         }
       }
     },
+    "PDF Compression Profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF Compression Profile"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF Sıkıştırma Profili"
+          }
+        }
+      }
+    },
     "PDF DPI:": {
       "extractionState": "manual",
       "localizations": {
@@ -37174,6 +37735,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "PDF Pro Araçları"
+          }
+        }
+      }
+    },
+    "PDF Profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF Profile"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF Profili"
           }
         }
       }
@@ -38724,6 +39302,57 @@
         }
       }
     },
+    "Pin Quick Action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin Quick Action"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı İşleme Sabitle"
+          }
+        }
+      }
+    },
+    "Pin this pipeline to Finder Quick Actions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin this pipeline to Finder Quick Actions"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iş akışını Finder Hızlı İşlemler menüsüne sabitle"
+          }
+        }
+      }
+    },
+    "Pin this preset to Finder Quick Actions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin this preset to Finder Quick Actions"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ön ayarı Finder Hızlı İşlemler menüsüne sabitle"
+          }
+        }
+      }
+    },
     "Pin to Screen": {
       "localizations": {
         "en": {
@@ -38753,6 +39382,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ping-Pong Stereo"
+          }
+        }
+      }
+    },
+    "Pinned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabitlendi"
           }
         }
       }
@@ -38801,6 +39447,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görsel ekrana sabitlendi."
+          }
+        }
+      }
+    },
+    "Pipeline '%@' has no enabled steps.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline '%@' has no enabled steps."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "'%@' iş akışında etkin adım yok."
+          }
+        }
+      }
+    },
+    "Pipeline Info": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline Info"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışı Bilgisi"
+          }
+        }
+      }
+    },
+    "Pipeline Name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline Name"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışı Adı"
+          }
+        }
+      }
+    },
+    "Pipeline Steps (%lld)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline Steps (%lld)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışı Adımları (%lld)"
+          }
+        }
+      }
+    },
+    "Pipeline complete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline complete"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışı tamamlandı"
+          }
+        }
+      }
+    },
+    "Pipeline finished cleanly (%lld file(s) created).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline finished cleanly (%lld file(s) created)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışı tamamlandı (%lld dosya oluşturuldu)."
+          }
+        }
+      }
+    },
+    "Pipelines": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipelines"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışları"
           }
         }
       }
@@ -39958,6 +40723,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ön Ayarlar ve İzlenen Klasörler"
+          }
+        }
+      }
+    },
+    "Presets, Pipelines, and Watch Folders": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presets, Pipelines, and Watch Folders"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ön Ayarlar, İş Akışları ve İzlenen Klasörler"
           }
         }
       }
@@ -43107,6 +43889,23 @@
         }
       }
     },
+    "Remove Image Background": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Image Background"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görsel Arka Planını Kaldır"
+          }
+        }
+      }
+    },
     "Remove Last": {
       "localizations": {
         "en": {
@@ -43538,6 +44337,23 @@
         }
       }
     },
+    "Removes EXIF, GPS location, camera hardware, and XMP/IPTC tags cleanly.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes EXIF, GPS location, camera hardware, and XMP/IPTC tags cleanly."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EXIF, GPS konumu, kamera donanımı ve XMP/IPTC etiketlerini güvenle kaldırır."
+          }
+        }
+      }
+    },
     "Removes encryption using the current unlock password above (requires owner password if restrictions were set).": {
       "extractionState": "manual",
       "localizations": {
@@ -43650,6 +44466,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görünüm Ön Ayarını Yeniden Adlandır"
+          }
+        }
+      }
+    },
+    "Rename Output": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename Output"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıktıyı Yeniden Adlandır"
           }
         }
       }
@@ -45010,6 +45843,23 @@
         }
       }
     },
+    "Resize Image": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resize Image"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görseli Yeniden Boyutlandır"
+          }
+        }
+      }
+    },
     "Resize Mode": {
       "extractionState": "manual",
       "localizations": {
@@ -45238,6 +46088,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Segmenti Geri Yükle"
+          }
+        }
+      }
+    },
+    "Restore starter pipelines": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore starter pipelines"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç şablonlarını geri yükle"
           }
         }
       }
@@ -46354,6 +47221,40 @@
         }
       }
     },
+    "Run Automation Pipeline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Automation Pipeline"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomasyon İş Akışını Çalıştır"
+          }
+        }
+      }
+    },
+    "Run Pipeline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Pipeline"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışını Çalıştır"
+          }
+        }
+      }
+    },
     "Run Vision Cutout": {
       "extractionState": "manual",
       "localizations": {
@@ -46384,6 +47285,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Canlı Önizlemede Vision Kesimini Çalıştır"
+          }
+        }
+      }
+    },
+    "Run on Files...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run on Files..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyalarda Çalıştır..."
           }
         }
       }
@@ -46434,6 +47352,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "CoreML süper çözünürlük döşemesi çalıştırılıyor (%lld/%lld)..."
+          }
+        }
+      }
+    },
+    "Running pipeline...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running pipeline..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışı çalıştırılıyor..."
           }
         }
       }
@@ -47635,6 +48570,23 @@
         }
       }
     },
+    "Saved Preset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved Preset"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı Ön Ayar"
+          }
+        }
+      }
+    },
     "Saved QR code PNG.": {
       "localizations": {
         "en": {
@@ -48546,6 +49498,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosyaları Seç"
+          }
+        }
+      }
+    },
+    "Select Files for Pipeline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select Files for Pipeline"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışı İçin Dosyaları Seç"
           }
         }
       }
@@ -51991,6 +52960,57 @@
         }
       }
     },
+    "Starter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starter"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "Starter Templates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starter Templates"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç Şablonları"
+          }
+        }
+      }
+    },
+    "Starting pipeline...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting pipeline..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışı başlatılıyor..."
+          }
+        }
+      }
+    },
     "Status": {
       "localizations": {
         "en": {
@@ -52036,6 +53056,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adım"
+          }
+        }
+      }
+    },
+    "Step %lld/%lld: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld/%lld: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adım %lld/%lld: %@"
           }
         }
       }
@@ -52665,6 +53702,23 @@
         }
       }
     },
+    "Strip EXIF/GPS/XMP": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strip EXIF/GPS/XMP"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EXIF/GPS/XMP Kaldır"
+          }
+        }
+      }
+    },
     "Strip GPS": {
       "extractionState": "manual",
       "localizations": {
@@ -52746,6 +53800,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inkscape / Sodipodi Özniteliklerini Sil"
+          }
+        }
+      }
+    },
+    "Strip Metadata / Privacy Clean": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strip Metadata / Privacy Clean"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üst Veriyi Temizle / Gizlilik"
           }
         }
       }
@@ -53093,6 +54164,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Altyazı Dışa Aktarma"
+          }
+        }
+      }
+    },
+    "Subtitle Format": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtitle Format"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altyazı Biçimi"
           }
         }
       }
@@ -57689,6 +58777,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desteklenmeyen veya tanınmayan dosya biçimi: %@"
+          }
+        }
+      }
+    },
+    "Untitled Pipeline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled Pipeline"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adsız İş Akışı"
           }
         }
       }

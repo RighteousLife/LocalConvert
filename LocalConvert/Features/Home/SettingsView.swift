@@ -87,6 +87,7 @@ struct SettingsView: View {
             settingsTabForm {
                 NotificationsSettingsSection()
                 JobsHistorySettingsSection()
+                AppleShortcutsSettingsSection()
             }
             .tabItem {
                 Label(SettingsTabSelection.automation.localizedTitle, systemImage: SettingsTabSelection.automation.systemImage)
@@ -613,6 +614,39 @@ private struct JobsHistorySettingsSection: View {
                         Text("Remove all \(historyManager.items.count) conversion records from history?")
                     }
                 }
+            }
+        }
+    }
+}
+
+private struct AppleShortcutsSettingsSection: View {
+    var body: some View {
+        Section("Apple Shortcuts") {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                Text("Available Native Actions")
+                    .font(AppTheme.Typography.subheadline.weight(.medium))
+                Text("Convert File, Reduce File Size, Compress PDF, Remove Image Background, Run Automation Pipeline, Run Saved Preset, and Generate Subtitles Offline.")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack {
+                Button {
+                    if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.shortcuts") {
+                        NSWorkspace.shared.open(url)
+                    } else if let scheme = URL(string: "shortcuts://") {
+                        NSWorkspace.shared.open(scheme)
+                    }
+                } label: {
+                    Label("Open Shortcuts App", systemImage: "square.stack.3d.up")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("settings.automation.openShortcuts")
+
+                Spacer(minLength: 0)
             }
         }
     }

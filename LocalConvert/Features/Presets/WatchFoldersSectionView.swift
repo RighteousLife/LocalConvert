@@ -135,7 +135,7 @@ struct WatchFoldersSectionView: View {
                     ForEach(manager.rules) { rule in
                         WatchFolderRuleRow(
                             rule: rule,
-                            presetName: presetName(for: rule.presetID),
+                            presetName: actionLabel(for: rule),
                             isGloballyPaused: manager.isGloballyPaused
                         )
                         .tag(rule.id)
@@ -206,6 +206,7 @@ struct WatchFoldersSectionView: View {
             rule: rule,
             existingRules: manager.rules,
             availablePresets: presetManager.presets,
+            availablePipelines: PipelineManager.shared.pipelines,
             defaultOutputLocation: appState.outputLocation,
             customAppOutputDirectory: appState.customOutputDirectory
         )
@@ -359,9 +360,10 @@ struct WatchFoldersSectionView: View {
 
     private func configurationCard(rule: WatchFolderRule) -> some View {
         let preset = presetManager.presets.first { $0.id == rule.presetID }
+        let pipeline = rule.pipelineID.flatMap { PipelineManager.shared.pipeline(id: $0) }
         let resolvedOutput = rule.outputDestination.resolvedDirectory(
             for: rule.inputDirectoryURL,
-            preset: preset,
+            preset: pipeline == nil ? preset : nil,
             defaultOutputLocation: appState.outputLocation,
             customAppOutputDirectory: appState.customOutputDirectory
         )
@@ -376,10 +378,17 @@ struct WatchFoldersSectionView: View {
                     .buttonStyle(.bordered)
                 }
 
-                configRow(
-                    label: "Preset",
-                    value: preset.map { "\($0.name) (\($0.targetFormat.displayName))" } ?? "Missing Preset"
-                )
+                if let pipeline {
+                    configRow(
+                        label: "Pipeline",
+                        value: "\(pipeline.name) (\(pipeline.enabledSteps.count) step(s))"
+                    )
+                } else {
+                    configRow(
+                        label: "Preset",
+                        value: preset.map { "\($0.name) (\($0.targetFormat.displayName))" } ?? "Missing Preset"
+                    )
+                }
 
                 configRow(
                     label: "Output Folder",
@@ -551,6 +560,13 @@ struct WatchFoldersSectionView: View {
     private func presetName(for presetID: UUID) -> String {
         presetManager.presets.first { $0.id == presetID }?.name ?? "Missing Preset"
     }
+
+    private func actionLabel(for rule: WatchFolderRule) -> String {
+        if let pid = rule.pipelineID {
+            return PipelineManager.shared.pipeline(id: pid)?.name ?? String(localized: "Missing Pipeline")
+        }
+        return presetName(for: rule.presetID)
+    }
 }
 
 // MARK: - Rule Sidebar Row
@@ -703,9 +719,17 @@ struct WatchFolderEditSheetView: View {
         var id: String { rawValue }
     }
 
+    enum ActionTargetMode: String, CaseIterable, Identifiable {
+        case preset = "Saved Preset"
+        case pipeline = "Automation Pipeline"
+
+        var id: String { rawValue }
+    }
+
     let existingRule: WatchFolderRule?
     @ObservedObject var manager: WatchFolderManager
     @ObservedObject var presetManager: PresetManager
+    @ObservedObject private var pipelineManager = PipelineManager.shared
     let defaultOutputLocation: OutputLocation
     let customAppOutputDirectory: URL?
     let onSaved: (WatchFolderRule) -> Void
@@ -715,7 +739,9 @@ struct WatchFolderEditSheetView: View {
     @State private var name: String = ""
     @State private var inputDirectoryPath: String = ""
     @State private var inputBookmarkData: Data?
+    @State private var actionTargetMode: ActionTargetMode = .preset
     @State private var selectedPresetID: UUID = UUID()
+    @State private var selectedPipelineID: UUID = UUID()
     @State private var outputMode: OutputMode = .subfolder
     @State private var subfolderName: String = "Converted"
     @State private var customOutputPath: String = ""
@@ -742,10 +768,13 @@ struct WatchFolderEditSheetView: View {
         self.onSaved = onSaved
 
         let initialPresetID = existingRule?.presetID ?? presetManager.presets.first?.id ?? UUID()
+        let initialPipelineID = existingRule?.pipelineID ?? PipelineManager.shared.pipelines.first?.id ?? UUID()
         _name = State(initialValue: existingRule?.name ?? "")
         _inputDirectoryPath = State(initialValue: existingRule?.inputDirectoryPath ?? "")
         _inputBookmarkData = State(initialValue: existingRule?.inputBookmarkData)
+        _actionTargetMode = State(initialValue: existingRule?.pipelineID != nil ? .pipeline : .preset)
         _selectedPresetID = State(initialValue: initialPresetID)
+        _selectedPipelineID = State(initialValue: initialPipelineID)
         _collisionPolicy = State(initialValue: existingRule?.collisionPolicy ?? .createUnique)
         _includeSubdirectories = State(initialValue: existingRule?.includeSubdirectories ?? false)
         _settleDelaySeconds = State(initialValue: existingRule?.settleDelaySeconds ?? 1.5)
@@ -788,6 +817,7 @@ struct WatchFolderEditSheetView: View {
             inputDirectoryPath: inputDirectoryPath,
             inputBookmarkData: inputBookmarkData,
             presetID: selectedPresetID,
+            pipelineID: actionTargetMode == .pipeline ? selectedPipelineID : nil,
             isEnabled: isEnabled,
             isPaused: existingRule?.isPaused ?? false,
             includeSubdirectories: includeSubdirectories,
@@ -808,6 +838,7 @@ struct WatchFolderEditSheetView: View {
             rule: candidateRule,
             existingRules: manager.rules,
             availablePresets: presetManager.presets,
+            availablePipelines: pipelineManager.pipelines,
             defaultOutputLocation: defaultOutputLocation,
             customAppOutputDirectory: customAppOutputDirectory
         )
@@ -849,11 +880,27 @@ struct WatchFolderEditSheetView: View {
                     Toggle("Enable rule immediately", isOn: $isEnabled)
                 }
 
-                Section("Preset & Output") {
-                    Picker("Preset", selection: $selectedPresetID) {
-                        ForEach(presetManager.presets) { preset in
-                            Text("\(preset.name) (\(preset.targetFormat.displayName))")
-                                .tag(preset.id)
+                Section("Action & Output") {
+                    Picker("Action Type", selection: $actionTargetMode) {
+                        ForEach(ActionTargetMode.allCases) { mode in
+                            Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    if actionTargetMode == .pipeline {
+                        Picker("Automation Pipeline", selection: $selectedPipelineID) {
+                            ForEach(pipelineManager.pipelines) { pipeline in
+                                Text("\(pipeline.name) (\(pipeline.enabledSteps.count) step(s))")
+                                    .tag(pipeline.id)
+                            }
+                        }
+                    } else {
+                        Picker("Preset", selection: $selectedPresetID) {
+                            ForEach(presetManager.presets) { preset in
+                                Text("\(preset.name) (\(preset.targetFormat.displayName))")
+                                    .tag(preset.id)
+                            }
                         }
                     }
 

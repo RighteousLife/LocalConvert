@@ -81,6 +81,22 @@ struct SchemeURLValidationBatch: Equatable, Sendable {
     let action: SchemeURLAction
     let validURLs: [URL]
     let rejectedEntries: [RejectedSchemePath]
+    let quickActionKind: String?
+    let quickActionID: UUID?
+
+    init(
+        action: SchemeURLAction,
+        validURLs: [URL],
+        rejectedEntries: [RejectedSchemePath],
+        quickActionKind: String? = nil,
+        quickActionID: UUID? = nil
+    ) {
+        self.action = action
+        self.validURLs = validURLs
+        self.rejectedEntries = rejectedEntries
+        self.quickActionKind = quickActionKind
+        self.quickActionID = quickActionID
+    }
 }
 
 struct PendingURLConversionRequest: Identifiable, Equatable, Sendable {
@@ -261,6 +277,8 @@ final class FinderHandoffHandler: Sendable {
 
         var candidatePaths: [String] = []
         var preParseRejected: [RejectedSchemePath] = []
+        var quickActionKind: String? = nil
+        var quickActionID: UUID? = nil
 
         if let queryItems = components.queryItems {
             for item in queryItems {
@@ -284,6 +302,16 @@ final class FinderHandoffHandler: Sendable {
                         } else {
                             candidatePaths.append(segment)
                         }
+                    }
+                case "qakind":
+                    if let val = item.value?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+                       val == "preset" || val == "pipeline" {
+                        quickActionKind = val
+                    }
+                case "qaid":
+                    if let val = item.value?.trimmingCharacters(in: .whitespacesAndNewlines),
+                       let parsedUUID = UUID(uuidString: val) {
+                        quickActionID = parsedUUID
                     }
                 default:
                     break
@@ -332,7 +360,9 @@ final class FinderHandoffHandler: Sendable {
             SchemeURLValidationBatch(
                 action: action,
                 validURLs: validURLs,
-                rejectedEntries: rejectedEntries
+                rejectedEntries: rejectedEntries,
+                quickActionKind: quickActionKind,
+                quickActionID: quickActionID
             )
         )
     }
@@ -643,7 +673,12 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
             lastRejectedEntries = batch.rejectedEntries
             switch batch.action {
             case .open:
-                appState.addFiles(urls: batch.validURLs)
+                if let qaKind = batch.quickActionKind, let qaID = batch.quickActionID,
+                   dispatchPinnedQuickAction(kind: qaKind, id: qaID, validURLs: batch.validURLs, appState: appState) {
+                    // Handled pinned Preset / Pipeline dispatch cleanly
+                } else {
+                    appState.addFiles(urls: batch.validURLs)
+                }
                 if !batch.rejectedEntries.isEmpty {
                     let count = batch.rejectedEntries.count
                     let summary = batch.rejectedEntries.map { "\($0.displayName): \($0.error.localizedDescription)" }.joined(separator: "\n")
@@ -664,6 +699,65 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
                 message: error.localizedDescription
             )
         }
+    }
+
+    @discardableResult
+    private func dispatchPinnedQuickAction(
+        kind: String,
+        id: UUID,
+        validURLs: [URL],
+        appState: AppState
+    ) -> Bool {
+        guard !validURLs.isEmpty else { return false }
+        if kind == "preset", let preset = PresetManager.shared.presets.first(where: { $0.id == id }) {
+            let report = PresetManager.shared.executor.execute(
+                preset: preset,
+                inputURLs: validURLs,
+                conversionManager: appState.conversionManager,
+                conversionQueue: appState.conversionQueue,
+                defaultOutputLocation: appState.outputLocation,
+                customOutputDirectory: appState.customOutputDirectory
+            )
+            if !report.enqueuedJobs.isEmpty {
+                appState.isConverting = true
+                appState.selectedTab = .jobs
+            } else {
+                appState.addFiles(urls: validURLs)
+            }
+            return true
+        }
+        if kind == "pipeline", let pipeline = PipelineManager.shared.pipeline(id: id) {
+            PipelineManager.shared.selectedPipelineID = pipeline.id
+            PresetManager.shared.requestedSection = .pipelines
+            appState.selectedTab = .presets
+            Task { @MainActor in
+                var outputs: [URL] = []
+                for url in validURLs {
+                    let outDir = OutputManager.resolveOutputDirectory(
+                        for: url,
+                        preference: appState.outputLocation,
+                        customDirectory: appState.customOutputDirectory
+                    )
+                    if let res = try? await PipelineRunner.run(
+                        pipeline: pipeline,
+                        inputURL: url,
+                        outputDirectory: outDir
+                    ) {
+                        outputs.append(res.outputURL)
+                    }
+                }
+                if !outputs.isEmpty {
+                    let isAutomatedTest = ProcessInfo.processInfo.environment["LOCALCONVERT_UITEST"] == "1"
+                        || NSClassFromString("XCTestCase") != nil
+                        || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+                    if !isAutomatedTest {
+                        NSWorkspace.shared.activateFileViewerSelecting(outputs)
+                    }
+                }
+            }
+            return true
+        }
+        return false
     }
 
     private func stageConversionRequest(

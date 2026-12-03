@@ -237,6 +237,7 @@ struct WatchFolderRule: Identifiable, Codable, Sendable, Equatable {
     var inputDirectoryPath: String
     var inputBookmarkData: Data?
     var presetID: UUID
+    var pipelineID: UUID?
     var isEnabled: Bool
     var isPaused: Bool
     var includeSubdirectories: Bool
@@ -256,6 +257,7 @@ struct WatchFolderRule: Identifiable, Codable, Sendable, Equatable {
         inputDirectoryPath: String,
         inputBookmarkData: Data? = nil,
         presetID: UUID,
+        pipelineID: UUID? = nil,
         isEnabled: Bool = true,
         isPaused: Bool = false,
         includeSubdirectories: Bool = false,
@@ -274,6 +276,7 @@ struct WatchFolderRule: Identifiable, Codable, Sendable, Equatable {
         self.inputDirectoryPath = inputDirectoryPath
         self.inputBookmarkData = inputBookmarkData
         self.presetID = presetID
+        self.pipelineID = pipelineID
         self.isEnabled = isEnabled
         self.isPaused = isPaused
         self.includeSubdirectories = includeSubdirectories
@@ -286,6 +289,28 @@ struct WatchFolderRule: Identifiable, Codable, Sendable, Equatable {
         self.lastExecutionAt = lastExecutionAt
         self.lastStatus = lastStatus
         self.lastErrorMessage = lastErrorMessage
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        inputDirectoryPath = try c.decode(String.self, forKey: .inputDirectoryPath)
+        inputBookmarkData = try c.decodeIfPresent(Data.self, forKey: .inputBookmarkData)
+        presetID = try c.decode(UUID.self, forKey: .presetID)
+        pipelineID = try c.decodeIfPresent(UUID.self, forKey: .pipelineID)
+        isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
+        isPaused = try c.decodeIfPresent(Bool.self, forKey: .isPaused) ?? false
+        includeSubdirectories = try c.decodeIfPresent(Bool.self, forKey: .includeSubdirectories) ?? false
+        outputDestination = try c.decodeIfPresent(WatchFolderOutputDestination.self, forKey: .outputDestination) ?? .defaultSubfolder
+        collisionPolicy = try c.decodeIfPresent(ExistingFileHandling.self, forKey: .collisionPolicy) ?? .createUnique
+        settleDelaySeconds = min(max(try c.decodeIfPresent(TimeInterval.self, forKey: .settleDelaySeconds) ?? 1.5, 0.05), 30.0)
+        maxStabilityWaitSeconds = min(max(try c.decodeIfPresent(TimeInterval.self, forKey: .maxStabilityWaitSeconds) ?? 30.0, 0.2), 300.0)
+        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        modifiedAt = try c.decodeIfPresent(Date.self, forKey: .modifiedAt) ?? Date()
+        lastExecutionAt = try c.decodeIfPresent(Date.self, forKey: .lastExecutionAt)
+        lastStatus = try c.decodeIfPresent(WatchFolderMonitoringStatus.self, forKey: .lastStatus) ?? .disabled
+        lastErrorMessage = try c.decodeIfPresent(String.self, forKey: .lastErrorMessage)
     }
 
     var inputDirectoryURL: URL {
@@ -359,6 +384,7 @@ enum WatchFolderValidator: Sendable {
         rule: WatchFolderRule,
         existingRules: [WatchFolderRule],
         availablePresets: [SavedPreset],
+        availablePipelines: [AutomationPipeline] = [],
         defaultOutputLocation: OutputLocation = .sameFolder,
         customAppOutputDirectory: URL? = nil
     ) -> WatchFolderValidationResult {
@@ -391,12 +417,25 @@ enum WatchFolderValidator: Sendable {
             )
         }
 
-        guard let preset = availablePresets.first(where: { $0.id == rule.presetID }) else {
-            return WatchFolderValidationResult(
-                isValid: false,
-                errorMessage: "Selected preset no longer exists. Choose a valid saved preset.",
-                warningMessage: nil
-            )
+        let preset: SavedPreset?
+        if let targetPipelineID = rule.pipelineID {
+            guard availablePipelines.contains(where: { $0.id == targetPipelineID }) else {
+                return WatchFolderValidationResult(
+                    isValid: false,
+                    errorMessage: "Selected pipeline no longer exists. Choose a valid automation pipeline.",
+                    warningMessage: nil
+                )
+            }
+            preset = availablePresets.first(where: { $0.id == rule.presetID })
+        } else {
+            guard let matchedPreset = availablePresets.first(where: { $0.id == rule.presetID }) else {
+                return WatchFolderValidationResult(
+                    isValid: false,
+                    errorMessage: "Selected preset no longer exists. Choose a valid saved preset.",
+                    warningMessage: nil
+                )
+            }
+            preset = matchedPreset
         }
 
         let inCanonical = WatchFolderPathSafety.canonicalPath(for: inputURL)

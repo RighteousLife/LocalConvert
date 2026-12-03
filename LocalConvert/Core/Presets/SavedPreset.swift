@@ -65,6 +65,7 @@ struct SavedPreset: Identifiable, Codable, Equatable, Hashable, Sendable {
     var outputNamingPolicy: OutputNamingPolicy
     var schemaVersion: Int
     var isBuiltIn: Bool
+    var isPinnedForQuickActions: Bool
     
     init(
         id: UUID = UUID(),
@@ -79,7 +80,8 @@ struct SavedPreset: Identifiable, Codable, Equatable, Hashable, Sendable {
         outputDestinationPolicy: OutputDestinationPolicy = .defaultLocation,
         outputNamingPolicy: OutputNamingPolicy = .standard,
         schemaVersion: Int = 1,
-        isBuiltIn: Bool = false
+        isBuiltIn: Bool = false,
+        isPinnedForQuickActions: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -94,6 +96,25 @@ struct SavedPreset: Identifiable, Codable, Equatable, Hashable, Sendable {
         self.outputNamingPolicy = outputNamingPolicy
         self.schemaVersion = schemaVersion
         self.isBuiltIn = isBuiltIn
+        self.isPinnedForQuickActions = isPinnedForQuickActions
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        description = try c.decodeIfPresent(String.self, forKey: .description)
+        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        modifiedAt = try c.decodeIfPresent(Date.self, forKey: .modifiedAt) ?? Date()
+        targetFormat = try c.decode(FileFormat.self, forKey: .targetFormat)
+        sourceConstraint = try c.decodeIfPresent(FileFormat.self, forKey: .sourceConstraint)
+        sourceCategoryConstraint = try c.decodeIfPresent(FormatCategory.self, forKey: .sourceCategoryConstraint)
+        options = try c.decodeIfPresent(ConversionOptions.self, forKey: .options) ?? .default
+        outputDestinationPolicy = try c.decodeIfPresent(OutputDestinationPolicy.self, forKey: .outputDestinationPolicy) ?? .defaultLocation
+        outputNamingPolicy = try c.decodeIfPresent(OutputNamingPolicy.self, forKey: .outputNamingPolicy) ?? .standard
+        schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
+        isBuiltIn = try c.decodeIfPresent(Bool.self, forKey: .isBuiltIn) ?? false
+        isPinnedForQuickActions = try c.decodeIfPresent(Bool.self, forKey: .isPinnedForQuickActions) ?? false
     }
     
     // MARK: - Factory Templates

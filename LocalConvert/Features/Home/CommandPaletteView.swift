@@ -68,6 +68,7 @@ enum CommandPaletteAction: Equatable, Hashable, Sendable {
     case videoSection(VideoToolboxSection)
     case audioWorkspaceMode(AudioWorkspaceMode)
     case preset(SavedPreset)
+    case pipeline(AutomationPipeline)
 }
 
 struct CommandPaletteItem: Identifiable, Equatable, Hashable, Sendable {
@@ -281,7 +282,11 @@ enum CommandPaletteCatalog {
         )
     ]
 
-    static func buildItems(presets: [SavedPreset], locale: Locale = .current) -> [CommandPaletteItem] {
+    static func buildItems(
+        presets: [SavedPreset],
+        pipelines: [AutomationPipeline] = [],
+        locale: Locale = .current
+    ) -> [CommandPaletteItem] {
         let bundle = AppLocalization.bundle(for: locale)
         func tr(_ key: String) -> String {
             AppLocalization.string(key, locale: locale)
@@ -576,6 +581,33 @@ enum CommandPaletteCatalog {
                     keywords: keywords,
                     shortcutHint: nil,
                     action: .preset(preset)
+                )
+            )
+        }
+
+        // 3B. Multi-Step Automation Pipelines
+        for pipeline in pipelines {
+            let stepKeywords = pipeline.steps.map(\.kind.rawValue)
+            items.append(
+                CommandPaletteItem(
+                    id: "pipeline.\(pipeline.id.uuidString)",
+                    title: pipeline.name,
+                    subtitle: pipeline.stepSummaryText.isEmpty ? pipeline.description : pipeline.stepSummaryText,
+                    category: .preset,
+                    systemImage: "point.3.connected.trianglepath.dotted",
+                    keywords: [
+                        "pipeline",
+                        "workflow",
+                        "chain",
+                        "automation",
+                        "zincir",
+                        "iş akışı",
+                        "is akisi",
+                        "otomasyon",
+                        pipeline.name
+                    ] + stepKeywords,
+                    shortcutHint: nil,
+                    action: .pipeline(pipeline)
                 )
             )
         }
@@ -1161,6 +1193,11 @@ enum CommandPaletteRouter {
             } else {
                 appState.selectedTab = .presets
             }
+
+        case .pipeline(let pipeline):
+            PipelineManager.shared.selectedPipelineID = pipeline.id
+            presetManager.requestedSection = .pipelines
+            appState.selectedTab = .presets
         }
     }
 }
@@ -1172,13 +1209,18 @@ struct CommandPaletteView: View {
     @EnvironmentObject private var appState: AppState
     @ObservedObject var controller: CommandPaletteController
     @ObservedObject private var presetManager = PresetManager.shared
+    @ObservedObject private var pipelineManager = PipelineManager.shared
 
     @State private var query: String = ""
     @State private var selectedItemID: String? = nil
     @FocusState private var isSearchFocused: Bool
 
     private var allItems: [CommandPaletteItem] {
-        CommandPaletteCatalog.buildItems(presets: presetManager.presets, locale: locale)
+        CommandPaletteCatalog.buildItems(
+            presets: presetManager.presets,
+            pipelines: pipelineManager.pipelines,
+            locale: locale
+        )
     }
 
     private var results: [CommandPaletteItem] {

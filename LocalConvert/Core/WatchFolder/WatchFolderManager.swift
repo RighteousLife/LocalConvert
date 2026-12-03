@@ -677,6 +677,76 @@ final class WatchFolderManager: ObservableObject {
                 return
             }
 
+            if let targetPipelineID = rule.pipelineID {
+                guard let pipeline = PipelineManager.shared.pipeline(id: targetPipelineID) else {
+                    inFlightFileKeys.remove(item.fileKey)
+                    let msg = "Selected pipeline was deleted or is unavailable."
+                    transitionRecord(id: item.recordID, to: .failed, fingerprint: fingerprint, reason: msg)
+                    pauseRuleOnMissingPreset(ruleID: rule.id, message: msg)
+                    return
+                }
+
+                let (defaultLoc, customDir) = defaultOutputLocationProvider()
+                let outputDir = rule.outputDestination.resolvedDirectory(
+                    for: rule.inputDirectoryURL,
+                    preset: nil,
+                    defaultOutputLocation: defaultLoc,
+                    customAppOutputDirectory: customDir
+                )
+                let inCanonical = WatchFolderPathSafety.canonicalPath(for: rule.inputDirectoryURL)
+                let outCanonical = WatchFolderPathSafety.canonicalPath(for: outputDir)
+                guard outCanonical != inCanonical,
+                      !WatchFolderPathSafety.isPath(inCanonical, equalToOrInside: outCanonical) else {
+                    inFlightFileKeys.remove(item.fileKey)
+                    let msg = "Blocked execution to prevent output directory loop."
+                    transitionRecord(id: item.recordID, to: .failed, fingerprint: fingerprint, reason: msg)
+                    stopMonitorAndReleaseResources(for: rule.id)
+                    setRuleStatus(ruleID: rule.id, status: .error(msg), error: msg)
+                    return
+                }
+
+                transitionRecord(
+                    id: item.recordID,
+                    to: .processing,
+                    fingerprint: fingerprint,
+                    reason: "Running pipeline '\(pipeline.name)'"
+                )
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    do {
+                        let result = try await PipelineRunner.run(
+                            pipeline: pipeline,
+                            inputURL: item.url,
+                            outputDirectory: outputDir,
+                            collisionPolicy: rule.collisionPolicy
+                        )
+                        self.recordGeneratedOutputProvenance(result.outputURL)
+                        self.inFlightFileKeys.remove(item.fileKey)
+                        self.store.update { snap in
+                            var ruleMap = snap.processedFingerprintsByRule[rule.id] ?? [:]
+                            ruleMap[canonical] = fingerprint
+                            snap.processedFingerprintsByRule[rule.id] = ruleMap
+                        }
+                        self.transitionRecord(
+                            id: item.recordID,
+                            to: .completed,
+                            fingerprint: fingerprint,
+                            outputPaths: [result.outputURL.path],
+                            reason: "Pipeline '\(pipeline.name)' finished"
+                        )
+                    } catch {
+                        self.inFlightFileKeys.remove(item.fileKey)
+                        self.transitionRecord(
+                            id: item.recordID,
+                            to: .failed,
+                            fingerprint: fingerprint,
+                            reason: ErrorDetailsFormatter.sanitize(error.localizedDescription)
+                        )
+                    }
+                }
+                return
+            }
+
             guard let preset = presetManager.presets.first(where: { $0.id == rule.presetID }) else {
                 inFlightFileKeys.remove(item.fileKey)
                 let msg = "Selected preset was deleted or is unavailable."
@@ -858,11 +928,21 @@ final class WatchFolderManager: ObservableObject {
 
     func validateActivePresetsAfterChange() {
         let validIDs = Set(presetManager.presets.map(\.id))
-        for rule in rules where rule.isEnabled && !validIDs.contains(rule.presetID) {
-            pauseRuleOnMissingPreset(
-                ruleID: rule.id,
-                message: "Selected preset was deleted. Edit this Watch Folder to select another preset."
-            )
+        let validPipelineIDs = Set(PipelineManager.shared.pipelines.map(\.id))
+        for rule in rules where rule.isEnabled {
+            if let pid = rule.pipelineID {
+                if !validPipelineIDs.contains(pid) {
+                    pauseRuleOnMissingPreset(
+                        ruleID: rule.id,
+                        message: "Selected pipeline was deleted. Edit this Watch Folder to select another pipeline or preset."
+                    )
+                }
+            } else if !validIDs.contains(rule.presetID) {
+                pauseRuleOnMissingPreset(
+                    ruleID: rule.id,
+                    message: "Selected preset was deleted. Edit this Watch Folder to select another preset."
+                )
+            }
         }
     }
 

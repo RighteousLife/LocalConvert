@@ -1,0 +1,632 @@
+import SwiftUI
+import AppKit
+
+// MARK: - Automation Pipelines Studio & Step Editor
+
+struct PipelinesWorkspaceView: View {
+    @ObservedObject var pipelineManager = PipelineManager.shared
+    @EnvironmentObject var appState: AppState
+
+    @State private var runStatusMessage: (text: String, isError: Bool, outputURLs: [URL])?
+    @State private var isRunningPipeline: Bool = false
+    @State private var runningProgressText: String = ""
+    @State private var activeRunTask: Task<Void, Never>?
+    @State private var pipelineToDelete: AutomationPipeline?
+    @State private var showDeleteAlert: Bool = false
+
+    private var selectedPipeline: AutomationPipeline? {
+        if let id = pipelineManager.selectedPipelineID,
+           let matched = pipelineManager.pipeline(id: id) {
+            return matched
+        }
+        return pipelineManager.pipelines.first
+    }
+
+    var body: some View {
+        HSplitView {
+            pipelineListColumn
+                .frame(
+                    minWidth: AppTheme.Layout.toolboxSidebarMin,
+                    idealWidth: AppTheme.Layout.toolboxSidebarIdeal,
+                    maxWidth: AppTheme.Layout.toolboxSidebarMax
+                )
+                .appSecondarySidebarSurface()
+
+            Group {
+                if let pipeline = selectedPipeline {
+                    PipelineDetailEditorView(
+                        pipeline: pipeline,
+                        isRunning: isRunningPipeline,
+                        runningProgressText: runningProgressText,
+                        runStatusMessage: $runStatusMessage,
+                        onSave: { updated in
+                            pipelineManager.save(updated)
+                        },
+                        onTogglePin: {
+                            pipelineManager.togglePinForQuickActions(id: pipeline.id)
+                        },
+                        onDuplicate: {
+                            _ = pipelineManager.duplicate(id: pipeline.id)
+                        },
+                        onDelete: {
+                            pipelineToDelete = pipeline
+                            showDeleteAlert = true
+                        },
+                        onRunOnFiles: {
+                            runPipelineOnSelectedFiles(pipeline)
+                        },
+                        onCancelRun: {
+                            activeRunTask?.cancel()
+                            isRunningPipeline = false
+                        }
+                    )
+                } else {
+                    AppEmptyStateView(
+                        icon: "point.3.connected.trianglepath.dotted",
+                        title: "No Pipeline Selected",
+                        subtitle: "Create a composable multi-step workflow to chain metadata removal, resizing, Vision cutouts, PDF compression, or video tools.",
+                        primaryButtonTitle: "New Pipeline",
+                        primaryButtonIcon: "plus",
+                        onPrimaryAction: createNewPipeline
+                    )
+                }
+            }
+            .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+            .appWorkspaceSurface()
+        }
+        .onDisappear {
+            activeRunTask?.cancel()
+        }
+        .confirmationDialog(
+            "Delete Pipeline?",
+            isPresented: $showDeleteAlert,
+            presenting: pipelineToDelete
+        ) { pipeline in
+            Button("Delete", role: .destructive) {
+                pipelineManager.delete(id: pipeline.id)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { pipeline in
+            Text("Delete \"\(pipeline.name)\"? Watch Folders referencing this pipeline will pause until updated.")
+        }
+    }
+
+    private var pipelineListColumn: some View {
+        VStack(spacing: 0) {
+            List(selection: $pipelineManager.selectedPipelineID) {
+                let starters = pipelineManager.pipelines.filter(\.isBuiltIn)
+                let custom = pipelineManager.pipelines.filter { !$0.isBuiltIn }
+
+                if !starters.isEmpty {
+                    Section("Starter Templates") {
+                        ForEach(starters) { pipe in
+                            pipelineRow(pipe)
+                                .tag(pipe.id)
+                        }
+                    }
+                }
+
+                Section("My Pipelines") {
+                    if custom.isEmpty {
+                        Text("No custom pipelines yet")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(custom) { pipe in
+                            pipelineRow(pipe)
+                                .tag(pipe.id)
+                        }
+                    }
+                }
+            }
+            .listStyle(.sidebar)
+            .appSecondarySidebarSurface()
+
+            AppDivider()
+
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Button(action: createNewPipeline) {
+                    Label("New Pipeline", systemImage: "plus")
+                }
+                .buttonStyle(.borderless)
+                .controlSize(.small)
+                .accessibilityIdentifier("pipelines.create")
+
+                Spacer(minLength: 0)
+
+                Button {
+                    pipelineManager.resetStarterTemplates()
+                } label: {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.caption)
+                }
+                .buttonStyle(.borderless)
+                .help("Restore starter pipelines")
+                .accessibilityLabel("Restore starter pipelines")
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+        }
+    }
+
+    private func pipelineRow(_ pipe: AutomationPipeline) -> some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            Image(systemName: "point.3.connected.trianglepath.dotted")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(AppTheme.Colors.accent)
+                .frame(width: 20)
+
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 4) {
+                    Text(pipe.name)
+                        .font(.body)
+                        .lineLimit(1)
+                    if pipe.isPinnedForQuickActions {
+                        Image(systemName: "pin.fill")
+                            .font(.caption2)
+                            .foregroundStyle(AppTheme.Colors.accent)
+                    }
+                }
+                Text("\(pipe.enabledSteps.count) step(s)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func createNewPipeline() {
+        let count = pipelineManager.pipelines.filter { !$0.isBuiltIn }.count + 1
+        let created = AutomationPipeline(
+            name: "Custom Pipeline \(count)",
+            description: "Custom multi-step automation pipeline",
+            steps: [
+                PipelineStep(kind: .stripMetadata),
+                PipelineStep(kind: .convertFormat, targetFormat: .webp, quality: 0.85)
+            ]
+        )
+        pipelineManager.save(created)
+    }
+
+    private func runPipelineOnSelectedFiles(_ pipeline: AutomationPipeline) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.title = String(localized: "Select Files for Pipeline")
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+
+        let urls = panel.urls
+        isRunningPipeline = true
+        runStatusMessage = nil
+        runningProgressText = String(localized: "Starting pipeline...")
+
+        activeRunTask?.cancel()
+        activeRunTask = Task {
+            var createdURLs: [URL] = []
+            do {
+                for (fileIdx, inputURL) in urls.enumerated() {
+                    try Task.checkCancellation()
+                    let outDir = OutputManager.resolveOutputDirectory(
+                        for: inputURL,
+                        preference: appState.outputLocation,
+                        customDirectory: appState.customOutputDirectory
+                    )
+                    let res = try await PipelineRunner.run(
+                        pipeline: pipeline,
+                        inputURL: inputURL,
+                        outputDirectory: outDir
+                    ) { _, stepMsg in
+                        Task { @MainActor in
+                            runningProgressText = "[\(fileIdx + 1)/\(urls.count)] \(stepMsg)"
+                        }
+                    }
+                    createdURLs.append(res.outputURL)
+                }
+                await MainActor.run {
+                    isRunningPipeline = false
+                    runningProgressText = ""
+                    runStatusMessage = (
+                        String(localized: "Pipeline finished cleanly (\(createdURLs.count) file(s) created)."),
+                        false,
+                        createdURLs
+                    )
+                }
+            } catch is CancellationError {
+                await MainActor.run {
+                    isRunningPipeline = false
+                    runningProgressText = ""
+                }
+            } catch {
+                await MainActor.run {
+                    isRunningPipeline = false
+                    runningProgressText = ""
+                    runStatusMessage = (error.localizedDescription, true, [])
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Detail Step Editor View
+
+private struct PipelineDetailEditorView: View {
+    let pipeline: AutomationPipeline
+    let isRunning: Bool
+    let runningProgressText: String
+    @Binding var runStatusMessage: (text: String, isError: Bool, outputURLs: [URL])?
+    let onSave: (AutomationPipeline) -> Void
+    let onTogglePin: () -> Void
+    let onDuplicate: () -> Void
+    let onDelete: () -> Void
+    let onRunOnFiles: () -> Void
+    let onCancelRun: () -> Void
+
+    @State private var draft: AutomationPipeline
+
+    init(
+        pipeline: AutomationPipeline,
+        isRunning: Bool,
+        runningProgressText: String,
+        runStatusMessage: Binding<(text: String, isError: Bool, outputURLs: [URL])?>,
+        onSave: @escaping (AutomationPipeline) -> Void,
+        onTogglePin: @escaping () -> Void,
+        onDuplicate: @escaping () -> Void,
+        onDelete: @escaping () -> Void,
+        onRunOnFiles: @escaping () -> Void,
+        onCancelRun: @escaping () -> Void
+    ) {
+        self.pipeline = pipeline
+        self.isRunning = isRunning
+        self.runningProgressText = runningProgressText
+        self._runStatusMessage = runStatusMessage
+        self.onSave = onSave
+        self.onTogglePin = onTogglePin
+        self.onDuplicate = onDuplicate
+        self.onDelete = onDelete
+        self.onRunOnFiles = onRunOnFiles
+        self.onCancelRun = onCancelRun
+        self._draft = State(initialValue: pipeline)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            headerBar
+            AppDivider()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
+                    if let status = runStatusMessage {
+                        AppInfoBanner(
+                            style: status.isError ? .warning : .success,
+                            message: status.text,
+                            actionTitle: status.outputURLs.isEmpty ? nil : String(localized: "Reveal in Finder"),
+                            onAction: status.outputURLs.isEmpty ? nil : {
+                                NSWorkspace.shared.activateFileViewerSelecting(status.outputURLs)
+                            },
+                            onDismiss: { runStatusMessage = nil }
+                        )
+                    }
+
+                    if isRunning {
+                        AppCard {
+                            HStack(spacing: AppTheme.Spacing.sm) {
+                                ProgressView().controlSize(.small)
+                                Text(runningProgressText.isEmpty ? String(localized: "Running pipeline...") : runningProgressText)
+                                    .font(AppTheme.Typography.caption)
+                                Spacer(minLength: 0)
+                                Button("Cancel", action: onCancelRun)
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                    .fixedSize(horizontal: true, vertical: false)
+                            }
+                        }
+                    }
+
+                    // Pipeline Metadata Card
+                    AppCard(title: "Pipeline Info", icon: "point.3.connected.trianglepath.dotted") {
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                            TextField("Pipeline Name", text: $draft.name)
+                                .textFieldStyle(.roundedBorder)
+                            TextField("Description (optional)", text: $draft.description)
+                                .textFieldStyle(.roundedBorder)
+                        }
+                    }
+
+                    // Ordered Steps Card
+                    AppCard(title: "Pipeline Steps (\(draft.steps.count))", icon: "list.number") {
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                            if draft.steps.isEmpty {
+                                Text("Add at least one step below to build this workflow.")
+                                    .font(AppTheme.Typography.caption)
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                ForEach(Array(draft.steps.enumerated()), id: \.element.id) { index, _ in
+                                    stepCard(at: index)
+                                    if index < draft.steps.count - 1 {
+                                        AppDivider()
+                                    }
+                                }
+                            }
+
+                            AppDivider()
+
+                            Menu {
+                                ForEach(PipelineStepKind.allCases) { kind in
+                                    Button {
+                                        draft.steps.append(PipelineStep(kind: kind))
+                                        onSave(draft)
+                                    } label: {
+                                        Label(LocalizedStringKey(kind.rawValue), systemImage: kind.systemImage)
+                                    }
+                                }
+                            } label: {
+                                Label("Add Step", systemImage: "plus")
+                            }
+                            .menuStyle(.borderedButton)
+                            .controlSize(.small)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .accessibilityIdentifier("pipelines.addStep")
+                        }
+                    }
+                }
+                .padding(AppTheme.Spacing.xl)
+            }
+        }
+        .onChange(of: pipeline.id) { _, _ in
+            draft = pipeline
+        }
+        .onChange(of: pipeline.isPinnedForQuickActions) { _, newVal in
+            draft.isPinnedForQuickActions = newVal
+        }
+        .onChange(of: draft) { _, newValue in
+            if newValue != pipeline {
+                onSave(newValue)
+            }
+        }
+    }
+
+    private var headerBar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                titleBlock
+                Spacer(minLength: AppTheme.Spacing.sm)
+                actionButtons
+            }
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                titleBlock
+                actionButtons
+            }
+        }
+        .padding(.horizontal, AppTheme.Spacing.xl)
+        .padding(.vertical, AppTheme.Spacing.sm + 2)
+        .background(AppTheme.Colors.subtleSurface)
+    }
+
+    private var titleBlock: some View {
+        HStack(spacing: AppTheme.Spacing.sm) {
+            Text(draft.name.isEmpty ? String(localized: "Untitled Pipeline") : draft.name)
+                .font(AppTheme.Typography.pageTitle)
+                .lineLimit(1)
+            if pipeline.isBuiltIn {
+                AppStatusBadge(text: String(localized: "Starter"), tint: .secondary)
+            }
+        }
+    }
+
+    private var actionButtons: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            Button(action: onTogglePin) {
+                Label(
+                    pipeline.isPinnedForQuickActions ? String(localized: "Pinned") : String(localized: "Pin Quick Action"),
+                    systemImage: pipeline.isPinnedForQuickActions ? "pin.fill" : "pin"
+                )
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityIdentifier("pipelines.pinQuickAction")
+            .help("Pin this pipeline to Finder Quick Actions")
+
+            Button("Duplicate", action: onDuplicate)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+
+            if !pipeline.isBuiltIn {
+                Button(role: .destructive, action: onDelete) {
+                    Image(systemName: "trash")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("Delete pipeline")
+            }
+
+            Button(action: onRunOnFiles) {
+                Label("Run on Files...", systemImage: "play.fill")
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(isRunning || draft.enabledSteps.isEmpty)
+            .accessibilityIdentifier("pipelines.run")
+        }
+    }
+
+    @ViewBuilder
+    private func stepCard(at index: Int) -> some View {
+        let stepBinding = $draft.steps[index]
+        let kind = draft.steps[index].kind
+
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Toggle("", isOn: stepBinding.isEnabled)
+                    .labelsHidden()
+                    .toggleStyle(.checkbox)
+
+                Image(systemName: kind.systemImage)
+                    .foregroundStyle(AppTheme.Colors.accent)
+
+                Text("\(index + 1). \(String(localized: String.LocalizationValue(kind.rawValue)))")
+                    .font(AppTheme.Typography.subheadline.weight(.medium))
+
+                Spacer(minLength: 0)
+
+                Button {
+                    if index > 0 {
+                        draft.steps.swapAt(index, index - 1)
+                    }
+                } label: {
+                    Image(systemName: "chevron.up")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .disabled(index == 0)
+
+                Button {
+                    if index < draft.steps.count - 1 {
+                        draft.steps.swapAt(index, index + 1)
+                    }
+                } label: {
+                    Image(systemName: "chevron.down")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .disabled(index >= draft.steps.count - 1)
+
+                Button(role: .destructive) {
+                    draft.steps.remove(at: index)
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+            }
+
+            stepParameters(step: stepBinding)
+                .padding(.leading, 26)
+        }
+    }
+
+    @ViewBuilder
+    private func stepParameters(step: Binding<PipelineStep>) -> some View {
+        switch step.wrappedValue.kind {
+        case .stripMetadata:
+            Text("Removes EXIF, GPS location, camera hardware, and XMP/IPTC tags cleanly.")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+
+        case .resizeImage:
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    Text("Max Width (px):")
+                        .font(AppTheme.Typography.caption)
+                    TextField("1920", value: Binding(
+                        get: { step.wrappedValue.maxWidth ?? 1920 },
+                        set: { step.wrappedValue.maxWidth = max(16, $0) }
+                    ), format: .number)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 80)
+
+                    Toggle("Preserve Aspect Ratio", isOn: step.preserveAspectRatio)
+                        .font(AppTheme.Typography.caption)
+                }
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack {
+                        Text("Max Width (px):")
+                            .font(AppTheme.Typography.caption)
+                        TextField("1920", value: Binding(
+                            get: { step.wrappedValue.maxWidth ?? 1920 },
+                            set: { step.wrappedValue.maxWidth = max(16, $0) }
+                        ), format: .number)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 80)
+                    }
+                    Toggle("Preserve Aspect Ratio", isOn: step.preserveAspectRatio)
+                        .font(AppTheme.Typography.caption)
+                }
+            }
+
+        case .removeBackground:
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Picker("Background", selection: step.backgroundFillMode) {
+                    ForEach(ImageBackgroundFillMode.allCases) { m in
+                        Text(LocalizedStringKey(m.rawValue)).tag(m)
+                    }
+                }
+                .frame(maxWidth: 200)
+                Toggle("Crop to Subject", isOn: step.cropToSubjectBounds)
+                    .font(AppTheme.Typography.caption)
+            }
+
+        case .convertFormat:
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    Picker("Target Format", selection: step.targetFormat) {
+                        ForEach([FileFormat.webp, .png, .jpg, .jxl, .heic, .tiff, .pdf, .mp4, .mp3, .m4a], id: \.self) { fmt in
+                            Text(fmt.shortExtensionLabel).tag(fmt)
+                        }
+                    }
+                    .frame(maxWidth: 160)
+
+                    Slider(value: step.quality, in: 0.2...1.0, step: 0.05)
+                        .frame(width: 110)
+                    Text("\(Int((step.wrappedValue.quality * 100).rounded()))%")
+                        .font(AppTheme.Typography.monoCaption)
+                        .foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    Picker("Target Format", selection: step.targetFormat) {
+                        ForEach([FileFormat.webp, .png, .jpg, .jxl, .heic, .tiff, .pdf, .mp4, .mp3, .m4a], id: \.self) { fmt in
+                            Text(fmt.shortExtensionLabel).tag(fmt)
+                        }
+                    }
+                    .frame(maxWidth: 180)
+                    HStack {
+                        Slider(value: step.quality, in: 0.2...1.0, step: 0.05)
+                            .frame(maxWidth: 160)
+                        Text("\(Int((step.wrappedValue.quality * 100).rounded()))%")
+                            .font(AppTheme.Typography.monoCaption)
+                    }
+                }
+            }
+
+        case .compressPDF:
+            Picker("PDF Profile", selection: step.pdfProfile) {
+                ForEach(PDFCompressionProfile.allCases.filter { $0 != .custom }) { prof in
+                    Text(LocalizedStringKey(prof.rawValue)).tag(prof)
+                }
+            }
+            .frame(maxWidth: 260)
+
+        case .videoAction:
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Picker("Operation", selection: step.videoOperation) {
+                    ForEach(PipelineVideoOperation.allCases) { op in
+                        Text(LocalizedStringKey(op.rawValue)).tag(op)
+                    }
+                }
+                .frame(maxWidth: 260)
+
+                if step.wrappedValue.videoOperation == .targetSizeCompress {
+                    TextField("MB", value: step.videoTargetSizeMB, format: .number)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 64)
+                    Text("MB")
+                        .font(AppTheme.Typography.caption)
+                }
+            }
+
+        case .renameOutput:
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Text("Filename Template:")
+                    .font(AppTheme.Typography.caption)
+                    .fixedSize()
+                TextField("{name}_optimized", text: step.filenameTemplate)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(maxWidth: 240)
+            }
+        }
+    }
+}

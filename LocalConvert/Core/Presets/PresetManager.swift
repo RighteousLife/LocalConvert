@@ -2,6 +2,14 @@ import Foundation
 import SwiftUI
 import os.log
 
+enum PresetsWorkspaceSection: String, CaseIterable, Identifiable, Sendable {
+    case presets = "Presets"
+    case pipelines = "Pipelines"
+    case watchFolders = "Watch Folders"
+
+    var id: String { rawValue }
+}
+
 // MARK: - Preset Manager
 
 @MainActor
@@ -18,6 +26,7 @@ final class PresetManager: ObservableObject {
     private var pendingUndoChain: Task<Void, Never>?
     
     @Published var selectedPresetId: UUID?
+    @Published var requestedSection: PresetsWorkspaceSection? = nil
     
     var presets: [SavedPreset] {
         store.userPresets
@@ -38,7 +47,17 @@ final class PresetManager: ObservableObject {
         store.save(preset)
         selectedPresetId = preset.id
         objectWillChange.send()
+        QuickActionsFavoritesManifestStore.syncPinnedItems(presets: store.userPresets, pipelines: PipelineManager.shared.pipelines)
         recordPresetUndo(type: .presetSave, title: "Save Preset \"\(preset.name)\"", before: before, after: store.userPresets)
+    }
+
+    func togglePinForQuickActions(id: UUID) {
+        guard var preset = store.get(id: id) else { return }
+        preset.isPinnedForQuickActions.toggle()
+        preset.modifiedAt = Date()
+        store.save(preset)
+        objectWillChange.send()
+        QuickActionsFavoritesManifestStore.syncPinnedItems(presets: store.userPresets, pipelines: PipelineManager.shared.pipelines)
     }
     
     func delete(id: UUID) {

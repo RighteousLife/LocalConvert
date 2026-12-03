@@ -22,6 +22,20 @@ struct QuickActionValidationBatch: Equatable, Sendable {
     let rejectedInputs: [String]
 }
 
+struct QuickActionPinnedShortcut: Codable, Equatable, Hashable, Identifiable, Sendable {
+    let id: UUID
+    let name: String
+    let kind: String
+    let icon: String
+    let subtitle: String?
+}
+
+struct QuickActionPinnedManifest: Codable, Equatable, Sendable {
+    var version: Int = 1
+    var updatedAt: Date = Date()
+    var items: [QuickActionPinnedShortcut] = []
+}
+
 // MARK: - Pure Testable Quick Action URL Router
 
 enum QuickActionURLRouter: Sendable {
@@ -150,6 +164,46 @@ enum QuickActionURLRouter: Sendable {
         return components.url
     }
 
+    /// Builds a `localconvert://open?file=...&qaKind=<preset|pipeline>&qaId=<UUID>` URL
+    /// for running a pinned Favorite Preset or Automation Pipeline cleanly inside LocalConvert.
+    static func makeSafePinnedActionSchemeURL(
+        for urls: [URL],
+        shortcut: QuickActionPinnedShortcut
+    ) -> URL? {
+        let batch = validateInputFileURLs(urls)
+        guard !batch.validURLs.isEmpty else { return nil }
+
+        var components = URLComponents()
+        components.scheme = "localconvert"
+        components.host = "open"
+        var queryItems = batch.validURLs.map { URLQueryItem(name: "file", value: $0.path) }
+        queryItems.append(URLQueryItem(name: "qaKind", value: shortcut.kind))
+        queryItems.append(URLQueryItem(name: "qaId", value: shortcut.id.uuidString))
+        components.queryItems = queryItems
+        return components.url
+    }
+
+    static var defaultManifestURL: URL {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return appSupport
+            .appendingPathComponent("LocalConvert", isDirectory: true)
+            .appendingPathComponent("quick-actions-manifest.json", isDirectory: false)
+    }
+
+    static func loadPinnedShortcuts(from url: URL = defaultManifestURL) -> [QuickActionPinnedShortcut] {
+        guard FileManager.default.fileExists(atPath: url.path),
+              let data = try? Data(contentsOf: url) else {
+            return []
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let manifest = try? decoder.decode(QuickActionPinnedManifest.self, from: data) else {
+            return []
+        }
+        return Array(manifest.items.prefix(10))
+    }
+
     static func hostApplicationURL(
         extensionBundleURL: URL = Bundle.main.bundleURL,
         fileManager: FileManager = .default
@@ -261,19 +315,85 @@ final class ActionRequestHandler: NSObject, NSExtensionRequestHandling {
             logger.warning("Filtered \(batch.rejectedInputs.count, privacy: .public) unsafe or unsupported Quick Action URL(s)")
         }
 
-        if !batch.validURLs.isEmpty {
-            routeToHostApplication(validURLs: batch.validURLs)
+        guard !batch.validURLs.isEmpty else {
+            context.completeRequest(returningItems: nil, completionHandler: nil)
+            return
         }
 
+        let pinned = QuickActionURLRouter.loadPinnedShortcuts()
+        if !pinned.isEmpty {
+            nonisolated(unsafe) let extContext = context
+            let hostAppURL = QuickActionURLRouter.hostApplicationURL()
+            let extLogger = self.logger
+            Task { @MainActor in
+                Self.presentPinnedActionChooser(
+                    validURLs: batch.validURLs,
+                    pinned: pinned,
+                    hostAppURL: hostAppURL,
+                    logger: extLogger,
+                    context: extContext
+                )
+            }
+            return
+        }
+
+        routeToHostApplication(validURLs: batch.validURLs)
+        context.completeRequest(returningItems: nil, completionHandler: nil)
+    }
+
+    @MainActor
+    private static func presentPinnedActionChooser(
+        validURLs: [URL],
+        pinned: [QuickActionPinnedShortcut],
+        hostAppURL: URL?,
+        logger: Logger,
+        context: NSExtensionContext
+    ) {
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = String(localized: "LocalConvert Quick Actions")
+        alert.informativeText = validURLs.count == 1
+            ? validURLs[0].lastPathComponent
+            : String(localized: "\(validURLs.count) selected files")
+
+        alert.addButton(withTitle: String(localized: "Open in LocalConvert"))
+        let shown = Array(pinned.prefix(5))
+        for item in shown {
+            alert.addButton(withTitle: item.name)
+        }
+        alert.addButton(withTitle: String(localized: "Cancel"))
+
+        let response = alert.runModal()
+        let firstIdx = NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+        let clicked = response.rawValue - firstIdx
+
+        if clicked == 0 {
+            dispatchHostOpen(validURLs: validURLs, hostAppURL: hostAppURL, logger: logger)
+        } else if clicked >= 1 && clicked <= shown.count {
+            let chosen = shown[clicked - 1]
+            if let pinnedURL = QuickActionURLRouter.makeSafePinnedActionSchemeURL(for: validURLs, shortcut: chosen) {
+                NSWorkspace.shared.open(pinnedURL)
+            } else {
+                dispatchHostOpen(validURLs: validURLs, hostAppURL: hostAppURL, logger: logger)
+            }
+        }
         context.completeRequest(returningItems: nil, completionHandler: nil)
     }
 
     private func routeToHostApplication(validURLs: [URL]) {
+        Self.dispatchHostOpen(
+            validURLs: validURLs,
+            hostAppURL: QuickActionURLRouter.hostApplicationURL(),
+            logger: logger
+        )
+    }
+
+    private static func dispatchHostOpen(validURLs: [URL], hostAppURL: URL?, logger: Logger) {
         let config = NSWorkspace.OpenConfiguration()
         config.activates = true
 
-        if let appURL = QuickActionURLRouter.hostApplicationURL() {
-            NSWorkspace.shared.open(validURLs, withApplicationAt: appURL, configuration: config) { [logger] _, error in
+        if let appURL = hostAppURL {
+            NSWorkspace.shared.open(validURLs, withApplicationAt: appURL, configuration: config) { _, error in
                 if let error {
                     logger.error("Failed to open files in LocalConvert.app: \(error.localizedDescription, privacy: .public)")
                 }
