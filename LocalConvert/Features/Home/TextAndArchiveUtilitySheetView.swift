@@ -1053,7 +1053,11 @@ struct TextAndArchiveUtilitySheetView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            headerBar
+            if !isEmbeddedInWorkspace {
+                headerBar
+            } else {
+                embeddedModeBar
+            }
             AppDivider()
 
             Group {
@@ -1148,6 +1152,15 @@ struct TextAndArchiveUtilitySheetView: View {
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.md)
         .background(AppTheme.Colors.subtleSurface)
+    }
+
+    private var embeddedModeBar: some View {
+        HStack {
+            modePickerControl
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.vertical, AppTheme.Spacing.sm)
     }
 
     private var headerTitleBlock: some View {

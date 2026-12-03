@@ -508,6 +508,7 @@ final class PDFToolboxUndoRehydrator: UndoCommandRehydrating {
 
 @MainActor
 final class PDFToolboxStore: ObservableObject {
+    @Published var selectedOperation: String = "merge"
     @Published private(set) var pageWorkspacesByURL: [URL: PDFPageWorkspaceDraft] = [:]
     @Published private(set) var annotationDraftsByURL: [URL: PDFAnnotationWorkspaceDraft] = [:]
     @Published private(set) var formDraftsByURL: [URL: PDFFormDraftSnapshot] = [:]

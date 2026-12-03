@@ -285,11 +285,13 @@ final class CommandPaletteTests: XCTestCase {
         let ocrItem = try XCTUnwrap(items.first { $0.action == .pdfTool(operationID: "ocr") })
         CommandPaletteRouter.execute(ocrItem, appState: appState, presetManager: presetManager)
         XCTAssertEqual(appState.selectedTab, .pdfToolbox)
+        XCTAssertEqual(appState.pdfToolboxStore.selectedOperation, "ocr")
 
         // 3. Image Toolbox section
         let resizeItem = try XCTUnwrap(items.first { $0.action == .imageSection(.resize) })
         CommandPaletteRouter.execute(resizeItem, appState: appState, presetManager: presetManager)
         XCTAssertEqual(appState.selectedTab, .imageToolbox)
+        XCTAssertEqual(appState.imageToolboxStore.selectedSection, .resize)
 
         // 4. Audio Workspace modes + legacy .audioToolbox route redirection
         for mode in AudioWorkspaceMode.allCases {

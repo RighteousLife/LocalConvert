@@ -134,8 +134,10 @@ struct KeyboardShortcutsSheetView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            headerBar
-            AppDivider()
+            if !isEmbeddedInWorkspace {
+                headerBar
+                AppDivider()
+            }
             searchBar
             AppDivider()
             contentBody

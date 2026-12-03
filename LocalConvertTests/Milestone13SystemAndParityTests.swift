@@ -376,13 +376,15 @@ final class Milestone13SystemAndParityTests: XCTestCase {
 
         QuickQRGeneratorController.shared.dismiss()
         CommandPaletteRouter.execute(qrItem, appState: appState)
-        XCTAssertTrue(QuickQRGeneratorController.shared.isPresented)
-        QuickQRGeneratorController.shared.dismiss()
+        XCTAssertEqual(appState.selectedTab, .utilities)
+        XCTAssertEqual(appState.selectedUtilityTool, .qrCode)
+        XCTAssertFalse(QuickQRGeneratorController.shared.isPresented)
 
         KeyboardShortcutsSheetController.shared.dismiss()
         CommandPaletteRouter.execute(shortcutsItem, appState: appState)
-        XCTAssertTrue(KeyboardShortcutsSheetController.shared.isPresented)
-        KeyboardShortcutsSheetController.shared.dismiss()
+        XCTAssertEqual(appState.selectedTab, .utilities)
+        XCTAssertEqual(appState.selectedUtilityTool, .shortcuts)
+        XCTAssertFalse(KeyboardShortcutsSheetController.shared.isPresented)
     }
 
     // MARK: - 6. Localization Completeness for Milestone 13

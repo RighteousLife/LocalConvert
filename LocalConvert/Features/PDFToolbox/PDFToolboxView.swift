@@ -3,11 +3,22 @@ import PDFKit
 
 struct PDFToolboxView: View {
     @EnvironmentObject private var appState: AppState
-    @State private var selectedOperation: String = "merge"
     @State private var pageRanges: String = ""
     @State private var rotationDegrees: Int = 90
     @State private var gridColumns: Int = 2
     @State private var gridRows: Int = 2
+
+    private var selectedOperation: String {
+        get { appState.pdfToolboxStore.selectedOperation }
+        nonmutating set { appState.pdfToolboxStore.selectedOperation = newValue }
+    }
+
+    private var selectedOperationBinding: Binding<String> {
+        Binding(
+            get: { appState.pdfToolboxStore.selectedOperation },
+            set: { appState.pdfToolboxStore.selectedOperation = $0 }
+        )
+    }
     
     // Multi-File selection and custom ordering state
     @State private var selectedFileIDs: Set<UUID> = []
@@ -130,7 +141,7 @@ struct PDFToolboxView: View {
     var body: some View {
         HSplitView {
             // Left Toolbox Sidebar
-            List(selection: $selectedOperation) {
+            List(selection: selectedOperationBinding) {
                 Section {
                     AppToolboxSidebarRow(String(localized: "Page Studio"), systemImage: "square.grid.2x2", isSelected: selectedOperation == "pageStudio")
                         .tag("pageStudio")

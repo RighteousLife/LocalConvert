@@ -57,7 +57,19 @@ final class PinnedImageWindowController: NSObject, NSWindowDelegate {
 
     private let pasteboard: NSPasteboard
     private var copiedFeedbackResetTask: Task<Void, Never>?
+    private var appearanceTask: Task<Void, Never>?
     private var didCleanUp: Bool = false
+
+    static func panelAppearance(for mode: AppearanceMode) -> NSAppearance? {
+        switch mode {
+        case .light:
+            return NSAppearance(named: .aqua)
+        case .dark:
+            return NSAppearance(named: .darkAqua)
+        case .system:
+            return nil
+        }
+    }
 
     init(
         image: NSImage,
@@ -91,6 +103,7 @@ final class PinnedImageWindowController: NSObject, NSWindowDelegate {
         floatingPanel.minSize = NSSize(width: 220, height: 180)
         floatingPanel.title = title
         floatingPanel.alphaValue = CGFloat(clampedOpacity)
+        floatingPanel.appearance = Self.panelAppearance(for: AppSettings.shared.appearanceMode)
 
         self.panel = floatingPanel
         super.init()
@@ -111,11 +124,23 @@ final class PinnedImageWindowController: NSObject, NSWindowDelegate {
 
         floatingPanel.contentView = NSHostingView(
             rootView: PinnedImagePanelContentView(viewModel: vm)
+                .appPreferredColorScheme()
         )
+
+        appearanceTask = Task { @MainActor [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: UserDefaults.didChangeNotification) {
+                guard !Task.isCancelled, let self else { break }
+                let targetAppearance = Self.panelAppearance(for: AppSettings.shared.appearanceMode)
+                if self.panel.appearance?.name != targetAppearance?.name {
+                    self.panel.appearance = targetAppearance
+                }
+            }
+        }
     }
 
     deinit {
         copiedFeedbackResetTask?.cancel()
+        appearanceTask?.cancel()
     }
 
     // MARK: - Lifecycle & Registry

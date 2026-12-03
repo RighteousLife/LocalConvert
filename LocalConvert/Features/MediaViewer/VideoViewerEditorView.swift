@@ -377,6 +377,7 @@ struct VideoViewerEditorView: View {
         }
         .sheet(isPresented: $isExportSheetPresented) {
             exportSheetView
+                .appPreferredColorScheme()
         }
     }
 

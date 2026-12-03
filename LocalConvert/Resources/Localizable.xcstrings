@@ -30197,6 +30197,40 @@
           }
         }
       }
+    },
+    "Audio Workspace Mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio Workspace Mode"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses Çalışma Alanı Modu"
+          }
+        }
+      }
+    },
+    "Current visibility: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current visibility: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçerli görünürlük: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

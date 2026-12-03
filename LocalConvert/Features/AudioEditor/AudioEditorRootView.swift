@@ -127,9 +127,11 @@ struct AudioEditorRootView: View {
         }
         .sheet(isPresented: $store.showExportSheet) {
             AudioEditorExportSheet(store: store)
+                .appPreferredColorScheme()
         }
         .sheet(isPresented: $store.showMissingRelinkSheet) {
             MissingSourceRelinkSheet(store: store)
+                .appPreferredColorScheme()
         }
         .background(
             Group {

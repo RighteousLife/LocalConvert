@@ -279,7 +279,7 @@ struct Phase47LifecycleAndUXTests {
         #expect(UndoRedoCoordinator.shared.timelineRevision == undoRevBefore)
     }
 
-    @Test("47.1.2 ApplicationVisibilityMode popover metadata, SF Symbols, selection auto-dismiss, and theme compatibility")
+    @Test("47.1.2 ApplicationVisibilityMode native picker metadata, SF Symbols, direct selection persistence, and theme compatibility")
     @MainActor
     func applicationVisibilityPopoverBehaviorAndMetadata() {
         let settings = AppSettings.shared
@@ -303,31 +303,30 @@ struct Phase47LifecycleAndUXTests {
         #expect(ApplicationVisibilityMode.menuBarOnly.popoverSubtitle == "Show only in the Menu Bar")
         #expect(ApplicationVisibilityMode.neither.popoverSubtitle == "Hide both icons")
 
-        // 2. Popover selection updates AppSettings, triggers AppLifecycleManager, closes popover, preserves Keep Running
+        // 2. Binding selection updates AppSettings, triggers AppLifecycleManager, and preserves Keep Running
         settings.keepAppOpenAfterConversion = false
-        var isPresented = true
         let modeBinding = Binding(
             get: { settings.applicationVisibilityMode },
             set: { settings.applicationVisibilityMode = $0 }
         )
-        let presentedBinding = Binding(
-            get: { isPresented },
-            set: { isPresented = $0 }
-        )
 
-        ApplicationVisibilityPopoverContent.applySelection(.menuBarOnly, selection: modeBinding, isPresented: presentedBinding)
-        #expect(isPresented == false)
+        modeBinding.wrappedValue = .menuBarOnly
         #expect(settings.applicationVisibilityMode == .menuBarOnly)
         #expect(lifecycle.appliedActivationPolicy == .accessory)
         #expect(MenuBarManager.shared.isMenuBarExtraActive == true)
         #expect(settings.keepAppOpenAfterConversion == false)
 
-        // 3. Re-opening and selecting .neither dismisses cleanly and keeps appearance modes valid
-        isPresented = true
-        ApplicationVisibilityPopoverContent.applySelection(.neither, selection: modeBinding, isPresented: presentedBinding)
-        #expect(isPresented == false)
+        // 3. Selecting .neither persists accurately across userDefaults
+        modeBinding.wrappedValue = .neither
         #expect(settings.applicationVisibilityMode == .neither)
         #expect(AppStoragePaths.userDefaults.string(forKey: "settings.applicationVisibilityMode") == "neither")
+
+        // 4. Native ApplicationVisibilitySelector renders cleanly without crash
+        let selectorHost = NSHostingController(rootView: ApplicationVisibilitySelector(selection: modeBinding))
+        selectorHost.view.frame = NSRect(x: 0, y: 0, width: 420, height: 60)
+        selectorHost.view.layoutSubtreeIfNeeded()
+        #expect(!selectorHost.view.fittingSize.width.isNaN)
+        #expect(!selectorHost.view.fittingSize.height.isNaN)
     }
 
     // MARK: - Milestone 47.2: Accessibility & VoiceOver
@@ -509,7 +508,7 @@ struct Phase47LifecycleAndUXTests {
         #expect(nsWorkspaceColor?.alphaComponent == 1.0)
     }
 
-    @Test("47.1.4 Stage 1 OpaqueWindowChromeHost caches window identity and appearance state, skipping redundant vibrancy scans")
+    @Test("47.1.4 Stage 1 OpaqueWindowChromeHost caches window identity and appearance state while preserving native vibrancy")
     @MainActor
     func opaqueWindowChromeHostCachingAndWindowReplacement() {
         let win1 = NSWindow(
@@ -519,14 +518,21 @@ struct Phase47LifecycleAndUXTests {
             defer: false
         )
         let host1 = NSView(frame: NSRect(x: 0, y: 0, width: 820, height: 580))
+        let sidebarVEV = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 192, height: 580))
+        sidebarVEV.material = .sidebar
+        sidebarVEV.blendingMode = .behindWindow
+        sidebarVEV.state = .followsWindowActiveState
+        host1.addSubview(sidebarVEV)
         win1.contentView = host1
 
         let sentinel = OpaqueWindowChromeHost.OpaqueChromeSentinelView(preferredColorScheme: nil)
         host1.addSubview(sentinel)
 
-        // Initial attach applies once
+        // Initial attach applies appearance once without neutralizing NSVisualEffectView vibrancy
         #expect(sentinel.applyCount == 1)
-        #expect(sentinel.vibrancyNeutralizationCount == 1)
+        #expect(sentinel.vibrancyNeutralizationCount == 0)
+        #expect(sidebarVEV.blendingMode == .behindWindow)
+        #expect(sidebarVEV.state == .followsWindowActiveState)
         #expect(sentinel.appliedWindowID == ObjectIdentifier(win1))
         #expect(win1.appearance == nil)
         #expect(win1.isOpaque == true)
@@ -536,13 +542,13 @@ struct Phase47LifecycleAndUXTests {
             sentinel.applyOpaqueWindowChrome()
         }
         #expect(sentinel.applyCount == 1)
-        #expect(sentinel.vibrancyNeutralizationCount == 1)
+        #expect(sentinel.vibrancyNeutralizationCount == 0)
 
         // Switching to Light applies .aqua once
         sentinel.preferredColorScheme = .light
         sentinel.applyOpaqueWindowChrome()
         #expect(sentinel.applyCount == 2)
-        #expect(sentinel.vibrancyNeutralizationCount == 2)
+        #expect(sentinel.vibrancyNeutralizationCount == 0)
         #expect(win1.appearance?.name == .aqua)
 
         // Repeating Light is a no-op
@@ -554,6 +560,8 @@ struct Phase47LifecycleAndUXTests {
         sentinel.applyOpaqueWindowChrome()
         #expect(sentinel.applyCount == 3)
         #expect(win1.appearance?.name == .darkAqua)
+        #expect(sidebarVEV.blendingMode == .behindWindow)
+        #expect(sidebarVEV.state == .followsWindowActiveState)
 
         // Switching back to System (nil) clears explicit window appearance override
         sentinel.preferredColorScheme = nil

@@ -300,16 +300,16 @@ enum ProjectPersistenceService {
 
     // MARK: - Autosave & Crash Recovery
 
-    /// Returns `true` only when the project contains user-authored audio content (clips,
-    /// imported media assets, markers, or effects) rather than a blank default `"Untitled Project"`.
+    /// Returns `true` only when the project contains active user-authored audio content
+    /// (timeline clips, track/master effects, or markers) rather than an empty or
+    /// clip-less `"Untitled Project"` shell with orphan media references.
     static func hasMeaningfulContent(_ project: AudioEditorProject) -> Bool {
-        if project.tracks.contains(where: { !$0.clips.isEmpty || !$0.effectSlots.isEmpty }) {
-            return true
+        let hasClipsOrTrackEffects = project.tracks.contains {
+            !$0.clips.isEmpty || !$0.effectSlots.isEmpty
         }
-        if !project.mediaAssets.isEmpty || !project.markers.isEmpty || !project.masterEffects.isEmpty {
-            return true
-        }
-        return false
+        return hasClipsOrTrackEffects
+            || !project.markers.isEmpty
+            || !project.masterEffects.isEmpty
     }
 
     static func writeAutosave(

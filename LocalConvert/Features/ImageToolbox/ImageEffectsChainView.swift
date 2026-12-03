@@ -419,6 +419,7 @@ struct ImageEffectsChainView: View {
             }
             .padding(AppTheme.Spacing.lg)
             .appWorkspaceSurface()
+            .appPreferredColorScheme()
         }
     }
 

@@ -87,9 +87,9 @@ enum AppTheme {
     }
 
     enum Layout {
-        static let mainSidebarMin: CGFloat = 165
-        static let mainSidebarIdeal: CGFloat = 185
-        static let mainSidebarMax: CGFloat = 220
+        static let mainSidebarMin: CGFloat = 176
+        static let mainSidebarIdeal: CGFloat = 192
+        static let mainSidebarMax: CGFloat = 225
 
         static let toolboxSidebarMin: CGFloat = 208
         static let toolboxSidebarIdeal: CGFloat = 215
@@ -721,17 +721,7 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
     }
 
     static func neutralizeBehindWindowVibrancy(in rootView: NSView) {
-        for subview in rootView.subviews {
-            if let vev = subview as? NSVisualEffectView {
-                if vev.blendingMode != .withinWindow {
-                    vev.blendingMode = .withinWindow
-                }
-                if vev.state != .inactive {
-                    vev.state = .inactive
-                }
-            }
-            neutralizeBehindWindowVibrancy(in: subview)
-        }
+        // Intentional no-op: preserve native macOS behind-window sidebar & material vibrancy.
     }
 
     final class OpaqueChromeSentinelView: NSView {
@@ -836,17 +826,27 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
             if window.appearance?.name != targetAppearance?.name {
                 window.appearance = targetAppearance
             }
-            if !window.isOpaque {
-                window.isOpaque = true
-            }
-            window.backgroundColor = AppTheme.Colors.workspaceNSColor
-            if let themeFrame = window.contentView?.superview {
-                OpaqueWindowChromeHost.neutralizeBehindWindowVibrancy(in: themeFrame)
-                vibrancyNeutralizationCount += 1
+            if window.backgroundColor != .windowBackgroundColor {
+                window.backgroundColor = .windowBackgroundColor
             }
             window.contentView?.needsDisplay = true
             CATransaction.commit()
         }
+    }
+}
+
+private struct AppPreferredColorSchemeModifier: ViewModifier {
+    @AppStorage("settings.appearanceMode", store: AppStoragePaths.userDefaults)
+    private var appearanceModeRaw: String = AppearanceMode.system.rawValue
+    @ObservedObject private var systemAppearance = SystemAppearanceMonitor.shared
+
+    private var resolvedColorScheme: ColorScheme {
+        (AppearanceMode(rawValue: appearanceModeRaw) ?? .system)
+            .resolvedColorScheme(system: systemAppearance.colorScheme)
+    }
+
+    func body(content: Content) -> some View {
+        content.preferredColorScheme(resolvedColorScheme)
     }
 }
 
@@ -872,7 +872,9 @@ extension View {
     func appOpaqueWindowChrome(preferredColorScheme: ColorScheme?) -> some View {
         self
             .background(OpaqueWindowChromeHost(preferredColorScheme: preferredColorScheme).frame(width: 0, height: 0))
-            .toolbarBackground(AppTheme.Colors.workspaceBackground, for: .windowToolbar)
-            .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
+    }
+
+    func appPreferredColorScheme() -> some View {
+        modifier(AppPreferredColorSchemeModifier())
     }
 }

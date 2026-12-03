@@ -300,25 +300,28 @@ final class Milestone14ASystemAndLocalizationTests: XCTestCase {
         XCTAssertNotNil(appState.dropFeedbackText)
         XCTAssertFalse(BatchRenamerSheetController.shared.isPresented)
 
-        // Duplicate Finder opens controller
+        // Duplicate Finder routes directly into Tools & Utilities -> Duplicates
         let dupItem = items.first(where: { $0.action == .findDuplicateFiles })!
         CommandPaletteRouter.execute(dupItem, appState: appState)
-        XCTAssertTrue(DuplicateFinderSheetController.shared.isPresented)
-        DuplicateFinderSheetController.shared.dismiss()
+        XCTAssertEqual(appState.selectedTab, .utilities)
+        XCTAssertEqual(appState.selectedUtilityTool, .duplicates)
+        XCTAssertFalse(DuplicateFinderSheetController.shared.isPresented)
 
-        // Archive Inspector opens .archive mode
+        // Archive Inspector routes directly into Tools & Utilities -> Archive & Text (.archive)
         let archiveItem = items.first(where: { $0.action == .openArchiveInspector })!
         CommandPaletteRouter.execute(archiveItem, appState: appState)
-        XCTAssertTrue(TextAndArchiveUtilityController.shared.isPresented)
+        XCTAssertEqual(appState.selectedTab, .utilities)
+        XCTAssertEqual(appState.selectedUtilityTool, .archiveAndText)
         XCTAssertEqual(TextAndArchiveUtilityController.shared.selectedMode, .archive)
-        TextAndArchiveUtilityController.shared.dismiss()
+        XCTAssertFalse(TextAndArchiveUtilityController.shared.isPresented)
 
-        // Markdown / JSON / Base64 / URL-to-PDF opens .textTools mode
+        // Markdown / JSON / Base64 / URL-to-PDF routes directly into Tools & Utilities -> Archive & Text (.textTools)
         let textItem = items.first(where: { $0.action == .openTextAndURLUtility })!
         CommandPaletteRouter.execute(textItem, appState: appState)
-        XCTAssertTrue(TextAndArchiveUtilityController.shared.isPresented)
+        XCTAssertEqual(appState.selectedTab, .utilities)
+        XCTAssertEqual(appState.selectedUtilityTool, .archiveAndText)
         XCTAssertEqual(TextAndArchiveUtilityController.shared.selectedMode, .textTools)
-        TextAndArchiveUtilityController.shared.dismiss()
+        XCTAssertFalse(TextAndArchiveUtilityController.shared.isPresented)
 
         // Export Redacted Diagnostics switches to Settings -> Advanced without modal NSSavePanel
         let diagItem = items.first(where: { $0.action == .exportRedactedDiagnostics })!

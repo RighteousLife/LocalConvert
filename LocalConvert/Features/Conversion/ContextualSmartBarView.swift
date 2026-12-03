@@ -1336,6 +1336,7 @@ struct ContextualSmartBarView: View {
                         preferredOutputFormat: preferredFormat
                     )
                 }
+                .appPreferredColorScheme()
             }
         }
     }

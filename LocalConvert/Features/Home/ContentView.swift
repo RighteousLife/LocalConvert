@@ -323,7 +323,6 @@ struct SidebarView: View {
         .scrollBounceBehavior(.basedOnSize)
         .frame(maxHeight: .infinity)
         .accessibilityIdentifier("sidebar.list")
-        .appMainSidebarSurface()
         .navigationSplitViewColumnWidth(
             min: AppTheme.Layout.mainSidebarMin,
             ideal: AppTheme.Layout.mainSidebarIdeal,
@@ -343,7 +342,7 @@ struct SidebarView: View {
         }()
 
         Label {
-            Text(tab.localizedTitle)
+            Text(tab.sidebarDisplayTitle)
                 .lineLimit(1)
                 .truncationMode(.tail)
         } icon: {
@@ -359,6 +358,7 @@ struct SidebarView: View {
         .badge(badgeCount > 0 ? badgeCount : 0)
         .help(tab.localizedDescription)
         .tag(tab)
+        .accessibilityLabel(tab.localizedTitle)
         .accessibilityIdentifier(tab.sidebarAccessibilityIdentifier)
     }
 }

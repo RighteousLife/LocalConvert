@@ -32,28 +32,43 @@ enum UtilityWorkspaceTool: String, CaseIterable, Identifiable, Sendable {
 
 /// Main-pane container for Tools & Utilities selected from the left sidebar.
 struct ToolsAndUtilitiesWorkspaceView: View {
+    @EnvironmentObject private var appState: AppState
     @ObservedObject var folderAnalyzerController: FolderSpaceAnalyzerSheetController
     @ObservedObject var duplicateFinderController: DuplicateFinderSheetController
     @ObservedObject var textAndArchiveController: TextAndArchiveUtilityController
     @ObservedObject var quickQRController: QuickQRGeneratorController
     @ObservedObject var shortcutsController: KeyboardShortcutsSheetController
 
-    @State private var selectedTool: UtilityWorkspaceTool
+    private let initialToolOverride: UtilityWorkspaceTool?
 
     init(
-        initialTool: UtilityWorkspaceTool = .folderCleanup,
+        initialTool: UtilityWorkspaceTool? = nil,
         folderAnalyzerController: FolderSpaceAnalyzerSheetController = .shared,
         duplicateFinderController: DuplicateFinderSheetController = .shared,
         textAndArchiveController: TextAndArchiveUtilityController = .shared,
         quickQRController: QuickQRGeneratorController = .shared,
         shortcutsController: KeyboardShortcutsSheetController = .shared
     ) {
-        _selectedTool = State(initialValue: initialTool)
+        self.initialToolOverride = initialTool
+        if let initialTool {
+            AppState.shared?.selectedUtilityTool = initialTool
+        }
         self.folderAnalyzerController = folderAnalyzerController
         self.duplicateFinderController = duplicateFinderController
         self.textAndArchiveController = textAndArchiveController
         self.quickQRController = quickQRController
         self.shortcutsController = shortcutsController
+    }
+
+    private var activeTool: UtilityWorkspaceTool {
+        initialToolOverride ?? appState.selectedUtilityTool
+    }
+
+    private var selectedToolBinding: Binding<UtilityWorkspaceTool> {
+        Binding(
+            get: { appState.selectedUtilityTool },
+            set: { appState.selectedUtilityTool = $0 }
+        )
     }
 
     var body: some View {
@@ -62,7 +77,7 @@ struct ToolsAndUtilitiesWorkspaceView: View {
             Divider()
 
             Group {
-                switch selectedTool {
+                switch activeTool {
                 case .folderCleanup:
                     FolderSpaceAnalyzerSheetView(
                         controller: folderAnalyzerController,
@@ -92,37 +107,29 @@ struct ToolsAndUtilitiesWorkspaceView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .onAppear {
+            if let initialToolOverride, appState.selectedUtilityTool != initialToolOverride {
+                appState.selectedUtilityTool = initialToolOverride
+            }
+        }
         .appWorkspaceSurface()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("workspace.toolsAndUtilities")
     }
 
     private var toolSwitchBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: AppTheme.Spacing.xs) {
-                ForEach(UtilityWorkspaceTool.allCases) { tool in
-                    let isSelected = (selectedTool == tool)
-                    Button {
-                        selectedTool = tool
-                    } label: {
-                        Label(tool.localizedTitle, systemImage: tool.systemImage)
-                            .font(AppTheme.Typography.subheadline)
-                            .lineLimit(1)
-                            .padding(.horizontal, AppTheme.Spacing.sm + 2)
-                            .padding(.vertical, 5)
-                            .background(
-                                isSelected ? AppTheme.Colors.accentTint : Color.clear,
-                                in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous)
-                            )
-                            .foregroundStyle(isSelected ? AppTheme.Colors.accent : .primary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("toolsWorkspace.tab.\(tool.rawValue.lowercased().replacingOccurrences(of: " ", with: "_"))")
-                }
+        Picker(String(localized: "Utilities"), selection: initialToolOverride == nil ? selectedToolBinding : .constant(activeTool)) {
+            ForEach(UtilityWorkspaceTool.allCases) { tool in
+                Text(tool.localizedTitle)
+                    .tag(tool)
             }
-            .padding(.horizontal, AppTheme.Spacing.lg)
-            .padding(.vertical, AppTheme.Spacing.sm)
         }
-        .background(AppTheme.Colors.subtleSurface)
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(.regular)
+        .accessibilityIdentifier("toolsWorkspace.picker")
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.vertical, AppTheme.Spacing.sm)
     }
 }

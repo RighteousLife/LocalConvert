@@ -577,23 +577,31 @@ struct LocalConvertApp: App {
                     AppLifecycleManager.shared.restoreOrActivateMainWindow(selectTab: .settings, appState: appState)
                 }
                 .keyboardShortcut(KeyboardShortcutDescriptor.swiftUIShortcut(forID: "nav_settings"))
+
+                Divider()
+
+                ForEach(AppNavigationTab.utilitySidebarTabs) { utilityTab in
+                    Button(utilityTab.localizedTitle) {
+                        AppLifecycleManager.shared.restoreOrActivateMainWindow(selectTab: utilityTab, appState: appState)
+                    }
+                }
             }
 
             CommandMenu("Tools") {
                 Section("Compress & Clean") {
                     Button("Reduce File Size...") {
                         AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                        reduceFileSizeController.open(urls: appState.droppedFiles.map(\.url))
+                        appState.openReduceFileSize(initialURLs: appState.droppedFiles.map(\.url))
                     }
 
                     Button("Folder Space Analyzer & Cleanup...") {
                         AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                        folderAnalyzerController.open(directoryURL: nil)
+                        appState.openUtilityTool(.folderCleanup, directoryURL: nil)
                     }
 
                     Button("Find Duplicate Files (SHA-256)...") {
                         AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                        duplicateFinderController.open(directoryURL: nil)
+                        appState.openUtilityTool(.duplicates, directoryURL: nil)
                     }
                 }
 
@@ -629,17 +637,17 @@ struct LocalConvertApp: App {
                 Section("Utilities") {
                     Button("Archive Inspector & Encrypted ZIP...") {
                         AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                        textAndArchiveController.open(mode: .archive)
+                        appState.openUtilityTool(.archiveAndText, archiveMode: .archive)
                     }
 
                     Button("Markdown / JSON / Base64 / URL-to-PDF...") {
                         AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                        textAndArchiveController.open(mode: .textTools)
+                        appState.openUtilityTool(.archiveAndText, archiveMode: .textTools)
                     }
 
                     Button("Quick QR Generator...") {
                         AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                        quickQRController.open()
+                        appState.openUtilityTool(.qrCode)
                     }
                 }
             }
@@ -647,7 +655,7 @@ struct LocalConvertApp: App {
             CommandGroup(replacing: .help) {
                 Button("Keyboard Shortcuts...") {
                     AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                    shortcutsController.toggle()
+                    appState.openUtilityTool(.shortcuts)
                 }
                 .keyboardShortcut("/", modifiers: .command)
             }

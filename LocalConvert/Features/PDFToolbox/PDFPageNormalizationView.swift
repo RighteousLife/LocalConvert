@@ -109,6 +109,7 @@ struct PDFPageNormalizationView: View {
         }
         .sheet(item: $review) { item in
             reviewSheet(item)
+                .appPreferredColorScheme()
         }
         .alert("Could Not Prepare Normalization", isPresented: Binding(
             get: { errorMessage != nil },

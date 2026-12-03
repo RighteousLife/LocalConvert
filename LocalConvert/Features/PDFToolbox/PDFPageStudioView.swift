@@ -145,20 +145,24 @@ struct PDFPageStudioView: View {
             if let file = activeFile {
                 let draft = appState.pdfToolboxStore.pageWorkspaceDraft(for: file.url)
                 cropConfigurationSheet(for: file.url, draft: draft)
+                    .appPreferredColorScheme()
             }
         }
         .sheet(isPresented: $showResizeSheet) {
             if let file = activeFile {
                 resizeConfigurationSheet(for: file.url)
+                    .appPreferredColorScheme()
             }
         }
         .sheet(isPresented: $showSplitEveryNSheet) {
             splitEveryNSheet
+                .appPreferredColorScheme()
         }
         .sheet(isPresented: $showInsertSheet) {
             if let file = activeFile {
                 let draft = appState.pdfToolboxStore.pageWorkspaceDraft(for: file.url)
                 insertFromPDFSheet(for: file.url, draft: draft)
+                    .appPreferredColorScheme()
             }
         }
     }

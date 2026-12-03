@@ -163,6 +163,7 @@ struct JobRowView: View {
         .sheet(isPresented: $showingErrorSheet) {
             if let err = error {
                 ErrorDetailsSheet(job: job, error: err, isPresented: $showingErrorSheet)
+                    .appPreferredColorScheme()
             }
         }
     }

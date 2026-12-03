@@ -10,7 +10,6 @@ struct FileOptionsView: View {
     var outputFormat: FileFormat? = nil
     var fileSizeBytes: Int64? = nil
     var onOpenVideoTrim: (() -> Void)? = nil
-    @Environment(\.dismiss) private var dismiss
     
     @State private var customTargetMBInput: String = ""
 
@@ -51,17 +50,10 @@ struct FileOptionsView: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-                Spacer()
-                Button("Done") {
-                    dismiss()
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .keyboardShortcut(.defaultAction)
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, AppTheme.Spacing.xl)
             .padding(.vertical, AppTheme.Spacing.md + 2)
-            .background(AppTheme.Colors.subtleSurface)
             
             AppDivider()
             
@@ -134,7 +126,6 @@ struct FileOptionsView: View {
             }
         }
         .frame(minWidth: 340, idealWidth: 380, minHeight: 280, maxHeight: 520)
-        .appWorkspaceSurface()
     }
 
     @ViewBuilder

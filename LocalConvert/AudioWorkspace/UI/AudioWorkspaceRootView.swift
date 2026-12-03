@@ -137,6 +137,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
         }
         .sheet(isPresented: $isTranscriptionSheetPresented) {
             OfflineTranscriptionSheetView(coordinator: coordinator)
+                .appPreferredColorScheme()
         }
     }
 
@@ -222,49 +223,17 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
     }
 
     private var workspaceModeSwitcher: some View {
-        HStack(spacing: AppTheme.Spacing.xs) {
+        Picker(String(localized: "Audio Workspace Mode"), selection: $localMode) {
             ForEach(AudioWorkspaceMode.allCases) { mode in
-                let isSelected = localMode == mode
-                Button {
-                    localMode = mode
-                } label: {
-                    Label {
-                        Text(LocalizedStringKey(mode.rawValue))
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                    } icon: {
-                        Image(systemName: mode.systemImage)
-                    }
-                    .font(AppTheme.Typography.subheadline)
-                    .fontWeight(isSelected ? .semibold : .regular)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(
-                        isSelected ? AppTheme.Colors.accent : AppTheme.Colors.cardBackground,
-                        in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
-                            .strokeBorder(
-                                isSelected ? Color.clear : Color.primary.opacity(0.08),
-                                lineWidth: 1
-                            )
-                    )
-                    .foregroundStyle(isSelected ? Color.white : Color.primary)
-                    .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(mode.rawValue) Mode")
-                .accessibilityValue(isSelected ? "Selected" : "Inactive")
-                .accessibilityIdentifier(mode.accessibilityIdentifier)
+                Text(LocalizedStringKey(mode.rawValue))
+                    .tag(mode)
+                    .accessibilityIdentifier(mode.accessibilityIdentifier)
             }
         }
-        .padding(3)
-        .background(AppTheme.Colors.subtleSurface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.md)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-        )
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .frame(maxWidth: 420)
+        .accessibilityIdentifier("audioworkspace.mode.picker")
     }
 
     @ViewBuilder

@@ -326,6 +326,7 @@ final class ImageFileWriteUndoCommand: UndoableCommand {
 
 @MainActor
 final class ImageToolboxStore: ObservableObject {
+    @Published var selectedSection: ImageToolboxSection = .convert
     @Published private(set) var configsByURL: [URL: ImageToolboxConfig] = [:]
     @Published private(set) var targetFormatByURL: [URL: FileFormat] = [:]
     @Published private var fallbackConfig = ImageToolboxConfig()

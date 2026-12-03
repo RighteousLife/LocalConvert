@@ -251,8 +251,10 @@ struct QuickQRGeneratorSheetView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            headerBar
-            AppDivider()
+            if !isEmbeddedInWorkspace {
+                headerBar
+                AppDivider()
+            }
 
             Group {
                 if isEmbeddedInWorkspace {

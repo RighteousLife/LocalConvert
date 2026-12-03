@@ -170,6 +170,16 @@ enum AppNavigationTab: String, Hashable, CaseIterable, Identifiable {
         }
     }
 
+    /// Concise title displayed inside the narrow primary sidebar so labels never truncate at 820×580.
+    var sidebarDisplayTitle: String {
+        switch self {
+        case .captureAndMedia:
+            return String(localized: "Capture")
+        default:
+            return localizedTitle
+        }
+    }
+
     var localizedDescription: String {
         switch self {
         case .convert:
@@ -376,6 +386,7 @@ final class AppState: ObservableObject {
             }
         }
     }
+    @Published var selectedUtilityTool: UtilityWorkspaceTool = .folderCleanup
     @Published var droppedFiles: [DroppedFile] = []
     @Published var outputLocation: OutputLocation = .sameFolder {
         didSet {
@@ -732,6 +743,41 @@ final class AppState: ObservableObject {
     public func openAudioTools() {
         audioWorkspace.activeMode = .audioTools
         selectedTab = .audioWorkspace
+    }
+
+    func openReduceFileSize(initialURLs: [URL]? = nil) {
+        if let initialURLs {
+            ReduceFileSizeSheetController.shared.initialFileURLs = initialURLs
+        }
+        ReduceFileSizeSheetController.shared.isPresented = false
+        selectedTab = .reduceFileSize
+    }
+
+    func openUtilityTool(
+        _ tool: UtilityWorkspaceTool,
+        directoryURL: URL? = nil,
+        archiveMode: TextAndArchiveUtilityMode? = nil
+    ) {
+        if let directoryURL {
+            switch tool {
+            case .folderCleanup:
+                FolderSpaceAnalyzerSheetController.shared.initialDirectoryURL = directoryURL
+            case .duplicates:
+                DuplicateFinderSheetController.shared.initialDirectoryURL = directoryURL
+            case .archiveAndText, .qrCode, .shortcuts:
+                break
+            }
+        }
+        if let archiveMode {
+            TextAndArchiveUtilityController.shared.selectedMode = archiveMode
+        }
+        FolderSpaceAnalyzerSheetController.shared.isPresented = false
+        DuplicateFinderSheetController.shared.isPresented = false
+        TextAndArchiveUtilityController.shared.isPresented = false
+        QuickQRGeneratorController.shared.isPresented = false
+        KeyboardShortcutsSheetController.shared.isPresented = false
+        selectedUtilityTool = tool
+        selectedTab = .utilities
     }
 
     /// True when at least one queued file has a valid detected format and target output format and no conversion is currently running.

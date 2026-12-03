@@ -225,6 +225,7 @@ final class AppLifecycleManager: ObservableObject {
     func prepareForTermination(appState: AppState? = AppState.shared) {
         appState?.watchFolderManager.stopAll()
         appState?.conversionQueue.cancelAll()
+        appState?.audioEditorStore.clearAutosavesForCleanShutdown()
         UndoRedoCoordinator.shared.flushPersistence()
         OutputManager.cleanupTemporaryFiles(in: FileManager.default.temporaryDirectory)
     }

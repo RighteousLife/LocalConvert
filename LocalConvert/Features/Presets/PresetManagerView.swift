@@ -54,9 +54,11 @@ struct PresetManagerView: View {
         .navigationTitle("Presets")
         .sheet(isPresented: $isShowingCreateSheet) {
             PresetEditView()
+                .appPreferredColorScheme()
         }
         .sheet(item: $presetToEdit) { preset in
             PresetEditView(preset: preset)
+                .appPreferredColorScheme()
         }
         .confirmationDialog(
             "Delete Preset?",

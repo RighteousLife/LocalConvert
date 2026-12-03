@@ -132,9 +132,11 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showingLicensesSheet) {
             LicensesSheetView(isPresented: $showingLicensesSheet)
+                .appPreferredColorScheme()
         }
         .sheet(isPresented: $showingFormatsSheet) {
             SupportedFormatsView(isPresented: $showingFormatsSheet)
+                .appPreferredColorScheme()
         }
     }
 
@@ -750,9 +752,11 @@ private struct TerminalCLISettingsSection: View {
             }
 
             ViewThatFits(in: .horizontal) {
-                cliButtonsRow
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    cliActionButtons
+                }
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                    cliButtonsRow
+                    cliActionButtons
                 }
             }
 
@@ -774,25 +778,24 @@ private struct TerminalCLISettingsSection: View {
         }
     }
 
-    private var cliButtonsRow: some View {
-        HStack(spacing: AppTheme.Spacing.sm) {
-            Button(cliStatus.isInstalled ? String(localized: "Reinstall CLI Helper") : String(localized: "Install CLI Helper")) {
-                installCLI()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .accessibilityIdentifier("settings.cli.installButton")
-
-            Button(role: .destructive) {
-                removeCLI()
-            } label: {
-                Text("Remove CLI Helper")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .disabled(!cliStatus.isInstalled)
-            .accessibilityIdentifier("settings.cli.removeButton")
+    @ViewBuilder
+    private var cliActionButtons: some View {
+        Button(cliStatus.isInstalled ? String(localized: "Reinstall CLI Helper") : String(localized: "Install CLI Helper")) {
+            installCLI()
         }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .accessibilityIdentifier("settings.cli.installButton")
+
+        Button(role: .destructive) {
+            removeCLI()
+        } label: {
+            Text("Remove CLI Helper")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .disabled(!cliStatus.isInstalled)
+        .accessibilityIdentifier("settings.cli.removeButton")
     }
 
     private func installCLI() {
@@ -835,9 +838,11 @@ private struct PrivacyDiagnosticsSettingsSection: View {
                 .accessibilityLabel("Enable Verbose Diagnostic Logging")
 
             ViewThatFits(in: .horizontal) {
-                diagnosticsButtonsRow
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    diagnosticsActionButtons
+                }
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                    diagnosticsButtonsRow
+                    diagnosticsActionButtons
                 }
             }
 
@@ -874,33 +879,32 @@ private struct PrivacyDiagnosticsSettingsSection: View {
         }
     }
 
-    private var diagnosticsButtonsRow: some View {
-        HStack(spacing: AppTheme.Spacing.sm) {
-            Button("Export Redacted Diagnostics...") {
-                exportRedactedDiagnostics()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .disabled(isExportingBundle)
-            .accessibilityLabel("Export Redacted Diagnostics")
-            .accessibilityIdentifier("settings.diagnostics.exportButton")
-
-            Button("Open Logs Folder") {
-                DiagnosticLogManager.openLogsFolder()
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .accessibilityLabel("Open Logs Folder")
-
-            Button(role: .destructive) {
-                DiagnosticLogManager.clearDiagnosticLogs()
-            } label: {
-                Text("Clear Diagnostic Logs")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .accessibilityLabel("Clear Diagnostic Logs")
+    @ViewBuilder
+    private var diagnosticsActionButtons: some View {
+        Button("Export Redacted Diagnostics...") {
+            exportRedactedDiagnostics()
         }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .disabled(isExportingBundle)
+        .accessibilityLabel("Export Redacted Diagnostics")
+        .accessibilityIdentifier("settings.diagnostics.exportButton")
+
+        Button("Open Logs Folder") {
+            DiagnosticLogManager.openLogsFolder()
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .accessibilityLabel("Open Logs Folder")
+
+        Button(role: .destructive) {
+            DiagnosticLogManager.clearDiagnosticLogs()
+        } label: {
+            Text("Clear Diagnostic Logs")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .accessibilityLabel("Clear Diagnostic Logs")
     }
 
     private func exportRedactedDiagnostics() {
@@ -1017,40 +1021,59 @@ private struct AboutSettingsSection: View {
             }
             .padding(.vertical, AppTheme.Spacing.xs)
 
-            HStack(spacing: AppTheme.Spacing.sm) {
-                Button {
-                    if let url = URL(string: "https://github.com/RighteousLife/LocalConvert") {
-                        NSWorkspace.shared.open(url)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    aboutGitHubButton
+                    aboutLicensesButton
+                    aboutFormatsButton
+                }
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        aboutGitHubButton
+                        aboutLicensesButton
                     }
-                } label: {
-                    Label("GitHub", systemImage: "link")
+                    aboutFormatsButton
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Open GitHub repository in browser")
-
-                Button {
-                    showingLicensesSheet = true
-                } label: {
-                    Label("Third-Party Licenses", systemImage: "doc.text")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("View Third-Party Licenses")
-
-                Button {
-                    showingFormatsSheet = true
-                } label: {
-                    Label("Supported Formats", systemImage: "square.grid.2x2")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("View Supported Formats Matrix")
             }
         }
+    }
+
+    private var aboutGitHubButton: some View {
+        Button {
+            if let url = URL(string: "https://github.com/RighteousLife/LocalConvert") {
+                NSWorkspace.shared.open(url)
+            }
+        } label: {
+            Label("GitHub", systemImage: "link")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel("Open GitHub repository in browser")
+    }
+
+    private var aboutLicensesButton: some View {
+        Button {
+            showingLicensesSheet = true
+        } label: {
+            Label("Third-Party Licenses", systemImage: "doc.text")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel("View Third-Party Licenses")
+    }
+
+    private var aboutFormatsButton: some View {
+        Button {
+            showingFormatsSheet = true
+        } label: {
+            Label("Supported Formats", systemImage: "square.grid.2x2")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel("View Supported Formats Matrix")
     }
 }
 
@@ -1077,209 +1100,28 @@ private struct ResetDefaultsSettingsSection: View {
     }
 }
 
-// MARK: - Application Visibility Custom Popover Control
+// MARK: - Native Application Visibility Control
 
 struct ApplicationVisibilitySelector: View {
     @Binding var selection: ApplicationVisibilityMode
-    @State private var isPopoverPresented: Bool = false
-    @State private var isTriggerHovered: Bool = false
 
     var body: some View {
-        HStack(alignment: .center, spacing: AppTheme.Spacing.md) {
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
-                Text("Application Visibility")
-                Text(LocalizedStringKey(selection.popoverSubtitle))
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: AppTheme.Spacing.sm)
-
-            Button {
-                isPopoverPresented.toggle()
-            } label: {
-                HStack(spacing: AppTheme.Spacing.xs + 2) {
-                    Image(systemName: selection.systemImage)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Colors.accent)
-                    Text(LocalizedStringKey(selection.displayName))
-                        .font(AppTheme.Typography.subheadline)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+            Picker("Application Visibility", selection: $selection) {
+                ForEach(ApplicationVisibilityMode.allCases) { mode in
+                    Label(LocalizedStringKey(mode.displayName), systemImage: mode.systemImage)
+                        .tag(mode)
                 }
-                .padding(.horizontal, AppTheme.Spacing.sm + 2)
-                .padding(.vertical, AppTheme.Spacing.xs + 2)
-                .frame(minHeight: 28)
-                .background(isTriggerHovered ? AppTheme.Colors.neutralTint : AppTheme.Colors.cardBackground)
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
-                        .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
-                )
-                .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
-            }
-            .buttonStyle(.plain)
-            .onHover { hovering in
-                isTriggerHovered = hovering
             }
             .accessibilityLabel("Application Visibility")
             .accessibilityValue(LocalizedStringKey(selection.displayName))
-            .accessibilityHint(String(localized: "Opens visibility mode selector. Current: \(String(localized: String.LocalizationValue(selection.popoverSubtitle)))"))
-            .popover(isPresented: $isPopoverPresented, arrowEdge: .bottom) {
-                ApplicationVisibilityPopoverContent(
-                    selection: $selection,
-                    isPresented: $isPopoverPresented
-                )
-            }
-        }
-    }
-}
+            .accessibilityHint(String(localized: "Current visibility: \(String(localized: String.LocalizationValue(selection.popoverSubtitle)))"))
 
-struct ApplicationVisibilityPopoverContent: View {
-    @Binding var selection: ApplicationVisibilityMode
-    @Binding var isPresented: Bool
-    @FocusState private var focusedMode: ApplicationVisibilityMode?
-
-    static func applySelection(
-        _ mode: ApplicationVisibilityMode,
-        selection: Binding<ApplicationVisibilityMode>,
-        isPresented: Binding<Bool>
-    ) {
-        selection.wrappedValue = mode
-        isPresented.wrappedValue = false
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-            ForEach(ApplicationVisibilityMode.allCases) { mode in
-                ApplicationVisibilityOptionRow(
-                    mode: mode,
-                    isSelected: selection == mode,
-                    isKeyboardFocused: focusedMode == mode,
-                    onSelect: {
-                        Self.applySelection(mode, selection: $selection, isPresented: $isPresented)
-                    }
-                )
-                .focused($focusedMode, equals: mode)
-            }
+            Text(LocalizedStringKey(selection.shortDescription))
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(AppTheme.Spacing.sm)
-        .frame(minWidth: 256, idealWidth: 276, maxWidth: 310)
-        .onKeyPress(.upArrow) {
-            moveFocus(offset: -1)
-            return .handled
-        }
-        .onKeyPress(.downArrow) {
-            moveFocus(offset: 1)
-            return .handled
-        }
-        .onKeyPress(.return) {
-            let target = focusedMode ?? selection
-            Self.applySelection(target, selection: $selection, isPresented: $isPresented)
-            return .handled
-        }
-        .onKeyPress(.space) {
-            let target = focusedMode ?? selection
-            Self.applySelection(target, selection: $selection, isPresented: $isPresented)
-            return .handled
-        }
-        .onExitCommand {
-            isPresented = false
-        }
-    }
-
-    private func moveFocus(offset: Int) {
-        let all = ApplicationVisibilityMode.allCases
-        let currentIndex = focusedMode.flatMap { all.firstIndex(of: $0) } ?? all.firstIndex(of: selection) ?? 0
-        let nextIndex = (currentIndex + offset + all.count) % all.count
-        focusedMode = all[nextIndex]
-    }
-}
-
-private struct ApplicationVisibilityOptionRow: View {
-    let mode: ApplicationVisibilityMode
-    let isSelected: Bool
-    var isKeyboardFocused: Bool = false
-    let onSelect: () -> Void
-
-    @State private var isHovered: Bool = false
-
-    var body: some View {
-        Button(action: onSelect) {
-            HStack(spacing: AppTheme.Spacing.sm + 2) {
-                Image(systemName: mode.systemImage)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(isSelected ? AppTheme.Colors.accent : .secondary)
-                    .frame(width: 20, alignment: .center)
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(LocalizedStringKey(mode.displayName))
-                        .font(AppTheme.Typography.subheadline.weight(isSelected ? .semibold : .medium))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-
-                    Text(LocalizedStringKey(mode.popoverSubtitle))
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: AppTheme.Spacing.sm)
-
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(AppTheme.Colors.accent)
-                }
-            }
-            .padding(.horizontal, AppTheme.Spacing.sm + 2)
-            .padding(.vertical, AppTheme.Spacing.xs + 3)
-            .frame(minHeight: 40, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
-                    .fill(backgroundColor)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
-                    .strokeBorder(borderColor, lineWidth: 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering in
-            isHovered = hovering
-        }
-        .accessibilityLabel(LocalizedStringKey(mode.displayName))
-        .accessibilityValue(isSelected ? String(localized: "Selected") : String(localized: "Not selected"))
-        .accessibilityHint(LocalizedStringKey(mode.popoverSubtitle))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private var borderColor: Color {
-        if isKeyboardFocused {
-            return AppTheme.Colors.accent.opacity(0.55)
-        }
-        if isSelected {
-            return AppTheme.Colors.accent.opacity(0.28)
-        }
-        return Color.clear
-    }
-
-    private var backgroundColor: Color {
-        if isSelected {
-            return AppTheme.Colors.accentTint
-        }
-        if isHovered || isKeyboardFocused {
-            return AppTheme.Colors.neutralTint
-        }
-        return Color.clear
     }
 }
 

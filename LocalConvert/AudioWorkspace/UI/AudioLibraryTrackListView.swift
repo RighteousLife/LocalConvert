@@ -57,6 +57,7 @@ struct AudioLibraryTrackListView: View {
         }
         .sheet(isPresented: $showRelinkSheet) {
             LibraryMissingRelinkSheet(store: store)
+                .appPreferredColorScheme()
         }
         .onAppear {
             if localSearchText != store.searchQuery { localSearchText = store.searchQuery }

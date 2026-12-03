@@ -7,9 +7,20 @@ import UniformTypeIdentifiers
 struct ImageToolboxView: View {
     @EnvironmentObject private var appState: AppState
 
-    @State private var selectedSection: ImageToolboxSection = .convert
     @State private var selectedFileIds: Set<UUID> = []
     @State private var overwriteExisting: Bool = false
+
+    private var selectedSection: ImageToolboxSection {
+        get { appState.imageToolboxStore.selectedSection }
+        nonmutating set { appState.imageToolboxStore.selectedSection = newValue }
+    }
+
+    private var selectedSectionBinding: Binding<ImageToolboxSection> {
+        Binding(
+            get: { appState.imageToolboxStore.selectedSection },
+            set: { appState.imageToolboxStore.selectedSection = $0 }
+        )
+    }
 
     private var config: ImageToolboxConfig {
         appState.imageToolboxStore.config(for: primaryURL)
@@ -97,7 +108,7 @@ struct ImageToolboxView: View {
     var body: some View {
         HSplitView {
             // Left Sidebar
-            List(ImageToolboxSection.allCases, selection: $selectedSection) { section in
+            List(ImageToolboxSection.allCases, selection: selectedSectionBinding) { section in
                 AppToolboxSidebarRow(
                     String(localized: String.LocalizationValue(section.rawValue)),
                     systemImage: section.iconName,

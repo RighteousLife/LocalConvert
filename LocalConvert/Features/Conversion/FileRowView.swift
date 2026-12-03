@@ -217,6 +217,7 @@ struct FileRowView: View {
         )
         .sheet(item: $localComparisonItem) { comparisonItem in
             QuickLookAndCompareView(item: comparisonItem)
+                .appPreferredColorScheme()
         }
         .sheet(isPresented: $showTrimSheet) {
             let sheetFile = appState.file(for: file.id) ?? currentFile
@@ -227,6 +228,7 @@ struct FileRowView: View {
                     preferredOutputFormat: preferredFormat
                 )
             }
+            .appPreferredColorScheme()
         }
         .modifier(CompletedRowDragModifier(outputURL: completedOutputURL))
     }
@@ -416,7 +418,6 @@ struct FileRowView: View {
                         }
                         .frame(width: 340)
                         .padding(AppTheme.Spacing.lg)
-                        .appWorkspaceSurface()
                     }
                 }
             }

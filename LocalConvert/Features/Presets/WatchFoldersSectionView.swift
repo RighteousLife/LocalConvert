@@ -94,6 +94,7 @@ struct WatchFoldersSectionView: View {
             ) { savedRule in
                 selectedRuleID = savedRule.id
             }
+            .appPreferredColorScheme()
         }
         .sheet(item: $ruleToEdit) { editingRule in
             WatchFolderEditSheetView(
@@ -105,6 +106,7 @@ struct WatchFoldersSectionView: View {
             ) { savedRule in
                 selectedRuleID = savedRule.id
             }
+            .appPreferredColorScheme()
         }
         .confirmationDialog(
             "Delete Watch Folder Rule?",

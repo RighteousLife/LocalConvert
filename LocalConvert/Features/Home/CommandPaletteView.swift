@@ -1010,10 +1010,10 @@ enum CommandPaletteRouter {
             }
 
         case .openQuickQRGenerator:
-            QuickQRGeneratorController.shared.open()
+            appState.openUtilityTool(.qrCode)
 
         case .openKeyboardShortcuts:
-            KeyboardShortcutsSheetController.shared.open()
+            appState.openUtilityTool(.shortcuts)
 
         case .batchRenameFiles:
             appState.selectedTab = .convert
@@ -1024,13 +1024,13 @@ enum CommandPaletteRouter {
             }
 
         case .findDuplicateFiles:
-            DuplicateFinderSheetController.shared.open(directoryURL: nil)
+            appState.openUtilityTool(.duplicates, directoryURL: nil)
 
         case .openFolderSpaceAnalyzer:
-            FolderSpaceAnalyzerSheetController.shared.open(directoryURL: nil)
+            appState.openUtilityTool(.folderCleanup, directoryURL: nil)
 
         case .openReduceFileSize:
-            ReduceFileSizeSheetController.shared.open(urls: appState.droppedFiles.map(\.url))
+            appState.openReduceFileSize(initialURLs: appState.droppedFiles.map(\.url))
 
         case .openAudioSizeReducer:
             appState.audioToolboxStore.selectedSection = .convert
@@ -1041,10 +1041,10 @@ enum CommandPaletteRouter {
             appState.openAudioTools()
 
         case .openArchiveInspector:
-            TextAndArchiveUtilityController.shared.open(mode: .archive)
+            appState.openUtilityTool(.archiveAndText, archiveMode: .archive)
 
         case .openTextAndURLUtility:
-            TextAndArchiveUtilityController.shared.open(mode: .textTools)
+            appState.openUtilityTool(.archiveAndText, archiveMode: .textTools)
 
         case .captureScreenTextOCR:
             ScreenTextOCRService.shared.triggerCaptureFromUI(appState: appState)
@@ -1056,10 +1056,12 @@ enum CommandPaletteRouter {
             appState.selectedTab = .settings
             SettingsNavigationCoordinator.shared.openAdvancedDiagnostics()
 
-        case .pdfTool:
+        case .pdfTool(let operationID):
+            appState.pdfToolboxStore.selectedOperation = operationID
             appState.selectedTab = .pdfToolbox
 
-        case .imageSection:
+        case .imageSection(let section):
+            appState.imageToolboxStore.selectedSection = section
             appState.selectedTab = .imageToolbox
 
         case .audioWorkspaceMode(let mode):

@@ -253,6 +253,7 @@ struct AudioLibrarySidebarView: View {
             .padding(AppTheme.Spacing.lg)
             .frame(width: 340)
             .appWorkspaceSurface()
+            .appPreferredColorScheme()
         }
         .sheet(isPresented: $showNewCollectionSheet) {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
@@ -297,6 +298,7 @@ struct AudioLibrarySidebarView: View {
             .padding(AppTheme.Spacing.lg)
             .frame(width: 360)
             .appWorkspaceSurface()
+            .appPreferredColorScheme()
         }
         .sheet(item: $renamingPlaylist) { playlist in
             VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
@@ -323,6 +325,7 @@ struct AudioLibrarySidebarView: View {
             .padding(AppTheme.Spacing.lg)
             .frame(width: 340)
             .appWorkspaceSurface()
+            .appPreferredColorScheme()
         }
     }
 

@@ -700,9 +700,12 @@ final class AudioEditorStore: ObservableObject {
 
     func newProject() {
         autosaveTask?.cancel()
-        if !ProjectPersistenceService.hasMeaningfulContent(project) {
-            ProjectPersistenceService.clearAutosave(for: project.id, directory: autosaveDirectory)
+        autosaveTask = nil
+        ProjectPersistenceService.clearAutosave(for: project.id, directory: autosaveDirectory)
+        if let pendingID = recoverableAutosave?.projectID, pendingID != project.id {
+            ProjectPersistenceService.clearAutosave(for: pendingID, directory: autosaveDirectory)
         }
+        recoverableAutosave = nil
         playbackEngine.stop()
         var fresh = AudioEditorProject()
         fresh.tracks = [AudioTrack(name: "Track 1")]
@@ -768,6 +771,7 @@ final class AudioEditorStore: ObservableObject {
         isDirty = true
         missingAssets = ProjectPersistenceService.missingAssets(in: snap.project)
         showMissingRelinkSheet = !missingAssets.isEmpty
+        ProjectPersistenceService.clearAutosave(for: snap.projectID, directory: autosaveDirectory)
         recoverableAutosave = nil
         undoCoordinator.setAudioEditorFocus(isActive: true, projectID: snap.project.id)
         statusMessage = "Recovered unsaved project session"
@@ -776,6 +780,19 @@ final class AudioEditorStore: ObservableObject {
     func discardRecoverableAutosave() {
         if !ProjectPersistenceService.hasMeaningfulContent(project) {
             autosaveTask?.cancel()
+        }
+        ProjectPersistenceService.clearAllAutosaves(directory: autosaveDirectory)
+        recoverableAutosave = nil
+    }
+
+    /// Clears pending autosave snapshots on clean application quit so subsequent
+    /// launches do not present stale `"Unsaved session found"` banners.
+    func clearAutosavesForCleanShutdown() {
+        autosaveTask?.cancel()
+        autosaveTask = nil
+        ProjectPersistenceService.clearAutosave(for: project.id, directory: autosaveDirectory)
+        if let pendingID = recoverableAutosave?.projectID {
+            ProjectPersistenceService.clearAutosave(for: pendingID, directory: autosaveDirectory)
         }
         ProjectPersistenceService.clearAllAutosaves(directory: autosaveDirectory)
         recoverableAutosave = nil

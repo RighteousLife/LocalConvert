@@ -24,6 +24,7 @@ struct DropZoneView: View {
             .accessibilityHint("Drop files here to convert them, press Command-O to select files, or press Command-V to paste from clipboard")
             .sheet(isPresented: $showingFormatsSheet) {
                 SupportedFormatsView(isPresented: $showingFormatsSheet)
+                    .appPreferredColorScheme()
             }
     }
 

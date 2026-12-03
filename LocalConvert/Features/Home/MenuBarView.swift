@@ -594,12 +594,12 @@ struct MenuBarView: View {
 
             Button("Quick QR Generator...") {
                 AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                QuickQRGeneratorController.shared.open()
+                appState.openUtilityTool(.qrCode)
             }
 
             Button("Keyboard Shortcuts...") {
                 AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
-                KeyboardShortcutsSheetController.shared.open()
+                appState.openUtilityTool(.shortcuts)
             }
             .keyboardShortcut("/", modifiers: .command)
             
@@ -1148,12 +1148,12 @@ final class MenuBarManager: NSObject, NSPopoverDelegate {
 
     @objc private func openQuickQRGenerator() {
         showMainWindow()
-        QuickQRGeneratorController.shared.open()
+        appState?.openUtilityTool(.qrCode)
     }
 
     @objc private func openKeyboardShortcuts() {
         showMainWindow()
-        KeyboardShortcutsSheetController.shared.open()
+        appState?.openUtilityTool(.shortcuts)
     }
 
     private func triggerScreenCapture(delay: ScreenCaptureDelay) {

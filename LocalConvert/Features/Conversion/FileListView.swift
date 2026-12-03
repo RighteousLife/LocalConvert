@@ -82,6 +82,7 @@ struct FileListView: View {
                     quickLookCoordinator.togglePreviewPanel(urls: [url], selectedIndex: 0)
                 }
             )
+            .appPreferredColorScheme()
         }
         .sheet(item: $activeArchivePreview) { archiveItem in
             QuickLookAndCompareView(
@@ -90,10 +91,12 @@ struct FileListView: View {
                     quickLookCoordinator.togglePreviewPanel(urls: [url], selectedIndex: 0)
                 }
             )
+            .appPreferredColorScheme()
         }
         .sheet(isPresented: $batchRenamerController.isPresented) {
             BatchRenamerSheetView(controller: batchRenamerController)
                 .environmentObject(appState)
+                .appPreferredColorScheme()
         }
         .onChange(of: appState.droppedFiles.map(\.id)) { _, newIDs in
             if let current = selectedFileID, !newIDs.contains(current) {
