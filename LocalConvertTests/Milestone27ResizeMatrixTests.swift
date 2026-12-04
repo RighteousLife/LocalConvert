@@ -68,6 +68,7 @@ final class Milestone27ResizeMatrixTests: XCTestCase {
         case convert = "convert"
         case jobs = "jobs"
         case pdfToolbox = "pdf_toolbox"
+        case videoToolbox = "video_toolbox"
         case imageToolbox = "image_toolbox"
         case metadata = "metadata"
         case presets = "presets"
@@ -410,6 +411,8 @@ final class Milestone27ResizeMatrixTests: XCTestCase {
             hosted.appState.selectedTab = .jobs
         case .pdfToolbox:
             hosted.appState.selectedTab = .pdfToolbox
+        case .videoToolbox:
+            hosted.appState.selectedTab = .videoToolbox
         case .imageToolbox:
             hosted.appState.selectedTab = .imageToolbox
         case .metadata:
@@ -1222,13 +1225,145 @@ final class Milestone27ResizeMatrixTests: XCTestCase {
         let hosted = makeHostedApp(language: "en", appearance: .aqua, initialSize: CGSize(width: 820, height: 580))
         defer { hosted.window.close() }
 
-        let otherDests: [AuditDestination] = [.convert, .jobs, .pdfToolbox, .imageToolbox, .metadata, .presets, .history, .settings, .reduceFileSize, .captureAndMedia, .changes]
+        let otherDests: [AuditDestination] = [.convert, .jobs, .pdfToolbox, .videoToolbox, .imageToolbox, .metadata, .presets, .history, .settings, .reduceFileSize, .captureAndMedia, .changes]
         for dest in otherDests {
             navigate(hosted, to: dest)
             for sz in [CGSize(width: 820, height: 580), CGSize(width: 940, height: 640), CGSize(width: 1280, height: 580), CGSize(width: 1600, height: 920)] {
                 resizeWindow(hosted, to: sz, settle: 0.025)
                 let v = inspectGeometry(hosted: hosted, destination: dest, size: sz, language: "en", appearance: "light")
                 XCTAssertTrue(v.isEmpty, "[\(dest.rawValue) @ \(Int(sz.width))x\(Int(sz.height))] Violations: \(v)")
+            }
+        }
+    }
+
+    func testMilestone29To32SurfacesMultiWidthAndRoundtripsInENAndTR() {
+        let m29To32Sizes: [CGSize] = [
+            CGSize(width: 820, height: 580),
+            CGSize(width: 1020, height: 680),
+            CGSize(width: 1440, height: 860)
+        ]
+
+        // 1. Video Toolbox (Compress & Auto-Subtitles): multi-width sweep + roundtrip in EN & TR, Dark & Light
+        for (language, appearance) in [("en", NSAppearance.Name.darkAqua), ("en", NSAppearance.Name.aqua), ("tr", NSAppearance.Name.darkAqua), ("tr", NSAppearance.Name.aqua)] {
+            let appLabel = appearance == .darkAqua ? "dark" : "light"
+            let hosted = makeHostedApp(language: language, appearance: appearance, initialSize: CGSize(width: 1080, height: 740))
+            defer { hosted.window.close() }
+
+            for section in [VideoToolboxSection.compress, .subtitles] {
+                hosted.appState.videoToolboxStore.selectedSection = section
+                navigate(hosted, to: .videoToolbox)
+
+                for sz in m29To32Sizes {
+                    resizeWindow(hosted, to: sz, settle: 0.03)
+                    let violations = inspectGeometry(hosted: hosted, destination: .videoToolbox, size: sz, language: language, appearance: appLabel)
+                    XCTAssertTrue(violations.isEmpty, "[videoToolbox.\(section.rawValue) \(language)/\(appLabel) @ \(Int(sz.width))x\(Int(sz.height))] Violations: \(violations)")
+                }
+
+                // Roundtrip: 1600x900 -> 820x580 -> 1600x900
+                resizeWindow(hosted, to: CGSize(width: 1600, height: 900), settle: 0.04)
+                resizeWindow(hosted, to: CGSize(width: 820, height: 580), settle: 0.04)
+                resizeWindow(hosted, to: CGSize(width: 1600, height: 900), settle: 0.04)
+                let rtViolations = inspectGeometry(hosted: hosted, destination: .videoToolbox, size: CGSize(width: 1600, height: 900), language: language, appearance: appLabel)
+                XCTAssertTrue(rtViolations.isEmpty, "[videoToolbox.\(section.rawValue) \(language)/\(appLabel) post-roundtrip] Violations: \(rtViolations)")
+            }
+        }
+
+        // 2. M30-M32 surfaces in EN & TR at 820x580, 1020x680, 1440x860 + UpdateCheckSheetView
+        let previousRequestedPresetSection = PresetManager.shared.requestedSection
+        let previousSettingsTab = SettingsNavigationCoordinator.shared.requestedTab
+        let previousPreventSleep = AppSettings.shared.preventSleepWhileConverting
+        let previousBatteryThrottle = AppSettings.shared.reduceConcurrencyOnBatteryOrLowPower
+        defer {
+            PresetManager.shared.requestedSection = previousRequestedPresetSection
+            SettingsNavigationCoordinator.shared.requestedTab = previousSettingsTab
+            AppSettings.shared.preventSleepWhileConverting = previousPreventSleep
+            AppSettings.shared.reduceConcurrencyOnBatteryOrLowPower = previousBatteryThrottle
+        }
+
+        for language in ["en", "tr"] {
+            let hosted = makeHostedApp(language: language, appearance: .darkAqua, initialSize: CGSize(width: 1080, height: 740))
+            defer { hosted.window.close() }
+
+            AppSettings.shared.preventSleepWhileConverting = true
+            AppSettings.shared.reduceConcurrencyOnBatteryOrLowPower = true
+
+            // Seed a failed job so Jobs header renders Retry Failed, Clear Failed, and power status pills
+            let missingJob = ConversionJob(
+                inputURLs: [sandbox.documentsURL.appendingPathComponent("m33_missing_input.png")],
+                inputFormat: .png,
+                outputFormat: .jpg,
+                outputDirectory: sandbox.rootURL.appendingPathComponent("Outputs", isDirectory: true)
+            )
+            hosted.appState.conversionQueue.enqueue(job: missingJob)
+            stepRunLoop(0.25)
+
+            for section in [ImageToolboxSection.backgroundRemoval, .upscale] {
+                hosted.appState.imageToolboxStore.selectedSection = section
+                navigate(hosted, to: .imageToolbox)
+                for sz in m29To32Sizes {
+                    resizeWindow(hosted, to: sz, settle: 0.03)
+                    let v = inspectGeometry(hosted: hosted, destination: .imageToolbox, size: sz, language: language, appearance: "dark")
+                    XCTAssertTrue(v.isEmpty, "[imageToolbox.\(section.rawValue) \(language) @ \(Int(sz.width))x\(Int(sz.height))] Violations: \(v)")
+                }
+            }
+
+            PresetManager.shared.requestedSection = .pipelines
+            navigate(hosted, to: .presets)
+            for sz in m29To32Sizes {
+                resizeWindow(hosted, to: sz, settle: 0.03)
+                let v = inspectGeometry(hosted: hosted, destination: .presets, size: sz, language: language, appearance: "dark")
+                XCTAssertTrue(v.isEmpty, "[presets.pipelines \(language) @ \(Int(sz.width))x\(Int(sz.height))] Violations: \(v)")
+            }
+
+            navigate(hosted, to: .jobs)
+            for sz in m29To32Sizes {
+                resizeWindow(hosted, to: sz, settle: 0.03)
+                let v = inspectGeometry(hosted: hosted, destination: .jobs, size: sz, language: language, appearance: "dark")
+                XCTAssertTrue(v.isEmpty, "[jobs \(language) @ \(Int(sz.width))x\(Int(sz.height))] Violations: \(v)")
+            }
+
+            for tab in [SettingsTabSelection.general, .advanced] {
+                SettingsNavigationCoordinator.shared.requestedTab = tab
+                navigate(hosted, to: .settings)
+                for sz in m29To32Sizes {
+                    resizeWindow(hosted, to: sz, settle: 0.03)
+                    let v = inspectGeometry(hosted: hosted, destination: .settings, size: sz, language: language, appearance: "dark")
+                    XCTAssertTrue(v.isEmpty, "[settings.\(tab.rawValue) \(language) @ \(Int(sz.width))x\(Int(sz.height))] Violations: \(v)")
+                }
+            }
+
+            // UpdateCheckSheetView modal geometry check
+            let sheetRoot = UpdateCheckSheetView(checker: AppUpdateChecker(currentVersionProvider: { "2.0.1" }))
+                .environment(\.locale, Locale(identifier: language))
+                .frame(width: 500, height: 420)
+            let sheetWindow = NSWindow(
+                contentRect: NSRect(x: 100, y: 100, width: 500, height: 420),
+                styleMask: [.titled, .closable],
+                backing: .buffered,
+                defer: false
+            )
+            sheetWindow.isReleasedWhenClosed = false
+            sheetWindow.appearance = NSAppearance(named: .darkAqua)
+            sheetWindow.contentViewController = NSHostingController(rootView: sheetRoot)
+            sheetWindow.setFrame(NSRect(x: 100, y: 100, width: 500, height: 420), display: true)
+            sheetWindow.layoutIfNeeded()
+            stepRunLoop(0.05)
+            defer { sheetWindow.close() }
+
+            if let sheetContent = sheetWindow.contentView {
+                let sheetBounds = sheetContent.convert(sheetContent.bounds, to: nil)
+                for leaf in collectControlLeaves(in: sheetWindow) {
+                    let f = leaf.frameInWindow
+                    if leaf.isInsideVerticalScroll && (f.intersection(leaf.visibleClipInWindow).isNull || f.intersection(leaf.visibleClipInWindow).height <= 0.5) {
+                        continue
+                    }
+                    XCTAssertGreaterThan(f.width, 1.0, "[UpdateCheckSheetView \(language)] Collapsed control \(leaf.identifier) \(leaf.label)")
+                    XCTAssertGreaterThan(f.height, 1.0, "[UpdateCheckSheetView \(language)] Collapsed control \(leaf.identifier) \(leaf.label)")
+                    XCTAssertLessThanOrEqual(f.maxX, sheetBounds.maxX + 1.5, "[UpdateCheckSheetView \(language)] Right overflow \(leaf.identifier) \(leaf.label)")
+                    if !leaf.isInsideVerticalScroll {
+                        XCTAssertGreaterThanOrEqual(f.minY, sheetBounds.minY - 1.5, "[UpdateCheckSheetView \(language)] Bottom overflow \(leaf.identifier) \(leaf.label)")
+                    }
+                }
             }
         }
     }

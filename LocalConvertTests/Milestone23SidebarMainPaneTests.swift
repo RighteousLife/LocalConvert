@@ -56,14 +56,20 @@ final class Milestone23SidebarMainPaneTests: XCTestCase {
 
     func testAppNavigationTabPreservesLC016NinePrimaryTabsAndExposesFourUtilitySidebarTabs() {
         XCTAssertEqual(AppNavigationTab.allCases.count, 9)
+        XCTAssertEqual(AppNavigationTab.primarySidebarTabs.count, 10)
+        XCTAssertTrue(AppNavigationTab.primarySidebarTabs.contains(.videoToolbox))
         XCTAssertEqual(
             AppNavigationTab.utilitySidebarTabs,
             [.reduceFileSize, .utilities, .captureAndMedia, .changes]
         )
-        XCTAssertEqual(AppNavigationTab.sidebarTabs.count, 13)
+        XCTAssertEqual(
+            AppNavigationTab.sidebarTabs.count,
+            AppNavigationTab.primarySidebarTabs.count + AppNavigationTab.utilitySidebarTabs.count
+        )
+        XCTAssertEqual(AppNavigationTab.sidebarTabs.count, 14)
 
         let ids = AppNavigationTab.sidebarTabs.map(\.sidebarAccessibilityIdentifier)
-        XCTAssertEqual(Set(ids).count, 13, "Every sidebar row must have a unique accessibility identifier")
+        XCTAssertEqual(Set(ids).count, 14, "Every sidebar row must have a unique accessibility identifier")
 
         for tab in AppNavigationTab.utilitySidebarTabs {
             XCTAssertFalse(tab.localizedTitle.isEmpty)
