@@ -2,7 +2,33 @@ import Foundation
 import AppKit
 import ImageIO
 import Combine
+import os
 import os.log
+
+private final class PowerStateObserverBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var token: (any NSObjectProtocol)?
+
+    func store(_ newToken: any NSObjectProtocol) {
+        lock.lock()
+        let old = token
+        token = newToken
+        lock.unlock()
+        if let old {
+            NotificationCenter.default.removeObserver(old)
+        }
+    }
+
+    func removeAndClear() {
+        lock.lock()
+        let existing = token
+        token = nil
+        lock.unlock()
+        if let existing {
+            NotificationCenter.default.removeObserver(existing)
+        }
+    }
+}
 
 // MARK: - Conversion Queue
 
@@ -54,6 +80,7 @@ final class ConversionQueue: ObservableObject {
     private var pendingUndoChain: Task<Void, Never>?
     private var sleepCountdownTask: Task<Void, Never>?
     private var settingsCancellable: AnyCancellable?
+    private let powerStateObserver = PowerStateObserverBox()
     private var wasBatchManuallyCancelled: Bool = false
     private(set) var activeWorkloadCost: Int = 0
 
@@ -125,7 +152,7 @@ final class ConversionQueue: ObservableObject {
                 self?.refreshPowerStateAndSchedule()
             }
         }
-        NotificationCenter.default.addObserver(
+        let token = NotificationCenter.default.addObserver(
             forName: NSNotification.Name.NSProcessInfoPowerStateDidChange,
             object: nil,
             queue: .main
@@ -134,6 +161,11 @@ final class ConversionQueue: ObservableObject {
                 self?.refreshPowerStateAndSchedule()
             }
         }
+        powerStateObserver.store(token)
+    }
+
+    deinit {
+        powerStateObserver.removeAndClear()
     }
 
     func currentConcurrencyDecision() -> EffectiveConcurrencyDecision {
@@ -364,7 +396,7 @@ final class ConversionQueue: ObservableObject {
             syncSleepAssertion(shouldHold: false)
 
             let completedOutputs = batchCompletedOutputURLs
-            let cleanCompletion = !wasBatchManuallyCancelled && completedCount > 0 && cancelledCount < totalCount
+            let cleanCompletion = !wasBatchManuallyCancelled && completedCount > 0 && cancelledCount == 0
 
             if totalCount > 1 {
                 AppNotificationManager.shared.notifyBatchCompleted(

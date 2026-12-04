@@ -54,6 +54,8 @@ enum SmartSuggestionActionID: String, CaseIterable, Identifiable, Codable, Senda
     case iphoneRingtoneM4R = "iphone_ringtone_m4r"
     case trimMedia = "trim_media"
     case transcribeSRT = "transcribe_srt"
+    case videoGif = "video_gif"
+    case videoSubtitles = "video_subtitles"
 
     // Target Size Compression
     case targetSizeCompress = "target_size_compress"
@@ -64,6 +66,9 @@ enum SmartSuggestionActionID: String, CaseIterable, Identifiable, Codable, Senda
     case goalStripPrivacyMetadata = "goal_strip_privacy_metadata"
     case batchRename = "batch_rename"
     case shareablePackage = "shareable_package"
+
+    // Automation Pipelines (Milestone 31)
+    case runPipeline = "run_pipeline"
 
     // Mixed Batch
     case applySavedPreset = "apply_saved_preset"
@@ -273,7 +278,65 @@ enum SmartSuggestionEngine: Sendable {
         }
     }
 
+    static func isPipeline(_ pipeline: AutomationPipeline, compatibleWith file: DroppedFile) -> Bool {
+        let enabledSteps = pipeline.enabledSteps
+        guard !enabledSteps.isEmpty, let format = file.detectedFormat else {
+            return false
+        }
+        return enabledSteps.allSatisfy { step in
+            switch step.kind {
+            case .resizeImage, .removeBackground:
+                return format.category == .image
+            case .compressPDF:
+                return format == .pdf
+            case .videoAction:
+                return format.category == .video
+            case .stripMetadata:
+                return format == .pdf
+                    || format.category == .image
+                    || format.category == .audio
+                    || format.category == .video
+            case .convertFormat:
+                if step.targetSizeMB != nil {
+                    return format == .pdf
+                        || format.category == .image
+                        || format.category == .video
+                        || format.category == .audio
+                }
+                if format.category == .image && step.targetFormat.category == .image {
+                    return true
+                }
+                return file.availableOutputFormats.contains(step.targetFormat) || step.targetFormat == format
+            case .renameOutput:
+                return true
+            }
+        }
+    }
+
+    static func matchingPipelines(
+        for files: [DroppedFile],
+        from pipelines: [AutomationPipeline]
+    ) -> [AutomationPipeline] {
+        guard !files.isEmpty, !pipelines.isEmpty else { return [] }
+        let matched = pipelines.filter { pipeline in
+            files.contains { file in
+                isPipeline(pipeline, compatibleWith: file)
+            }
+        }
+        let pinned = matched.filter(\.isPinnedForQuickActions)
+        let unpinned = matched.filter { !$0.isPinnedForQuickActions }
+        return pinned + unpinned
+    }
+
     static func suggest(for files: [DroppedFile], locale: Locale = .current) -> SmartSuggestionPlan {
+        suggest(for: files, pipelines: AutomationPipeline.starterTemplates, locale: locale)
+    }
+
+    static func suggest(
+        for files: [DroppedFile],
+        pipelines: [AutomationPipeline],
+        locale: Locale = .current
+    ) -> SmartSuggestionPlan {
         var plan = suggest(for: files.map(\.detectedFormat), locale: locale)
         guard !files.isEmpty else { return plan }
 
@@ -294,6 +357,7 @@ enum SmartSuggestionEngine: Sendable {
         }
 
         let imageCount = files.filter { $0.detectedFormat?.category == .image }.count
+        let hasVideo = files.contains { $0.detectedFormat?.category == .video }
         let hasTargetCompressible = files.contains { file in
             guard let fmt = file.detectedFormat else { return false }
             return fmt == .pdf || fmt.category == .image || fmt.category == .video || fmt.category == .audio
@@ -305,6 +369,39 @@ enum SmartSuggestionEngine: Sendable {
             guard let fmt = file.detectedFormat else { return false }
             return fmt == .pdf || fmt.category == .image || fmt.category == .audio || fmt.category == .video
         }
+
+        let videoGifAction = action(
+            id: .videoGif,
+            title: "Create GIF / WebP",
+            systemImage: "sparkles.rectangle.stack",
+            helpText: "Open Video Toolbox to create an animated GIF or WebP loop",
+            isEnabled: hasVideo
+        )
+        let videoSubtitlesAction = action(
+            id: .videoSubtitles,
+            title: "Auto-Subtitles (.srt)",
+            systemImage: "captions.bubble",
+            helpText: "Open Video Toolbox Auto-Subtitles to generate, edit, or burn .srt subtitles",
+            isEnabled: hasVideo
+        )
+
+        let matchedPipelines = matchingPipelines(for: files, from: pipelines)
+        let runPipelineAction: ContextualSmartAction? = matchedPipelines.isEmpty ? nil : {
+            let baseTitle = AppLocalization.string("Run Pipeline", locale: locale)
+            let title: String
+            if let topPinned = matchedPipelines.first(where: \.isPinnedForQuickActions) {
+                title = "\(baseTitle): \(topPinned.name)"
+            } else {
+                title = baseTitle
+            }
+            return ContextualSmartAction(
+                id: .runPipeline,
+                title: title,
+                systemImage: "point.3.connected.trianglepath.dotted",
+                helpText: AppLocalization.string("Run a matching automation pipeline on queued files", locale: locale),
+                isEnabled: true
+            )
+        }()
 
         let whatsAppGoal = action(
             id: .goalWhatsAppDiscord10MB,
@@ -353,6 +450,10 @@ enum SmartSuggestionEngine: Sendable {
                     isEnabled: !files.isEmpty
                 )
             )
+            if hasVideo {
+                updatedActions.append(videoGifAction)
+                updatedActions.append(videoSubtitlesAction)
+            }
             if hasTargetCompressible {
                 updatedActions.append(
                     action(
@@ -370,6 +471,9 @@ enum SmartSuggestionEngine: Sendable {
             }
             updatedActions.append(shareablePackageAction)
             updatedActions.append(batchRenameAction)
+            if let runPipelineAction {
+                updatedActions.append(runPipelineAction)
+            }
             plan = SmartSuggestionPlan(category: .audioVideo, actions: updatedActions)
         } else if plan.category == .mixed {
             let canConvert = files.contains { $0.detectedFormat != nil && $0.selectedOutputFormat != nil }
@@ -438,8 +542,15 @@ enum SmartSuggestionEngine: Sendable {
                     )
                 )
             }
+            if hasVideo {
+                insertBeforeConvertAll(videoGifAction)
+                insertBeforeConvertAll(videoSubtitlesAction)
+            }
             insertBeforeConvertAll(shareablePackageAction)
             insertBeforeConvertAll(batchRenameAction)
+            if let runPipelineAction {
+                insertBeforeConvertAll(runPipelineAction)
+            }
             plan = SmartSuggestionPlan(category: .mixed, actions: updatedActions)
         } else if plan.category == .image {
             var updatedActions = plan.actions
@@ -474,6 +585,9 @@ enum SmartSuggestionEngine: Sendable {
             }
             updatedActions.append(shareablePackageAction)
             updatedActions.append(batchRenameAction)
+            if let runPipelineAction {
+                updatedActions.append(runPipelineAction)
+            }
             plan = SmartSuggestionPlan(category: .image, actions: updatedActions)
         } else if plan.category == .pdf {
             var updatedActions = plan.actions
@@ -497,6 +611,9 @@ enum SmartSuggestionEngine: Sendable {
             }
             updatedActions.append(shareablePackageAction)
             updatedActions.append(batchRenameAction)
+            if let runPipelineAction {
+                updatedActions.append(runPipelineAction)
+            }
             plan = SmartSuggestionPlan(category: .pdf, actions: updatedActions)
         }
         return plan
@@ -844,6 +961,29 @@ enum SmartBarActionExecutor {
             didModify = true
         }
         return didModify
+    }
+
+    static func routeToImageBackgroundRemoval(appState: AppState) {
+        let firstImageURL = appState.droppedFiles.first(where: { $0.detectedFormat?.category == .image })?.url
+        appState.openImageToolbox(section: .backgroundRemoval, imageURL: firstImageURL)
+    }
+
+    static func routeToVideoGifWebP(appState: AppState) {
+        let firstVideoURL = appState.droppedFiles.first(where: { $0.detectedFormat?.category == .video })?.url
+        appState.openVideoToolbox(section: .gifWebP, videoURL: firstVideoURL)
+    }
+
+    static func routeToVideoAutoSubtitles(appState: AppState) {
+        let firstVideoURL = appState.droppedFiles.first(where: { $0.detectedFormat?.category == .video })?.url
+        appState.openVideoToolbox(section: .subtitles, videoURL: firstVideoURL)
+    }
+
+    static func runPipeline(
+        _ pipeline: AutomationPipeline,
+        appState: AppState,
+        coordinator: SmartBarPipelineCoordinator = .shared
+    ) {
+        coordinator.runPipeline(pipeline, appState: appState)
     }
 
     static func runStripPrivacyMetadata(appState: AppState) {
@@ -1313,16 +1453,153 @@ final class SmartBarSharePackageCoordinator: ObservableObject {
     }
 }
 
+@MainActor
+final class SmartBarPipelineCoordinator: ObservableObject {
+    static let shared = SmartBarPipelineCoordinator()
+
+    @Published private(set) var isRunning = false
+    private var activeTask: Task<Void, Never>?
+
+    func runPipeline(_ pipeline: AutomationPipeline, appState: AppState) {
+        guard !isRunning, !appState.droppedFiles.isEmpty else { return }
+
+        let compatibleFiles = appState.droppedFiles.filter {
+            SmartSuggestionEngine.isPipeline(pipeline, compatibleWith: $0)
+        }
+        guard !compatibleFiles.isEmpty else {
+            appState.dropFeedbackText = String(localized: "No queued files are compatible with \"\(pipeline.name)\".")
+            return
+        }
+
+        let interactive = appState.resolveInteractiveOutputDirectoryIfNeeded()
+        if interactive.cancelled { return }
+
+        var targets: [(file: DroppedFile, outputDir: URL)] = []
+        var unwritableDirs: [String] = []
+        for file in compatibleFiles {
+            let outDir = interactive.directory ?? OutputManager.resolveOutputDirectory(
+                for: file.url,
+                preference: appState.outputLocation,
+                customDirectory: appState.customOutputDirectory
+            )
+            if OutputManager.isOutputDirectoryValid(outDir) {
+                targets.append((file, outDir))
+            } else {
+                unwritableDirs.append("\(file.url.lastPathComponent) → \(outDir.path)")
+            }
+        }
+
+        if !unwritableDirs.isEmpty && targets.isEmpty {
+            appState.showError(
+                message: String(localized: "The destination folder is inaccessible or unwritable."),
+                details: unwritableDirs.joined(separator: "\n")
+            )
+            return
+        }
+
+        guard !targets.isEmpty else { return }
+
+        let snapshotTargets = targets
+        let targetCount = snapshotTargets.count
+        let resolveAppState: @MainActor @Sendable () -> AppState? = { [weak appState] in appState }
+
+        isRunning = true
+        appState.dropFeedbackText = targetCount == 1
+            ? String(localized: "Running pipeline \"\(pipeline.name)\" on \(snapshotTargets[0].file.url.lastPathComponent)...")
+            : String(localized: "Running pipeline \"\(pipeline.name)\" on \(targetCount) files...")
+
+        activeTask = Task { [weak self] in
+            var outputs: [URL] = []
+            var firstError: Error? = nil
+
+            for (idx, item) in snapshotTargets.enumerated() {
+                if Task.isCancelled { break }
+                do {
+                    let result = try await PipelineRunner.run(
+                        pipeline: pipeline,
+                        inputURL: item.file.url,
+                        outputDirectory: item.outputDir,
+                        collisionPolicy: .createUnique
+                    ) { _, stepMessage in
+                        Task { @MainActor in
+                            guard let appState = resolveAppState() else { return }
+                            if targetCount > 1 {
+                                appState.dropFeedbackText = "(\(idx + 1)/\(targetCount)) \(stepMessage)"
+                            } else {
+                                appState.dropFeedbackText = stepMessage
+                            }
+                        }
+                    }
+                    outputs.append(result.outputURL)
+
+                    if let appState = resolveAppState(), AppSettings.shared.saveConversionHistory {
+                        let inFmt = item.file.detectedFormat?.displayName ?? item.file.url.pathExtension.uppercased()
+                        let outSize = (try? FileManager.default.attributesOfItem(atPath: result.outputURL.path)[.size] as? Int64)
+                        appState.historyManager.addEntry(
+                            ConversionHistoryItem(
+                                inputFilename: item.file.url.lastPathComponent,
+                                inputFormatName: inFmt,
+                                outputFilename: result.outputURL.lastPathComponent,
+                                outputFormatName: result.outputFormat.displayName,
+                                status: .completed,
+                                inputSizeBytes: item.file.fileSize,
+                                outputSizeBytes: outSize,
+                                presetName: pipeline.name,
+                                outputURLPath: result.outputURL.path,
+                                inputURLPath: item.file.url.path,
+                                duration: result.duration,
+                                source: .manual
+                            )
+                        )
+                    }
+                } catch {
+                    if firstError == nil {
+                        firstError = error
+                    }
+                    break
+                }
+            }
+
+            self?.isRunning = false
+            self?.activeTask = nil
+
+            guard let appState = resolveAppState() else { return }
+            if let firstError {
+                if let convErr = firstError as? ConversionError {
+                    if case .cancelled = convErr {
+                        appState.dropFeedbackText = String(localized: "Pipeline cancelled")
+                        return
+                    }
+                    appState.showError(
+                        title: ErrorDetailsFormatter.title(for: convErr),
+                        message: convErr.userFacingMessage,
+                        suggestion: ErrorDetailsFormatter.suggestedAction(for: convErr),
+                        details: convErr.technicalDetails
+                    )
+                } else {
+                    appState.showError(message: firstError.localizedDescription)
+                }
+            } else if !outputs.isEmpty {
+                appState.dropFeedbackText = outputs.count == 1
+                    ? String(localized: "Pipeline saved: \(outputs[0].lastPathComponent)")
+                    : String(localized: "Pipeline saved \(outputs.count) files")
+            }
+        }
+    }
+}
+
 // MARK: - Contextual Smart Suggestion Bar View
 
 struct ContextualSmartBarView: View {
     @Environment(\.locale) private var locale
     @EnvironmentObject private var appState: AppState
     @ObservedObject private var presetManager = PresetManager.shared
+    @ObservedObject private var pipelineManager = PipelineManager.shared
     @ObservedObject private var transcriptionCoordinator = SmartBarTranscriptionCoordinator.shared
     @ObservedObject private var stitchCoordinator = SmartBarStitchCoordinator.shared
     @ObservedObject private var targetSizeCoordinator = SmartBarTargetCompressionCoordinator.shared
     @ObservedObject private var sharePackageCoordinator = SmartBarSharePackageCoordinator.shared
+    @ObservedObject private var pipelineCoordinator = SmartBarPipelineCoordinator.shared
     @State private var trimSheetFile: DroppedFile?
     @State private var showCustomTargetPopover = false
     @State private var customTargetMBInput = "10"
@@ -1331,8 +1608,19 @@ struct ContextualSmartBarView: View {
     @State private var packagePassword = ""
     @State private var packageConfirmPassword = ""
 
+    private var matchingPipelines: [AutomationPipeline] {
+        SmartSuggestionEngine.matchingPipelines(
+            for: appState.droppedFiles,
+            from: pipelineManager.pipelines
+        )
+    }
+
     private var plan: SmartSuggestionPlan {
-        SmartSuggestionEngine.suggest(for: appState.droppedFiles, locale: locale)
+        SmartSuggestionEngine.suggest(
+            for: appState.droppedFiles,
+            pipelines: pipelineManager.pipelines,
+            locale: locale
+        )
     }
 
     var body: some View {
@@ -1386,8 +1674,24 @@ struct ContextualSmartBarView: View {
         .goalOfficialDocumentPDF5MB,
         .goalStripPrivacyMetadata,
         .shareablePackage,
-        .batchRename
+        .batchRename,
+        .runPipeline
     ]
+
+    private func accessibilityIdentifier(for actionID: SmartSuggestionActionID) -> String {
+        switch actionID {
+        case .removeBackground:
+            return "smartBar.quickAction.removeBackground"
+        case .videoGif:
+            return "smartBar.quickAction.videoGif"
+        case .videoSubtitles:
+            return "smartBar.quickAction.videoSubtitles"
+        case .runPipeline:
+            return "smartBar.quickAction.pipeline"
+        default:
+            return "smartbar.action.\(actionID.rawValue)"
+        }
+    }
 
     private func shouldInsertGroupDivider(at index: Int, in actions: [ContextualSmartAction]) -> Bool {
         guard index > 0 && index < actions.count else { return false }
@@ -1423,6 +1727,27 @@ struct ContextualSmartBarView: View {
     @ViewBuilder
     private func actionControl(for action: ContextualSmartAction) -> some View {
         switch action.id {
+        case .removeBackground:
+            Menu {
+                Button(AppLocalization.string("Open in Image Toolbox (Remove Background)", locale: locale)) {
+                    SmartBarActionExecutor.routeToImageBackgroundRemoval(appState: appState)
+                }
+                Divider()
+                Button(AppLocalization.string("Remove Background Now (Transparent PNG)", locale: locale)) {
+                    SmartBarActionExecutor.runRemoveBackground(appState: appState)
+                }
+            } label: {
+                Label(action.title, systemImage: action.systemImage)
+                    .font(AppTheme.Typography.caption)
+                    .lineLimit(1)
+            }
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(!action.isEnabled || appState.isConverting)
+            .help(action.helpText)
+            .accessibilityLabel(action.title)
+            .accessibilityIdentifier(accessibilityIdentifier(for: action.id))
+
         case .resizeImages:
             Menu {
                 ForEach(SmartResizeOption.allCases) { option in
@@ -1702,6 +2027,46 @@ struct ContextualSmartBarView: View {
                 .frame(width: 260)
             }
 
+        case .runPipeline:
+            let matched = matchingPipelines
+            Menu {
+                ForEach(matched) { pipeline in
+                    Button {
+                        SmartBarActionExecutor.runPipeline(pipeline, appState: appState)
+                    } label: {
+                        if pipeline.isPinnedForQuickActions {
+                            Label(pipeline.name, systemImage: "pin.fill")
+                        } else {
+                            Label(pipeline.name, systemImage: "point.3.connected.trianglepath.dotted")
+                        }
+                    }
+                }
+                Divider()
+                Button(AppLocalization.string("Open in Pipelines...", locale: locale)) {
+                    if let top = matched.first {
+                        pipelineManager.selectedPipelineID = top.id
+                    }
+                    presetManager.requestedSection = .pipelines
+                    appState.selectedTab = .presets
+                }
+            } label: {
+                Label(
+                    pipelineCoordinator.isRunning
+                        ? AppLocalization.string("Running Pipeline...", locale: locale)
+                        : action.title,
+                    systemImage: action.systemImage
+                )
+                .font(AppTheme.Typography.caption)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            }
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(!action.isEnabled || appState.isConverting || pipelineCoordinator.isRunning)
+            .help(action.helpText)
+            .accessibilityLabel(action.title)
+            .accessibilityIdentifier(accessibilityIdentifier(for: action.id))
+
         default:
             if action.isPrimary {
                 Button {
@@ -1718,7 +2083,7 @@ struct ContextualSmartBarView: View {
                 .disabled(!action.isEnabled || appState.isConverting)
                 .help(action.helpText)
                 .accessibilityLabel(action.title)
-                .accessibilityIdentifier("smartbar.action.\(action.id.rawValue)")
+                .accessibilityIdentifier(accessibilityIdentifier(for: action.id))
             } else {
                 let isBusyTranscribing = (action.id == .transcribeSRT && transcriptionCoordinator.isTranscribing)
                 let isBusyCompressing = (
@@ -1743,7 +2108,7 @@ struct ContextualSmartBarView: View {
                 .disabled(!action.isEnabled || appState.isConverting || isBusyTranscribing || isBusyCompressing)
                 .help(action.helpText)
                 .accessibilityLabel(action.title)
-                .accessibilityIdentifier("smartbar.action.\(action.id.rawValue)")
+                .accessibilityIdentifier(accessibilityIdentifier(for: action.id))
             }
         }
     }
@@ -1770,6 +2135,10 @@ struct ContextualSmartBarView: View {
             }
         case .transcribeSRT:
             SmartBarActionExecutor.runTranscribeSRT(appState: appState)
+        case .videoGif:
+            SmartBarActionExecutor.routeToVideoGifWebP(appState: appState)
+        case .videoSubtitles:
+            SmartBarActionExecutor.routeToVideoAutoSubtitles(appState: appState)
         case .goalWhatsAppDiscord10MB:
             SmartBarActionExecutor.runWhatsAppDiscord10MB(appState: appState)
         case .goalOfficialDocumentPDF5MB:
@@ -1780,7 +2149,7 @@ struct ContextualSmartBarView: View {
             BatchRenamerSheetController.shared.open()
         case .convertAll:
             appState.convertAll()
-        case .resizeImages, .applySavedPreset, .stitchImages, .targetSizeCompress, .shareablePackage:
+        case .resizeImages, .applySavedPreset, .stitchImages, .targetSizeCompress, .shareablePackage, .runPipeline:
             break
         }
     }

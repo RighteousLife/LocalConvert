@@ -61672,6 +61672,856 @@
           }
         }
       }
+    },
+    "Check for Updates...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncellemeleri Denetle..."
+          }
+        }
+      }
+    },
+    "Check for updates on GitHub Releases": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for updates on GitHub Releases"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Releases'ta güncellemeleri denetle"
+          }
+        }
+      }
+    },
+    "Run Quick Action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Quick Action"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı İşlemi Çalıştır"
+          }
+        }
+      }
+    },
+    "Current Version: v%@ (Build %@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current Version: v%@ (Build %@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mevcut Sürüm: v%@ (Derleme %@)"
+          }
+        }
+      }
+    },
+    "Checking GitHub Releases...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking GitHub Releases..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Releases denetleniyor..."
+          }
+        }
+      }
+    },
+    "Waiting for a response from GitHub Releases.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for a response from GitHub Releases."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Releases'tan yanıt bekleniyor."
+          }
+        }
+      }
+    },
+    "Update Available": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Available"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncelleme Mevcut"
+          }
+        }
+      }
+    },
+    "Update Available: v%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Available: v%@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncelleme Mevcut: v%@"
+          }
+        }
+      }
+    },
+    "View the full release notes and download assets on GitHub Releases.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View the full release notes and download assets on GitHub Releases."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tam sürüm notlarını ve indirme dosyalarını GitHub Releases üzerinde görüntüleyin."
+          }
+        }
+      }
+    },
+    "Up to Date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to Date"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncel"
+          }
+        }
+      }
+    },
+    "Last checked: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last checked: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son denetleme: %@"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden Dene"
+          }
+        }
+      }
+    },
+    "Check Now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Now"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi Denetle"
+          }
+        }
+      }
+    },
+    "All conversions run 100% offline. Only this manual check contacts GitHub Releases.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All conversions run 100% offline. Only this manual check contacts GitHub Releases."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm dönüştürme işlemleri tamamen çevrimdışı çalışır. Yalnızca bu el ile yapılan denetleme GitHub Releases ile iletişim kurar."
+          }
+        }
+      }
+    },
+    "If macOS Gatekeeper blocks a manually downloaded release:": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If macOS Gatekeeper blocks a manually downloaded release:"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS Gatekeeper elle indirilen bir sürümü engellerse:"
+          }
+        }
+      }
+    },
+    "Check Again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Again"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekrar Denetle"
+          }
+        }
+      }
+    },
+    "Download on GitHub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download on GitHub"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub'da İndir"
+          }
+        }
+      }
+    },
+    "GitHub API rate limit reached. Please try again later or visit GitHub Releases directly.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API rate limit reached. Please try again later or visit GitHub Releases directly."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API istek sınırına ulaşıldı. Lütfen daha sonra tekrar deneyin veya doğrudan GitHub Releases sayfasını ziyaret edin."
+          }
+        }
+      }
+    },
+    "No internet connection. LocalConvert runs offline, and checking for updates requires an internet connection.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No internet connection. LocalConvert runs offline, and checking for updates requires an internet connection."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İnternet bağlantısı yok. LocalConvert çevrimdışı çalışır ve güncelleme denetimi için internet bağlantısı gerekir."
+          }
+        }
+      }
+    },
+    "The update check timed out while contacting GitHub Releases. Please try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update check timed out while contacting GitHub Releases. Please try again."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Releases ile bağlantı kurulurken güncelleme denetimi zaman aşımına uğradı. Lütfen tekrar deneyin."
+          }
+        }
+      }
+    },
+    "Could not reach GitHub Releases. Please check your network connection and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not reach GitHub Releases. Please check your network connection and try again."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Releases'a ulaşılamadı. Lütfen ağ bağlantınızı kontrol edip tekrar deneyin."
+          }
+        }
+      }
+    },
+    "Latest Version": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest Version"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Son Sürüm"
+          }
+        }
+      }
+    },
+    "Release Notes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release Notes"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm Notları"
+          }
+        }
+      }
+    },
+    "Update check failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update check failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncelleme denetimi başarısız"
+          }
+        }
+      }
+    },
+    "Unable to check for updates right now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to check for updates right now."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu anda güncellemeler denetlenemiyor."
+          }
+        }
+      }
+    },
+    "Copy Terminal command": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Terminal command"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal komutunu kopyala"
+          }
+        }
+      }
+    },
+    "Open in Image Toolbox (Remove Background)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Image Toolbox (Remove Background)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image Toolbox'ta Aç (Arka Planı Kaldır)"
+          }
+        }
+      }
+    },
+    "Remove Background Now (Transparent PNG)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Background Now (Transparent PNG)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka Planı Şimdi Kaldır (Şeffaf PNG)"
+          }
+        }
+      }
+    },
+    "Create GIF / WebP": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create GIF / WebP"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF / WebP Oluştur"
+          }
+        }
+      }
+    },
+    "Open Video Toolbox to create an animated GIF or WebP loop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Video Toolbox to create an animated GIF or WebP loop"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hareketli GIF veya WebP döngüsü oluşturmak için Video Toolbox'ı aç"
+          }
+        }
+      }
+    },
+    "Auto-Subtitles (.srt)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Subtitles (.srt)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik Altyazı (.srt)"
+          }
+        }
+      }
+    },
+    "Open Video Toolbox Auto-Subtitles to generate, edit, or burn .srt subtitles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Video Toolbox Auto-Subtitles to generate, edit, or burn .srt subtitles"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ".srt altyazı oluşturmak, düzenlemek veya videoya gömmek için Video Toolbox Otomatik Altyazı'yı aç"
+          }
+        }
+      }
+    },
+    "Run Pipeline: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Pipeline: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışını Çalıştır: %@"
+          }
+        }
+      }
+    },
+    "Run a matching automation pipeline on queued files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run a matching automation pipeline on queued files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuyruktaki dosyalar üzerinde eşleşen bir otomasyon iş akışı çalıştır"
+          }
+        }
+      }
+    },
+    "Open in Pipelines...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Pipelines..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışlarında Aç..."
+          }
+        }
+      }
+    },
+    "Running Pipeline...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running Pipeline..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışı Çalıştırılıyor..."
+          }
+        }
+      }
+    },
+    "No queued files are compatible with \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No queued files are compatible with \"%@\"."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuyruktaki hiçbir dosya \"%@\" ile uyumlu değil."
+          }
+        }
+      }
+    },
+    "Running pipeline \"%@\" on %@...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running pipeline \"%@\" on %@..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" iş akışı %@ üzerinde çalıştırılıyor..."
+          }
+        }
+      }
+    },
+    "Running pipeline \"%@\" on %lld files...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running pipeline \"%@\" on %lld files..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" iş akışı %lld dosya üzerinde çalıştırılıyor..."
+          }
+        }
+      }
+    },
+    "Pipeline cancelled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline cancelled"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışı iptal edildi"
+          }
+        }
+      }
+    },
+    "Pipeline saved: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline saved: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışı kaydedildi: %@"
+          }
+        }
+      }
+    },
+    "Pipeline saved %lld files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline saved %lld files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışı %lld dosya kaydetti"
+          }
+        }
+      }
+    },
+    "Retry Failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry Failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başarısızları Yeniden Dene"
+          }
+        }
+      }
+    },
+    "Re-enqueue all failed jobs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-enqueue all failed jobs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm başarısız işleri yeniden kuyruğa al"
+          }
+        }
+      }
+    },
+    "Retry failed jobs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry failed jobs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başarısız işleri yeniden dene"
+          }
+        }
+      }
+    },
+    "Run pinned %@ '%@' on 1 file requested via URL?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run pinned %@ '%@' on 1 file requested via URL?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL ile istenen 1 dosya üzerinde sabitlenmiş %@ '%@' çalıştırılsın mı?"
+          }
+        }
+      }
+    },
+    "Run pinned %@ '%@' on %lld files requested via URL?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run pinned %@ '%@' on %lld files requested via URL?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL ile istenen %lld dosya üzerinde sabitlenmiş %@ '%@' çalıştırılsın mı?"
+          }
+        }
+      }
+    },
+    "Video orientations differ across clips; normalization re-encoding required.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video orientations differ across clips; normalization re-encoding required."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klipler arasında video yönleri farklı; normalleştirme için yeniden kodlama gerekiyor."
+          }
+        }
+      }
+    },
+    "Automation pipeline '%@' could not be found.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automation pipeline '%@' could not be found."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "'%@' otomasyon iş akışı bulunamadı."
+          }
+        }
+      }
+    },
+    "Shrink file size with ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrink file size with ${applicationName}"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya boyutunu ${applicationName} ile küçült"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

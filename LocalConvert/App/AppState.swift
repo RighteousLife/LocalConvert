@@ -777,6 +777,20 @@ final class AppState: ObservableObject {
         selectedTab = .audioWorkspace
     }
 
+    /// Navigates directly to Image Toolbox and optionally activates a specific section or ensures an image URL is queued.
+    public func openImageToolbox(section: ImageToolboxSection? = nil, imageURL: URL? = nil) {
+        if let imageURL {
+            let std = imageURL.standardizedFileURL
+            if !droppedFiles.contains(where: { $0.url.standardizedFileURL == std }) {
+                addFiles(urls: [imageURL])
+            }
+        }
+        if let section {
+            imageToolboxStore.selectedSection = section
+        }
+        selectedTab = .imageToolbox
+    }
+
     /// Navigates directly to Video Toolbox and optionally activates a specific section or video URL.
     public func openVideoToolbox(section: VideoToolboxSection? = nil, videoURL: URL? = nil) {
         if let section {

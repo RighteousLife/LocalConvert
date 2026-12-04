@@ -119,6 +119,7 @@ enum IntentSubtitleFormat: String, AppEnum, CaseIterable, Sendable {
 struct ConvertFileIntent: AppIntent {
     static let title: LocalizedStringResource = "Convert File"
     static let description = IntentDescription("Converts a file or batch locally using LocalConvert without modifying the original source.")
+    static let isDiscoverable: Bool = false
 
     @Parameter(title: "Files", description: "Files to convert.")
     var files: [IntentFile]
@@ -419,7 +420,7 @@ struct RunPipelineIntent: AppIntent {
         }
 
         guard let resolvedPipeline = available.first(where: { $0.id == pipeline.id }) else {
-            throw LocalConvertIntentError.presetNotFound(pipeline.name)
+            throw LocalConvertIntentError.pipelineNotFound(pipeline.name)
         }
 
         var outputs: [IntentFile] = []

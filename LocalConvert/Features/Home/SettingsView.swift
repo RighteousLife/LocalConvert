@@ -1131,19 +1131,36 @@ private struct AboutSettingsSection: View {
 
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: AppTheme.Spacing.sm) {
+                    aboutCheckUpdatesButton
                     aboutGitHubButton
                     aboutLicensesButton
                     aboutFormatsButton
                 }
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                     HStack(spacing: AppTheme.Spacing.sm) {
+                        aboutCheckUpdatesButton
                         aboutGitHubButton
-                        aboutLicensesButton
                     }
-                    aboutFormatsButton
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        aboutLicensesButton
+                        aboutFormatsButton
+                    }
                 }
             }
         }
+    }
+
+    private var aboutCheckUpdatesButton: some View {
+        Button {
+            UpdateCheckSheetController.shared.presentAndCheck()
+        } label: {
+            Label("Check for Updates...", systemImage: "arrow.clockwise.circle")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel("Check for updates on GitHub Releases")
+        .accessibilityIdentifier("settings.about.checkUpdates")
     }
 
     private var aboutGitHubButton: some View {

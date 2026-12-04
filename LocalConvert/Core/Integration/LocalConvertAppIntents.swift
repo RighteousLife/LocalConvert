@@ -1,7 +1,7 @@
 import Foundation
 import AppIntents
 import UniformTypeIdentifiers
-import os.log
+import os
 
 // MARK: - AppIntents Errors
 
@@ -11,6 +11,7 @@ enum LocalConvertIntentError: Error, LocalizedError, CustomLocalizedStringResour
     case unrecognizedFileFormat(String)
     case unsupportedConversion(from: FileFormat, to: FileFormat)
     case presetNotFound(String)
+    case pipelineNotFound(String)
     case incompatiblePreset(presetName: String, details: String)
     case outputDirectoryNotWritable(String)
     case conversionFailed(String)
@@ -27,6 +28,8 @@ enum LocalConvertIntentError: Error, LocalizedError, CustomLocalizedStringResour
             return "Converting from \(from.displayName) to \(to.displayName) is not supported."
         case .presetNotFound(let name):
             return "Saved preset '\(name)' could not be found."
+        case .pipelineNotFound(let name):
+            return "Automation pipeline '\(name)' could not be found."
         case .incompatiblePreset(let presetName, let details):
             return "Preset '\(presetName)' cannot be applied: \(details)"
         case .outputDirectoryNotWritable(let path):
@@ -493,19 +496,68 @@ enum LocalConvertIntentSupport {
     }
 
     @MainActor
+    static func makeTransientConversionManager(
+        registry: ConversionRegistry
+    ) -> (manager: ConversionManager, cleanupDirectory: URL) {
+        let queueDir = AppStoragePaths.cachesDirectory
+            .appendingPathComponent("AppIntentsQueue", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try? FileManager.default.createDirectory(at: queueDir, withIntermediateDirectories: true)
+        let queueStore = PersistentQueueStore(
+            fileURL: queueDir.appendingPathComponent(PersistentQueueStore.defaultFilename, isDirectory: false)
+        )
+        let manager = ConversionManager(
+            registry: registry,
+            historyManager: .shared,
+            queueStore: queueStore,
+            restoreQueueOnInit: false
+        )
+        return (manager, queueDir)
+    }
+
+    @MainActor
     static func runJob(
         _ job: ConversionJob,
         conversionManager: ConversionManager
     ) async throws -> ConversionResult {
+        try Task.checkCancellation()
+
+        struct SubmissionState: Sendable {
+            var didSubmit: Bool = false
+            var cancelledBeforeSubmit: Bool = false
+        }
+        let stateLock = OSAllocatedUnfairLock(initialState: SubmissionState())
+
         let status: ConversionJobStatus = await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
+                let shouldSubmit = stateLock.withLock { state -> Bool in
+                    if Task.isCancelled || state.cancelledBeforeSubmit {
+                        state.cancelledBeforeSubmit = true
+                        return false
+                    }
+                    state.didSubmit = true
+                    return true
+                }
+                guard shouldSubmit else {
+                    continuation.resume(returning: .cancelled)
+                    return
+                }
                 conversionManager.submit(job: job) { finalStatus in
                     continuation.resume(returning: finalStatus)
                 }
             }
         } onCancel: {
-            Task { @MainActor in
-                conversionManager.cancel(jobId: job.id)
+            let needsCancel = stateLock.withLock { state -> Bool in
+                if state.didSubmit {
+                    return true
+                }
+                state.cancelledBeforeSubmit = true
+                return false
+            }
+            if needsCancel {
+                Task { @MainActor in
+                    conversionManager.cancel(jobId: job.id)
+                }
             }
         }
 
@@ -593,11 +645,20 @@ struct ConvertFilesIntent: AppIntent {
         }
 
         let manager: ConversionManager
+        let transientQueueDir: URL?
         if let conversionManager {
             manager = conversionManager
+            transientQueueDir = nil
         } else {
-            manager = await MainActor.run {
-                ConversionManager(registry: registry, historyManager: .shared)
+            let created = await MainActor.run {
+                LocalConvertIntentSupport.makeTransientConversionManager(registry: registry)
+            }
+            manager = created.manager
+            transientQueueDir = created.cleanupDirectory
+        }
+        defer {
+            if let transientQueueDir {
+                try? FileManager.default.removeItem(at: transientQueueDir)
             }
         }
 
@@ -705,11 +766,20 @@ struct RunSavedPresetIntent: AppIntent {
         }
 
         let manager: ConversionManager
+        let transientQueueDir: URL?
         if let conversionManager {
             manager = conversionManager
+            transientQueueDir = nil
         } else {
-            manager = await MainActor.run {
-                ConversionManager(registry: registry, historyManager: .shared)
+            let created = await MainActor.run {
+                LocalConvertIntentSupport.makeTransientConversionManager(registry: registry)
+            }
+            manager = created.manager
+            transientQueueDir = created.cleanupDirectory
+        }
+        defer {
+            if let transientQueueDir {
+                try? FileManager.default.removeItem(at: transientQueueDir)
             }
         }
 
@@ -801,7 +871,7 @@ struct LocalConvertShortcuts: AppShortcutsProvider {
             intent: ReduceFileSizeIntent(),
             phrases: [
                 "Reduce file size with \(.applicationName)",
-                "Compress file with \(.applicationName)"
+                "Shrink file size with \(.applicationName)"
             ],
             shortTitle: "Reduce File Size",
             systemImageName: "gauge.with.dots.needle.33percent"

@@ -16,6 +16,7 @@ struct ContentView: View {
     @ObservedObject var folderAnalyzerController: FolderSpaceAnalyzerSheetController
     @ObservedObject var reduceFileSizeController: ReduceFileSizeSheetController
     @ObservedObject var textAndArchiveController: TextAndArchiveUtilityController
+    @ObservedObject var updateCheckController: UpdateCheckSheetController
     let metadataManager: MetadataManager
 
     init(
@@ -28,6 +29,7 @@ struct ContentView: View {
         folderAnalyzerController: FolderSpaceAnalyzerSheetController = .shared,
         reduceFileSizeController: ReduceFileSizeSheetController = .shared,
         textAndArchiveController: TextAndArchiveUtilityController = .shared,
+        updateCheckController: UpdateCheckSheetController = .shared,
         metadataManager: MetadataManager = .shared
     ) {
         self.undoCoordinator = undoCoordinator
@@ -39,6 +41,7 @@ struct ContentView: View {
         self.folderAnalyzerController = folderAnalyzerController
         self.reduceFileSizeController = reduceFileSizeController
         self.textAndArchiveController = textAndArchiveController
+        self.updateCheckController = updateCheckController
         self.metadataManager = metadataManager
     }
 
@@ -155,6 +158,10 @@ struct ContentView: View {
         }
         .sheet(isPresented: $textAndArchiveController.isPresented) {
             TextAndArchiveUtilitySheetView(controller: textAndArchiveController)
+                .preferredColorScheme(preferredColorScheme)
+        }
+        .sheet(isPresented: $updateCheckController.isPresented) {
+            UpdateCheckSheetView(checker: .shared, controller: updateCheckController)
                 .preferredColorScheme(preferredColorScheme)
         }
     }

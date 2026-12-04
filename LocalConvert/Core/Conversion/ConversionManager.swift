@@ -419,6 +419,7 @@ final class ConversionManager: ObservableObject {
     
     func clearFailedJobs() {
         activeJobs.removeAll { job in
+            guard tasks[job.id] == nil else { return false }
             switch jobStatuses[job.id] {
             case .failed, .cancelled:
                 let id = job.id
@@ -432,6 +433,7 @@ final class ConversionManager: ObservableObject {
                 return false
             }
         }
+        persistActiveQueueSnapshot()
     }
     
     func applyRetentionPolicies(
@@ -446,7 +448,8 @@ final class ConversionManager: ObservableObject {
 
         var idsToRemove = Set<UUID>()
         for job in activeJobs {
-            guard let completedDate = jobCompletedTimes[job.id] else { continue }
+            guard tasks[job.id] == nil,
+                  let completedDate = jobCompletedTimes[job.id] else { continue }
             let status = jobStatuses[job.id]
 
             switch status {
@@ -556,6 +559,51 @@ final class ConversionManager: ObservableObject {
         queue.enqueue(job: newJob)
         return newJob
     }
+
+    /// Re-enqueues only failed jobs as fresh `ConversionJob` instances in a single batch,
+    /// preserving destination, preset/options, provenance, and LC-001 collision-safe output handling
+    /// while leaving completed and cancelled jobs untouched.
+    @discardableResult
+    func retryFailedJobs(using queue: ConversionQueue, batchID: UUID? = nil) -> [ConversionJob] {
+        let targetJobs = failedJobs.filter { job in
+            guard tasks[job.id] == nil else { return false }
+            if let batchID {
+                return job.batchID == batchID
+            }
+            return true
+        }
+        guard !targetJobs.isEmpty else { return [] }
+
+        let targetIDs = Set(targetJobs.map(\.id))
+        let retriedJobs = targetJobs.map { oldJob in
+            ConversionJob(
+                id: UUID(),
+                inputURLs: oldJob.inputURLs,
+                inputFormat: oldJob.inputFormat,
+                outputFormat: oldJob.outputFormat,
+                outputDirectory: oldJob.outputDirectory,
+                options: oldJob.options,
+                batchID: oldJob.batchID,
+                presetName: oldJob.presetName,
+                source: oldJob.source,
+                watchFolderRuleID: oldJob.watchFolderRuleID,
+                watchFolderRuleName: oldJob.watchFolderRuleName
+            )
+        }
+
+        for id in targetIDs {
+            jobStatuses.removeValue(forKey: id)
+            jobStartedTimes.removeValue(forKey: id)
+            jobCompletedTimes.removeValue(forKey: id)
+            jobResults.removeValue(forKey: id)
+            jobErrors.removeValue(forKey: id)
+        }
+        activeJobs.removeAll { targetIDs.contains($0.id) }
+        persistActiveQueueSnapshot()
+
+        queue.enqueue(jobs: retriedJobs)
+        return retriedJobs
+    }
     
     // MARK: - Private
     
@@ -564,6 +612,7 @@ final class ConversionManager: ObservableObject {
         onComplete: (@MainActor @Sendable (ConversionJobStatus) -> Void)? = nil
     ) async {
         defer {
+            tasks.removeValue(forKey: job.id)
             if let status = jobStatuses[job.id] {
                 // Record history only if enabled
                 if settings.saveConversionHistory {
@@ -628,6 +677,7 @@ final class ConversionManager: ObservableObject {
                 onComplete?(status)
             } else {
                 persistActiveQueueSnapshot()
+                onComplete?(.cancelled)
             }
         }
         

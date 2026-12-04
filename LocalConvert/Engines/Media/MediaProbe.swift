@@ -95,6 +95,7 @@ struct MediaProbe: Sendable {
                 let bitRate = rawStream.bit_rate.flatMap { Int64($0) }
                 let sampleRate = rawStream.sample_rate.flatMap { Int($0) }
                 let isAttachedPic = (rawStream.disposition?["attached_pic"] == 1)
+                let rotationDegrees = parseRotationDegrees(from: rawStream)
                 
                 let streamInfo = MediaStreamInfo(
                     index: rawStream.index,
@@ -108,7 +109,8 @@ struct MediaProbe: Sendable {
                     sampleRate: sampleRate,
                     channels: rawStream.channels,
                     duration: streamDuration,
-                    isAttachedPic: isAttachedPic
+                    isAttachedPic: isAttachedPic,
+                    rotationDegrees: rotationDegrees
                 )
                 streams.append(streamInfo)
             }
@@ -128,6 +130,21 @@ struct MediaProbe: Sendable {
             bitRate: bitRate,
             streams: streams
         )
+    }
+
+    static func parseRotationDegrees(from rawStream: FFprobeStreamDTO) -> Int {
+        let sideDataRotation = rawStream.side_data_list?.compactMap(\.rotation).first
+        let tagRotation: Double? = rawStream.tags?["rotate"].flatMap { Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            ?? rawStream.tags?.first(where: { $0.key.lowercased() == "rotate" }).flatMap {
+                Double($0.value.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+        return normalizedRotationDegrees(sideDataRotation ?? tagRotation)
+    }
+
+    static func normalizedRotationDegrees(_ rawRotation: Double?) -> Int {
+        guard let rawRotation, rawRotation.isFinite else { return 0 }
+        let snapped = Int((rawRotation / 90.0).rounded()) * 90
+        return ((snapped % 360) + 360) % 360
     }
     
     /// Validates an output file created by FFmpeg to ensure it has valid media streams and non-zero duration

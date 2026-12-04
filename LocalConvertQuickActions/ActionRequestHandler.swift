@@ -191,9 +191,28 @@ enum QuickActionURLRouter: Sendable {
             .appendingPathComponent("quick-actions-manifest.json", isDirectory: false)
     }
 
+    static let maxManifestBytes: Int64 = 256 * 1024
+
     static func loadPinnedShortcuts(from url: URL = defaultManifestURL) -> [QuickActionPinnedShortcut] {
-        guard FileManager.default.fileExists(atPath: url.path),
-              let data = try? Data(contentsOf: url) else {
+        let standardizedURL = url.standardizedFileURL
+        let parentDir = standardizedURL.deletingLastPathComponent()
+
+        var parentStat = Darwin.stat()
+        guard Darwin.lstat(parentDir.path, &parentStat) == 0,
+              (parentStat.st_mode & S_IFMT) == S_IFDIR else {
+            return []
+        }
+
+        var fileStat = Darwin.stat()
+        guard Darwin.lstat(standardizedURL.path, &fileStat) == 0,
+              (fileStat.st_mode & S_IFMT) == S_IFREG,
+              fileStat.st_size >= 0,
+              Int64(fileStat.st_size) <= maxManifestBytes else {
+            return []
+        }
+
+        guard let data = try? Data(contentsOf: standardizedURL),
+              Int64(data.count) <= maxManifestBytes else {
             return []
         }
         let decoder = JSONDecoder()
@@ -201,7 +220,21 @@ enum QuickActionURLRouter: Sendable {
         guard let manifest = try? decoder.decode(QuickActionPinnedManifest.self, from: data) else {
             return []
         }
-        return Array(manifest.items.prefix(10))
+        let filtered = manifest.items.compactMap { item -> QuickActionPinnedShortcut? in
+            let kind = item.kind.trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard (kind == "preset" || kind == "pipeline"), !name.isEmpty else {
+                return nil
+            }
+            return QuickActionPinnedShortcut(
+                id: item.id,
+                name: name,
+                kind: kind,
+                icon: item.icon,
+                subtitle: item.subtitle
+            )
+        }
+        return Array(filtered.prefix(8))
     }
 
     static func hostApplicationURL(
@@ -357,7 +390,7 @@ final class ActionRequestHandler: NSObject, NSExtensionRequestHandling {
             : String(localized: "\(validURLs.count) selected files")
 
         alert.addButton(withTitle: String(localized: "Open in LocalConvert"))
-        let shown = Array(pinned.prefix(5))
+        let shown = Array(pinned.prefix(8))
         for item in shown {
             alert.addButton(withTitle: item.name)
         }

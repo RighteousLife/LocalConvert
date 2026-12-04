@@ -67,6 +67,7 @@ final class PresetManager: ObservableObject {
             selectedPresetId = store.userPresets.first?.id
         }
         objectWillChange.send()
+        QuickActionsFavoritesManifestStore.syncPinnedItems(presets: store.userPresets, pipelines: PipelineManager.shared.pipelines)
         recordPresetUndo(type: .presetDelete, title: "Delete Preset", before: before, after: store.userPresets)
     }
 
@@ -83,6 +84,7 @@ final class PresetManager: ObservableObject {
         updated.name = trimmed
         store.save(updated)
         objectWillChange.send()
+        QuickActionsFavoritesManifestStore.syncPinnedItems(presets: store.userPresets, pipelines: PipelineManager.shared.pipelines)
         recordPresetUndo(type: .presetSave, title: "Rename Preset \"\(trimmed)\"", before: before, after: store.userPresets)
         return true
     }
@@ -120,6 +122,7 @@ final class PresetManager: ObservableObject {
                     self.selectedPresetId = restored.first?.id
                 }
                 self.objectWillChange.send()
+                QuickActionsFavoritesManifestStore.syncPinnedItems(presets: restored, pipelines: PipelineManager.shared.pipelines)
             }
         )
         let prev = pendingUndoChain
@@ -135,6 +138,7 @@ final class PresetManager: ObservableObject {
         store.resetToDefaults()
         selectedPresetId = store.userPresets.first?.id
         objectWillChange.send()
+        QuickActionsFavoritesManifestStore.syncPinnedItems(presets: store.userPresets, pipelines: PipelineManager.shared.pipelines)
         recordPresetUndo(type: .presetReset, title: "Reset Presets to Defaults", before: before, after: store.userPresets)
     }
 

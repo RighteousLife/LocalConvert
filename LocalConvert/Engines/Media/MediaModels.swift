@@ -29,6 +29,23 @@ struct MediaStreamInfo: Sendable, Codable, Equatable {
     
     let duration: Double?
     var isAttachedPic: Bool = false
+    var rotationDegrees: Int = 0
+
+    var isQuarterTurnRotated: Bool {
+        rotationDegrees == 90 || rotationDegrees == 270
+    }
+
+    var displayWidth: Int? {
+        isQuarterTurnRotated ? height : width
+    }
+
+    var displayHeight: Int? {
+        isQuarterTurnRotated ? width : height
+    }
+
+    static func evenDimension(_ value: Int) -> Int {
+        max(2, (value / 2) * 2)
+    }
 }
 
 // MARK: - Media Info (Probed metadata)
@@ -63,7 +80,7 @@ struct MediaInfo: Sendable, Codable, Equatable {
     }
     
     var primaryVideoStream: MediaStreamInfo? {
-        videoStreams.first
+        videoStreams.first(where: { !$0.isAttachedPic }) ?? videoStreams.first
     }
     
     var primaryAudioStream: MediaStreamInfo? {
@@ -106,6 +123,11 @@ struct FFprobeOutputDTO: Codable {
     let format: FFprobeFormatDTO?
 }
 
+struct FFprobeSideDataDTO: Codable {
+    let side_data_type: String?
+    let rotation: Double?
+}
+
 struct FFprobeStreamDTO: Codable {
     let index: Int
     let codec_name: String?
@@ -120,6 +142,8 @@ struct FFprobeStreamDTO: Codable {
     let duration: String?
     let bit_rate: String?
     let disposition: [String: Int]?
+    let side_data_list: [FFprobeSideDataDTO]?
+    let tags: [String: String]?
 }
 
 struct FFprobeFormatDTO: Codable {

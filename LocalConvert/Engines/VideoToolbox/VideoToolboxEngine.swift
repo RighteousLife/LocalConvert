@@ -120,10 +120,19 @@ enum VideoToolboxEngine: Sendable {
         let tempOut = scratchDir.appendingPathComponent("compressed.mp4")
         var args: [String] = ["-y", "-i", request.inputURL.path]
 
+        let videoStream = info.primaryVideoStream
+        let displayW = videoStream?.displayWidth ?? videoStream?.width
+        let displayH = videoStream?.displayHeight ?? videoStream?.height
+
         if let maxH = request.resolution.maxHeight,
-           let srcH = info.primaryVideoStream?.height,
+           let srcH = displayH,
            srcH > maxH {
-            args += ["-vf", "scale=-2:\(maxH)"]
+            let evenMaxH = MediaStreamInfo.evenDimension(maxH)
+            args += ["-vf", "scale=-2:\(evenMaxH),format=yuv420p"]
+        } else if let displayW, let displayH, (displayW % 2 != 0 || displayH % 2 != 0) {
+            let evenW = MediaStreamInfo.evenDimension(displayW)
+            let evenH = MediaStreamInfo.evenDimension(displayH)
+            args += ["-vf", "scale=\(evenW):\(evenH),format=yuv420p"]
         }
 
         args += ["-c:v", selectedEncoder]
@@ -220,6 +229,10 @@ enum VideoToolboxEngine: Sendable {
                 mismatchReason = String(localized: "Resolutions differ across clips; normalization re-encoding required.")
                 break
             }
+            if v?.rotationDegrees != firstVideo?.rotationDegrees {
+                mismatchReason = String(localized: "Video orientations differ across clips; normalization re-encoding required.")
+                break
+            }
             if info.hasAudio != firstHasAudio || (firstHasAudio && info.primaryAudioStream?.codecName != firstAudio?.codecName) {
                 mismatchReason = String(localized: "Audio streams differ across clips; normalization re-encoding required.")
                 break
@@ -277,8 +290,9 @@ enum VideoToolboxEngine: Sendable {
                 operationName: "Lossless video merge"
             )
         } else {
-            let targetW = max(64, ((compat.clipInfos.first?.primaryVideoStream?.width ?? 1280) / 2) * 2)
-            let targetH = max(64, ((compat.clipInfos.first?.primaryVideoStream?.height ?? 720) / 2) * 2)
+            let firstStream = compat.clipInfos.first?.primaryVideoStream
+            let targetW = max(64, MediaStreamInfo.evenDimension(firstStream?.displayWidth ?? firstStream?.width ?? 1280))
+            let targetH = max(64, MediaStreamInfo.evenDimension(firstStream?.displayHeight ?? firstStream?.height ?? 720))
             let anyAudio = compat.clipInfos.contains(where: \.hasAudio)
             let allHaveAudio = compat.clipInfos.allSatisfy(\.hasAudio)
 
@@ -367,7 +381,7 @@ enum VideoToolboxEngine: Sendable {
         }
 
         let safeFPS = max(1, min(30, request.fps))
-        let safeWidth = max(64, (request.maxWidth / 2) * 2)
+        let safeWidth = max(64, MediaStreamInfo.evenDimension(request.maxWidth))
         let scratchDir = makeScratchDirectory(prefix: "LocalConvert-VTAnim")
         try FileManager.default.createDirectory(at: scratchDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: scratchDir) }

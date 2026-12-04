@@ -162,7 +162,7 @@ struct LiveIOPMSleepAssertionBackend: SleepAssertionBackend {
             reason as CFString,
             &assertionID
         )
-        return status == kIOReturnSuccess ? assertionID : nil
+        return (status == kIOReturnSuccess && assertionID != IOPMAssertionID(kIOPMNullAssertionID)) ? assertionID : nil
     }
 
     func releaseAssertion(_ id: IOPMAssertionID) {

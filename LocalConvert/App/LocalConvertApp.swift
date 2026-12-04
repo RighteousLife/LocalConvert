@@ -250,6 +250,7 @@ struct LocalConvertApp: App {
     @ObservedObject private var folderAnalyzerController = FolderSpaceAnalyzerSheetController.shared
     @ObservedObject private var reduceFileSizeController = ReduceFileSizeSheetController.shared
     @ObservedObject private var textAndArchiveController = TextAndArchiveUtilityController.shared
+    @ObservedObject private var updateCheckController = UpdateCheckSheetController.shared
     @ObservedObject private var voiceRecorder = QuickVoiceRecorderService.shared
     @StateObject private var escapeMonitor = EscapeCancelMonitor()
 
@@ -369,6 +370,7 @@ struct LocalConvertApp: App {
                 folderAnalyzerController: folderAnalyzerController,
                 reduceFileSizeController: reduceFileSizeController,
                 textAndArchiveController: textAndArchiveController,
+                updateCheckController: updateCheckController,
                 metadataManager: uitestingMetadataManager ?? MetadataManager.shared
             )
                 .environmentObject(appState)
@@ -411,6 +413,10 @@ struct LocalConvertApp: App {
                             win.setFrame(frame, display: true)
                         }
                     } else if !isTesting {
+                        QuickActionsFavoritesManifestStore.syncPinnedItems(
+                            presets: PresetManager.shared.presets,
+                            pipelines: PipelineManager.shared.pipelines
+                        )
                         appState.watchFolderManager.reconcileAndStartEnabledRules()
                         Task {
                             await Self.bootstrapUndoCoordinator(appState: appState, undoCoordinator: undoCoordinator)
@@ -430,7 +436,10 @@ struct LocalConvertApp: App {
                     presenting: urlSchemeCoordinator.pendingConversionRequest
                 ) { request in
                     let count = request.stagedURLs.count
-                    Button(count == 1 ? String(localized: "Convert File") : String(localized: "Convert \(count) Files")) {
+                    let confirmTitle = request.quickActionID != nil
+                        ? String(localized: "Run Quick Action")
+                        : (count == 1 ? String(localized: "Convert File") : String(localized: "Convert \(count) Files"))
+                    Button(confirmTitle) {
                         urlSchemeCoordinator.confirmPendingConversion(appState: appState)
                     }
                     .accessibilityIdentifier("url_scheme.confirm_button")
@@ -449,6 +458,12 @@ struct LocalConvertApp: App {
             height: uitestingWindowSize?.height ?? AppTheme.Layout.defaultWindowHeight
         )
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates...") {
+                    updateCheckController.presentAndCheck()
+                }
+            }
+
             CommandGroup(replacing: .appSettings) {
                 Button("Settings...") {
                     AppLifecycleManager.shared.restoreOrActivateMainWindow(selectTab: .settings, appState: appState)
@@ -691,7 +706,8 @@ struct LocalConvertApp: App {
             isDuplicateFinderPresented: duplicateFinderController.isPresented,
             isTextAndArchivePresented: textAndArchiveController.isPresented,
             isFolderAnalyzerPresented: folderAnalyzerController.isPresented,
-            isReduceFileSizePresented: reduceFileSizeController.isPresented
+            isReduceFileSizePresented: reduceFileSizeController.isPresented,
+            isUpdateCheckPresented: updateCheckController.isPresented
         )
     }
 
@@ -704,7 +720,8 @@ struct LocalConvertApp: App {
         isDuplicateFinderPresented: Bool,
         isTextAndArchivePresented: Bool,
         isFolderAnalyzerPresented: Bool = false,
-        isReduceFileSizePresented: Bool = false
+        isReduceFileSizePresented: Bool = false,
+        isUpdateCheckPresented: Bool = false
     ) -> Bool {
         monitorBlocked
             || isMediaViewerPresented
@@ -714,6 +731,7 @@ struct LocalConvertApp: App {
             || isTextAndArchivePresented
             || isFolderAnalyzerPresented
             || isReduceFileSizePresented
+            || isUpdateCheckPresented
     }
 
     private var isEscapeCancelShortcutEnabled: Bool {

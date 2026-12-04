@@ -204,6 +204,17 @@ struct JobsSummaryHeaderView: View {
 
             if failedCount > 0 {
                 Button {
+                    appState.conversionManager.retryFailedJobs(using: appState.conversionQueue)
+                } label: {
+                    Label("Retry Failed", systemImage: "arrow.clockwise")
+                }
+                .controlSize(.small)
+                .buttonStyle(.borderedProminent)
+                .help("Re-enqueue all failed jobs")
+                .accessibilityLabel("Retry failed jobs")
+                .accessibilityIdentifier("jobs.retryFailed")
+
+                Button {
                     if failedCount > 1 {
                         showingClearFailedAlert = true
                     } else {

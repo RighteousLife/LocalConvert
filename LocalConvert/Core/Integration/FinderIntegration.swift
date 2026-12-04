@@ -104,17 +104,26 @@ struct PendingURLConversionRequest: Identifiable, Equatable, Sendable {
     let sourceURL: URL
     let stagedURLs: [URL]
     let rejectedEntries: [RejectedSchemePath]
+    let quickActionKind: String?
+    let quickActionID: UUID?
+    let quickActionName: String?
 
     init(
         id: UUID = UUID(),
         sourceURL: URL,
         stagedURLs: [URL],
-        rejectedEntries: [RejectedSchemePath] = []
+        rejectedEntries: [RejectedSchemePath] = [],
+        quickActionKind: String? = nil,
+        quickActionID: UUID? = nil,
+        quickActionName: String? = nil
     ) {
         self.id = id
         self.sourceURL = sourceURL
         self.stagedURLs = stagedURLs
         self.rejectedEntries = rejectedEntries
+        self.quickActionKind = quickActionKind
+        self.quickActionID = quickActionID
+        self.quickActionName = quickActionName
     }
 
     var resolvedFilenames: [String] {
@@ -673,13 +682,22 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
             lastRejectedEntries = batch.rejectedEntries
             switch batch.action {
             case .open:
+                var stagedQuickActionPrompt = false
                 if let qaKind = batch.quickActionKind, let qaID = batch.quickActionID,
-                   dispatchPinnedQuickAction(kind: qaKind, id: qaID, validURLs: batch.validURLs, appState: appState) {
-                    // Handled pinned Preset / Pipeline dispatch cleanly
+                   dispatchPinnedQuickAction(
+                       kind: qaKind,
+                       id: qaID,
+                       validURLs: batch.validURLs,
+                       rejectedEntries: batch.rejectedEntries,
+                       sourceURL: url,
+                       appState: appState
+                   ) {
+                    // Pinned Preset / Pipeline is staged for explicit LC-002 user confirmation.
+                    stagedQuickActionPrompt = true
                 } else {
                     appState.addFiles(urls: batch.validURLs)
                 }
-                if !batch.rejectedEntries.isEmpty {
+                if !stagedQuickActionPrompt && !batch.rejectedEntries.isEmpty {
                     let count = batch.rejectedEntries.count
                     let summary = batch.rejectedEntries.map { "\($0.displayName): \($0.error.localizedDescription)" }.joined(separator: "\n")
                     appState.showError(
@@ -706,10 +724,50 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
         kind: String,
         id: UUID,
         validURLs: [URL],
+        rejectedEntries: [RejectedSchemePath] = [],
+        sourceURL: URL,
         appState: AppState
     ) -> Bool {
         guard !validURLs.isEmpty else { return false }
-        if kind == "preset", let preset = PresetManager.shared.presets.first(where: { $0.id == id }) {
+
+        let resolvedName: String?
+        if kind == "preset",
+           let preset = PresetManager.shared.presets.first(where: { $0.id == id && $0.isPinnedForQuickActions }) {
+            resolvedName = preset.name
+        } else if kind == "pipeline",
+                  let pipeline = PipelineManager.shared.pipeline(id: id),
+                  pipeline.isPinnedForQuickActions {
+            resolvedName = pipeline.name
+        } else {
+            resolvedName = nil
+        }
+
+        guard let actionName = resolvedName else {
+            logger.warning("Ignored unpinned or unknown Quick Action URL target (kind: \(kind, privacy: .public), id: \(id.uuidString, privacy: .public))")
+            return false
+        }
+
+        stageConversionRequest(
+            sourceURL: sourceURL,
+            validURLs: validURLs,
+            rejectedEntries: rejectedEntries,
+            quickActionKind: kind,
+            quickActionID: id,
+            quickActionName: actionName
+        )
+        return true
+    }
+
+    @discardableResult
+    private func executeConfirmedPinnedQuickAction(
+        kind: String,
+        id: UUID,
+        validURLs: [URL],
+        appState: AppState
+    ) -> Bool {
+        guard !validURLs.isEmpty else { return false }
+        if kind == "preset",
+           let preset = PresetManager.shared.presets.first(where: { $0.id == id && $0.isPinnedForQuickActions }) {
             let report = PresetManager.shared.executor.execute(
                 preset: preset,
                 inputURLs: validURLs,
@@ -726,7 +784,9 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
             }
             return true
         }
-        if kind == "pipeline", let pipeline = PipelineManager.shared.pipeline(id: id) {
+        if kind == "pipeline",
+           let pipeline = PipelineManager.shared.pipeline(id: id),
+           pipeline.isPinnedForQuickActions {
             PipelineManager.shared.selectedPipelineID = pipeline.id
             PresetManager.shared.requestedSection = .pipelines
             appState.selectedTab = .presets
@@ -757,17 +817,23 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
             }
             return true
         }
+        appState.addFiles(urls: validURLs)
         return false
     }
 
     private func stageConversionRequest(
         sourceURL: URL,
         validURLs: [URL],
-        rejectedEntries: [RejectedSchemePath]
+        rejectedEntries: [RejectedSchemePath],
+        quickActionKind: String? = nil,
+        quickActionID: UUID? = nil,
+        quickActionName: String? = nil
     ) {
         guard !validURLs.isEmpty else { return }
 
-        if let existing = pendingConversionRequest {
+        if let existing = pendingConversionRequest,
+           existing.quickActionKind == quickActionKind,
+           existing.quickActionID == quickActionID {
             var mergedURLs = existing.stagedURLs
             var seen = Set(mergedURLs.map { $0.standardizedFileURL.path })
             for candidate in validURLs {
@@ -780,13 +846,19 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
                 id: existing.id,
                 sourceURL: sourceURL,
                 stagedURLs: mergedURLs,
-                rejectedEntries: mergedRejected
+                rejectedEntries: mergedRejected,
+                quickActionKind: quickActionKind,
+                quickActionID: quickActionID,
+                quickActionName: quickActionName
             )
         } else {
             pendingConversionRequest = PendingURLConversionRequest(
                 sourceURL: sourceURL,
                 stagedURLs: validURLs,
-                rejectedEntries: rejectedEntries
+                rejectedEntries: rejectedEntries,
+                quickActionKind: quickActionKind,
+                quickActionID: quickActionID,
+                quickActionName: quickActionName
             )
         }
         isConfirmationPresented = true
@@ -800,6 +872,14 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
         }
         pendingConversionRequest = nil
         isConfirmationPresented = false
+        if let qaKind = request.quickActionKind, let qaID = request.quickActionID {
+            return executeConfirmedPinnedQuickAction(
+                kind: qaKind,
+                id: qaID,
+                validURLs: request.stagedURLs,
+                appState: appState
+            )
+        }
         appState.addFiles(urls: request.stagedURLs)
         appState.convertAll()
         return true
@@ -816,7 +896,18 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
         let listed = filenames.prefix(maxListed).map { "• \($0)" }.joined(separator: "\n")
         let overflow = filenames.count > maxListed ? "\n…and \(filenames.count - maxListed) more" : ""
         let fileWord = filenames.count == 1 ? "file" : "files"
-        var body = "Start converting \(filenames.count) \(fileWord) requested via URL?\n\n\(listed)\(overflow)"
+        var body: String
+        if let kind = request.quickActionKind, let actionName = request.quickActionName {
+            let kindLabel = kind == "pipeline"
+                ? String(localized: "Automation Pipeline")
+                : String(localized: "Saved Preset")
+            let header = filenames.count == 1
+                ? String(localized: "Run pinned \(kindLabel) '\(actionName)' on 1 file requested via URL?")
+                : String(localized: "Run pinned \(kindLabel) '\(actionName)' on \(filenames.count) files requested via URL?")
+            body = "\(header)\n\n\(listed)\(overflow)"
+        } else {
+            body = "Start converting \(filenames.count) \(fileWord) requested via URL?\n\n\(listed)\(overflow)"
+        }
         if !request.rejectedEntries.isEmpty {
             let skippedCount = request.rejectedEntries.count
             let skippedWord = skippedCount == 1 ? "path was" : "paths were"

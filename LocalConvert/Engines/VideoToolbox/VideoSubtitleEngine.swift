@@ -341,17 +341,20 @@ enum VideoSubtitleEngine: Sendable {
             let (ffmpeg, ffprobe) = try await VideoToolboxEngine.resolveTools()
             let info = try await MediaProbe.probe(url: videoURL, ffprobePath: ffprobe)
             guard let videoStream = info.primaryVideoStream,
-                  let width = videoStream.width,
-                  let height = videoStream.height,
-                  width > 0, height > 0 else {
+                  let displayW = videoStream.displayWidth ?? videoStream.width,
+                  let displayH = videoStream.displayHeight ?? videoStream.height,
+                  displayW > 0, displayH > 0 else {
                 throw ConversionError.invalidInput("'\(videoURL.lastPathComponent)' does not have valid video dimensions.")
             }
+
+            let evenW = MediaStreamInfo.evenDimension(displayW)
+            let evenH = MediaStreamInfo.evenDimension(displayH)
 
             progress(.determinate(0.25, message: String(localized: "Rendering subtitle overlays...")))
             let concatURL = try prepareStyledOverlayConcatFile(
                 cues: cues,
-                videoWidth: width,
-                videoHeight: height,
+                videoWidth: evenW,
+                videoHeight: evenH,
                 fontSizePreset: request.fontSize,
                 visualStyle: request.visualStyle,
                 in: scratchDir
@@ -366,7 +369,7 @@ enum VideoSubtitleEngine: Sendable {
                 "-y",
                 "-i", videoURL.path,
                 "-f", "concat", "-safe", "0", "-i", concatURL.path,
-                "-filter_complex", "[0:v][1:v]overlay=0:\(overlayY):shortest=1:eof_action=pass[vout]",
+                "-filter_complex", "[0:v]scale=\(evenW):\(evenH)[base];[base][1:v]overlay=(W-w)/2:\(overlayY):shortest=1:eof_action=pass,format=yuv420p[vout]",
                 "-map", "[vout]",
                 "-c:v", vEnc,
                 "-b:v", "6000k"
@@ -414,8 +417,10 @@ enum VideoSubtitleEngine: Sendable {
         visualStyle: VideoSubtitleVisualStyle,
         in tempRoot: URL
     ) throws -> URL {
-        let safeW = max(64, (videoWidth / 2) * 2)
-        let stripH = max(56, min(max(64, (videoHeight / 2) * 2), Int((Double(videoHeight) * fontSizePreset.stripHeightRatio / 2.0).rounded() * 2)))
+        let safeW = MediaStreamInfo.evenDimension(videoWidth)
+        let evenH = MediaStreamInfo.evenDimension(videoHeight)
+        let scaledStrip = Int((Double(evenH) * fontSizePreset.stripHeightRatio / 2.0).rounded()) * 2
+        let stripH = MediaStreamInfo.evenDimension(min(evenH, max(min(56, evenH), scaledStrip)))
 
         let blankURL = tempRoot.appendingPathComponent("vt_sub_blank.png")
         try writeOverlayPNG(text: nil, width: safeW, height: stripH, visualStyle: visualStyle, to: blankURL)
@@ -471,8 +476,14 @@ enum VideoSubtitleEngine: Sendable {
         }
         context.clear(CGRect(x: 0, y: 0, width: width, height: height))
 
-        if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let fontSize = CGFloat(max(14.0, min(44.0, Double(height) * 0.22)))
+        if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, width >= 4, height >= 4 {
+            let horizontalMargin = min(16.0, max(2.0, CGFloat(width) * 0.1))
+            let verticalMargin = min(8.0, max(1.0, CGFloat(height) * 0.1))
+            let availW = max(1.0, CGFloat(width) - horizontalMargin)
+            let availH = max(1.0, CGFloat(height) - verticalMargin)
+
+            let maxFontForStrip = max(8.0, availH * 0.75)
+            let fontSize = CGFloat(min(maxFontForStrip, max(14.0, min(44.0, Double(height) * 0.22))))
             let font = CTFontCreateWithName("HelveticaNeue-Bold" as CFString, fontSize, nil)
             var alignment = CTTextAlignment.center
             let alignSetting = CTParagraphStyleSetting(
@@ -496,8 +507,8 @@ enum VideoSubtitleEngine: Sendable {
                 throw ConversionError.engineExecutionFailed("Failed to construct subtitle attributed string.", underlyingError: nil)
             }
             let framesetter = CTFramesetterCreateWithAttributedString(attrString)
-            let maxTextWidth = CGFloat(max(32, width - 32))
-            let maxTextHeight = CGFloat(max(24, height - 16))
+            let maxTextWidth = max(1.0, availW - min(16.0, availW * 0.2))
+            let maxTextHeight = max(1.0, availH - min(8.0, availH * 0.2))
             let measuredSize = CTFramesetterSuggestFrameSizeWithConstraints(
                 framesetter,
                 CFRange(location: 0, length: CFAttributedStringGetLength(attrString)),
@@ -506,14 +517,17 @@ enum VideoSubtitleEngine: Sendable {
                 nil
             )
 
-            let boxW = min(CGFloat(width - 16), ceil(measuredSize.width) + 26)
-            let boxH = min(CGFloat(height - 8), ceil(measuredSize.height) + 12)
-            let boxX = (CGFloat(width) - boxW) / 2.0
-            let boxY: CGFloat = 10.0
+            let padX = min(13.0, max(1.0, (availW - min(availW, ceil(measuredSize.width))) / 2.0))
+            let padY = min(6.0, max(1.0, (availH - min(availH, ceil(measuredSize.height))) / 2.0))
+            let boxW = max(1.0, min(availW, ceil(measuredSize.width) + padX * 2.0))
+            let boxH = max(1.0, min(availH, ceil(measuredSize.height) + padY * 2.0))
+            let boxX = max(0.0, (CGFloat(width) - boxW) / 2.0)
+            let boxY = max(0.0, min(10.0, (CGFloat(height) - boxH) / 2.0))
             let bgRect = CGRect(x: boxX, y: boxY, width: boxW, height: boxH)
 
             if visualStyle == .backdropBox {
-                let bgPath = CGPath(roundedRect: bgRect, cornerWidth: 8, cornerHeight: 8, transform: nil)
+                let corner = min(8.0, min(boxW, boxH) / 4.0)
+                let bgPath = CGPath(roundedRect: bgRect, cornerWidth: corner, cornerHeight: corner, transform: nil)
                 context.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 0.74))
                 context.addPath(bgPath)
                 context.fillPath()
@@ -521,15 +535,19 @@ enum VideoSubtitleEngine: Sendable {
                 context.setShadow(offset: CGSize(width: 0, height: -1.5), blur: 3.0, color: CGColor(red: 0, green: 0, blue: 0, alpha: 0.85))
             }
 
-            let textRect = bgRect.insetBy(dx: 10, dy: 5)
-            let textPath = CGPath(rect: textRect, transform: nil)
-            let frame = CTFramesetterCreateFrame(
-                framesetter,
-                CFRange(location: 0, length: CFAttributedStringGetLength(attrString)),
-                textPath,
-                nil
-            )
-            CTFrameDraw(frame, context)
+            let insetX = min(10.0, max(0.0, (bgRect.width - 1.0) / 2.0))
+            let insetY = min(5.0, max(0.0, (bgRect.height - 1.0) / 2.0))
+            let textRect = bgRect.insetBy(dx: insetX, dy: insetY)
+            if textRect.width > 0, textRect.height > 0 {
+                let textPath = CGPath(rect: textRect, transform: nil)
+                let frame = CTFramesetterCreateFrame(
+                    framesetter,
+                    CFRange(location: 0, length: CFAttributedStringGetLength(attrString)),
+                    textPath,
+                    nil
+                )
+                CTFrameDraw(frame, context)
+            }
         }
 
         guard let cgImage = context.makeImage(),
