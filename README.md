@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/RighteousLife/LocalConvert/releases/latest">Latest Release</a> ·
-  <a href="https://github.com/RighteousLife/LocalConvert/releases/tag/v2.0.1">v2.0.1</a> ·
+  <a href="https://github.com/RighteousLife/LocalConvert/releases/tag/v2.1.0">v2.1.0</a> ·
   <a href="#showcase">Showcase</a> ·
   <a href="#features">Features</a> ·
   <a href="#supported-formats">Formats</a> ·
@@ -27,16 +27,16 @@ LocalConvert is a native macOS application built with **Swift and SwiftUI** for 
 
 Your files stay on your Mac. All file conversions, OCR, speech transcription, Vision background removal, redaction, pipelines, and metadata workflows run **100% locally offline** with **zero background telemetry or analytics**, and the released application does not require Homebrew, Python, or separate command-line tools. Network access is strictly **opt-in** and occurs only when you explicitly click **Check for Updates** or confirm rendering an `http`/`https` web page in **URL to PDF**.
 
-**Latest tagged release: LocalConvert 2.0.1 (`arm64` DMG & ZIP).** Newer automation features (Video Toolbox Studio, Vision Background Removal, Multi-Step Automation Pipelines, expanded Apple Shortcuts, and Pinned Finder Quick Actions) are live on `main` ahead of the next release tag.
+**LocalConvert 2.1.0 is available as a self-contained Apple Silicon DMG & ZIP**, adding Video Toolbox Studio & Offline Auto-Subtitles, zero-bloat Vision Background Removal & optional CoreML Super-Resolution, Multi-Step Automation Pipelines, Apple Shortcuts (`AppIntents`), Finder Quick Actions Pinned Favorites, Energy-Aware Queue controls, and a built-in GitHub Update Checker.
 
 ## Download
 
-### LocalConvert 2.0.1
+### LocalConvert 2.1.0
 
-- **[Download the Apple Silicon DMG](https://github.com/RighteousLife/LocalConvert/releases/download/v2.0.1/LocalConvert-2.0.1-arm64.dmg)**
-- **[Download the Apple Silicon ZIP](https://github.com/RighteousLife/LocalConvert/releases/download/v2.0.1/LocalConvert-2.0.1-arm64.zip)**
-- **[Verify the SHA-256 checksums](https://github.com/RighteousLife/LocalConvert/releases/download/v2.0.1/SHA256SUMS.txt)**
-- **[View the v2.0.1 release](https://github.com/RighteousLife/LocalConvert/releases/tag/v2.0.1)**
+- **[Download the Apple Silicon DMG](https://github.com/RighteousLife/LocalConvert/releases/download/v2.1.0/LocalConvert-2.1.0-arm64.dmg)**
+- **[Download the Apple Silicon ZIP](https://github.com/RighteousLife/LocalConvert/releases/download/v2.1.0/LocalConvert-2.1.0-arm64.zip)**
+- **[Verify the SHA-256 checksums](https://github.com/RighteousLife/LocalConvert/releases/download/v2.1.0/SHA256SUMS.txt)**
+- **[View the v2.1.0 release](https://github.com/RighteousLife/LocalConvert/releases/tag/v2.1.0)**
 
 **Requirements:** Apple Silicon Mac (`arm64`), macOS 15.0 or later.
 
@@ -146,7 +146,7 @@ See [docs/FORMAT_COMPATIBILITY.md](docs/FORMAT_COMPATIBILITY.md) for full read/w
 
 ## Installation
 
-1. Download `LocalConvert-2.0.1-arm64.dmg` (or `LocalConvert-2.0.1-arm64.zip`) from [GitHub Releases](https://github.com/RighteousLife/LocalConvert/releases/latest).
+1. Download `LocalConvert-2.1.0-arm64.dmg` (or `LocalConvert-2.1.0-arm64.zip`) from [GitHub Releases](https://github.com/RighteousLife/LocalConvert/releases/latest).
 2. Open the DMG.
 3. Drag **LocalConvert** to **Applications**.
 4. Open LocalConvert from Applications or Spotlight.
