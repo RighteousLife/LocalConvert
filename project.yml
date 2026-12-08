@@ -102,11 +102,38 @@ targets:
             NSSendFileTypes:
               - com.adobe.pdf
         CFBundleDocumentTypes:
+          - CFBundleTypeName: LocalConvert Pipeline
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - com.localconvert.pipeline
+          - CFBundleTypeName: LocalConvert Preset
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - com.localconvert.preset
           - CFBundleTypeName: Supported Conversion Files
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes:
               - public.item
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.localconvert.pipeline
+            UTTypeDescription: LocalConvert Automation Pipeline
+            UTTypeConformsTo:
+              - public.json
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - lcpipeline
+          - UTTypeIdentifier: com.localconvert.preset
+            UTTypeDescription: LocalConvert Preset
+            UTTypeConformsTo:
+              - public.json
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - lcpreset
     sources:
       - path: LocalConvert
         excludes:

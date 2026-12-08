@@ -8,6 +8,30 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
+			<string>LocalConvert Pipeline</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.localconvert.pipeline</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>LocalConvert Preset</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.localconvert.preset</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
 			<string>Supported Conversion Files</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
@@ -217,5 +241,44 @@
 	</array>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>LocalConvert uses on-device speech recognition to transcribe audio and video files locally into text or subtitles without sending data off your Mac.</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>LocalConvert Automation Pipeline</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.localconvert.pipeline</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>lcpipeline</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>LocalConvert Preset</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.localconvert.preset</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>lcpreset</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

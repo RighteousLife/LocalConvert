@@ -50,12 +50,23 @@ struct MenuBarCompatiblePreset: Identifiable, Sendable {
     var totalCount: Int { validation.totalCount }
 }
 
+struct MenuBarCompatiblePipeline: Identifiable, Sendable {
+    let pipeline: AutomationPipeline
+    let isPinned: Bool
+    let compatibleCount: Int
+    let totalCount: Int
+
+    var id: UUID { pipeline.id }
+    var isFullyCompatible: Bool { totalCount > 0 && compatibleCount == totalCount }
+}
+
 @MainActor
 final class MenuBarDropSession: ObservableObject {
 
     @Published private(set) var stagedFileURLs: [URL] = []
     @Published private(set) var rejectedEntries: [MenuBarRejectedDropEntry] = []
     @Published private(set) var compatiblePresets: [MenuBarCompatiblePreset] = []
+    @Published private(set) var compatiblePipelines: [MenuBarCompatiblePipeline] = []
     @Published private(set) var isPopoverPresented: Bool = false
 
     var stagedFilenames: [String] {
@@ -181,10 +192,56 @@ final class MenuBarDropSession: ObservableObject {
         return indexedMatches.map(\.item)
     }
 
+    nonisolated static func filterCompatiblePipelines(
+        for fileURLs: [URL],
+        pipelines: [AutomationPipeline],
+        fileDetector: FileDetector = FileDetector()
+    ) -> [MenuBarCompatiblePipeline] {
+        guard !fileURLs.isEmpty, !pipelines.isEmpty else { return [] }
+
+        let droppedFiles: [DroppedFile] = fileURLs.map {
+            DroppedFile(url: $0, detectionResult: fileDetector.detect(url: $0))
+        }
+        let total = droppedFiles.count
+
+        var indexedMatches: [(index: Int, item: MenuBarCompatiblePipeline)] = []
+        for (index, pipeline) in pipelines.enumerated() {
+            guard !pipeline.enabledSteps.isEmpty else { continue }
+            let compatibleCount = droppedFiles.filter {
+                SmartSuggestionEngine.isPipeline(pipeline, compatibleWith: $0)
+            }.count
+            guard compatibleCount > 0 else { continue }
+            indexedMatches.append(
+                (
+                    index,
+                    MenuBarCompatiblePipeline(
+                        pipeline: pipeline,
+                        isPinned: pipeline.isPinnedForQuickActions,
+                        compatibleCount: compatibleCount,
+                        totalCount: total
+                    )
+                )
+            )
+        }
+
+        indexedMatches.sort { lhs, rhs in
+            if lhs.item.isPinned != rhs.item.isPinned {
+                return lhs.item.isPinned && !rhs.item.isPinned
+            }
+            if lhs.item.isFullyCompatible != rhs.item.isFullyCompatible {
+                return lhs.item.isFullyCompatible && !rhs.item.isFullyCompatible
+            }
+            return lhs.index < rhs.index
+        }
+
+        return indexedMatches.map(\.item)
+    }
+
     @discardableResult
     func stageDroppedURLs(
         _ urls: [URL],
         presets: [SavedPreset],
+        pipelines: [AutomationPipeline] = [],
         validator: PresetValidator = PresetValidator(),
         registry: ConversionRegistry = .shared,
         fileDetector: FileDetector = FileDetector()
@@ -202,6 +259,11 @@ final class MenuBarDropSession: ObservableObject {
             validator: validator,
             fileDetector: fileDetector,
             registry: registry
+        )
+        compatiblePipelines = Self.filterCompatiblePipelines(
+            for: result.validURLs,
+            pipelines: pipelines,
+            fileDetector: fileDetector
         )
         isPopoverPresented = result.hasValidFiles || result.hasRejectedFiles
         return result
@@ -247,6 +309,97 @@ final class MenuBarDropSession: ObservableObject {
         return report
     }
 
+    @discardableResult
+    func executePipeline(
+        _ pipeline: AutomationPipeline,
+        appState: AppState,
+        fileDetector: FileDetector = FileDetector()
+    ) async -> [URL] {
+        guard !stagedFileURLs.isEmpty else {
+            clearStagedDrop()
+            return []
+        }
+
+        let recheck = Self.validateDroppedURLs(
+            stagedFileURLs,
+            fileDetector: fileDetector
+        )
+        clearStagedDrop()
+        guard !recheck.validURLs.isEmpty else {
+            return []
+        }
+
+        let compatibleURLs = recheck.validURLs.filter { url in
+            let dropped = DroppedFile(url: url, detectionResult: fileDetector.detect(url: url))
+            return SmartSuggestionEngine.isPipeline(pipeline, compatibleWith: dropped)
+        }
+        guard !compatibleURLs.isEmpty else {
+            appState.dropFeedbackText = String(localized: "No dropped files are compatible with \"\(pipeline.name)\".")
+            return []
+        }
+
+        let interactive = appState.resolveInteractiveOutputDirectoryIfNeeded()
+        if interactive.cancelled { return [] }
+
+        appState.dropFeedbackText = compatibleURLs.count == 1
+            ? String(localized: "Running \"\(pipeline.name)\" on \(compatibleURLs[0].lastPathComponent)...")
+            : String(localized: "Running \"\(pipeline.name)\" on \(compatibleURLs.count) files...")
+
+        var outputURLs: [URL] = []
+        do {
+            for inputURL in compatibleURLs {
+                try Task.checkCancellation()
+                let outDir = interactive.directory ?? OutputManager.resolveOutputDirectory(
+                    for: inputURL,
+                    preference: appState.outputLocation,
+                    customDirectory: appState.customOutputDirectory
+                )
+                try OutputReservationCoordinator.validateWritableDirectory(outDir)
+                let res = try await PipelineRunner.run(
+                    pipeline: pipeline,
+                    inputURL: inputURL,
+                    outputDirectory: outDir,
+                    collisionPolicy: .createUnique
+                )
+                outputURLs.append(res.outputURL)
+
+                if AppSettings.shared.saveConversionHistory {
+                    let inFmt = fileDetector.detect(url: inputURL).bestFormat?.displayName ?? inputURL.pathExtension.uppercased()
+                    let inSize = (try? FileManager.default.attributesOfItem(atPath: inputURL.path)[.size] as? Int64) ?? 0
+                    let outSize = (try? FileManager.default.attributesOfItem(atPath: res.outputURL.path)[.size] as? Int64)
+                    appState.historyManager.addEntry(
+                        ConversionHistoryItem(
+                            inputFilename: inputURL.lastPathComponent,
+                            inputFormatName: inFmt,
+                            outputFilename: res.outputURL.lastPathComponent,
+                            outputFormatName: res.outputFormat.displayName,
+                            status: .completed,
+                            inputSizeBytes: inSize,
+                            outputSizeBytes: outSize,
+                            presetName: pipeline.name,
+                            outputURLPath: res.outputURL.path,
+                            inputURLPath: inputURL.path,
+                            duration: res.duration,
+                            source: .manual
+                        )
+                    )
+                }
+            }
+
+            if !outputURLs.isEmpty {
+                appState.dropFeedbackText = outputURLs.count == 1
+                    ? String(localized: "Pipeline saved: \(outputURLs[0].lastPathComponent)")
+                    : String(localized: "Pipeline saved \(outputURLs.count) files")
+            }
+        } catch is CancellationError {
+            appState.dropFeedbackText = String(localized: "Pipeline cancelled")
+        } catch {
+            appState.showError(message: error.localizedDescription)
+        }
+
+        return outputURLs
+    }
+
     func openInConvertTab(appState: AppState, activateWindow: Bool = true) {
         let urls = stagedFileURLs
         clearStagedDrop()
@@ -267,6 +420,7 @@ final class MenuBarDropSession: ObservableObject {
         stagedFileURLs = []
         rejectedEntries = []
         compatiblePresets = []
+        compatiblePipelines = []
         isPopoverPresented = false
     }
 }
@@ -276,6 +430,7 @@ final class MenuBarDropSession: ObservableObject {
 struct MenuBarDropPopoverView: View {
     @ObservedObject var session: MenuBarDropSession
     let onSelectPreset: (SavedPreset) -> Void
+    var onSelectPipeline: ((AutomationPipeline) -> Void)? = nil
     let onOpenInConvertTab: () -> Void
     let onCancel: () -> Void
 
@@ -394,23 +549,44 @@ struct MenuBarDropPopoverView: View {
                         .font(AppTheme.Typography.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
 
-                    if session.compatiblePresets.isEmpty {
+                    if session.compatiblePresets.isEmpty && session.compatiblePipelines.isEmpty {
                         Text("No saved presets match these files. Open in Convert Tab to pick an output format.")
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        ScrollView {
-                            VStack(spacing: AppTheme.Spacing.xs) {
-                                ForEach(session.compatiblePresets) { item in
-                                    MenuBarPresetRowButton(
-                                        item: item,
-                                        onSelect: { onSelectPreset(item.preset) }
-                                    )
+                        if !session.compatiblePresets.isEmpty {
+                            ScrollView {
+                                VStack(spacing: AppTheme.Spacing.xs) {
+                                    ForEach(session.compatiblePresets) { item in
+                                        MenuBarPresetRowButton(
+                                            item: item,
+                                            onSelect: { onSelectPreset(item.preset) }
+                                        )
+                                    }
                                 }
                             }
+                            .frame(maxHeight: 140)
                         }
-                        .frame(maxHeight: 165)
+
+                        if !session.compatiblePipelines.isEmpty {
+                            Text("Pinned & Quick Pipelines")
+                                .font(AppTheme.Typography.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .padding(.top, AppTheme.Spacing.xxs)
+
+                            ScrollView {
+                                VStack(spacing: AppTheme.Spacing.xs) {
+                                    ForEach(session.compatiblePipelines) { item in
+                                        MenuBarPipelineRowButton(
+                                            item: item,
+                                            onSelect: { onSelectPipeline?(item.pipeline) }
+                                        )
+                                    }
+                                }
+                            }
+                            .frame(maxHeight: 120)
+                        }
                     }
                 }
             }
@@ -504,6 +680,65 @@ private struct MenuBarPresetRowButton: View {
     }
 }
 
+private struct MenuBarPipelineRowButton: View {
+    let item: MenuBarCompatiblePipeline
+    let onSelect: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: onSelect) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Image(systemName: item.isPinned ? "pin.fill" : "flowchart.fill")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.Colors.accent)
+
+                Text(item.pipeline.name)
+                    .font(AppTheme.Typography.subheadline)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+
+                Spacer(minLength: AppTheme.Spacing.xs)
+
+                if !item.isFullyCompatible {
+                    Text(verbatim: "\(item.compatibleCount)/\(item.totalCount)")
+                        .font(AppTheme.Typography.monoCaption)
+                        .foregroundStyle(.secondary)
+                }
+
+                let stepCount = item.pipeline.enabledSteps.count
+                AppStatusBadge(
+                    text: stepCount == 1
+                        ? String(localized: "1 step")
+                        : String(localized: "\(stepCount) steps"),
+                    tint: AppTheme.Colors.accent,
+                    style: .rounded
+                )
+            }
+            .padding(.horizontal, AppTheme.Spacing.sm)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                isHovered
+                    ? AppTheme.Colors.accentTint.opacity(0.65)
+                    : AppTheme.Colors.cardBackground.opacity(0.85)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                    .strokeBorder(
+                        isHovered ? AppTheme.Colors.accent.opacity(0.45) : AppTheme.Colors.cardBorder,
+                        lineWidth: 1
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(String(localized: "Run pipeline \(item.pipeline.name)"))
+        .accessibilityIdentifier("menubar.drop.pipeline.\(item.pipeline.id.uuidString)")
+    }
+}
+
 // MARK: - Menu Bar View
 
 struct MenuBarView: View {
@@ -550,6 +785,14 @@ struct MenuBarView: View {
                         }
                     }
 
+                    ForEach(dropSession.compatiblePipelines) { item in
+                        Button(String(localized: "Run Pipeline \(item.pipeline.name)")) {
+                            Task { @MainActor in
+                                _ = await dropSession.executePipeline(item.pipeline, appState: appState)
+                            }
+                        }
+                    }
+
                     if dropSession.hasStagedFiles {
                         Button("Open in Convert Tab") {
                             dropSession.openInConvertTab(appState: appState)
@@ -586,6 +829,32 @@ struct MenuBarView: View {
 
             Button("Capture Screen Text (OCR)") {
                 triggerScreenTextOCR()
+            }
+
+            Menu("Clipboard Quick Actions") {
+                Button("Remove Background → Copy PNG") {
+                    ClipboardQuickActionService.triggerRemoveBackground(appState: appState)
+                }
+                Button("Convert Clipboard Image → WebP") {
+                    ClipboardQuickActionService.triggerConvert(to: .webp, appState: appState)
+                }
+                Button("Convert Clipboard Image → PNG") {
+                    ClipboardQuickActionService.triggerConvert(to: .png, appState: appState)
+                }
+                Button("Convert Clipboard Image → JPEG") {
+                    ClipboardQuickActionService.triggerConvert(to: .jpeg, appState: appState)
+                }
+                Divider()
+                Button("Clipboard Image Text (OCR)") {
+                    ClipboardQuickActionService.triggerOCR(appState: appState)
+                }
+            }
+            .disabled(!ClipboardQuickActionService.hasImageOnPasteboard())
+
+            Button("Show Floating Drop Shelf") {
+                let next = !AppSettings.shared.dropShelfEnabled
+                AppSettings.shared.dropShelfEnabled = next
+                DropShelfPanelController.shared.syncVisibility(enabled: next, appState: appState)
             }
 
             Button(voiceRecorder.isRecording ? String(localized: "Stop Voice Memo Recording") : String(localized: "Record Voice Memo")) {
@@ -889,13 +1158,16 @@ final class MenuBarManager: NSObject, NSPopoverDelegate {
     func handleDroppedFileURLs(
         _ urls: [URL],
         presets: [SavedPreset]? = nil,
+        pipelines: [AutomationPipeline]? = nil,
         registry: ConversionRegistry = .shared,
         fileDetector: FileDetector = FileDetector()
     ) -> MenuBarDropValidationResult {
         let availablePresets = presets ?? PresetManager.shared.presets
+        let availablePipelines = pipelines ?? PipelineManager.shared.pipelines
         let result = dropSession.stageDroppedURLs(
             urls,
             presets: availablePresets,
+            pipelines: availablePipelines,
             registry: registry,
             fileDetector: fileDetector
         )
@@ -917,6 +1189,18 @@ final class MenuBarManager: NSObject, NSPopoverDelegate {
         dismissDropPopover(clearSession: false)
         updateStatus()
         return report
+    }
+
+    @discardableResult
+    func executeStagedPipeline(_ pipeline: AutomationPipeline) async -> [URL] {
+        guard let appState else {
+            cancelStagedDrop()
+            return []
+        }
+        dismissDropPopover(clearSession: false)
+        let outputs = await dropSession.executePipeline(pipeline, appState: appState)
+        updateStatus()
+        return outputs
     }
 
     func openStagedFilesInConvertTab(activateWindow: Bool = true) {
@@ -950,6 +1234,11 @@ final class MenuBarManager: NSObject, NSPopoverDelegate {
             session: dropSession,
             onSelectPreset: { [weak self] preset in
                 _ = self?.executeStagedPreset(preset)
+            },
+            onSelectPipeline: { [weak self] pipeline in
+                Task { @MainActor in
+                    _ = await self?.executeStagedPipeline(pipeline)
+                }
             },
             onOpenInConvertTab: { [weak self] in
                 self?.openStagedFilesInConvertTab()
@@ -1004,7 +1293,8 @@ final class MenuBarManager: NSObject, NSPopoverDelegate {
         let watchSummary = watchRules.isEmpty ? nil : Self.watchFolderStatusSummary(for: appState)
         let isWatchPaused = appState.watchFolderManager.isGloballyPaused
         let isRecordingVoiceMemo = QuickVoiceRecorderService.shared.isRecording
-        let signature = "\(statusString)|\(watchSummary ?? "")|\(isWatchPaused)|\(isRecordingVoiceMemo)"
+        let isDropShelfEnabled = AppSettings.shared.dropShelfEnabled
+        let signature = "\(statusString)|\(watchSummary ?? "")|\(isWatchPaused)|\(isRecordingVoiceMemo)|\(isDropShelfEnabled)"
         if !force, item.menu != nil, lastRenderedStatusSignature == signature {
             return
         }
@@ -1070,6 +1360,37 @@ final class MenuBarManager: NSObject, NSPopoverDelegate {
         let screenOCRItem = NSMenuItem(title: String(localized: "Capture Screen Text (OCR)"), action: #selector(captureScreenTextOCR), keyEquivalent: "")
         screenOCRItem.target = self
         menu.addItem(screenOCRItem)
+
+        let clipboardParentItem = NSMenuItem(title: String(localized: "Clipboard Quick Actions"), action: nil, keyEquivalent: "")
+        let clipboardSubmenu = NSMenu()
+        let clipBgItem = NSMenuItem(title: String(localized: "Remove Background → Copy PNG"), action: #selector(clipboardRemoveBackground), keyEquivalent: "")
+        clipBgItem.target = self
+        clipboardSubmenu.addItem(clipBgItem)
+
+        let clipWebPItem = NSMenuItem(title: String(localized: "Convert Clipboard Image → WebP"), action: #selector(clipboardConvertWebP), keyEquivalent: "")
+        clipWebPItem.target = self
+        clipboardSubmenu.addItem(clipWebPItem)
+
+        let clipPNGItem = NSMenuItem(title: String(localized: "Convert Clipboard Image → PNG"), action: #selector(clipboardConvertPNG), keyEquivalent: "")
+        clipPNGItem.target = self
+        clipboardSubmenu.addItem(clipPNGItem)
+
+        let clipJPEGItem = NSMenuItem(title: String(localized: "Convert Clipboard Image → JPEG"), action: #selector(clipboardConvertJPEG), keyEquivalent: "")
+        clipJPEGItem.target = self
+        clipboardSubmenu.addItem(clipJPEGItem)
+
+        clipboardSubmenu.addItem(NSMenuItem.separator())
+
+        let clipOCRItem = NSMenuItem(title: String(localized: "Clipboard Image Text (OCR)"), action: #selector(clipboardOCR), keyEquivalent: "")
+        clipOCRItem.target = self
+        clipboardSubmenu.addItem(clipOCRItem)
+        clipboardParentItem.submenu = clipboardSubmenu
+        menu.addItem(clipboardParentItem)
+
+        let dropShelfItem = NSMenuItem(title: String(localized: "Show Floating Drop Shelf"), action: #selector(toggleDropShelf), keyEquivalent: "")
+        dropShelfItem.state = AppSettings.shared.dropShelfEnabled ? .on : .off
+        dropShelfItem.target = self
+        menu.addItem(dropShelfItem)
 
         let voiceMemoTitle = isRecordingVoiceMemo
             ? String(localized: "Stop Voice Memo Recording")
@@ -1138,6 +1459,39 @@ final class MenuBarManager: NSObject, NSPopoverDelegate {
     @objc private func captureScreenTextOCR() {
         guard let appState else { return }
         ScreenTextOCRService.shared.triggerCaptureFromUI(appState: appState)
+    }
+
+    @objc private func clipboardRemoveBackground() {
+        guard let appState else { return }
+        ClipboardQuickActionService.triggerRemoveBackground(appState: appState)
+    }
+
+    @objc private func clipboardConvertWebP() {
+        guard let appState else { return }
+        ClipboardQuickActionService.triggerConvert(to: .webp, appState: appState)
+    }
+
+    @objc private func clipboardConvertPNG() {
+        guard let appState else { return }
+        ClipboardQuickActionService.triggerConvert(to: .png, appState: appState)
+    }
+
+    @objc private func clipboardConvertJPEG() {
+        guard let appState else { return }
+        ClipboardQuickActionService.triggerConvert(to: .jpeg, appState: appState)
+    }
+
+    @objc private func clipboardOCR() {
+        guard let appState else { return }
+        ClipboardQuickActionService.triggerOCR(appState: appState)
+    }
+
+    @objc private func toggleDropShelf() {
+        guard let appState else { return }
+        let next = !AppSettings.shared.dropShelfEnabled
+        AppSettings.shared.dropShelfEnabled = next
+        DropShelfPanelController.shared.syncVisibility(enabled: next, appState: appState)
+        updateStatus()
     }
 
     @objc private func toggleVoiceMemoRecording() {

@@ -516,6 +516,10 @@ final class AppSettings: ObservableObject {
         self._editingHistoryMaxEntriesRaw = AppStorage(wrappedValue: EditingHistoryLimitDefaults.defaultMaxEntries, "settings.editingHistoryMaxEntries", store: defaults)
         self._recoveryArtifactStorageLimitMBRaw = AppStorage(wrappedValue: EditingHistoryLimitDefaults.defaultRecoveryStorageLimitMB, "settings.recoveryArtifactStorageLimitMB", store: defaults)
         self._audioAutoPauseArbitrationRaw = AppStorage(wrappedValue: true, "settings.audioAutoPauseArbitration", store: defaults)
+        self._hiddenSidebarTabIDsJSON = AppStorage(wrappedValue: "[]", "settings.hiddenSidebarTabIDsJSON", store: defaults)
+        self._sidebarTabOrderJSON = AppStorage(wrappedValue: "[]", "settings.sidebarTabOrderJSON", store: defaults)
+        self._hasCompletedOnboarding = AppStorage(wrappedValue: false, "settings.hasCompletedOnboarding", store: defaults)
+        self._dropShelfEnabled = AppStorage(wrappedValue: false, "settings.dropShelfEnabled", store: defaults)
         self._verboseLogging = AppStorage(wrappedValue: false, "settings.verboseLogging", store: defaults)
         migrateVisibilityPreferencesIfNeeded(defaults: defaults)
         PlaybackArbitrationCenter.shared.setAutoPauseEnabled(_audioAutoPauseArbitrationRaw.wrappedValue)
@@ -955,6 +959,108 @@ final class AppSettings: ObservableObject {
         }
     }
 
+    // MARK: - Sidebar Customization, Onboarding & Drop Shelf
+
+    @AppStorage("settings.hiddenSidebarTabIDsJSON")
+    private var hiddenSidebarTabIDsJSON: String = "[]"
+
+    @AppStorage("settings.sidebarTabOrderJSON")
+    private var sidebarTabOrderJSON: String = "[]"
+
+    @AppStorage("settings.hasCompletedOnboarding")
+    var hasCompletedOnboarding: Bool = false
+
+    @AppStorage("settings.dropShelfEnabled")
+    var dropShelfEnabled: Bool = false {
+        didSet {
+            objectWillChange.send()
+        }
+    }
+
+    var hiddenSidebarTabIDs: Set<String> {
+        get {
+            Self.decodeHiddenSidebarTabIDs(from: hiddenSidebarTabIDsJSON)
+        }
+        set {
+            let sanitized = SidebarConfiguration(
+                orderedTabIDs: sidebarTabOrder,
+                hiddenTabIDs: newValue
+            ).hiddenTabIDs
+            hiddenSidebarTabIDsJSON = Self.encodeStringArray(Array(sanitized).sorted())
+            objectWillChange.send()
+        }
+    }
+
+    var sidebarTabOrder: [String] {
+        get {
+            Self.decodeSidebarTabOrder(from: sidebarTabOrderJSON)
+        }
+        set {
+            let sanitized = SidebarConfiguration(
+                orderedTabIDs: newValue,
+                hiddenTabIDs: hiddenSidebarTabIDs
+            ).orderedTabIDs
+            sidebarTabOrderJSON = Self.encodeStringArray(sanitized)
+            objectWillChange.send()
+        }
+    }
+
+    var sidebarConfiguration: SidebarConfiguration {
+        get {
+            SidebarConfiguration(
+                orderedTabIDs: Self.decodeSidebarTabOrder(from: sidebarTabOrderJSON),
+                hiddenTabIDs: Self.decodeHiddenSidebarTabIDs(from: hiddenSidebarTabIDsJSON)
+            )
+        }
+        set {
+            let sanitized = SidebarConfiguration(
+                orderedTabIDs: newValue.orderedTabIDs,
+                hiddenTabIDs: newValue.hiddenTabIDs
+            )
+            sidebarTabOrderJSON = Self.encodeStringArray(sanitized.orderedTabIDs)
+            hiddenSidebarTabIDsJSON = Self.encodeStringArray(Array(sanitized.hiddenTabIDs).sorted())
+            objectWillChange.send()
+        }
+    }
+
+    func applyOnboardingProfile(_ profile: OnboardingWorkflowProfile) {
+        sidebarConfiguration = SidebarConfiguration.applying(
+            profile: profile,
+            currentOrder: sidebarTabOrder
+        )
+    }
+
+    func resetSidebarConfiguration() {
+        sidebarConfiguration = SidebarConfiguration()
+    }
+
+    static func decodeHiddenSidebarTabIDs(from json: String) -> Set<String> {
+        guard !json.isEmpty,
+              let data = json.data(using: .utf8),
+              let decoded = try? JSONDecoder().decode([String].self, from: data) else {
+            return []
+        }
+        return Set(decoded).subtracting(SidebarConfiguration.lockedTabIDs)
+    }
+
+    static func decodeSidebarTabOrder(from json: String) -> [String] {
+        guard !json.isEmpty,
+              let data = json.data(using: .utf8),
+              let decoded = try? JSONDecoder().decode([String].self, from: data),
+              !decoded.isEmpty else {
+            return SidebarConfiguration.defaultOrder
+        }
+        return SidebarConfiguration(orderedTabIDs: decoded, hiddenTabIDs: []).orderedTabIDs
+    }
+
+    static func encodeStringArray(_ values: [String]) -> String {
+        guard let data = try? JSONEncoder().encode(values),
+              let str = String(data: data, encoding: .utf8) else {
+            return "[]"
+        }
+        return str
+    }
+
     // MARK: - Advanced / Diagnostics
     
     @AppStorage("settings.verboseLogging")
@@ -996,6 +1102,9 @@ final class AppSettings: ObservableObject {
         editingHistoryMaxEntriesRaw = EditingHistoryLimitDefaults.defaultMaxEntries
         recoveryArtifactStorageLimitMBRaw = EditingHistoryLimitDefaults.defaultRecoveryStorageLimitMB
         audioAutoPauseArbitration = true
+        hiddenSidebarTabIDsJSON = "[]"
+        sidebarTabOrderJSON = "[]"
+        dropShelfEnabled = false
         verboseLogging = false
 
         if self === AppSettings.shared || defaults === AppStoragePaths.userDefaults {

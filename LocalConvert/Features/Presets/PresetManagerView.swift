@@ -212,12 +212,26 @@ struct PresetManagerView: View {
             AppDivider()
             
             // Bottom Action Bar
-            HStack {
+            HStack(spacing: AppTheme.Spacing.xs) {
                 Button(action: { isShowingCreateSheet = true }) {
                     Label("New Preset", systemImage: "plus")
                 }
                 .buttonStyle(.borderless)
                 .controlSize(.small)
+
+                Button {
+                    if let imported = WorkflowShareCoordinator.presentImportPresetPanel(into: presetManager, appState: appState) {
+                        selectedPresetId = imported.id
+                    }
+                } label: {
+                    Image(systemName: "square.and.arrow.down")
+                        .font(.caption)
+                }
+                .buttonStyle(.borderless)
+                .controlSize(.small)
+                .help("Import Preset (.lcpreset)")
+                .accessibilityLabel("Import Preset")
+                .accessibilityIdentifier("presets.import")
                 
                 Spacer()
                 
@@ -410,51 +424,82 @@ struct PresetManagerView: View {
 
     @ViewBuilder
     private func presetHeaderActions(_ preset: SavedPreset) -> some View {
-        HStack(spacing: AppTheme.Spacing.xs + 2) {
-            if !preset.isBuiltIn {
-                Button("Edit...") {
-                    presetToEdit = preset
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize(horizontal: true, vertical: false)
-
-                Button(role: .destructive) {
-                    presetToDelete = preset
-                    showDeleteConfirmation = true
-                } label: {
-                    Image(systemName: "trash")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Delete preset")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.xs + 2) {
+                presetPrimaryActionButtons(preset)
+                presetSecondaryActionButtons(preset)
             }
-
-            Button {
-                presetManager.togglePinForQuickActions(id: preset.id)
-            } label: {
-                Label(
-                    preset.isPinnedForQuickActions ? String(localized: "Pinned") : String(localized: "Pin Quick Action"),
-                    systemImage: preset.isPinnedForQuickActions ? "pin.fill" : "pin"
-                )
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
-            .accessibilityIdentifier("presets.pinQuickAction")
-            .help("Pin this preset to Finder Quick Actions")
 
-            Button("Duplicate") {
-                if let dup = presetManager.duplicate(id: preset.id) {
-                    selectedPresetId = dup.id
+            VStack(alignment: .trailing, spacing: AppTheme.Spacing.xs) {
+                HStack(spacing: AppTheme.Spacing.xs + 2) {
+                    presetPrimaryActionButtons(preset)
+                }
+                HStack(spacing: AppTheme.Spacing.xs + 2) {
+                    presetSecondaryActionButtons(preset)
                 }
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .fixedSize(horizontal: true, vertical: false)
         }
+    }
+
+    @ViewBuilder
+    private func presetPrimaryActionButtons(_ preset: SavedPreset) -> some View {
+        if !preset.isBuiltIn {
+            Button("Edit...") {
+                presetToEdit = preset
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+
+            Button(role: .destructive) {
+                presetToDelete = preset
+                showDeleteConfirmation = true
+            } label: {
+                Image(systemName: "trash")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityLabel("Delete preset")
+        }
+
+        Button {
+            presetManager.togglePinForQuickActions(id: preset.id)
+        } label: {
+            Label(
+                preset.isPinnedForQuickActions ? String(localized: "Pinned") : String(localized: "Pin Quick Action"),
+                systemImage: preset.isPinnedForQuickActions ? "pin.fill" : "pin"
+            )
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
         .fixedSize(horizontal: true, vertical: false)
+        .accessibilityIdentifier("presets.pinQuickAction")
+        .help("Pin this preset to Finder Quick Actions")
+    }
+
+    @ViewBuilder
+    private func presetSecondaryActionButtons(_ preset: SavedPreset) -> some View {
+        Button("Duplicate") {
+            if let dup = presetManager.duplicate(id: preset.id) {
+                selectedPresetId = dup.id
+            }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+
+        Button {
+            _ = WorkflowShareCoordinator.presentExportPresetPanel(for: preset, appState: appState)
+        } label: {
+            Label("Export...", systemImage: "square.and.arrow.up")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .help("Export this preset as a .lcpreset file")
+        .accessibilityIdentifier("presets.export")
     }
 
     private func inspectorRow(title: String, value: String) -> some View {

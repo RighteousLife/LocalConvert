@@ -723,8 +723,30 @@ final class AppState: ObservableObject {
     /// multiple files, folders, or non-media files fall back to the Convert queue.
     public func handleOpenedFileURLs(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
-        if MediaViewerRouter.shouldRouteSingleOpenedFileToMediaViewer(urls: urls),
-           let candidateURL = urls.first {
+
+        let workflowExtensions: Set<String> = [
+            WorkflowShareCoordinator.presetFileExtension,
+            WorkflowShareCoordinator.pipelineFileExtension
+        ]
+        var remainingURLs: [URL] = []
+        var importedWorkflow = false
+
+        for url in urls {
+            if url.isFileURL && workflowExtensions.contains(url.pathExtension.lowercased()) {
+                _ = WorkflowShareCoordinator.handleOpenedWorkflowURL(url, appState: self)
+                importedWorkflow = true
+            } else {
+                remainingURLs.append(url)
+            }
+        }
+
+        if importedWorkflow {
+            NSApp?.activate(ignoringOtherApps: true)
+        }
+        guard !remainingURLs.isEmpty else { return }
+
+        if MediaViewerRouter.shouldRouteSingleOpenedFileToMediaViewer(urls: remainingURLs),
+           let candidateURL = remainingURLs.first {
             switch FinderHandoffHandler.validateInputFileURL(candidateURL) {
             case .success(let safeURL):
                 openInMediaViewer(safeURL)
@@ -734,7 +756,7 @@ final class AppState: ObservableObject {
                 break
             }
         }
-        addFiles(urls: urls)
+        addFiles(urls: remainingURLs)
     }
 
     /// Context-aware file open router for `⌘O` (Add Files...).

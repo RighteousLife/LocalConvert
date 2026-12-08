@@ -17,6 +17,7 @@ struct ContentView: View {
     @ObservedObject var reduceFileSizeController: ReduceFileSizeSheetController
     @ObservedObject var textAndArchiveController: TextAndArchiveUtilityController
     @ObservedObject var updateCheckController: UpdateCheckSheetController
+    @ObservedObject var onboardingController: OnboardingController
     let metadataManager: MetadataManager
 
     init(
@@ -30,6 +31,7 @@ struct ContentView: View {
         reduceFileSizeController: ReduceFileSizeSheetController = .shared,
         textAndArchiveController: TextAndArchiveUtilityController = .shared,
         updateCheckController: UpdateCheckSheetController = .shared,
+        onboardingController: OnboardingController = .shared,
         metadataManager: MetadataManager = .shared
     ) {
         self.undoCoordinator = undoCoordinator
@@ -42,6 +44,7 @@ struct ContentView: View {
         self.reduceFileSizeController = reduceFileSizeController
         self.textAndArchiveController = textAndArchiveController
         self.updateCheckController = updateCheckController
+        self.onboardingController = onboardingController
         self.metadataManager = metadataManager
     }
 
@@ -164,6 +167,18 @@ struct ContentView: View {
             UpdateCheckSheetView(checker: .shared, controller: updateCheckController)
                 .preferredColorScheme(preferredColorScheme)
         }
+        .sheet(isPresented: $onboardingController.isPresented) {
+            OnboardingWelcomeSheetView(
+                controller: onboardingController,
+                onApplyProfile: { profile in
+                    AppSettings.shared.applyOnboardingProfile(profile)
+                },
+                onMarkCompleted: {
+                    AppSettings.shared.hasCompletedOnboarding = true
+                }
+            )
+            .preferredColorScheme(preferredColorScheme)
+        }
     }
 
     @ViewBuilder
@@ -274,6 +289,10 @@ struct SidebarView: View {
     @EnvironmentObject var appState: AppState
     @ObservedObject var undoCoordinator: UndoRedoCoordinator
     @ObservedObject private var voiceRecorder = QuickVoiceRecorderService.shared
+    @AppStorage("settings.hiddenSidebarTabIDsJSON", store: AppStoragePaths.userDefaults)
+    private var hiddenSidebarTabIDsJSON: String = "[]"
+    @AppStorage("settings.sidebarTabOrderJSON", store: AppStoragePaths.userDefaults)
+    private var sidebarTabOrderJSON: String = "[]"
     var preferredColorScheme: ColorScheme?
     @State private var selection: AppNavigationTab?
 
@@ -296,17 +315,36 @@ struct SidebarView: View {
         return undoCoordinator.totalActiveHistoryCountAllContexts()
     }
     
-    var body: some View {
-        List(selection: $selection) {
-            Section {
-                ForEach(AppNavigationTab.primarySidebarTabs) { tab in
-                    sidebarRow(for: tab)
-                }
-            }
+    private var sidebarConfiguration: SidebarConfiguration {
+        SidebarConfiguration(
+            orderedTabIDs: AppSettings.decodeSidebarTabOrder(from: sidebarTabOrderJSON),
+            hiddenTabIDs: AppSettings.decodeHiddenSidebarTabIDs(from: hiddenSidebarTabIDsJSON)
+        )
+    }
 
-            Section("Tools") {
-                ForEach(AppNavigationTab.utilitySidebarTabs) { tab in
-                    sidebarRow(for: tab)
+    var body: some View {
+        let config = sidebarConfiguration
+
+        List(selection: $selection) {
+            if config.isDefaultOrder {
+                Section {
+                    ForEach(config.visiblePrimaryTabs) { tab in
+                        sidebarRow(for: tab)
+                    }
+                }
+
+                if !config.visibleUtilityTabs.isEmpty {
+                    Section("Tools") {
+                        ForEach(config.visibleUtilityTabs) { tab in
+                            sidebarRow(for: tab)
+                        }
+                    }
+                }
+            } else {
+                Section {
+                    ForEach(config.visibleTabs) { tab in
+                        sidebarRow(for: tab)
+                    }
                 }
             }
         }

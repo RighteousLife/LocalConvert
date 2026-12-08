@@ -1,6 +1,38 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    " (Imported %lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (Imported %lld)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (İçe Aktarıldı %lld)"
+          }
+        }
+      }
+    },
+    " (Imported)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (Imported)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (İçe Aktarıldı)"
+          }
+        }
+      }
+    },
     " • Read-Only": {
       "extractionState": "manual",
       "localizations": {
@@ -1188,6 +1220,22 @@
         }
       }
     },
+    "%lld steps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld steps"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld adım"
+          }
+        }
+      }
+    },
     "%lld succeeded": {
       "localizations": {
         "en": {
@@ -1200,6 +1248,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld başarılı"
+          }
+        }
+      }
+    },
+    "%lld tools": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tools"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld araç"
           }
         }
       }
@@ -1905,6 +1969,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 segment · %@"
+          }
+        }
+      }
+    },
+    "1 step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 step"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 adım"
           }
         }
       }
@@ -4669,6 +4749,38 @@
         }
       }
     },
+    "Added %lld files to Convert Queue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %lld files to Convert Queue"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dönüştürme Kuyruğuna %lld dosya eklendi"
+          }
+        }
+      }
+    },
+    "Added 1 file to Convert Queue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added 1 file to Convert Queue"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dönüştürme Kuyruğuna 1 dosya eklendi"
+          }
+        }
+      }
+    },
     "Added Page": {
       "extractionState": "manual",
       "localizations": {
@@ -5204,6 +5316,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tüm dönüşümler Mac'inizde yerel olarak gerçekleşir. Buluta hiçbir veri gönderilmez."
+          }
+        }
+      }
+    },
+    "All conversions run 100% offline. Only this manual check contacts GitHub Releases.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All conversions run 100% offline. Only this manual check contacts GitHub Releases."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm dönüştürme işlemleri tamamen çevrimdışı çalışır. Yalnızca bu el ile yapılan denetleme GitHub Releases ile iletişim kurar."
           }
         }
       }
@@ -5897,6 +6026,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Açıklamalar metni güvenli biçimde silmez; hassas içerik için Sansürle'yi kullanın."
+          }
+        }
+      }
+    },
+    "Another pipeline task is already running.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another pipeline task is already running."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir iş akışı görevi zaten çalışıyor."
           }
         }
       }
@@ -7772,6 +7917,23 @@
         }
       }
     },
+    "Auto-Subtitles (.srt)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Subtitles (.srt)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik Altyazı (.srt)"
+          }
+        }
+      }
+    },
     "Auto-compress queued PDFs to fit a target file size (10 MB Discord, 25 MB Email, 5 MB, or custom MB)": {
       "localizations": {
         "en": {
@@ -7999,6 +8161,23 @@
         }
       }
     },
+    "Automation pipeline '%@' could not be found.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automation pipeline '%@' could not be found."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "'%@' otomasyon iş akışı bulunamadı."
+          }
+        }
+      }
+    },
     "Available Native Actions": {
       "extractionState": "manual",
       "localizations": {
@@ -8096,6 +8275,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arka Plan Modu"
+          }
+        }
+      }
+    },
+    "Background Removal Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Background Removal Failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka Plan Kaldırma Başarısız"
           }
         }
       }
@@ -10589,6 +10784,40 @@
         }
       }
     },
+    "Check Again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Again"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekrar Denetle"
+          }
+        }
+      }
+    },
+    "Check Now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Now"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi Denetle"
+          }
+        }
+      }
+    },
     "Check for Updates": {
       "localizations": {
         "en": {
@@ -10601,6 +10830,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Güncellemeleri Denetle"
+          }
+        }
+      }
+    },
+    "Check for Updates...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncellemeleri Denetle..."
+          }
+        }
+      }
+    },
+    "Check for updates on GitHub Releases": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for updates on GitHub Releases"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Releases'ta güncellemeleri denetle"
           }
         }
       }
@@ -10618,6 +10881,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Onay Kutusu"
+          }
+        }
+      }
+    },
+    "Checking GitHub Releases...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking GitHub Releases..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Releases denetleniyor..."
           }
         }
       }
@@ -10884,6 +11164,38 @@
         }
       }
     },
+    "Choose a .%@ or .json pipeline file to import.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a .%@ or .json pipeline file to import."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarmak için bir .%@ veya .json iş akışı dosyası seçin."
+          }
+        }
+      }
+    },
+    "Choose a .%@ or .json preset file to import.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a .%@ or .json preset file to import."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarmak için bir .%@ veya .json ön ayar dosyası seçin."
+          }
+        }
+      }
+    },
     "Choose a Watch Folder rule on the left to inspect its settings and recent file activity.": {
       "extractionState": "manual",
       "localizations": {
@@ -10929,6 +11241,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yinelenen dosyalar için taranacak bir klasör seçin"
+          }
+        }
+      }
+    },
+    "Choose a starting sidebar workflow profile or tour core shortcuts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a starting sidebar workflow profile or tour core shortcuts"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir başlangıç kenar çubuğu iş akışı profili seçin veya temel kısayolları keşfedin"
+          }
+        }
+      }
+    },
+    "Choose a starting workspace layout. All tools remain available anytime via ⌘K Command Palette or Settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a starting workspace layout. All tools remain available anytime via ⌘K Command Palette or Settings."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç çalışma alanı düzenini seçin. Tüm araçlar ⌘K Komut Paleti veya Ayarlar üzerinden her zaman erişilebilir kalır."
           }
         }
       }
@@ -11904,6 +12248,54 @@
         }
       }
     },
+    "Clipboard Conversion Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard Conversion Failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano Dönüştürme Başarısız"
+          }
+        }
+      }
+    },
+    "Clipboard Image Text (OCR)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard Image Text (OCR)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano Görseli Metni (OCR)"
+          }
+        }
+      }
+    },
+    "Clipboard OCR Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard OCR Failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano OCR Başarısız"
+          }
+        }
+      }
+    },
     "Clipboard Paste Failed": {
       "localizations": {
         "en": {
@@ -11916,6 +12308,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pano Yapıştırma Başarısız"
+          }
+        }
+      }
+    },
+    "Clipboard Quick Actions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard Quick Actions"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano Hızlı İşlemleri"
+          }
+        }
+      }
+    },
+    "Clipboard: Convert Image → JPEG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard: Convert Image → JPEG"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano: Görseli Dönüştür → JPEG"
+          }
+        }
+      }
+    },
+    "Clipboard: Convert Image → PNG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard: Convert Image → PNG"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano: Görseli Dönüştür → PNG"
+          }
+        }
+      }
+    },
+    "Clipboard: Convert Image → WebP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard: Convert Image → WebP"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano: Görseli Dönüştür → WebP"
+          }
+        }
+      }
+    },
+    "Clipboard: Remove Background → Copy PNG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard: Remove Background → Copy PNG"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano: Arka Planı Kaldır → PNG Kopyala"
           }
         }
       }
@@ -11966,6 +12438,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kapat"
+          }
+        }
+      }
+    },
+    "Close Drop Shelf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close Drop Shelf"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bırakma Rafını Kapat"
           }
         }
       }
@@ -14024,6 +14512,54 @@
         }
       }
     },
+    "Convert Clipboard Image → JPEG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert Clipboard Image → JPEG"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano Görselini Dönüştür → JPEG"
+          }
+        }
+      }
+    },
+    "Convert Clipboard Image → PNG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert Clipboard Image → PNG"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano Görselini Dönüştür → PNG"
+          }
+        }
+      }
+    },
+    "Convert Clipboard Image → WebP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert Clipboard Image → WebP"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano Görselini Dönüştür → WebP"
+          }
+        }
+      }
+    },
     "Convert File": {
       "extractionState": "manual",
       "localizations": {
@@ -14103,6 +14639,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Markdown dönüştürün, JSON biçimlendirin, Base64 kodlayın/çözün veya bir URL'yi PDF'ye kaydedin"
+          }
+        }
+      }
+    },
+    "Convert Queue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert Queue"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dönüştürme Kuyruğu"
           }
         }
       }
@@ -14250,6 +14802,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kuyruktaki PDF'leri düzenlenebilir Word (.docx) belgelerine dönüştür"
+          }
+        }
+      }
+    },
+    "Convert the image on your clipboard to JPEG and copy the result back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert the image on your clipboard to JPEG and copy the result back"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panodaki görseli JPEG'e dönüştürün ve sonucu geri kopyalayın"
+          }
+        }
+      }
+    },
+    "Convert the image on your clipboard to PNG and copy the result back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert the image on your clipboard to PNG and copy the result back"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panodaki görseli PNG'ye dönüştürün ve sonucu geri kopyalayın"
+          }
+        }
+      }
+    },
+    "Convert the image on your clipboard to WebP and copy the result back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert the image on your clipboard to WebP and copy the result back"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panodaki görseli WebP'ye dönüştürün ve sonucu geri kopyalayın"
           }
         }
       }
@@ -14579,6 +15179,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kopyalandı"
+          }
+        }
+      }
+    },
+    "Copied %@ image to clipboard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied %@ image to clipboard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ görseli panoya kopyalandı"
           }
         }
       }
@@ -15177,6 +15793,23 @@
         }
       }
     },
+    "Copy Terminal command": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Terminal command"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal komutunu kopyala"
+          }
+        }
+      }
+    },
     "Copy Text": {
       "extractionState": "manual",
       "localizations": {
@@ -15427,6 +16060,22 @@
         }
       }
     },
+    "Could not encode clipboard image: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not encode clipboard image: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano görseli kodlanamadı: %@"
+          }
+        }
+      }
+    },
     "Could not open project: %@": {
       "localizations": {
         "en": {
@@ -15459,6 +16108,23 @@
         }
       }
     },
+    "Could not reach GitHub Releases. Please check your network connection and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not reach GitHub Releases. Please check your network connection and try again."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Releases'a ulaşılamadı. Lütfen ağ bağlantınızı kontrol edip tekrar deneyin."
+          }
+        }
+      }
+    },
     "Could not stage clipboard content: %@": {
       "localizations": {
         "en": {
@@ -15471,6 +16137,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pano içeriği hazırlanamadı: %@"
+          }
+        }
+      }
+    },
+    "Could not write the result to the clipboard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not write the result to the clipboard."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonuç panoya yazılamadı."
           }
         }
       }
@@ -15553,6 +16235,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Şifreli ZIP Oluştur..."
+          }
+        }
+      }
+    },
+    "Create GIF / WebP": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create GIF / WebP"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF / WebP Oluştur"
           }
         }
       }
@@ -16314,6 +17013,23 @@
         }
       }
     },
+    "Current Version: v%@ (Build %@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current Version: v%@ (Build %@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mevcut Sürüm: v%@ (Derleme %@)"
+          }
+        }
+      }
+    },
     "Current editing state marker": {
       "extractionState": "manual",
       "localizations": {
@@ -16746,6 +17462,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seçili Klipleri Kes"
+          }
+        }
+      }
+    },
+    "Cutout copied to clipboard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cutout copied to clipboard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dekupe panoya kopyalandı"
           }
         }
       }
@@ -18435,6 +19167,23 @@
         }
       }
     },
+    "Download on GitHub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download on GitHub"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub'da İndir"
+          }
+        }
+      }
+    },
     "Drag & drop audio tracks or folders here to inspect Spotify compatibility": {
       "extractionState": "manual",
       "localizations": {
@@ -18747,6 +19496,22 @@
         }
       }
     },
+    "Drop Shelf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop Shelf"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bırakma Rafı"
+          }
+        }
+      }
+    },
     "Drop a file to edit metadata": {
       "extractionState": "manual",
       "localizations": {
@@ -18912,6 +19677,22 @@
         }
       }
     },
+    "Drop files here or click to choose files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop files here or click to choose files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyaları buraya bırakın veya seçmek için tıklayın"
+          }
+        }
+      }
+    },
     "Drop files here to convert them, or press Command-O to select files": {
       "localizations": {
         "en": {
@@ -18945,6 +19726,38 @@
         }
       }
     },
+    "Drop files onto this slot or click to pick files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop files onto this slot or click to pick files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyaları bu yuvaya bırakın veya seçmek için tıklayın"
+          }
+        }
+      }
+    },
+    "Drop files to add & open Convert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop files to add & open Convert"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklemek ve Dönüştür'ü açmak için dosya bırakın"
+          }
+        }
+      }
+    },
     "Drop folders or audio files here to index tracks, inspect tags, build playlists, and play losslessly inside LocalConvert.": {
       "localizations": {
         "en": {
@@ -18973,6 +19786,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dönüştürmek İçin Bırakın"
+          }
+        }
+      }
+    },
+    "Drop to convert immediately": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop to convert immediately"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hemen dönüştürmek için bırakın"
+          }
+        }
+      }
+    },
+    "Drop to run workflow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop to run workflow"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışını çalıştırmak için bırakın"
           }
         }
       }
@@ -20935,6 +21780,22 @@
         }
       }
     },
+    "Expected a JSON object at the top level.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expected a JSON object at the top level."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En üst düzeyde bir JSON nesnesi bekleniyordu."
+          }
+        }
+      }
+    },
     "Exponential": {
       "extractionState": "manual",
       "localizations": {
@@ -21063,6 +21924,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Düzenlenen Videoyu Dışa Aktar"
+          }
+        }
+      }
+    },
+    "Export Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dışa Aktarma Başarısız"
           }
         }
       }
@@ -21268,6 +22145,38 @@
         }
       }
     },
+    "Export Pipeline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Pipeline"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışını Dışa Aktar"
+          }
+        }
+      }
+    },
+    "Export Preset": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Preset"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ön Ayarı Dışa Aktar"
+          }
+        }
+      }
+    },
     "Export Redacted Diagnostics": {
       "localizations": {
         "en": {
@@ -21463,6 +22372,38 @@
         }
       }
     },
+    "Export this pipeline as a .lcpipeline file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export this pipeline as a .lcpipeline file"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iş akışını .lcpipeline dosyası olarak dışa aktar"
+          }
+        }
+      }
+    },
+    "Export this preset as a .lcpreset file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export this preset as a .lcpreset file"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ön ayarı .lcpreset dosyası olarak dışa aktar"
+          }
+        }
+      }
+    },
     "Export...": {
       "localizations": {
         "en": {
@@ -21539,6 +22480,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dışa aktarılan tanılama paketleri /Users/<username> yollarını, kimlik bilgilerini ve GPS etiketlerini yerel bir .zip dosyasında otomatik olarak sansürler."
+          }
+        }
+      }
+    },
+    "Exported pipeline \"%@\" to \"%@\"": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported pipeline \"%@\" to \"%@\""
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" iş akışı \"%@\" olarak dışa aktarıldı"
+          }
+        }
+      }
+    },
+    "Exported preset \"%@\" to \"%@\"": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported preset \"%@\" to \"%@\""
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" ön ayarı \"%@\" olarak dışa aktarıldı"
           }
         }
       }
@@ -23916,6 +24889,22 @@
         }
       }
     },
+    "Focused on document, image, metadata, compression, and capture tools.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focused on document, image, metadata, compression, and capture tools."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belge, görsel, üst veri, sıkıştırma ve yakalama araçlarına odaklanır."
+          }
+        }
+      }
+    },
     "Folder": {
       "localizations": {
         "en": {
@@ -24406,6 +25395,22 @@
         }
       }
     },
+    "Full Studio (All 14 Tools)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Studio (All 14 Tools)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tam Stüdyo (Tüm 14 Araç)"
+          }
+        }
+      }
+    },
     "Full video duration (no trim active)": {
       "localizations": {
         "en": {
@@ -24887,6 +25892,22 @@
         }
       }
     },
+    "Get Started": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get Started"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başla"
+          }
+        }
+      }
+    },
     "GitHub": {
       "localizations": {
         "en": {
@@ -24899,6 +25920,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "GitHub"
+          }
+        }
+      }
+    },
+    "GitHub API rate limit reached. Please try again later or visit GitHub Releases directly.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API rate limit reached. Please try again later or visit GitHub Releases directly."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API istek sınırına ulaşıldı. Lütfen daha sonra tekrar deneyin veya doğrudan GitHub Releases sayfasını ziyaret edin."
           }
         }
       }
@@ -25345,6 +26383,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gizli Ağ"
+          }
+        }
+      }
+    },
+    "Hide Drop Shelf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Drop Shelf"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bırakma Rafını Gizle"
           }
         }
       }
@@ -25933,6 +26987,23 @@
         }
       }
     },
+    "If macOS Gatekeeper blocks a manually downloaded release:": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If macOS Gatekeeper blocks a manually downloaded release:"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS Gatekeeper elle indirilen bir sürümü engellerse:"
+          }
+        }
+      }
+    },
     "Image": {
       "extractionState": "manual",
       "localizations": {
@@ -26148,6 +27219,22 @@
         }
       }
     },
+    "Images & PDF Focus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images & PDF Focus"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görsel ve PDF Odaklı"
+          }
+        }
+      }
+    },
     "Images (%lld)": {
       "extractionState": "manual",
       "localizations": {
@@ -26280,6 +27367,22 @@
         }
       }
     },
+    "Import Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe Aktarma Başarısız"
+          }
+        }
+      }
+    },
     "Import Files": {
       "localizations": {
         "en": {
@@ -26347,6 +27450,70 @@
         }
       }
     },
+    "Import Pipeline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Pipeline"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışını İçe Aktar"
+          }
+        }
+      }
+    },
+    "Import Pipeline (.lcpipeline)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Pipeline (.lcpipeline)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışını İçe Aktar (.lcpipeline)"
+          }
+        }
+      }
+    },
+    "Import Preset": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Preset"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ön Ayarı İçe Aktar"
+          }
+        }
+      }
+    },
+    "Import Preset (.lcpreset)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Preset (.lcpreset)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ön Ayarı İçe Aktar (.lcpreset)"
+          }
+        }
+      }
+    },
     "Imported CoreML model \"%@\" (%lld×).": {
       "extractionState": "manual",
       "localizations": {
@@ -26360,6 +27527,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "CoreML modeli \"%@\" içe aktarıldı (%lld×)."
+          }
+        }
+      }
+    },
+    "Imported pipeline \"%@\"": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported pipeline \"%@\""
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" iş akışı içe aktarıldı"
+          }
+        }
+      }
+    },
+    "Imported preset \"%@\"": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported preset \"%@\""
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" ön ayarı içe aktarıldı"
           }
         }
       }
@@ -27726,6 +28925,22 @@
         }
       }
     },
+    "JSON file does not contain a recognized preset or pipeline payload.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON file does not contain a recognized preset or pipeline payload."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON dosyası tanınan bir ön ayar veya iş akışı verisi içermiyor."
+          }
+        }
+      }
+    },
     "JSON formatted.": {
       "localizations": {
         "en": {
@@ -28557,6 +29772,23 @@
         }
       }
     },
+    "Last checked: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last checked: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son denetleme: %@"
+          }
+        }
+      }
+    },
     "Last conversion is not compatible with the selected files.": {
       "localizations": {
         "en": {
@@ -28585,6 +29817,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son kullanılan klasör"
+          }
+        }
+      }
+    },
+    "Latest Version": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest Version"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Son Sürüm"
           }
         }
       }
@@ -28784,6 +30033,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Işık ve Ton"
+          }
+        }
+      }
+    },
+    "Lightweight Converter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lightweight Converter"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hafif Dönüştürücü"
           }
         }
       }
@@ -31329,6 +32594,22 @@
         }
       }
     },
+    "Minimal sidebar with Convert, Jobs, Presets, Reduce File Size, and History.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimal sidebar with Convert, Jobs, Presets, Reduce File Size, and History."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dönüştür, İşler, Ön Ayarlar, Dosya Boyutunu Küçült ve Geçmiş ile sade kenar çubuğu."
+          }
+        }
+      }
+    },
     "Minimum floor reached": {
       "localizations": {
         "en": {
@@ -31838,6 +33119,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mozaik"
+          }
+        }
+      }
+    },
+    "Move %@ Down": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move %@ Down"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Öğesini Aşağı Taşı"
+          }
+        }
+      }
+    },
+    "Move %@ Up": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move %@ Up"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Öğesini Yukarı Taşı"
           }
         }
       }
@@ -33729,6 +35042,22 @@
         }
       }
     },
+    "No dropped files are compatible with \"%@\".": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No dropped files are compatible with \"%@\"."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bırakılan dosyaların hiçbiri \"%@\" ile uyumlu değil."
+          }
+        }
+      }
+    },
     "No duplicate files are selected to move to Trash.": {
       "localizations": {
         "en": {
@@ -33907,6 +35236,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Panoda görsel veya video dosyası bulunamadı."
+          }
+        }
+      }
+    },
+    "No internet connection. LocalConvert runs offline, and checking for updates requires an internet connection.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No internet connection. LocalConvert runs offline, and checking for updates requires an internet connection."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İnternet bağlantısı yok. LocalConvert çevrimdışı çalışır ve güncelleme denetimi için internet bağlantısı gerekir."
           }
         }
       }
@@ -34110,6 +35456,23 @@
         }
       }
     },
+    "No queued files are compatible with \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No queued files are compatible with \"%@\"."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuyruktaki hiçbir dosya \"%@\" ile uyumlu değil."
+          }
+        }
+      }
+    },
     "No recognizable text was found in the captured screen.": {
       "localizations": {
         "en": {
@@ -34122,6 +35485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yakalanan ekranda tanınabilir metin bulunamadı."
+          }
+        }
+      }
+    },
+    "No recognizable text was found in the clipboard image.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No recognizable text was found in the clipboard image."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano görselinde tanınabilir metin bulunamadı."
           }
         }
       }
@@ -34219,6 +35598,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz altyazı satırı yok. Video sesinden çevrimdışı oluşturun, .srt/.vtt dosyası içe aktarın veya Satır Ekle'ye tıklayın."
+          }
+        }
+      }
+    },
+    "No supported files were dropped.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No supported files were dropped."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desteklenen bir dosya bırakılmadı."
           }
         }
       }
@@ -35943,6 +37338,40 @@
         }
       }
     },
+    "Open Video Toolbox Auto-Subtitles to generate, edit, or burn .srt subtitles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Video Toolbox Auto-Subtitles to generate, edit, or burn .srt subtitles"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ".srt altyazı oluşturmak, düzenlemek veya videoya gömmek için Video Toolbox Otomatik Altyazı'yı aç"
+          }
+        }
+      }
+    },
+    "Open Video Toolbox to create an animated GIF or WebP loop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Video Toolbox to create an animated GIF or WebP loop"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hareketli GIF veya WebP döngüsü oluşturmak için Video Toolbox'ı aç"
+          }
+        }
+      }
+    },
     "Open Watch Folder conversion records in Conversion History": {
       "extractionState": "manual",
       "localizations": {
@@ -36058,6 +37487,23 @@
         }
       }
     },
+    "Open in Image Toolbox (Remove Background)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Image Toolbox (Remove Background)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image Toolbox'ta Aç (Arka Planı Kaldır)"
+          }
+        }
+      }
+    },
     "Open in LocalConvert": {
       "extractionState": "manual",
       "localizations": {
@@ -36071,6 +37517,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "LocalConvert'te Aç"
+          }
+        }
+      }
+    },
+    "Open in Pipelines...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Pipelines..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışlarında Aç..."
           }
         }
       }
@@ -39319,6 +40782,22 @@
         }
       }
     },
+    "Pin presets or pipelines in Presets to show quick drop slots here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin presets or pipelines in Presets to show quick drop slots here."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burada hızlı bırakma yuvaları göstermek için Ön Ayarlar bölümünde ön ayarları veya iş akışlarını sabitleyin."
+          }
+        }
+      }
+    },
     "Pin this pipeline to Finder Quick Actions": {
       "extractionState": "manual",
       "localizations": {
@@ -39403,6 +40882,22 @@
         }
       }
     },
+    "Pinned & Quick Pipelines": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned & Quick Pipelines"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabitlenmiş ve Hızlı İş Akışları"
+          }
+        }
+      }
+    },
     "Pinned Image": {
       "localizations": {
         "en": {
@@ -39415,6 +40910,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sabitlenmiş Görsel"
+          }
+        }
+      }
+    },
+    "Pinned Pipelines": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned Pipelines"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabitlenmiş İş Akışları"
+          }
+        }
+      }
+    },
+    "Pinned Presets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned Presets"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabitlenmiş Ön Ayarlar"
           }
         }
       }
@@ -39519,6 +41046,23 @@
         }
       }
     },
+    "Pipeline cancelled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline cancelled"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışı iptal edildi"
+          }
+        }
+      }
+    },
     "Pipeline complete": {
       "extractionState": "manual",
       "localizations": {
@@ -39549,6 +41093,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "İş akışı tamamlandı (%lld dosya oluşturuldu)."
+          }
+        }
+      }
+    },
+    "Pipeline saved %lld files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline saved %lld files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışı %lld dosya kaydetti"
+          }
+        }
+      }
+    },
+    "Pipeline saved: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline saved: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışı kaydedildi: %@"
           }
         }
       }
@@ -42259,6 +43837,23 @@
         }
       }
     },
+    "Re-enqueue all failed jobs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-enqueue all failed jobs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm başarısız işleri yeniden kuyruğa al"
+          }
+        }
+      }
+    },
     "Re-inspect": {
       "extractionState": "manual",
       "localizations": {
@@ -42730,6 +44325,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Taranan metinleri Apple Vision ile tanıyıp aranabilir metin gömün"
+          }
+        }
+      }
+    },
+    "Recognize text inside the clipboard image locally and copy text back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognize text inside the clipboard image locally and copy text back"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano görselindeki metni yerel olarak tanıyın ve metni geri kopyalayın"
           }
         }
       }
@@ -43531,6 +45142,23 @@
         }
       }
     },
+    "Release Notes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release Notes"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm Notları"
+          }
+        }
+      }
+    },
     "Release to add files": {
       "localizations": {
         "en": {
@@ -43559,6 +45187,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Medya Görüntüleyici'de açmak için bırakın"
+          }
+        }
+      }
+    },
+    "Release to run": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release to run"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalıştırmak için bırakın"
           }
         }
       }
@@ -43786,6 +45430,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arka Planı Kaldır"
+          }
+        }
+      }
+    },
+    "Remove Background Now (Transparent PNG)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Background Now (Transparent PNG)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka Planı Şimdi Kaldır (Şeffaf PNG)"
+          }
+        }
+      }
+    },
+    "Remove Background → Copy PNG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Background → Copy PNG"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka Planı Kaldır → PNG Kopyala"
           }
         }
       }
@@ -44052,6 +45729,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sansürlü alanlardaki açıklama ve form değerlerini kaldır"
+          }
+        }
+      }
+    },
+    "Remove background from the image on your clipboard and copy transparent PNG back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove background from the image on your clipboard and copy transparent PNG back"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panodaki görselin arka planını kaldırın ve şeffaf PNG'yi geri kopyalayın"
           }
         }
       }
@@ -44798,6 +46491,22 @@
         }
       }
     },
+    "Reorder sidebar destinations or hide tools you rarely use. Hidden tools stay accessible via ⌘K Command Palette.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reorder sidebar destinations or hide tools you rarely use. Hidden tools stay accessible via ⌘K Command Palette."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kenar çubuğu hedeflerini yeniden sıralayın veya nadiren kullandığınız araçları gizleyin. Gizli araçlara ⌘K Komut Paleti üzerinden erişilebilir."
+          }
+        }
+      }
+    },
     "Reorderable effects chain (Blur, Sharpen, Unsharp Mask, Noise Reduction, Vignette, Film Grain, Monochrome, Sepia, Looks) and Presets.": {
       "localizations": {
         "en": {
@@ -45087,6 +46796,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "İstenen boyutlar 16.384 px kenar / 100 MP güvenlik sınırını aşıyor; belleği korumak için otomatik sınırlandı."
+          }
+        }
+      }
+    },
+    "Required tab": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Required tab"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zorunlu sekme"
           }
         }
       }
@@ -45760,6 +47485,22 @@
         }
       }
     },
+    "Reset to Default Order": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset to Default Order"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsayılan Sıraya Sıfırla"
+          }
+        }
+      }
+    },
     "Resize": {
       "localizations": {
         "en": {
@@ -46209,6 +47950,23 @@
         }
       }
     },
+    "Retry Failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry Failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başarısızları Yeniden Dene"
+          }
+        }
+      }
+    },
     "Retry conversion": {
       "extractionState": "manual",
       "localizations": {
@@ -46222,6 +47980,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dönüştürmeyi yeniden dene"
+          }
+        }
+      }
+    },
+    "Retry failed jobs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry failed jobs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başarısız işleri yeniden dene"
           }
         }
       }
@@ -47255,6 +49030,56 @@
         }
       }
     },
+    "Run Pipeline %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Pipeline %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ İş Akışını Çalıştır"
+          }
+        }
+      }
+    },
+    "Run Pipeline: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Pipeline: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışını Çalıştır: %@"
+          }
+        }
+      }
+    },
+    "Run Quick Action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Quick Action"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı İşlemi Çalıştır"
+          }
+        }
+      }
+    },
     "Run Vision Cutout": {
       "extractionState": "manual",
       "localizations": {
@@ -47285,6 +49110,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Canlı Önizlemede Vision Kesimini Çalıştır"
+          }
+        }
+      }
+    },
+    "Run a matching automation pipeline on queued files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run a matching automation pipeline on queued files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuyruktaki dosyalar üzerinde eşleşen bir otomasyon iş akışı çalıştır"
           }
         }
       }
@@ -47323,6 +49165,56 @@
         }
       }
     },
+    "Run pinned %@ '%@' on %lld files requested via URL?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run pinned %@ '%@' on %lld files requested via URL?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL ile istenen %lld dosya üzerinde sabitlenmiş %@ '%@' çalıştırılsın mı?"
+          }
+        }
+      }
+    },
+    "Run pinned %@ '%@' on 1 file requested via URL?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run pinned %@ '%@' on 1 file requested via URL?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL ile istenen 1 dosya üzerinde sabitlenmiş %@ '%@' çalıştırılsın mı?"
+          }
+        }
+      }
+    },
+    "Run pipeline %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run pipeline %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ iş akışını çalıştır"
+          }
+        }
+      }
+    },
     "Run preset %@": {
       "localizations": {
         "en": {
@@ -47335,6 +49227,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ hazır ayarını çalıştır"
+          }
+        }
+      }
+    },
+    "Running \"%@\" on %@...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running \"%@\" on %@..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" %@ üzerinde çalıştırılıyor..."
+          }
+        }
+      }
+    },
+    "Running \"%@\" on %lld files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running \"%@\" on %lld files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" %lld dosya üzerinde çalıştırılıyor"
+          }
+        }
+      }
+    },
+    "Running \"%@\" on %lld files...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running \"%@\" on %lld files..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" %lld dosya üzerinde çalıştırılıyor..."
+          }
+        }
+      }
+    },
+    "Running \"%@\" on 1 file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running \"%@\" on 1 file"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" 1 dosya üzerinde çalıştırılıyor"
           }
         }
       }
@@ -47352,6 +49308,73 @@
           "stringUnit": {
             "state": "translated",
             "value": "CoreML süper çözünürlük döşemesi çalıştırılıyor (%lld/%lld)..."
+          }
+        }
+      }
+    },
+    "Running Pipeline...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running Pipeline..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışı Çalıştırılıyor..."
+          }
+        }
+      }
+    },
+    "Running drop shelf task": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running drop shelf task"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bırakma rafı görevi çalıştırılıyor"
+          }
+        }
+      }
+    },
+    "Running pipeline \"%@\" on %@...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running pipeline \"%@\" on %@..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" iş akışı %@ üzerinde çalıştırılıyor..."
+          }
+        }
+      }
+    },
+    "Running pipeline \"%@\" on %lld files...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running pipeline \"%@\" on %lld files..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" iş akışı %lld dosya üzerinde çalıştırılıyor..."
           }
         }
       }
@@ -48435,6 +50458,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Üst veri değişikliklerini yeni bir kopyaya kaydet"
+          }
+        }
+      }
+    },
+    "Save this automation pipeline as a shareable .%@ file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save this automation pipeline as a shareable .%@ file."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu otomasyon iş akışını paylaşılabilir bir .%@ dosyası olarak kaydedin."
+          }
+        }
+      }
+    },
+    "Save this preset as a shareable .%@ file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save this preset as a shareable .%@ file."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ön ayarı paylaşılabilir bir .%@ dosyası olarak kaydedin."
           }
         }
       }
@@ -50918,6 +52973,22 @@
         }
       }
     },
+    "Show Floating Drop Shelf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Floating Drop Shelf"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüzen Bırakma Rafını Göster"
+          }
+        }
+      }
+    },
     "Show Output in Finder": {
       "extractionState": "manual",
       "localizations": {
@@ -50984,6 +53055,22 @@
         }
       }
     },
+    "Show Welcome Guide...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Welcome Guide..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoş Geldiniz Rehberini Göster..."
+          }
+        }
+      }
+    },
     "Show converted file in Finder": {
       "extractionState": "manual",
       "localizations": {
@@ -51014,6 +53101,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hata ayrıntılarını göster"
+          }
+        }
+      }
+    },
+    "Show every conversion, toolbox, and utility workspace in the sidebar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show every conversion, toolbox, and utility workspace in the sidebar."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kenar çubuğunda tüm dönüştürme, araç kutusu ve yardımcı çalışma alanlarını göster."
           }
         }
       }
@@ -51082,6 +53185,22 @@
         }
       }
     },
+    "Show or hide the floating Drop Shelf for pinned presets and pipelines": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show or hide the floating Drop Shelf for pinned presets and pipelines"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabitlenmiş ön ayarlar ve iş akışları için yüzen Bırakma Rafını gösterin veya gizleyin"
+          }
+        }
+      }
+    },
     "Show output in Finder": {
       "localizations": {
         "en": {
@@ -51142,6 +53261,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gösteriliyor"
+          }
+        }
+      }
+    },
+    "Shows an always-on-top drop shelf for pinned presets and automation pipelines": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows an always-on-top drop shelf for pinned presets and automation pipelines"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabitlenmiş ön ayarlar ve otomasyon iş akışları için her zaman üstte kalan bir bırakma rafı gösterir"
           }
         }
       }
@@ -51229,6 +53364,23 @@
         }
       }
     },
+    "Shrink file size with ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrink file size with ${applicationName}"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya boyutunu ${applicationName} ile küçült"
+          }
+        }
+      }
+    },
     "Shuffle": {
       "extractionState": "manual",
       "localizations": {
@@ -51292,6 +53444,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yan Yana"
+          }
+        }
+      }
+    },
+    "Sidebar & Navigation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sidebar & Navigation"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kenar Çubuğu ve Gezinme"
           }
         }
       }
@@ -54792,6 +56960,22 @@
         }
       }
     },
+    "Tailored for audio workspace, video editing, metadata, and capture tools.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailored for audio workspace, video editing, metadata, and capture tools."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses çalışma alanı, video düzenleme, üst veri ve yakalama araçları için düzenlenmiştir."
+          }
+        }
+      }
+    },
     "Take a screenshot with an optional timer and open it immediately in Media Viewer.": {
       "localizations": {
         "en": {
@@ -55802,6 +57986,22 @@
         }
       }
     },
+    "The clipboard does not contain an image or image file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clipboard does not contain an image or image file."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panoda bir görsel veya görsel dosyası bulunmuyor."
+          }
+        }
+      }
+    },
     "The clipboard does not contain supported files, images, or text.": {
       "localizations": {
         "en": {
@@ -55915,6 +58115,54 @@
         }
       }
     },
+    "The image on the clipboard could not be decoded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image on the clipboard could not be decoded."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panodaki görsel çözülemedi."
+          }
+        }
+      }
+    },
+    "The imported pipeline does not contain any steps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The imported pipeline does not contain any steps."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılan iş akışı hiçbir adım içermiyor."
+          }
+        }
+      }
+    },
+    "The imported workflow cannot have an empty name.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The imported workflow cannot have an empty name."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılan iş akışı boş bir ada sahip olamaz."
+          }
+        }
+      }
+    },
     "The original image referenced by this project could not be found:\n%@\n\nSelect a replacement image file to apply the saved edits.": {
       "localizations": {
         "en": {
@@ -55963,6 +58211,54 @@
         }
       }
     },
+    "The selected file contains a preset rather than an automation pipeline.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected file contains a preset rather than an automation pipeline."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilen dosya bir otomasyon iş akışı yerine bir ön ayar içeriyor."
+          }
+        }
+      }
+    },
+    "The selected file contains an automation pipeline rather than a preset.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected file contains an automation pipeline rather than a preset."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilen dosya bir ön ayar yerine bir otomasyon iş akışı içeriyor."
+          }
+        }
+      }
+    },
+    "The selected workflow file could not be read or is not a valid regular file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected workflow file could not be read or is not a valid regular file."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilen iş akışı dosyası okunamadı veya geçerli bir normal dosya değil."
+          }
+        }
+      }
+    },
     "The source file does not contain a video stream.": {
       "localizations": {
         "en": {
@@ -55991,6 +58287,55 @@
           "stringUnit": {
             "state": "translated",
             "value": "Panodaki metin UTF-8 olarak kodlanamadı."
+          }
+        }
+      }
+    },
+    "The update check timed out while contacting GitHub Releases. Please try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update check timed out while contacting GitHub Releases. Please try again."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Releases ile bağlantı kurulurken güncelleme denetimi zaman aşımına uğradı. Lütfen tekrar deneyin."
+          }
+        }
+      }
+    },
+    "The workflow file is corrupted or does not match the expected format: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workflow file is corrupted or does not match the expected format: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışı dosyası bozuk veya beklenen biçimle eşleşmiyor: %@"
+          }
+        }
+      }
+    },
+    "The workflow file is too large (%@). Maximum allowed size is %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workflow file is too large (%@). Maximum allowed size is %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş akışı dosyası çok büyük (%@). İzin verilen en yüksek boyut: %@."
           }
         }
       }
@@ -56309,6 +58654,22 @@
         }
       }
     },
+    "Tip: Press ⌘K anytime to jump to any tool in the Command Palette, and use the Contextual SmartBar to adjust format settings in-place.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: Press ⌘K anytime to jump to any tool in the Command Palette, and use the Contextual SmartBar to adjust format settings in-place."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İpucu: Komut Paleti'nde herhangi bir araca geçmek için istediğiniz zaman ⌘K'ye basın ve biçim ayarlarını yerinde düzenlemek için Bağlamsal Akıllı Çubuk'u kullanın."
+          }
+        }
+      }
+    },
     "Tip: Select \"CoreML Super-Resolution\" under Interpolation Algorithm to export with the selected model.": {
       "extractionState": "manual",
       "localizations": {
@@ -56550,6 +58911,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Form Alanlarını Düzleştirmeyi Aç/Kapat"
+          }
+        }
+      }
+    },
+    "Toggle Floating Drop Shelf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle Floating Drop Shelf"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüzen Bırakma Rafını Aç/Kapat"
           }
         }
       }
@@ -57918,6 +60295,23 @@
         }
       }
     },
+    "Try Again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden Dene"
+          }
+        }
+      }
+    },
     "Try a different keyword or clear the search field.": {
       "localizations": {
         "en": {
@@ -58157,6 +60551,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arşiv İncelenemedi"
+          }
+        }
+      }
+    },
+    "Unable to check for updates right now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to check for updates right now."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu anda güncellemeler denetlenemiyor."
           }
         }
       }
@@ -58781,6 +61192,38 @@
         }
       }
     },
+    "Unsupported workflow file extension '%@'. Expected .lcpreset, .lcpipeline, or .json.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported workflow file extension '%@'. Expected .lcpreset, .lcpipeline, or .json."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desteklenmeyen iş akışı dosya uzantısı '%@'. .lcpreset, .lcpipeline veya .json bekleniyordu."
+          }
+        }
+      }
+    },
+    "Unsupported workflow schema version (%lld). Please update LocalConvert to import this file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported workflow schema version (%lld). Please update LocalConvert to import this file."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desteklenmeyen iş akışı şema sürümü (%lld). Bu dosyayı içe aktarmak için lütfen LocalConvert'ü güncelleyin."
+          }
+        }
+      }
+    },
     "Untitled Pipeline": {
       "extractionState": "manual",
       "localizations": {
@@ -58847,6 +61290,57 @@
         }
       }
     },
+    "Up to Date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to Date"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncel"
+          }
+        }
+      }
+    },
+    "Update Available": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Available"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncelleme Mevcut"
+          }
+        }
+      }
+    },
+    "Update Available: v%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Available: v%@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncelleme Mevcut: v%@"
+          }
+        }
+      }
+    },
     "Update available: v%@ (current: v%@).": {
       "localizations": {
         "en": {
@@ -58859,6 +61353,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Güncelleme mevcut: v%1$@ (mevcut: v%2$@)."
+          }
+        }
+      }
+    },
+    "Update check failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update check failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncelleme denetimi başarısız"
           }
         }
       }
@@ -59329,6 +61840,22 @@
         }
       }
     },
+    "Video & Audio Creator": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video & Audio Creator"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video ve Ses Üreticisi"
+          }
+        }
+      }
+    },
     "Video Crop": {
       "localizations": {
         "en": {
@@ -59456,6 +61983,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video Kırpma (%@)"
+          }
+        }
+      }
+    },
+    "Video orientations differ across clips; normalization re-encoding required.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video orientations differ across clips; normalization re-encoding required."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klipler arasında video yönleri farklı; normalleştirme için yeniden kodlama gerekiyor."
           }
         }
       }
@@ -59699,6 +62243,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Canlı ve son dönüşüm işlerini İşler Merkezinde görüntüle"
+          }
+        }
+      }
+    },
+    "View the full release notes and download assets on GitHub Releases.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View the full release notes and download assets on GitHub Releases."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tam sürüm notlarını ve indirme dosyalarını GitHub Releases üzerinde görüntüleyin."
           }
         }
       }
@@ -60146,6 +62707,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bekliyor"
+          }
+        }
+      }
+    },
+    "Waiting for a response from GitHub Releases.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for a response from GitHub Releases."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Releases'tan yanıt bekleniyor."
           }
         }
       }
@@ -60661,6 +63239,22 @@
         }
       }
     },
+    "Welcome to LocalConvert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to LocalConvert"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalConvert'e Hoş Geldiniz"
+          }
+        }
+      }
+    },
     "WhatsApp / Discord (<10 MB)": {
       "localizations": {
         "en": {
@@ -60907,6 +63501,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sözcük veya ifade (örn. TCKN, Gizli)"
+          }
+        }
+      }
+    },
+    "Workflow Import Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workflow Import Failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Akışı İçe Aktarma Başarısız"
+          }
+        }
+      }
+    },
+    "Working...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışıyor..."
           }
         }
       }
@@ -61669,856 +64295,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "⌘Z Geri Al · ⇧⌘Z Yinele · ⌥⌘Z Geçmiş"
-          }
-        }
-      }
-    },
-    "Check for Updates...": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check for Updates..."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Güncellemeleri Denetle..."
-          }
-        }
-      }
-    },
-    "Check for updates on GitHub Releases": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check for updates on GitHub Releases"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GitHub Releases'ta güncellemeleri denetle"
-          }
-        }
-      }
-    },
-    "Run Quick Action": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Run Quick Action"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hızlı İşlemi Çalıştır"
-          }
-        }
-      }
-    },
-    "Current Version: v%@ (Build %@)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Current Version: v%@ (Build %@)"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mevcut Sürüm: v%@ (Derleme %@)"
-          }
-        }
-      }
-    },
-    "Checking GitHub Releases...": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checking GitHub Releases..."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GitHub Releases denetleniyor..."
-          }
-        }
-      }
-    },
-    "Waiting for a response from GitHub Releases.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting for a response from GitHub Releases."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GitHub Releases'tan yanıt bekleniyor."
-          }
-        }
-      }
-    },
-    "Update Available": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Update Available"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Güncelleme Mevcut"
-          }
-        }
-      }
-    },
-    "Update Available: v%@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Update Available: v%@"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Güncelleme Mevcut: v%@"
-          }
-        }
-      }
-    },
-    "View the full release notes and download assets on GitHub Releases.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View the full release notes and download assets on GitHub Releases."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tam sürüm notlarını ve indirme dosyalarını GitHub Releases üzerinde görüntüleyin."
-          }
-        }
-      }
-    },
-    "Up to Date": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Up to Date"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Güncel"
-          }
-        }
-      }
-    },
-    "Last checked: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last checked: %@"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son denetleme: %@"
-          }
-        }
-      }
-    },
-    "Try Again": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Try Again"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yeniden Dene"
-          }
-        }
-      }
-    },
-    "Check Now": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check Now"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Şimdi Denetle"
-          }
-        }
-      }
-    },
-    "All conversions run 100% offline. Only this manual check contacts GitHub Releases.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All conversions run 100% offline. Only this manual check contacts GitHub Releases."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tüm dönüştürme işlemleri tamamen çevrimdışı çalışır. Yalnızca bu el ile yapılan denetleme GitHub Releases ile iletişim kurar."
-          }
-        }
-      }
-    },
-    "If macOS Gatekeeper blocks a manually downloaded release:": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If macOS Gatekeeper blocks a manually downloaded release:"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOS Gatekeeper elle indirilen bir sürümü engellerse:"
-          }
-        }
-      }
-    },
-    "Check Again": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check Again"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tekrar Denetle"
-          }
-        }
-      }
-    },
-    "Download on GitHub": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Download on GitHub"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GitHub'da İndir"
-          }
-        }
-      }
-    },
-    "GitHub API rate limit reached. Please try again later or visit GitHub Releases directly.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GitHub API rate limit reached. Please try again later or visit GitHub Releases directly."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GitHub API istek sınırına ulaşıldı. Lütfen daha sonra tekrar deneyin veya doğrudan GitHub Releases sayfasını ziyaret edin."
-          }
-        }
-      }
-    },
-    "No internet connection. LocalConvert runs offline, and checking for updates requires an internet connection.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No internet connection. LocalConvert runs offline, and checking for updates requires an internet connection."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İnternet bağlantısı yok. LocalConvert çevrimdışı çalışır ve güncelleme denetimi için internet bağlantısı gerekir."
-          }
-        }
-      }
-    },
-    "The update check timed out while contacting GitHub Releases. Please try again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The update check timed out while contacting GitHub Releases. Please try again."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GitHub Releases ile bağlantı kurulurken güncelleme denetimi zaman aşımına uğradı. Lütfen tekrar deneyin."
-          }
-        }
-      }
-    },
-    "Could not reach GitHub Releases. Please check your network connection and try again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Could not reach GitHub Releases. Please check your network connection and try again."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GitHub Releases'a ulaşılamadı. Lütfen ağ bağlantınızı kontrol edip tekrar deneyin."
-          }
-        }
-      }
-    },
-    "Latest Version": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Latest Version"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En Son Sürüm"
-          }
-        }
-      }
-    },
-    "Release Notes": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Release Notes"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sürüm Notları"
-          }
-        }
-      }
-    },
-    "Update check failed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Update check failed"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Güncelleme denetimi başarısız"
-          }
-        }
-      }
-    },
-    "Unable to check for updates right now.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unable to check for updates right now."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Şu anda güncellemeler denetlenemiyor."
-          }
-        }
-      }
-    },
-    "Copy Terminal command": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy Terminal command"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminal komutunu kopyala"
-          }
-        }
-      }
-    },
-    "Open in Image Toolbox (Remove Background)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open in Image Toolbox (Remove Background)"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Image Toolbox'ta Aç (Arka Planı Kaldır)"
-          }
-        }
-      }
-    },
-    "Remove Background Now (Transparent PNG)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove Background Now (Transparent PNG)"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arka Planı Şimdi Kaldır (Şeffaf PNG)"
-          }
-        }
-      }
-    },
-    "Create GIF / WebP": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create GIF / WebP"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GIF / WebP Oluştur"
-          }
-        }
-      }
-    },
-    "Open Video Toolbox to create an animated GIF or WebP loop": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Video Toolbox to create an animated GIF or WebP loop"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hareketli GIF veya WebP döngüsü oluşturmak için Video Toolbox'ı aç"
-          }
-        }
-      }
-    },
-    "Auto-Subtitles (.srt)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto-Subtitles (.srt)"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otomatik Altyazı (.srt)"
-          }
-        }
-      }
-    },
-    "Open Video Toolbox Auto-Subtitles to generate, edit, or burn .srt subtitles": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Video Toolbox Auto-Subtitles to generate, edit, or burn .srt subtitles"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": ".srt altyazı oluşturmak, düzenlemek veya videoya gömmek için Video Toolbox Otomatik Altyazı'yı aç"
-          }
-        }
-      }
-    },
-    "Run Pipeline: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Run Pipeline: %@"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İş Akışını Çalıştır: %@"
-          }
-        }
-      }
-    },
-    "Run a matching automation pipeline on queued files": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Run a matching automation pipeline on queued files"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kuyruktaki dosyalar üzerinde eşleşen bir otomasyon iş akışı çalıştır"
-          }
-        }
-      }
-    },
-    "Open in Pipelines...": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open in Pipelines..."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İş Akışlarında Aç..."
-          }
-        }
-      }
-    },
-    "Running Pipeline...": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Running Pipeline..."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İş Akışı Çalıştırılıyor..."
-          }
-        }
-      }
-    },
-    "No queued files are compatible with \"%@\".": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No queued files are compatible with \"%@\"."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kuyruktaki hiçbir dosya \"%@\" ile uyumlu değil."
-          }
-        }
-      }
-    },
-    "Running pipeline \"%@\" on %@...": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Running pipeline \"%@\" on %@..."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\"%@\" iş akışı %@ üzerinde çalıştırılıyor..."
-          }
-        }
-      }
-    },
-    "Running pipeline \"%@\" on %lld files...": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Running pipeline \"%@\" on %lld files..."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\"%@\" iş akışı %lld dosya üzerinde çalıştırılıyor..."
-          }
-        }
-      }
-    },
-    "Pipeline cancelled": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pipeline cancelled"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İş akışı iptal edildi"
-          }
-        }
-      }
-    },
-    "Pipeline saved: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pipeline saved: %@"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İş akışı kaydedildi: %@"
-          }
-        }
-      }
-    },
-    "Pipeline saved %lld files": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pipeline saved %lld files"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İş akışı %lld dosya kaydetti"
-          }
-        }
-      }
-    },
-    "Retry Failed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retry Failed"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Başarısızları Yeniden Dene"
-          }
-        }
-      }
-    },
-    "Re-enqueue all failed jobs": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Re-enqueue all failed jobs"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tüm başarısız işleri yeniden kuyruğa al"
-          }
-        }
-      }
-    },
-    "Retry failed jobs": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retry failed jobs"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Başarısız işleri yeniden dene"
-          }
-        }
-      }
-    },
-    "Run pinned %@ '%@' on 1 file requested via URL?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Run pinned %@ '%@' on 1 file requested via URL?"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "URL ile istenen 1 dosya üzerinde sabitlenmiş %@ '%@' çalıştırılsın mı?"
-          }
-        }
-      }
-    },
-    "Run pinned %@ '%@' on %lld files requested via URL?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Run pinned %@ '%@' on %lld files requested via URL?"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "URL ile istenen %lld dosya üzerinde sabitlenmiş %@ '%@' çalıştırılsın mı?"
-          }
-        }
-      }
-    },
-    "Video orientations differ across clips; normalization re-encoding required.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Video orientations differ across clips; normalization re-encoding required."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klipler arasında video yönleri farklı; normalleştirme için yeniden kodlama gerekiyor."
-          }
-        }
-      }
-    },
-    "Automation pipeline '%@' could not be found.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automation pipeline '%@' could not be found."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "'%@' otomasyon iş akışı bulunamadı."
-          }
-        }
-      }
-    },
-    "Shrink file size with ${applicationName}": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shrink file size with ${applicationName}"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dosya boyutunu ${applicationName} ile küçült"
           }
         }
       }

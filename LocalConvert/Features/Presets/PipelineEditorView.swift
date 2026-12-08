@@ -55,6 +55,9 @@ struct PipelinesWorkspaceView: View {
                         onRunOnFiles: {
                             runPipelineOnSelectedFiles(pipeline)
                         },
+                        onExport: {
+                            _ = WorkflowShareCoordinator.presentExportPipelinePanel(for: pipeline, appState: appState)
+                        },
                         onCancelRun: {
                             activeRunTask?.cancel()
                             isRunningPipeline = false
@@ -124,13 +127,25 @@ struct PipelinesWorkspaceView: View {
 
             AppDivider()
 
-            HStack(spacing: AppTheme.Spacing.sm) {
+            HStack(spacing: AppTheme.Spacing.xs) {
                 Button(action: createNewPipeline) {
                     Label("New Pipeline", systemImage: "plus")
                 }
                 .buttonStyle(.borderless)
                 .controlSize(.small)
                 .accessibilityIdentifier("pipelines.create")
+
+                Button {
+                    _ = WorkflowShareCoordinator.presentImportPipelinePanel(into: pipelineManager, appState: appState)
+                } label: {
+                    Image(systemName: "square.and.arrow.down")
+                        .font(.caption)
+                }
+                .buttonStyle(.borderless)
+                .controlSize(.small)
+                .help("Import Pipeline (.lcpipeline)")
+                .accessibilityLabel("Import Pipeline")
+                .accessibilityIdentifier("pipelines.import")
 
                 Spacer(minLength: 0)
 
@@ -260,6 +275,7 @@ private struct PipelineDetailEditorView: View {
     let onDuplicate: () -> Void
     let onDelete: () -> Void
     let onRunOnFiles: () -> Void
+    let onExport: () -> Void
     let onCancelRun: () -> Void
 
     @State private var draft: AutomationPipeline
@@ -274,6 +290,7 @@ private struct PipelineDetailEditorView: View {
         onDuplicate: @escaping () -> Void,
         onDelete: @escaping () -> Void,
         onRunOnFiles: @escaping () -> Void,
+        onExport: @escaping () -> Void = {},
         onCancelRun: @escaping () -> Void
     ) {
         self.pipeline = pipeline
@@ -285,6 +302,7 @@ private struct PipelineDetailEditorView: View {
         self.onDuplicate = onDuplicate
         self.onDelete = onDelete
         self.onRunOnFiles = onRunOnFiles
+        self.onExport = onExport
         self.onCancelRun = onCancelRun
         self._draft = State(initialValue: pipeline)
     }
@@ -415,43 +433,73 @@ private struct PipelineDetailEditorView: View {
     }
 
     private var actionButtons: some View {
-        HStack(spacing: AppTheme.Spacing.xs) {
-            Button(action: onTogglePin) {
-                Label(
-                    pipeline.isPinnedForQuickActions ? String(localized: "Pinned") : String(localized: "Pin Quick Action"),
-                    systemImage: pipeline.isPinnedForQuickActions ? "pin.fill" : "pin"
-                )
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                pipelinePrimaryActionButtons
+                pipelineSecondaryActionButtons
+            }
+            .fixedSize(horizontal: true, vertical: false)
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    pipelinePrimaryActionButtons
+                }
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    pipelineSecondaryActionButtons
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var pipelinePrimaryActionButtons: some View {
+        Button(action: onTogglePin) {
+            Label(
+                pipeline.isPinnedForQuickActions ? String(localized: "Pinned") : String(localized: "Pin Quick Action"),
+                systemImage: pipeline.isPinnedForQuickActions ? "pin.fill" : "pin"
+            )
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityIdentifier("pipelines.pinQuickAction")
+        .help("Pin this pipeline to Finder Quick Actions")
+
+        Button("Duplicate", action: onDuplicate)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+
+        if !pipeline.isBuiltIn {
+            Button(role: .destructive, action: onDelete) {
+                Image(systemName: "trash")
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
-            .accessibilityIdentifier("pipelines.pinQuickAction")
-            .help("Pin this pipeline to Finder Quick Actions")
-
-            Button("Duplicate", action: onDuplicate)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize(horizontal: true, vertical: false)
-
-            if !pipeline.isBuiltIn {
-                Button(role: .destructive, action: onDelete) {
-                    Image(systemName: "trash")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Delete pipeline")
-            }
-
-            Button(action: onRunOnFiles) {
-                Label("Run on Files...", systemImage: "play.fill")
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .fixedSize(horizontal: true, vertical: false)
-            .disabled(isRunning || draft.enabledSteps.isEmpty)
-            .accessibilityIdentifier("pipelines.run")
+            .accessibilityLabel("Delete pipeline")
         }
+    }
+
+    @ViewBuilder
+    private var pipelineSecondaryActionButtons: some View {
+        Button(action: onExport) {
+            Label("Export...", systemImage: "square.and.arrow.up")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .help("Export this pipeline as a .lcpipeline file")
+        .accessibilityIdentifier("pipelines.export")
+
+        Button(action: onRunOnFiles) {
+            Label("Run on Files...", systemImage: "play.fill")
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(isRunning || draft.enabledSteps.isEmpty)
+        .accessibilityIdentifier("pipelines.run")
     }
 
     @ViewBuilder

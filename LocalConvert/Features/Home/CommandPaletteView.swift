@@ -61,6 +61,11 @@ enum CommandPaletteAction: Equatable, Hashable, Sendable {
     case openArchiveInspector
     case openTextAndURLUtility
     case captureScreenTextOCR
+    case clipboardRemoveBackground
+    case clipboardConvertImage(ClipboardImageOutputFormat)
+    case clipboardExtractTextOCR
+    case toggleDropShelf
+    case showOnboardingWelcome
     case recordVoiceMemo
     case exportRedactedDiagnostics
     case pdfTool(operationID: String)
@@ -510,6 +515,97 @@ enum CommandPaletteCatalog {
 
         items.append(
             CommandPaletteItem(
+                id: "tools.clipboard_remove_bg",
+                title: tr("Clipboard: Remove Background → Copy PNG"),
+                subtitle: tr("Remove background from the image on your clipboard and copy transparent PNG back"),
+                category: .tools,
+                systemImage: "person.crop.rectangle.badge.plus",
+                keywords: ["clipboard", "remove background", "cutout", "copy cutout", "transparent", "png", "vision", "pano", "arka plan kopyala", "dekupe"],
+                shortcutHint: nil,
+                action: .clipboardRemoveBackground
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
+                id: "tools.clipboard_convert_webp",
+                title: tr("Clipboard: Convert Image → WebP"),
+                subtitle: tr("Convert the image on your clipboard to WebP and copy the result back"),
+                category: .tools,
+                systemImage: "photo.badge.arrow.down",
+                keywords: ["clipboard", "clipboard webp", "convert", "webp", "copy", "pano", "pano webp", "dönüştür"],
+                shortcutHint: nil,
+                action: .clipboardConvertImage(.webp)
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
+                id: "tools.clipboard_convert_png",
+                title: tr("Clipboard: Convert Image → PNG"),
+                subtitle: tr("Convert the image on your clipboard to PNG and copy the result back"),
+                category: .tools,
+                systemImage: "photo.badge.arrow.down",
+                keywords: ["clipboard", "clipboard png", "convert", "png", "copy", "pano", "pano png", "dönüştür"],
+                shortcutHint: nil,
+                action: .clipboardConvertImage(.png)
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
+                id: "tools.clipboard_convert_jpeg",
+                title: tr("Clipboard: Convert Image → JPEG"),
+                subtitle: tr("Convert the image on your clipboard to JPEG and copy the result back"),
+                category: .tools,
+                systemImage: "photo.badge.arrow.down",
+                keywords: ["clipboard", "clipboard jpeg", "convert", "jpeg", "jpg", "copy", "pano", "pano jpeg", "dönüştür"],
+                shortcutHint: nil,
+                action: .clipboardConvertImage(.jpeg)
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
+                id: "tools.clipboard_ocr",
+                title: tr("Clipboard Image Text (OCR)"),
+                subtitle: tr("Recognize text inside the clipboard image locally and copy text back"),
+                category: .tools,
+                systemImage: "doc.text.viewfinder",
+                keywords: ["clipboard", "pano", "pano ocr", "clipboard ocr", "text", "vision", "metin kopyala"],
+                shortcutHint: nil,
+                action: .clipboardExtractTextOCR
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
+                id: "tools.toggle_drop_shelf",
+                title: tr("Toggle Floating Drop Shelf"),
+                subtitle: tr("Show or hide the floating Drop Shelf for pinned presets and pipelines"),
+                category: .tools,
+                systemImage: "tray.and.arrow.down.fill",
+                keywords: ["drop shelf", "floating", "shelf", "pinned", "bırakma rafı", "birakma rafi", "raf"],
+                shortcutHint: nil,
+                action: .toggleDropShelf
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
+                id: "tools.welcome_guide",
+                title: tr("Show Welcome Guide..."),
+                subtitle: tr("Choose a starting sidebar workflow profile or tour core shortcuts"),
+                category: .tools,
+                systemImage: "sparkles.rectangle.stack",
+                keywords: ["welcome guide", "onboarding", "sidebar", "profile", "karşılama", "karsilama", "rehber"],
+                shortcutHint: nil,
+                action: .showOnboardingWelcome
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
                 id: "tools.voice_memo",
                 title: tr("Record Voice Memo"),
                 subtitle: tr("Record an on-device .m4a voice memo and queue it for conversion or transcription"),
@@ -670,6 +766,24 @@ enum CommandPaletteCatalog {
                     keywords: [section.rawValue] + videoSectionKeywords(for: section),
                     shortcutHint: nil,
                     action: .videoSection(section)
+                )
+            )
+        }
+
+        // 7. Utility sidebar workspaces (accessible via Command Palette even when hidden in sidebar)
+        for utilityTab in [AppNavigationTab.utilities, .captureAndMedia, .changes] {
+            let meta = navigationMetadata(for: utilityTab)
+            let shortcut = meta.shortcutID.flatMap { KeyboardShortcutDescriptor.descriptor(forID: $0)?.shortcut }
+            items.append(
+                CommandPaletteItem(
+                    id: "tab.\(utilityTab.rawValue.lowercased().replacingOccurrences(of: " ", with: "_"))",
+                    title: tr(utilityTab.rawValue),
+                    subtitle: tr(meta.subtitle),
+                    category: .navigation,
+                    systemImage: utilityTab.iconName,
+                    keywords: [utilityTab.rawValue] + meta.keywords,
+                    shortcutHint: shortcut,
+                    action: .navigationTab(utilityTab)
                 )
             )
         }
@@ -1154,6 +1268,23 @@ enum CommandPaletteRouter {
 
         case .captureScreenTextOCR:
             ScreenTextOCRService.shared.triggerCaptureFromUI(appState: appState)
+
+        case .clipboardRemoveBackground:
+            ClipboardQuickActionService.triggerRemoveBackground(appState: appState)
+
+        case .clipboardConvertImage(let format):
+            ClipboardQuickActionService.triggerConvert(to: format, appState: appState)
+
+        case .clipboardExtractTextOCR:
+            ClipboardQuickActionService.triggerOCR(appState: appState)
+
+        case .toggleDropShelf:
+            let next = !AppSettings.shared.dropShelfEnabled
+            AppSettings.shared.dropShelfEnabled = next
+            DropShelfPanelController.shared.syncVisibility(enabled: next, appState: appState)
+
+        case .showOnboardingWelcome:
+            OnboardingController.shared.present()
 
         case .recordVoiceMemo:
             QuickVoiceRecorderService.shared.toggleRecording(into: appState)

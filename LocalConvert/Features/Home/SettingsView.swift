@@ -61,6 +61,7 @@ struct SettingsView: View {
         TabView(selection: $selectedTab) {
             settingsTabForm {
                 GeneralSettingsSection()
+                SidebarSettingsContainer()
                 UpdatesSettingsSection()
                 AboutSettingsSection(
                     showingLicensesSheet: $showingLicensesSheet,
@@ -168,6 +169,9 @@ private struct GeneralSettingsSection: View {
     @AppStorage("settings.keepAppOpenAfterConversion", store: AppStoragePaths.userDefaults)
     private var keepAppOpenAfterConversion: Bool = true
 
+    @AppStorage("settings.dropShelfEnabled", store: AppStoragePaths.userDefaults)
+    private var dropShelfEnabled: Bool = false
+
     private var appearanceModeBinding: Binding<AppearanceMode> {
         Binding(
             get: { AppearanceMode(rawValue: appearanceModeRaw) ?? .system },
@@ -210,6 +214,23 @@ private struct GeneralSettingsSection: View {
                 .accessibilityLabel("Keep app running when windows closed")
 
             Toggle(
+                "Show Floating Drop Shelf",
+                isOn: Binding(
+                    get: { dropShelfEnabled },
+                    set: { newValue in
+                        dropShelfEnabled = newValue
+                        AppSettings.shared.dropShelfEnabled = newValue
+                        if let appState = AppState.shared {
+                            DropShelfPanelController.shared.syncVisibility(enabled: newValue, appState: appState)
+                        }
+                    }
+                )
+            )
+            .accessibilityLabel("Show Floating Drop Shelf")
+            .accessibilityHint("Shows an always-on-top drop shelf for pinned presets and automation pipelines")
+            .accessibilityIdentifier("settings.dropShelf.enabled")
+
+            Toggle(
                 "Automatically pause other audio transport when playback starts",
                 isOn: Binding(
                     get: { AppSettings.shared.audioAutoPauseArbitration },
@@ -220,6 +241,52 @@ private struct GeneralSettingsSection: View {
             .accessibilityHint("Pauses the Audio Library Player when Audio Editor plays, and vice versa, without losing queue or edit state")
             .accessibilityIdentifier("audioworkspace.settings.auto_pause_toggle")
         }
+    }
+}
+
+private struct SidebarSettingsContainer: View {
+    @AppStorage("settings.hiddenSidebarTabIDsJSON", store: AppStoragePaths.userDefaults)
+    private var hiddenSidebarTabIDsJSON: String = "[]"
+
+    @AppStorage("settings.sidebarTabOrderJSON", store: AppStoragePaths.userDefaults)
+    private var sidebarTabOrderJSON: String = "[]"
+
+    private var configurationBinding: Binding<SidebarConfiguration> {
+        Binding(
+            get: {
+                SidebarConfiguration(
+                    orderedTabIDs: AppSettings.decodeSidebarTabOrder(from: sidebarTabOrderJSON),
+                    hiddenTabIDs: AppSettings.decodeHiddenSidebarTabIDs(from: hiddenSidebarTabIDsJSON)
+                )
+            },
+            set: { newValue in
+                let sanitized = SidebarConfiguration(
+                    orderedTabIDs: newValue.orderedTabIDs,
+                    hiddenTabIDs: newValue.hiddenTabIDs
+                )
+                sidebarTabOrderJSON = AppSettings.encodeStringArray(sanitized.orderedTabIDs)
+                hiddenSidebarTabIDsJSON = AppSettings.encodeStringArray(Array(sanitized.hiddenTabIDs).sorted())
+                if AppSettings.shared.defaults === AppStoragePaths.userDefaults {
+                    AppSettings.shared.sidebarConfiguration = sanitized
+                }
+            }
+        )
+    }
+
+    var body: some View {
+        SidebarCustomizationSettingsSection(
+            configuration: configurationBinding,
+            onReset: {
+                sidebarTabOrderJSON = "[]"
+                hiddenSidebarTabIDsJSON = "[]"
+                if AppSettings.shared.defaults === AppStoragePaths.userDefaults {
+                    AppSettings.shared.resetSidebarConfiguration()
+                }
+            },
+            onShowWelcomeGuide: {
+                OnboardingController.shared.present()
+            }
+        )
     }
 }
 

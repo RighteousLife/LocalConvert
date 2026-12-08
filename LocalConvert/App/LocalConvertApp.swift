@@ -251,6 +251,7 @@ struct LocalConvertApp: App {
     @ObservedObject private var reduceFileSizeController = ReduceFileSizeSheetController.shared
     @ObservedObject private var textAndArchiveController = TextAndArchiveUtilityController.shared
     @ObservedObject private var updateCheckController = UpdateCheckSheetController.shared
+    @ObservedObject private var onboardingController = OnboardingController.shared
     @ObservedObject private var voiceRecorder = QuickVoiceRecorderService.shared
     @StateObject private var escapeMonitor = EscapeCancelMonitor()
 
@@ -371,6 +372,7 @@ struct LocalConvertApp: App {
                 reduceFileSizeController: reduceFileSizeController,
                 textAndArchiveController: textAndArchiveController,
                 updateCheckController: updateCheckController,
+                onboardingController: onboardingController,
                 metadataManager: uitestingMetadataManager ?? MetadataManager.shared
             )
                 .environmentObject(appState)
@@ -424,6 +426,12 @@ struct LocalConvertApp: App {
                         let deferredSchemeURLs = AppDelegate.consumePendingSchemeURLs()
                         for schemeURL in deferredSchemeURLs {
                             Self.handleIncomingURL(schemeURL, appState: appState, coordinator: urlSchemeCoordinator)
+                        }
+                        if OnboardingController.shouldAutoPresent(hasCompletedOnboarding: AppSettings.shared.hasCompletedOnboarding) {
+                            onboardingController.present()
+                        }
+                        if AppSettings.shared.dropShelfEnabled {
+                            DropShelfPanelController.shared.syncVisibility(enabled: true, appState: appState)
                         }
                     }
                 }
@@ -507,6 +515,25 @@ struct LocalConvertApp: App {
                         : nil
                 )
                 .disabled(appState.isConverting)
+
+                Menu("Clipboard Quick Actions") {
+                    Button("Remove Background → Copy PNG") {
+                        ClipboardQuickActionService.triggerRemoveBackground(appState: appState)
+                    }
+                    Button("Convert Clipboard Image → WebP") {
+                        ClipboardQuickActionService.triggerConvert(to: .webp, appState: appState)
+                    }
+                    Button("Convert Clipboard Image → PNG") {
+                        ClipboardQuickActionService.triggerConvert(to: .png, appState: appState)
+                    }
+                    Button("Convert Clipboard Image → JPEG") {
+                        ClipboardQuickActionService.triggerConvert(to: .jpeg, appState: appState)
+                    }
+                    Divider()
+                    Button("Clipboard Image Text (OCR)") {
+                        ClipboardQuickActionService.triggerOCR(appState: appState)
+                    }
+                }
             }
 
             CommandGroup(replacing: .newItem) {
@@ -674,6 +701,13 @@ struct LocalConvertApp: App {
             }
 
             CommandGroup(replacing: .help) {
+                Button("Show Welcome Guide...") {
+                    AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
+                    onboardingController.present()
+                }
+
+                Divider()
+
                 Button("Keyboard Shortcuts...") {
                     AppLifecycleManager.shared.restoreOrActivateMainWindow(appState: appState)
                     appState.openUtilityTool(.shortcuts)
@@ -707,7 +741,8 @@ struct LocalConvertApp: App {
             isTextAndArchivePresented: textAndArchiveController.isPresented,
             isFolderAnalyzerPresented: folderAnalyzerController.isPresented,
             isReduceFileSizePresented: reduceFileSizeController.isPresented,
-            isUpdateCheckPresented: updateCheckController.isPresented
+            isUpdateCheckPresented: updateCheckController.isPresented,
+            isOnboardingPresented: onboardingController.isPresented
         )
     }
 
@@ -721,7 +756,8 @@ struct LocalConvertApp: App {
         isTextAndArchivePresented: Bool,
         isFolderAnalyzerPresented: Bool = false,
         isReduceFileSizePresented: Bool = false,
-        isUpdateCheckPresented: Bool = false
+        isUpdateCheckPresented: Bool = false,
+        isOnboardingPresented: Bool = false
     ) -> Bool {
         monitorBlocked
             || isMediaViewerPresented
@@ -732,6 +768,7 @@ struct LocalConvertApp: App {
             || isFolderAnalyzerPresented
             || isReduceFileSizePresented
             || isUpdateCheckPresented
+            || isOnboardingPresented
     }
 
     private var isEscapeCancelShortcutEnabled: Bool {
