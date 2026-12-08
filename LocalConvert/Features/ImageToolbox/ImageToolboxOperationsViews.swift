@@ -299,6 +299,7 @@ struct ImageResizeSectionView: View {
     let detailedMeta: ImageDetailedMetadataSnapshot?
     let telemetry: ImageProcessingTelemetry?
     @Binding var previewPresetID: UUID?
+    var sourceURL: URL? = nil
 
     @State private var activeSubTool: ResizeSubTool = .pixelResize
     @State private var newPresetLabel: String = "Web Large"
@@ -400,7 +401,8 @@ struct ImageResizeSectionView: View {
                 ImageBorderFrameCardView(
                     config: $config,
                     sourceDims: sourceDims,
-                    outputFormat: outputFormat
+                    outputFormat: outputFormat,
+                    sourceURL: sourceURL
                 )
             case .dpiEditor:
                 ImageDPIEditorCardView(

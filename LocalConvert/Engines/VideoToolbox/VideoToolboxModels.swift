@@ -10,6 +10,8 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
     case audioTrack = "Audio Track"
     case frameCapture = "Frame Capture"
     case subtitles = "Auto-Subtitles"
+    case jumpCut = "Jump-Cut Silence"
+    case autoReframe = "Auto-Reframe"
 
     var id: String { rawValue }
 
@@ -21,6 +23,8 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
         case .audioTrack: return String(localized: "Audio Track")
         case .frameCapture: return String(localized: "Frame Capture")
         case .subtitles: return String(localized: "Auto-Subtitles")
+        case .jumpCut: return String(localized: "Jump-Cut Silence")
+        case .autoReframe: return String(localized: "Auto-Reframe")
         }
     }
 
@@ -38,6 +42,10 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
             return "Extract exact-timecode still frames, timed bursts, or grid contact sheets."
         case .subtitles:
             return "Generate editable .srt / .vtt subtitles offline, soft-mux tracks, or burn subtitles into video."
+        case .jumpCut:
+            return "Detect silent gaps automatically and cut video and audio together in lockstep."
+        case .autoReframe:
+            return "Track faces or salient subjects with Apple Vision to reframe landscape clips into 9:16, 4:5, or 1:1."
         }
     }
 
@@ -53,6 +61,8 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
         case .audioTrack: return "waveform.badge.minus"
         case .frameCapture: return "camera.metering.center.weighted"
         case .subtitles: return "captions.bubble"
+        case .jumpCut: return "scissors"
+        case .autoReframe: return "crop.rotate"
         }
     }
 
@@ -64,6 +74,8 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
         case .audioTrack: return "videoToolbox.section.audio_track"
         case .frameCapture: return "videoToolbox.section.frame_capture"
         case .subtitles: return "videoToolbox.section.subtitles"
+        case .jumpCut: return "videoToolbox.section.jump_cut"
+        case .autoReframe: return "videoToolbox.section.auto_reframe"
         }
     }
 }

@@ -2,6 +2,7 @@ import Foundation
 import PDFKit
 import CoreGraphics
 import CoreText
+import ImageIO
 import AppKit
 
 // MARK: - PDF Power Tools Models
@@ -76,14 +77,38 @@ struct PDFPowerRedactionRegion: Identifiable, Equatable, Sendable {
     }
 }
 
+enum PDFSignatureContent: Sendable, Equatable {
+    case vectorStrokes(strokes: [[CGPoint]], strokeColorHex: String, lineWidth: CGFloat)
+    case imageData(Data, knockoutWhiteBackground: Bool)
+}
+
 struct PDFSignatureStampRequest: Equatable, Sendable {
     let pageIndex: Int
     /// Target box on the upright page in normalized top-left coordinates `[0, 1]`.
     let normalizedTopLeftRect: CGRect
+    var content: PDFSignatureContent
+
     /// Normalized `[0, 1]` strokes inside the signature pad (top-left origin).
-    let strokes: [[CGPoint]]
-    let strokeColorHex: String
-    let lineWidth: CGFloat
+    var strokes: [[CGPoint]] {
+        if case let .vectorStrokes(strokes, _, _) = content {
+            return strokes
+        }
+        return []
+    }
+
+    var strokeColorHex: String {
+        if case let .vectorStrokes(_, hex, _) = content {
+            return hex
+        }
+        return "#0A2463"
+    }
+
+    var lineWidth: CGFloat {
+        if case let .vectorStrokes(_, _, width) = content {
+            return width
+        }
+        return 2.5
+    }
 
     init(
         pageIndex: Int,
@@ -94,9 +119,41 @@ struct PDFSignatureStampRequest: Equatable, Sendable {
     ) {
         self.pageIndex = pageIndex
         self.normalizedTopLeftRect = normalizedTopLeftRect
-        self.strokes = strokes
-        self.strokeColorHex = strokeColorHex
-        self.lineWidth = max(0.5, min(12.0, lineWidth))
+        self.content = .vectorStrokes(
+            strokes: strokes,
+            strokeColorHex: strokeColorHex,
+            lineWidth: max(0.5, min(12.0, lineWidth))
+        )
+    }
+
+    init(
+        pageIndex: Int,
+        normalizedTopLeftRect: CGRect = CGRect(x: 0.62, y: 0.78, width: 0.30, height: 0.12),
+        imageData: Data,
+        knockoutWhiteBackground: Bool = false
+    ) {
+        self.pageIndex = pageIndex
+        self.normalizedTopLeftRect = normalizedTopLeftRect
+        self.content = .imageData(imageData, knockoutWhiteBackground: knockoutWhiteBackground)
+    }
+
+    init(
+        pageIndex: Int,
+        normalizedTopLeftRect: CGRect = CGRect(x: 0.62, y: 0.78, width: 0.30, height: 0.12),
+        content: PDFSignatureContent
+    ) {
+        self.pageIndex = pageIndex
+        self.normalizedTopLeftRect = normalizedTopLeftRect
+        switch content {
+        case let .vectorStrokes(strokes, strokeColorHex, lineWidth):
+            self.content = .vectorStrokes(
+                strokes: strokes,
+                strokeColorHex: strokeColorHex,
+                lineWidth: max(0.5, min(12.0, lineWidth))
+            )
+        case .imageData:
+            self.content = content
+        }
     }
 }
 
@@ -461,7 +518,141 @@ enum PDFPowerToolsEngine {
         )
     }
 
-    // MARK: - 3. Trackpad / Mouse Signature Canvas Stamp
+    // MARK: - 3. Trackpad / Mouse & Image Signature Stamp
+
+    /// Decodes PNG/HEIC/TIFF/JPEG/WebP signature image data (bounded in size and EXIF-oriented)
+    /// and optionally knocks out white / near-white paper pixels into transparent pixels.
+    static func prepareSignatureCGImage(from data: Data, knockoutWhiteBackground: Bool) -> CGImage? {
+        guard !data.isEmpty else { return nil }
+        let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions as CFDictionary),
+              CGImageSourceGetCount(source) > 0 else {
+            return nil
+        }
+
+        let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let rawWidth = (props?[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue ?? 0
+        let rawHeight = (props?[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue ?? 0
+        let maxSourceDim = 2400
+
+        let decodedImage: CGImage
+        if rawWidth > maxSourceDim || rawHeight > maxSourceDim {
+            let thumbOpts: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxSourceDim,
+                kCGImageSourceShouldCache: false
+            ]
+            guard let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbOpts as CFDictionary) else {
+                return nil
+            }
+            decodedImage = thumb
+        } else {
+            guard let rawCG = CGImageSourceCreateImageAtIndex(source, 0, sourceOptions as CFDictionary) else {
+                return nil
+            }
+            let orientRaw = (props?[kCGImagePropertyOrientation] as? NSNumber)?.uint32Value ?? 1
+            let orientation = CGImagePropertyOrientation(rawValue: orientRaw) ?? .up
+            decodedImage = ImageProcessor.orientCGImage(rawCG, orientation: orientation)
+        }
+
+        guard decodedImage.width > 0,
+              decodedImage.height > 0,
+              decodedImage.width <= 4096,
+              decodedImage.height <= 4096 else {
+            return nil
+        }
+        guard knockoutWhiteBackground else {
+            return decodedImage
+        }
+
+        let width = decodedImage.width
+        let height = decodedImage.height
+        let bytesPerRow = width * 4
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+
+        guard let ctx = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: bytesPerRow,
+            space: colorSpace,
+            bitmapInfo: bitmapInfo
+        ), let buffer = ctx.data else {
+            return nil
+        }
+
+        ctx.clear(CGRect(x: 0, y: 0, width: width, height: height))
+        ctx.draw(decodedImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+        let pixels = buffer.bindMemory(to: UInt8.self, capacity: bytesPerRow * height)
+        let pixelCount = width * height
+        for i in 0..<pixelCount {
+            let offset = i * 4
+            let a = Int(pixels[offset + 3])
+            if a == 0 { continue }
+
+            let rawR = Int(pixels[offset])
+            let rawG = Int(pixels[offset + 1])
+            let rawB = Int(pixels[offset + 2])
+
+            let r: Int
+            let g: Int
+            let b: Int
+            if a == 255 {
+                r = rawR
+                g = rawG
+                b = rawB
+            } else {
+                r = min(255, (rawR * 255 + a / 2) / a)
+                g = min(255, (rawG * 255 + a / 2) / a)
+                b = min(255, (rawB * 255 + a / 2) / a)
+            }
+
+            let minC = min(r, min(g, b))
+            let maxC = max(r, max(g, b))
+            let chroma = maxC - minC
+            let luminance = 0.2126 * Double(r) + 0.7152 * Double(g) + 0.0722 * Double(b)
+
+            let factor: Double
+            if minC >= 240 && chroma <= 28 {
+                factor = 0.0
+            } else if luminance >= 240.0 && chroma <= 20 {
+                factor = 0.0
+            } else if (minC > 215 && chroma <= 28) || (luminance > 222.0 && chroma <= 22) {
+                let minRamp = max(0.0, min(1.0, Double(240 - minC) / 25.0))
+                let lumRamp = chroma <= 22 ? max(0.0, min(1.0, (240.0 - luminance) / 18.0)) : 1.0
+                let linear = min(minRamp, lumRamp)
+                factor = linear * linear * (3.0 - 2.0 * linear)
+            } else {
+                factor = 1.0
+            }
+
+            if factor <= 0.0 {
+                pixels[offset] = 0
+                pixels[offset + 1] = 0
+                pixels[offset + 2] = 0
+                pixels[offset + 3] = 0
+            } else if factor < 1.0 {
+                let newA = max(0, min(255, Int((Double(a) * factor).rounded())))
+                if newA == 0 {
+                    pixels[offset] = 0
+                    pixels[offset + 1] = 0
+                    pixels[offset + 2] = 0
+                    pixels[offset + 3] = 0
+                } else {
+                    pixels[offset] = UInt8((r * newA + 127) / 255)
+                    pixels[offset + 1] = UInt8((g * newA + 127) / 255)
+                    pixels[offset + 2] = UInt8((b * newA + 127) / 255)
+                    pixels[offset + 3] = UInt8(newA)
+                }
+            }
+        }
+
+        return ctx.makeImage()
+    }
 
     static func stampSignature(
         inputURL: URL,
@@ -472,9 +663,29 @@ enum PDFPowerToolsEngine {
         try Task.checkCancellation()
         try validateDistinctNonEmptyDestination(inputURL: inputURL, outputURL: outputURL)
 
-        let nonEmptyStrokes = request.strokes.filter { !$0.isEmpty }
-        guard !nonEmptyStrokes.isEmpty else {
-            throw ConversionError.invalidInput("Draw a signature before stamping onto the PDF.")
+        enum PreparedOverlay {
+            case vector(strokes: [[CGPoint]], strokeColor: CGColor, lineWidth: CGFloat)
+            case image(CGImage)
+        }
+
+        let preparedOverlay: PreparedOverlay
+        switch request.content {
+        case let .vectorStrokes(strokes, strokeColorHex, lineWidth):
+            let nonEmptyStrokes = strokes.filter { !$0.isEmpty }
+            guard !nonEmptyStrokes.isEmpty else {
+                throw ConversionError.invalidInput("Draw a signature before stamping onto the PDF.")
+            }
+            preparedOverlay = .vector(
+                strokes: nonEmptyStrokes,
+                strokeColor: cgColor(fromHex: strokeColorHex, alpha: 1.0),
+                lineWidth: max(0.5, min(12.0, lineWidth))
+            )
+        case let .imageData(data, knockoutWhiteBackground):
+            guard !data.isEmpty,
+                  let sigCGImage = prepareSignatureCGImage(from: data, knockoutWhiteBackground: knockoutWhiteBackground) else {
+                throw ConversionError.invalidInput("Import a valid signature image before stamping onto the PDF.")
+            }
+            preparedOverlay = .image(sigCGImage)
         }
 
         let doc = try openAndUnlock(url: inputURL, password: password)
@@ -483,7 +694,11 @@ enum PDFPowerToolsEngine {
             throw ConversionError.invalidInput("Target signature page \(request.pageIndex + 1) is out of range.")
         }
 
-        let strokeColor = cgColor(fromHex: request.strokeColorHex, alpha: 1.0)
+        let nw = max(0.02, min(1.0, request.normalizedTopLeftRect.width))
+        let nh = max(0.02, min(1.0, request.normalizedTopLeftRect.height))
+        let nx = max(0.0, min(1.0 - nw, request.normalizedTopLeftRect.origin.x))
+        let ny = max(0.0, min(1.0 - nh, request.normalizedTopLeftRect.origin.y))
+        let clamped = CGRect(x: nx, y: ny, width: nw, height: nh)
 
         return try renderPagesToNewPDF(
             doc: doc,
@@ -491,51 +706,67 @@ enum PDFPowerToolsEngine {
         ) { pageIndex, uprightSize, pdfCtx in
             guard pageIndex == request.pageIndex else { return }
 
-            let nx = max(0.0, min(1.0, request.normalizedTopLeftRect.origin.x))
-            let ny = max(0.0, min(1.0, request.normalizedTopLeftRect.origin.y))
-            let nw = max(0.02, min(1.0 - nx, request.normalizedTopLeftRect.width))
-            let nh = max(0.02, min(1.0 - ny, request.normalizedTopLeftRect.height))
+            let boxOriginX = clamped.minX * uprightSize.width
+            let boxOriginY = (1.0 - clamped.maxY) * uprightSize.height
+            let boxW = clamped.width * uprightSize.width
+            let boxH = clamped.height * uprightSize.height
+            let box = CGRect(x: boxOriginX, y: boxOriginY, width: boxW, height: boxH)
 
-            let boxOriginX = nx * uprightSize.width
-            let boxOriginY = (1.0 - (ny + nh)) * uprightSize.height
-            let boxW = nw * uprightSize.width
-            let boxH = nh * uprightSize.height
+            switch preparedOverlay {
+            case let .vector(nonEmptyStrokes, strokeColor, lineWidth):
+                pdfCtx.saveGState()
+                pdfCtx.setStrokeColor(strokeColor)
+                pdfCtx.setLineWidth(lineWidth)
+                pdfCtx.setLineCap(.round)
+                pdfCtx.setLineJoin(.round)
 
-            pdfCtx.saveGState()
-            pdfCtx.setStrokeColor(strokeColor)
-            pdfCtx.setLineWidth(request.lineWidth)
-            pdfCtx.setLineCap(.round)
-            pdfCtx.setLineJoin(.round)
+                for stroke in nonEmptyStrokes {
+                    let mappedPoints = stroke.map { pt in
+                        CGPoint(
+                            x: boxOriginX + max(0.0, min(1.0, pt.x)) * boxW,
+                            y: boxOriginY + (1.0 - max(0.0, min(1.0, pt.y))) * boxH
+                        )
+                    }
+                    guard let first = mappedPoints.first else { continue }
+                    if mappedPoints.count == 1 {
+                        let dotR = max(1.0, lineWidth * 0.5)
+                        pdfCtx.setFillColor(strokeColor)
+                        pdfCtx.fillEllipse(in: CGRect(x: first.x - dotR, y: first.y - dotR, width: dotR * 2, height: dotR * 2))
+                        continue
+                    }
 
-            for stroke in nonEmptyStrokes {
-                let mappedPoints = stroke.map { pt in
-                    CGPoint(
-                        x: boxOriginX + max(0.0, min(1.0, pt.x)) * boxW,
-                        y: boxOriginY + (1.0 - max(0.0, min(1.0, pt.y))) * boxH
-                    )
+                    pdfCtx.beginPath()
+                    pdfCtx.move(to: first)
+                    for idx in 1..<mappedPoints.count {
+                        let prev = mappedPoints[idx - 1]
+                        let curr = mappedPoints[idx]
+                        let mid = CGPoint(x: (prev.x + curr.x) * 0.5, y: (prev.y + curr.y) * 0.5)
+                        pdfCtx.addQuadCurve(to: mid, control: prev)
+                    }
+                    if let last = mappedPoints.last {
+                        pdfCtx.addLine(to: last)
+                    }
+                    pdfCtx.strokePath()
                 }
-                guard let first = mappedPoints.first else { continue }
-                if mappedPoints.count == 1 {
-                    let dotR = max(1.0, request.lineWidth * 0.5)
-                    pdfCtx.setFillColor(strokeColor)
-                    pdfCtx.fillEllipse(in: CGRect(x: first.x - dotR, y: first.y - dotR, width: dotR * 2, height: dotR * 2))
-                    continue
-                }
+                pdfCtx.restoreGState()
 
-                pdfCtx.beginPath()
-                pdfCtx.move(to: first)
-                for idx in 1..<mappedPoints.count {
-                    let prev = mappedPoints[idx - 1]
-                    let curr = mappedPoints[idx]
-                    let mid = CGPoint(x: (prev.x + curr.x) * 0.5, y: (prev.y + curr.y) * 0.5)
-                    pdfCtx.addQuadCurve(to: mid, control: prev)
-                }
-                if let last = mappedPoints.last {
-                    pdfCtx.addLine(to: last)
-                }
-                pdfCtx.strokePath()
+            case let .image(sigCGImage):
+                let imgW = CGFloat(max(1, sigCGImage.width))
+                let imgH = CGFloat(max(1, sigCGImage.height))
+                let scale = min(box.width / imgW, box.height / imgH)
+                let drawW = imgW * scale
+                let drawH = imgH * scale
+                let drawRect = CGRect(
+                    x: box.midX - drawW * 0.5,
+                    y: box.midY - drawH * 0.5,
+                    width: drawW,
+                    height: drawH
+                )
+                pdfCtx.saveGState()
+                pdfCtx.interpolationQuality = .high
+                pdfCtx.draw(sigCGImage, in: drawRect)
+                pdfCtx.restoreGState()
             }
-            pdfCtx.restoreGState()
         }
     }
 

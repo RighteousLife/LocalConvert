@@ -6,6 +6,8 @@ struct CaptureAndMediaWorkspaceView: View {
     @EnvironmentObject var appState: AppState
     @ObservedObject private var voiceRecorder = QuickVoiceRecorderService.shared
     @State private var isDropTargeted = false
+    @State private var showScreenshotFramingSheet = false
+    @State private var clipboardSeedImage: CGImage? = nil
 
     private let columns = [
         GridItem(.adaptive(minimum: 250), spacing: AppTheme.Spacing.md, alignment: .top)
@@ -20,12 +22,19 @@ struct CaptureAndMediaWorkspaceView: View {
                 LazyVGrid(columns: columns, alignment: .leading, spacing: AppTheme.Spacing.md) {
                     mediaViewerCard
                     screenCaptureCard
+                    screenshotFramingCard
                     screenOCRCard
                     voiceMemoCard
                 }
                 .padding(AppTheme.Spacing.lg)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .sheet(isPresented: $showScreenshotFramingSheet) {
+            ScreenshotFramingSheetView(
+                initialCGImage: clipboardSeedImage,
+                onDismiss: { showScreenshotFramingSheet = false }
+            )
         }
         .appWorkspaceSurface()
         .accessibilityElement(children: .contain)
@@ -118,6 +127,24 @@ struct CaptureAndMediaWorkspaceView: View {
                 .controlSize(.small)
             }
             .accessibilityIdentifier("captureWorkspace.screenCaptureButtons")
+        }
+    }
+
+    private var screenshotFramingCard: some View {
+        workspaceCard(
+            icon: "sparkles.rectangle.stack",
+            title: String(localized: "Shareable Screenshot Frame"),
+            subtitle: String(localized: "Place a screenshot on a gradient backdrop with rounded corners, soft shadow, and window bezel.")
+        ) {
+            Button {
+                clipboardSeedImage = ScreenshotFramingService.loadClipboardCGImage()
+                showScreenshotFramingSheet = true
+            } label: {
+                Label("Frame Screenshot...", systemImage: "sparkles.rectangle.stack")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .accessibilityIdentifier("captureWorkspace.frameScreenshotButton")
         }
     }
 

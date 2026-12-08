@@ -312,6 +312,18 @@ struct VideoToolboxView: View {
                 outputDirectory: effectiveOutputDirectory,
                 detailWidth: detailWidth
             )
+        case .jumpCut:
+            VideoJumpCutSectionView(
+                store: store,
+                outputDirectory: effectiveOutputDirectory,
+                detailWidth: detailWidth
+            )
+        case .autoReframe:
+            VideoAutoReframeSectionView(
+                store: store,
+                outputDirectory: effectiveOutputDirectory,
+                detailWidth: detailWidth
+            )
         }
     }
 

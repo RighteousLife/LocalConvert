@@ -63,6 +63,7 @@ struct PhotoViewerEditorView: View {
     // Dialogs & async busy flags
     @State private var showOverwriteConfirmation: Bool = false
     @State private var showTrashConfirmation: Bool = false
+    @State private var showScreenshotFramingSheet: Bool = false
     @State private var isRunningOCR: Bool = false
     @State private var isSavingOutput: Bool = false
     @State private var localBannerError: String? = nil
@@ -159,6 +160,16 @@ struct PhotoViewerEditorView: View {
         }
         .onChange(of: showTrashConfirmation) { _, isPresented in
             if isPresented { isHoldingBefore = false }
+        }
+        .onChange(of: showScreenshotFramingSheet) { _, isPresented in
+            if isPresented { isHoldingBefore = false }
+        }
+        .sheet(isPresented: $showScreenshotFramingSheet) {
+            ScreenshotFramingSheetView(
+                initialURL: model.currentURL,
+                initialCGImage: model.sourceCGImage,
+                onDismiss: { showScreenshotFramingSheet = false }
+            )
         }
         .onChange(of: pendingTextPoint) { _, point in
             if point != nil { isHoldingBefore = false }
@@ -383,6 +394,18 @@ struct PhotoViewerEditorView: View {
             .help("Copy Image (⌘C)")
             .accessibilityLabel("Copy Image")
             .accessibilityIdentifier("photoviewer.copyButton")
+
+            Button {
+                showScreenshotFramingSheet = true
+            } label: {
+                Image(systemName: "sparkles.rectangle.stack")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(model.sourceCGImage == nil)
+            .help("Frame Screenshot with Backdrop & Shadow...")
+            .accessibilityLabel("Frame Screenshot")
+            .accessibilityIdentifier("photoviewer.frameScreenshotButton")
 
             Button {
                 pinCurrentImageToScreen()

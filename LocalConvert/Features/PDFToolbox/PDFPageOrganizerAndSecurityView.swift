@@ -27,6 +27,7 @@ struct PDFPageOrganizerAndSecurityView: View {
 
     // 1. Page Organizer State
     @State private var thumbnails: [PDFPowerThumbnailItem] = []
+    @State private var isLoadingThumbnails: Bool = false
     @State private var pageSpecs: [PDFPowerPageSpec] = []
     @State private var selectedSpecIDs: Set<UUID> = []
 
@@ -39,13 +40,27 @@ struct PDFPageOrganizerAndSecurityView: View {
     @State private var showingRedactionConfirmation: Bool = false
     @State private var pendingRedactionFile: DroppedFile? = nil
 
-    // 3. Signature Canvas State
+    // 3. Signature Canvas & Image Placement State
+    enum SignatureSourceMode: String, CaseIterable, Identifiable {
+        case draw = "Draw Signature"
+        case image = "Image Signature"
+        var id: String { rawValue }
+    }
+
+    @State private var signatureSourceMode: SignatureSourceMode = .draw
     @State private var signatureStrokes: [[CGPoint]] = []
     @State private var activeSignatureStroke: [CGPoint] = []
     @State private var signaturePageIndex: Int = 0
     @State private var signatureColorHex: String = "#0A2463"
     @State private var signatureLineWidth: Double = 2.5
-    @State private var signaturePlacement: SignaturePlacementPreset = .bottomRight
+    @State private var signatureNormalizedRect: CGRect = SignaturePlacementPreset.bottomRight.normalizedRect
+    @State private var signatureDragStartRect: CGRect? = nil
+    @State private var signatureResizeStartRect: CGRect? = nil
+    @State private var importedSignatureData: Data? = nil
+    @State private var importedSignatureFilename: String? = nil
+    @State private var knockoutWhiteBackground: Bool = true
+    @State private var preparedSignatureCGImage: CGImage? = nil
+    @State private var signatureImagePrepGeneration: Int = 0
 
     enum SignaturePlacementPreset: String, CaseIterable, Identifiable {
         case bottomRight = "Bottom Right"
@@ -131,6 +146,8 @@ struct PDFPageOrganizerAndSecurityView: View {
             redactRegions.removeAll()
             redactPageIndex = 0
             signaturePageIndex = 0
+            signatureDragStartRect = nil
+            signatureResizeStartRect = nil
             statusMessage = nil
             errorMessage = nil
             lastOutputURL = nil
@@ -454,132 +471,701 @@ struct PDFPageOrganizerAndSecurityView: View {
         }
     }
 
-    // MARK: - 3. Signature Canvas Stamp Panel
+    // MARK: - 3. Signature Canvas & Image Stamp Panel
 
     @ViewBuilder
     private func signaturePanel(for file: DroppedFile) -> some View {
         let totalPages = max(1, thumbnails.count)
-        AppCard(title: String(localized: "Trackpad / Mouse Signature Stamp"), icon: "signature") {
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: AppTheme.Spacing.md) {
-                        Stepper("Target Page: \(signaturePageIndex + 1) / \(totalPages)", value: $signaturePageIndex, in: 0...max(0, totalPages - 1))
-                            .fixedSize()
+        let currentThumb = thumbnails.first(where: { $0.sourcePageIndex == signaturePageIndex })
 
-                        Picker("Placement", selection: $signaturePlacement) {
-                            ForEach(SignaturePlacementPreset.allCases) { p in
-                                Text(LocalizedStringKey(p.rawValue)).tag(p)
-                            }
-                        }
-                        .frame(maxWidth: 160)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: AppTheme.Spacing.md) {
+                signaturePlacementPreviewColumn(totalPages: totalPages, currentThumb: currentThumb)
+                    .frame(minWidth: 220, maxWidth: .infinity)
+                signatureControlsColumn(file: file)
+                    .frame(minWidth: 230, maxWidth: 270)
+            }
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                signaturePlacementPreviewColumn(totalPages: totalPages, currentThumb: currentThumb)
+                signatureControlsColumn(file: file)
+            }
+        }
+        .onChange(of: knockoutWhiteBackground) { _, _ in
+            reprocessImportedSignatureImage()
+        }
+    }
 
-                        Spacer()
-
-                        Button("Clear Pad") {
-                            signatureStrokes.removeAll()
-                            activeSignatureStroke.removeAll()
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .disabled(signatureStrokes.isEmpty && activeSignatureStroke.isEmpty)
-                    }
-
-                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Stepper("Target Page: \(signaturePageIndex + 1) / \(totalPages)", value: $signaturePageIndex, in: 0...max(0, totalPages - 1))
-                                .fixedSize()
-                            Spacer()
-                            Button("Clear Pad") {
-                                signatureStrokes.removeAll()
-                                activeSignatureStroke.removeAll()
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .disabled(signatureStrokes.isEmpty && activeSignatureStroke.isEmpty)
-                        }
-                        Picker("Placement", selection: $signaturePlacement) {
-                            ForEach(SignaturePlacementPreset.allCases) { p in
-                                Text(LocalizedStringKey(p.rawValue)).tag(p)
-                            }
-                        }
-                        .frame(maxWidth: 200)
-                    }
+    @ViewBuilder
+    private func signaturePlacementPreviewColumn(totalPages: Int, currentThumb: PDFPowerThumbnailItem?) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                Button {
+                    if signaturePageIndex > 0 { signaturePageIndex -= 1 }
+                } label: {
+                    Image(systemName: "chevron.left")
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(signaturePageIndex <= 0)
 
-                GeometryReader { geo in
-                    let w = max(1, geo.size.width)
-                    let h = max(1, geo.size.height)
+                Text("Page \(signaturePageIndex + 1) / \(totalPages)")
+                    .font(AppTheme.Typography.monoCaption)
 
-                    Canvas { ctx, size in
-                        let strokeColor = Color(nsColor: NSColor(red: 0.04, green: 0.14, blue: 0.39, alpha: 1.0))
-                        let allStrokes = signatureStrokes + (activeSignatureStroke.isEmpty ? [] : [activeSignatureStroke])
-                        for stroke in allStrokes where !stroke.isEmpty {
-                            var path = Path()
-                            let first = CGPoint(x: stroke[0].x * size.width, y: stroke[0].y * size.height)
-                            path.move(to: first)
-                            for pt in stroke.dropFirst() {
-                                path.addLine(to: CGPoint(x: pt.x * size.width, y: pt.y * size.height))
-                            }
-                            ctx.stroke(
-                                path,
-                                with: .color(strokeColor),
-                                style: StrokeStyle(lineWidth: signatureLineWidth, lineCap: .round, lineJoin: .round)
-                            )
-                        }
-                    }
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
-                            .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
-                    )
-                    .overlay(alignment: .bottomLeading) {
-                        if signatureStrokes.isEmpty && activeSignatureStroke.isEmpty {
-                            Text("Sign here using trackpad or mouse")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(Color.black.opacity(0.45))
-                                .padding(8)
-                                .allowsHitTesting(false)
-                        }
-                    }
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { val in
-                                let nx = min(1, max(0, val.location.x / w))
-                                let ny = min(1, max(0, val.location.y / h))
-                                activeSignatureStroke.append(CGPoint(x: nx, y: ny))
-                            }
-                            .onEnded { _ in
-                                if !activeSignatureStroke.isEmpty {
-                                    signatureStrokes.append(activeSignatureStroke)
-                                    activeSignatureStroke.removeAll()
+                Button {
+                    if signaturePageIndex + 1 < totalPages { signaturePageIndex += 1 }
+                } label: {
+                    Image(systemName: "chevron.right")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(signaturePageIndex + 1 >= totalPages)
+
+                Spacer(minLength: 4)
+
+                Text("Drag to place • Corner to resize")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+
+            GeometryReader { geo in
+                let pageAspect: CGFloat = {
+                    guard let t = currentThumb, t.uprightSize.height > 0 else { return 612.0 / 792.0 }
+                    return t.uprightSize.width / t.uprightSize.height
+                }()
+                let fitW = max(80, min(geo.size.width, geo.size.height * pageAspect))
+                let fitH = max(80, fitW / max(0.1, pageAspect))
+                let boxW = max(16, signatureNormalizedRect.width * fitW)
+                let boxH = max(12, signatureNormalizedRect.height * fitH)
+                let boxX = signatureNormalizedRect.origin.x * fitW
+                let boxY = signatureNormalizedRect.origin.y * fitH
+
+                ZStack(alignment: .topLeading) {
+                    if let t = currentThumb {
+                        Image(nsImage: NSImage(cgImage: t.cgImage, size: NSSize(width: t.cgImage.width, height: t.cgImage.height)))
+                            .resizable()
+                            .frame(width: fitW, height: fitH)
+                            .background(Color.white)
+                    } else {
+                        ZStack {
+                            Rectangle()
+                                .fill(Color.secondary.opacity(0.1))
+                            VStack(spacing: 6) {
+                                if isLoadingThumbnails {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                    Text("Loading page preview...")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                } else {
+                                    Image(systemName: "doc.richtext")
+                                        .font(.title3)
+                                        .foregroundStyle(.secondary)
+                                    Text("Unlock or load the PDF to inspect page thumbnails.")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                        .multilineTextAlignment(.center)
+                                        .padding(.horizontal, 12)
                                 }
                             }
-                    )
-                }
-                .frame(height: 144)
+                        }
+                        .frame(width: fitW, height: fitH)
+                    }
 
-                HStack(spacing: AppTheme.Spacing.sm) {
-                    Text("Stroke Width: \(String(format: "%.1f", signatureLineWidth)) pt")
+                    signaturePreviewOverlayBox(
+                        fitW: fitW,
+                        fitH: fitH,
+                        boxW: boxW,
+                        boxH: boxH,
+                        uprightPageWidth: currentThumb?.uprightSize.width ?? 612.0
+                    )
+                    .offset(x: boxX, y: boxY)
+                }
+                .frame(width: fitW, height: fitH)
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                        .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            }
+            .frame(minHeight: 200, maxHeight: 250)
+            .padding(AppTheme.Spacing.xs)
+            .background(AppTheme.Colors.subtleSurface)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                    .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+            )
+
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Text("Size")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                Slider(value: signatureWidthBinding, in: 0.08...0.65)
+                    .accessibilityIdentifier("pdf.signature.scale")
+                Text("\(Int((signatureNormalizedRect.width * 100).rounded()))%")
+                    .font(AppTheme.Typography.monoCaption)
+                    .foregroundStyle(.secondary)
+                    .frame(minWidth: 36, alignment: .trailing)
+            }
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    Text("Placement")
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(.secondary)
-                    Slider(value: $signatureLineWidth, in: 1.0...6.0, step: 0.5)
-                        .frame(maxWidth: 150)
-                    Spacer()
-                    Button {
-                        runStampSignature(on: file)
-                    } label: {
-                        Label("Stamp Signature to PDF", systemImage: "signature")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .disabled(signatureStrokes.isEmpty || isProcessing)
+                    Spacer(minLength: 4)
+                    signaturePresetButtons
+                }
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    Text("Placement")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                    signaturePresetButtons
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func signaturePreviewOverlayBox(
+        fitW: CGFloat,
+        fitH: CGFloat,
+        boxW: CGFloat,
+        boxH: CGFloat,
+        uprightPageWidth: CGFloat
+    ) -> some View {
+        let previewStrokeScale = fitW / max(1.0, uprightPageWidth)
+
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(AppTheme.Colors.accent.opacity(0.06))
+
+            Group {
+                switch signatureSourceMode {
+                case .draw:
+                    let allStrokes = signatureStrokes + (activeSignatureStroke.isEmpty ? [] : [activeSignatureStroke])
+                    if allStrokes.isEmpty {
+                        Text("Signature")
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(AppTheme.Colors.accent.opacity(0.85))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        Canvas { ctx, size in
+                            let inkColor = Self.signatureColor(fromHex: signatureColorHex)
+                            let scaledWidth = max(1.0, signatureLineWidth * previewStrokeScale)
+                            for stroke in allStrokes where !stroke.isEmpty {
+                                var path = Path()
+                                let first = CGPoint(x: stroke[0].x * size.width, y: stroke[0].y * size.height)
+                                path.move(to: first)
+                                for pt in stroke.dropFirst() {
+                                    path.addLine(to: CGPoint(x: pt.x * size.width, y: pt.y * size.height))
+                                }
+                                ctx.stroke(
+                                    path,
+                                    with: .color(inkColor),
+                                    style: StrokeStyle(lineWidth: scaledWidth, lineCap: .round, lineJoin: .round)
+                                )
+                            }
+                        }
+                    }
+                case .image:
+                    if let cgImg = preparedSignatureCGImage {
+                        Image(nsImage: NSImage(cgImage: cgImg, size: NSSize(width: cgImg.width, height: cgImg.height)))
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: boxW, height: boxH)
+                    } else {
+                        Text("Image Signature")
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(AppTheme.Colors.accent.opacity(0.85))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
+            }
+            .frame(width: boxW, height: boxH)
+
+            RoundedRectangle(cornerRadius: 2)
+                .strokeBorder(AppTheme.Colors.accent, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                .frame(width: boxW, height: boxH)
+                .allowsHitTesting(false)
+
+            // Move hit area covering box body
+            Color.clear
+                .frame(width: boxW, height: boxH)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 2)
+                        .onChanged { val in
+                            guard fitW > 10, fitH > 10 else { return }
+                            if signatureDragStartRect == nil {
+                                signatureDragStartRect = signatureNormalizedRect
+                            }
+                            guard let startRect = signatureDragStartRect else { return }
+                            let dxNorm = val.translation.width / fitW
+                            let dyNorm = val.translation.height / fitH
+                            let clampedX = max(0.0, min(1.0 - startRect.width, startRect.minX + dxNorm))
+                            let clampedY = max(0.0, min(1.0 - startRect.height, startRect.minY + dyNorm))
+                            signatureNormalizedRect = CGRect(
+                                x: clampedX,
+                                y: clampedY,
+                                width: startRect.width,
+                                height: startRect.height
+                            )
+                        }
+                        .onEnded { _ in
+                            signatureDragStartRect = nil
+                        }
+                )
+
+            // Bottom-right resize handle (stays inside box bounds so edge placement remains resizable)
+            ZStack {
+                Circle()
+                    .fill(AppTheme.Colors.accent)
+                    .frame(width: 10, height: 10)
+                    .overlay(Circle().stroke(Color.white, lineWidth: 1.5))
+            }
+            .frame(width: 20, height: 20)
+            .contentShape(Rectangle())
+            .offset(x: max(0, boxW - 14), y: max(0, boxH - 14))
+            .accessibilityIdentifier("pdf.signature.resizeHandle")
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 1)
+                    .onChanged { val in
+                        guard fitW > 10, fitH > 10 else { return }
+                        if signatureResizeStartRect == nil {
+                            signatureResizeStartRect = signatureNormalizedRect
+                        }
+                        guard let startRect = signatureResizeStartRect else { return }
+                        let startAspect = max(0.2, startRect.width / max(0.02, startRect.height))
+                        let dxNorm = val.translation.width / fitW
+                        let dyNorm = val.translation.height / fitH
+                        let proposedFromX = startRect.width + dxNorm
+                        let proposedFromY = (startRect.height + dyNorm) * startAspect
+                        let rawW = abs(dxNorm) >= abs(dyNorm) ? proposedFromX : proposedFromY
+                        let maxWByX = max(0.08, 1.0 - startRect.minX)
+                        let maxWByY = max(0.08, (1.0 - startRect.minY) * startAspect)
+                        let clampedW = max(0.08, min(0.85, min(maxWByX, maxWByY, rawW)))
+                        let clampedH = max(0.03, min(1.0 - startRect.minY, clampedW / startAspect))
+                        signatureNormalizedRect = CGRect(
+                            x: startRect.minX,
+                            y: startRect.minY,
+                            width: clampedW,
+                            height: clampedH
+                        )
+                    }
+                    .onEnded { _ in
+                        signatureResizeStartRect = nil
+                    }
+            )
+        }
+        .frame(width: boxW, height: boxH)
+    }
+
+    private var signaturePresetButtons: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            ForEach(SignaturePlacementPreset.allCases) { preset in
+                Button {
+                    applySignaturePreset(preset)
+                } label: {
+                    Text(LocalizedStringKey(preset.rawValue))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func signatureControlsColumn(file: DroppedFile) -> some View {
+        AppCard(title: String(localized: "Signature"), icon: "signature") {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                Picker("", selection: $signatureSourceMode) {
+                    ForEach(SignatureSourceMode.allCases) { mode in
+                        Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .controlSize(.small)
+
+                switch signatureSourceMode {
+                case .draw:
+                    drawSignatureControls
+                case .image:
+                    imageSignatureControls
+                }
+
+                Button {
+                    runStampSignature(on: file)
+                } label: {
+                    Label("Stamp Signature to PDF", systemImage: "signature")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .disabled(!canApplySignature || isProcessing)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var drawSignatureControls: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            GeometryReader { geo in
+                let w = max(1, geo.size.width)
+                let h = max(1, geo.size.height)
+
+                Canvas { ctx, size in
+                    let strokeColor = Self.signatureColor(fromHex: signatureColorHex)
+                    let allStrokes = signatureStrokes + (activeSignatureStroke.isEmpty ? [] : [activeSignatureStroke])
+                    for stroke in allStrokes where !stroke.isEmpty {
+                        var path = Path()
+                        let first = CGPoint(x: stroke[0].x * size.width, y: stroke[0].y * size.height)
+                        path.move(to: first)
+                        for pt in stroke.dropFirst() {
+                            path.addLine(to: CGPoint(x: pt.x * size.width, y: pt.y * size.height))
+                        }
+                        ctx.stroke(
+                            path,
+                            with: .color(strokeColor),
+                            style: StrokeStyle(lineWidth: signatureLineWidth, lineCap: .round, lineJoin: .round)
+                        )
+                    }
+                }
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                        .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+                )
+                .overlay(alignment: .bottomLeading) {
+                    if signatureStrokes.isEmpty && activeSignatureStroke.isEmpty {
+                        Text("Sign here using trackpad or mouse")
+                            .font(.caption2)
+                            .foregroundStyle(Color.black.opacity(0.45))
+                            .padding(6)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { val in
+                            let nx = min(1, max(0, val.location.x / w))
+                            let ny = min(1, max(0, val.location.y / h))
+                            activeSignatureStroke.append(CGPoint(x: nx, y: ny))
+                        }
+                        .onEnded { _ in
+                            if !activeSignatureStroke.isEmpty {
+                                signatureStrokes.append(activeSignatureStroke)
+                                activeSignatureStroke.removeAll()
+                            }
+                        }
+                )
+            }
+            .frame(height: 112)
+
+            HStack(spacing: AppTheme.Spacing.xs) {
+                Text("Color")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+
+                ForEach(["#0A2463", "#111827", "#1D4ED8", "#991B1B"], id: \.self) { hex in
+                    Circle()
+                        .fill(Self.signatureColor(fromHex: hex))
+                        .frame(width: 15, height: 15)
+                        .overlay(
+                            Circle().stroke(
+                                signatureColorHex == hex ? AppTheme.Colors.accent : Color.secondary.opacity(0.35),
+                                lineWidth: signatureColorHex == hex ? 2 : 0.75
+                            )
+                        )
+                        .onTapGesture {
+                            signatureColorHex = hex
+                        }
+                }
+
+                ColorPicker("", selection: signatureColorBinding, supportsOpacity: false)
+                    .labelsHidden()
+
+                Spacer(minLength: 4)
+
+                Button("Clear Pad") {
+                    signatureStrokes.removeAll()
+                    activeSignatureStroke.removeAll()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(signatureStrokes.isEmpty && activeSignatureStroke.isEmpty)
+            }
+
+            HStack(spacing: AppTheme.Spacing.xs) {
+                Text("Stroke Width: \(String(format: "%.1f", signatureLineWidth)) pt")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Slider(value: $signatureLineWidth, in: 1.0...6.0, step: 0.5)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var imageSignatureControls: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            ZStack {
+                signatureCheckerboardBackground
+                if let cgImg = preparedSignatureCGImage {
+                    Image(nsImage: NSImage(cgImage: cgImg, size: NSSize(width: cgImg.width, height: cgImg.height)))
+                        .resizable()
+                        .scaledToFit()
+                        .padding(6)
+                } else {
+                    VStack(spacing: 4) {
+                        Image(systemName: "signature")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                        Text("PNG, HEIC, TIFF, JPEG, WebP")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .frame(height: 96)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                    .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+            )
+
+            if let filename = importedSignatureFilename {
+                Text(filename)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+
+            Toggle("Remove white background", isOn: $knockoutWhiteBackground)
+                .toggleStyle(.checkbox)
+                .controlSize(.small)
+                .font(AppTheme.Typography.caption)
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    Button {
+                        importSignatureImage()
+                    } label: {
+                        Label("Import Signature Image...", systemImage: "photo.badge.plus")
+                            .lineLimit(1)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("pdf.signature.importImage")
+
+                    Spacer(minLength: 4)
+
+                    Button("Clear Image") {
+                        clearImportedSignatureImage()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(importedSignatureData == nil)
+                }
+
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    Button {
+                        importSignatureImage()
+                    } label: {
+                        Label("Import Signature Image...", systemImage: "photo.badge.plus")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("pdf.signature.importImage")
+
+                    Button("Clear Image") {
+                        clearImportedSignatureImage()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .frame(maxWidth: .infinity)
+                    .disabled(importedSignatureData == nil)
+                }
+            }
+        }
+    }
+
+    private var signatureCheckerboardBackground: some View {
+        Canvas { ctx, size in
+            let tile: CGFloat = 8
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color.white))
+            let cols = Int(ceil(size.width / tile))
+            let rows = Int(ceil(size.height / tile))
+            for r in 0..<rows {
+                for c in 0..<cols where (r + c).isMultiple(of: 2) {
+                    ctx.fill(
+                        Path(CGRect(x: CGFloat(c) * tile, y: CGFloat(r) * tile, width: tile, height: tile)),
+                        with: .color(Color.black.opacity(0.06))
+                    )
+                }
+            }
+        }
+    }
+
+    private var canApplySignature: Bool {
+        switch signatureSourceMode {
+        case .draw:
+            return !signatureStrokes.isEmpty
+        case .image:
+            return importedSignatureData != nil && preparedSignatureCGImage != nil
+        }
+    }
+
+    private var signatureWidthBinding: Binding<Double> {
+        Binding(
+            get: { Double(signatureNormalizedRect.width) },
+            set: { newWidthDouble in
+                let newW = CGFloat(max(0.08, min(0.65, newWidthDouble)))
+                let currentAspect = max(0.2, signatureNormalizedRect.width / max(0.02, signatureNormalizedRect.height))
+                let newH = max(0.03, min(0.85, newW / currentAspect))
+                let clampedX = max(0.0, min(1.0 - newW, signatureNormalizedRect.minX))
+                let clampedY = max(0.0, min(1.0 - newH, signatureNormalizedRect.minY))
+                signatureNormalizedRect = CGRect(x: clampedX, y: clampedY, width: newW, height: newH)
+            }
+        )
+    }
+
+    private var signatureColorBinding: Binding<Color> {
+        Binding(
+            get: { Self.signatureColor(fromHex: signatureColorHex) },
+            set: { newColor in
+                signatureColorHex = Self.hexString(from: newColor)
+            }
+        )
+    }
+
+    private func applySignaturePreset(_ preset: SignaturePlacementPreset) {
+        var target = preset.normalizedRect
+        if signatureSourceMode == .image, let cgImg = preparedSignatureCGImage {
+            target = adaptedSignatureRect(baseRect: target, for: cgImg)
+        }
+        signatureNormalizedRect = target
+    }
+
+    private func adaptedSignatureRect(baseRect: CGRect, for cgImage: CGImage) -> CGRect {
+        let thumbSize = thumbnails.first(where: { $0.sourcePageIndex == signaturePageIndex })?.uprightSize
+            ?? CGSize(width: 612, height: 792)
+        let pageAspect = max(0.1, thumbSize.width / max(1.0, thumbSize.height))
+        let imgAspect = max(0.15, CGFloat(cgImage.width) / CGFloat(max(1, cgImage.height)))
+        let normW = max(0.08, min(0.65, baseRect.width))
+        let normH = max(0.04, min(0.55, (normW * pageAspect) / imgAspect))
+        let clampedX = max(0.0, min(1.0 - normW, baseRect.minX))
+        let clampedY = max(0.0, min(1.0 - normH, baseRect.minY))
+        return CGRect(x: clampedX, y: clampedY, width: normW, height: normH)
+    }
+
+    private func clearImportedSignatureImage() {
+        signatureImagePrepGeneration += 1
+        importedSignatureData = nil
+        importedSignatureFilename = nil
+        preparedSignatureCGImage = nil
+    }
+
+    private func importSignatureImage() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.png, .heic, .tiff, .jpeg, .webP]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        let knockout = knockoutWhiteBackground
+        signatureImagePrepGeneration += 1
+        let generation = signatureImagePrepGeneration
+        errorMessage = nil
+
+        Task {
+            let result = await Self.loadAndPrepareSignatureImage(at: url, knockoutWhiteBackground: knockout)
+            guard generation == signatureImagePrepGeneration else { return }
+            switch result {
+            case let .success((data, cgImage)):
+                importedSignatureData = data
+                importedSignatureFilename = url.lastPathComponent
+                preparedSignatureCGImage = cgImage
+                signatureNormalizedRect = adaptedSignatureRect(baseRect: signatureNormalizedRect, for: cgImage)
+            case let .failure(err):
+                errorMessage = err.localizedDescription
+            }
+        }
+    }
+
+    private func reprocessImportedSignatureImage() {
+        guard let data = importedSignatureData else {
+            preparedSignatureCGImage = nil
+            return
+        }
+        let knockout = knockoutWhiteBackground
+        signatureImagePrepGeneration += 1
+        let generation = signatureImagePrepGeneration
+
+        Task {
+            let cgImage = await Self.prepareSignatureCGImageAsync(from: data, knockoutWhiteBackground: knockout)
+            guard generation == signatureImagePrepGeneration else { return }
+            if let cgImage {
+                preparedSignatureCGImage = cgImage
+            }
+        }
+    }
+
+    private nonisolated static func loadAndPrepareSignatureImage(
+        at url: URL,
+        knockoutWhiteBackground: Bool
+    ) async -> Result<(Data, CGImage), Error> {
+        let fileSize = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
+        guard fileSize > 0, fileSize <= 50 * 1024 * 1024 else {
+            return .failure(ConversionError.invalidInput("Selected image file is empty or exceeds the 50 MB limit."))
+        }
+        guard let data = try? Data(contentsOf: url),
+              let cgImage = PDFPowerToolsEngine.prepareSignatureCGImage(
+                from: data,
+                knockoutWhiteBackground: knockoutWhiteBackground
+              ) else {
+            return .failure(ConversionError.invalidInput("Unable to decode the selected signature image."))
+        }
+        return .success((data, cgImage))
+    }
+
+    private nonisolated static func prepareSignatureCGImageAsync(
+        from data: Data,
+        knockoutWhiteBackground: Bool
+    ) async -> CGImage? {
+        PDFPowerToolsEngine.prepareSignatureCGImage(
+            from: data,
+            knockoutWhiteBackground: knockoutWhiteBackground
+        )
+    }
+
+    private static func signatureColor(fromHex hex: String) -> Color {
+        let cleaned = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        guard cleaned.count == 6, let value = UInt64(cleaned, radix: 16) else {
+            return Color(nsColor: NSColor(red: 0.04, green: 0.14, blue: 0.39, alpha: 1.0))
+        }
+        let r = Double((value >> 16) & 0xFF) / 255.0
+        let g = Double((value >> 8) & 0xFF) / 255.0
+        let b = Double(value & 0xFF) / 255.0
+        return Color(red: r, green: g, blue: b)
+    }
+
+    private static func hexString(from color: Color) -> String {
+        let nsColor = NSColor(color).usingColorSpace(.sRGB) ?? NSColor(red: 0.04, green: 0.14, blue: 0.39, alpha: 1.0)
+        let r = max(0, min(255, Int((nsColor.redComponent * 255.0).rounded())))
+        let g = max(0, min(255, Int((nsColor.greenComponent * 255.0).rounded())))
+        let b = max(0, min(255, Int((nsColor.blueComponent * 255.0).rounded())))
+        return String(format: "#%02X%02X%02X", r, g, b)
     }
 
     // MARK: - 4. Stamp & Flatten Panel
@@ -772,13 +1358,19 @@ struct PDFPageOrganizerAndSecurityView: View {
         guard let file = activeFile else {
             thumbnails = []
             pageSpecs = []
+            isLoadingThumbnails = false
             return
         }
+        isLoadingThumbnails = true
+        defer { isLoadingThumbnails = false }
         let pwd = password.isEmpty ? nil : password
         do {
-            let items = try await PDFPowerToolsEngine.renderThumbnails(url: file.url, maxDimension: 180, password: pwd)
+            let items = try await PDFPowerToolsEngine.renderThumbnails(url: file.url, maxDimension: 280, password: pwd)
             thumbnails = items
             pageSpecs = items.map { PDFPowerPageSpec(sourcePageIndex: $0.sourcePageIndex, rotationDeltaDegrees: 0) }
+            let maxIndex = max(0, items.count - 1)
+            if redactPageIndex > maxIndex { redactPageIndex = maxIndex }
+            if signaturePageIndex > maxIndex { signaturePageIndex = maxIndex }
         } catch {
             thumbnails = []
             pageSpecs = []
@@ -867,13 +1459,25 @@ struct PDFPageOrganizerAndSecurityView: View {
     }
 
     private func runStampSignature(on file: DroppedFile) {
-        let req = PDFSignatureStampRequest(
-            pageIndex: signaturePageIndex,
-            normalizedTopLeftRect: signaturePlacement.normalizedRect,
-            strokes: signatureStrokes,
-            strokeColorHex: signatureColorHex,
-            lineWidth: CGFloat(signatureLineWidth)
-        )
+        let req: PDFSignatureStampRequest
+        switch signatureSourceMode {
+        case .draw:
+            req = PDFSignatureStampRequest(
+                pageIndex: signaturePageIndex,
+                normalizedTopLeftRect: signatureNormalizedRect,
+                strokes: signatureStrokes,
+                strokeColorHex: signatureColorHex,
+                lineWidth: CGFloat(signatureLineWidth)
+            )
+        case .image:
+            guard let imageData = importedSignatureData else { return }
+            req = PDFSignatureStampRequest(
+                pageIndex: signaturePageIndex,
+                normalizedTopLeftRect: signatureNormalizedRect,
+                imageData: imageData,
+                knockoutWhiteBackground: knockoutWhiteBackground
+            )
+        }
         let pwd = password.isEmpty ? nil : password
         executePDFPowerTask(sourceFile: file, suffix: "_signed", operationLabel: String(localized: "Signature Stamp")) { outURL in
             let res = try await PDFPowerToolsEngine.stampSignature(inputURL: file.url, outputURL: outURL, request: req, password: pwd)

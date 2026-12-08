@@ -443,7 +443,8 @@ struct ImageToolboxView: View {
                 sourceDims: primaryDims,
                 detailedMeta: detailedMetadata,
                 telemetry: liveTelemetry ?? benchmarkTelemetry,
-                previewPresetID: $previewPresetID
+                previewPresetID: $previewPresetID,
+                sourceURL: primaryURL
             )
         case .upscale:
             ImageUpscaleSectionView(

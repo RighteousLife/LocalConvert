@@ -1,4 +1,6 @@
 import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
 
 // MARK: - Canvas Extension, Border/Frame & DPI/PPI Cards
 
@@ -252,6 +254,14 @@ struct ImageBorderFrameCardView: View {
     @Binding var config: ImageToolboxConfig
     let sourceDims: (width: Int, height: Int, bytes: Int64)?
     let outputFormat: FileFormat
+    var sourceURL: URL? = nil
+
+    @State private var screenshotFrameConfig = ScreenshotFrameConfig()
+    @State private var framingFeedback: (message: String, isError: Bool)?
+    @State private var isFramingBusy = false
+    @State private var showFramingStudio = false
+    @State private var studioClipboardFallback: CGImage?
+    @State private var framingTask: Task<Void, Never>?
 
     private var preBorderDims: (width: Int, height: Int) {
         let rawW = sourceDims?.width ?? 1000
@@ -275,7 +285,8 @@ struct ImageBorderFrameCardView: View {
     }
 
     var body: some View {
-        AppCard(title: "Border, Frame, Corners & Shadow", icon: "photo.artframe") {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
+            AppCard(title: "Border, Frame, Corners & Shadow", icon: "photo.artframe") {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
                 HStack {
                     Toggle("Enable Border / Frame on Export", isOn: $config.borderFrame.enabled)
@@ -376,6 +387,281 @@ struct ImageBorderFrameCardView: View {
                         message: "\(outputFormat.shortExtensionLabel) flattens transparent corner/shadow regions onto white. Switch to PNG, WebP, or JXL to preserve alpha."
                     )
                 }
+            }
+        }
+
+            shareableScreenshotFrameCard
+        }
+        .onDisappear {
+            framingTask?.cancel()
+        }
+        .sheet(isPresented: $showFramingStudio) {
+            ScreenshotFramingSheetView(
+                initialURL: sourceURL,
+                initialCGImage: sourceURL == nil ? studioClipboardFallback : nil,
+                initialConfig: screenshotFrameConfig
+            ) {
+                showFramingStudio = false
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var shareableScreenshotFrameCard: some View {
+        AppCard(title: "Shareable Screenshot Frame", icon: "sparkles.rectangle.stack") {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.md) {
+                        framePresetPicker
+                        Spacer(minLength: AppTheme.Spacing.sm)
+                        frameAspectPicker
+                    }
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                        framePresetPicker
+                        frameAspectPicker
+                    }
+                }
+
+                if screenshotFrameConfig.backdropPreset == .customGradient {
+                    HStack(spacing: AppTheme.Spacing.md) {
+                        ColorPicker(
+                            "Start Color",
+                            selection: Binding(
+                                get: { screenshotFrameConfig.customStartColor.swiftUIColor },
+                                set: { screenshotFrameConfig.customStartColor = CodableRGBAColor(swiftUIColor: $0) }
+                            ),
+                            supportsOpacity: false
+                        )
+                        ColorPicker(
+                            "End Color",
+                            selection: Binding(
+                                get: { screenshotFrameConfig.customEndColor.swiftUIColor },
+                                set: { screenshotFrameConfig.customEndColor = CodableRGBAColor(swiftUIColor: $0) }
+                            ),
+                            supportsOpacity: false
+                        )
+                        Spacer(minLength: 0)
+                    }
+                    .font(AppTheme.Typography.caption)
+                }
+
+                AppDivider()
+
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack {
+                        Text("Padding: \(Int(screenshotFrameConfig.paddingPercent.rounded()))%")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text("Corner Radius: \(Int(screenshotFrameConfig.cornerRadius.rounded())) px")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.md) {
+                            Slider(value: $screenshotFrameConfig.paddingPercent, in: 2...30, step: 1)
+                            Slider(value: $screenshotFrameConfig.cornerRadius, in: 0...32, step: 1)
+                        }
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            Slider(value: $screenshotFrameConfig.paddingPercent, in: 2...30, step: 1)
+                            Slider(value: $screenshotFrameConfig.cornerRadius, in: 0...32, step: 1)
+                        }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack {
+                        Text("Drop Shadow: \(Int((screenshotFrameConfig.shadowIntensity * 100).rounded()))%")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                    }
+                    Slider(value: $screenshotFrameConfig.shadowIntensity, in: 0...1, step: 0.05)
+                }
+
+                Toggle("Window Bezel", isOn: $screenshotFrameConfig.showWindowBezel)
+
+                AppDivider()
+
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        frameActionButtons
+                        Spacer(minLength: 0)
+                    }
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        frameActionButtons
+                    }
+                }
+
+                if let banner = framingFeedback {
+                    AppInfoBanner(
+                        style: banner.isError ? .error : .success,
+                        message: banner.message,
+                        onDismiss: { framingFeedback = nil }
+                    )
+                }
+            }
+        }
+    }
+
+    private var framePresetPicker: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            Text("Backdrop Preset:")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize()
+            Picker("Backdrop Preset", selection: $screenshotFrameConfig.backdropPreset) {
+                ForEach(ScreenshotBackdropPreset.allCases) { preset in
+                    Text(preset.localizedTitle).tag(preset)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("imageToolbox.screenshotFrame.preset")
+        }
+    }
+
+    private var frameAspectPicker: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            Text("Aspect Ratio:")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize()
+            Picker("Aspect Ratio", selection: $screenshotFrameConfig.aspectPreset) {
+                ForEach(ScreenshotAspectPreset.allCases) { ratio in
+                    Text(ratio.localizedTitle).tag(ratio)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+        }
+    }
+
+    @ViewBuilder
+    private var frameActionButtons: some View {
+        Button {
+            copyFramedScreenshot()
+        } label: {
+            Label("Copy Framed Image", systemImage: "doc.on.clipboard")
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(isFramingBusy)
+        .accessibilityIdentifier("imageToolbox.screenshotFrame.copyClipboard")
+
+        Button {
+            saveFramedScreenshotPNG()
+        } label: {
+            Label("Save Framed PNG...", systemImage: "square.and.arrow.down")
+        }
+        .buttonStyle(.bordered)
+        .disabled(isFramingBusy)
+
+        Button {
+            studioClipboardFallback = sourceURL == nil ? ScreenshotFramingService.loadClipboardCGImage() : nil
+            showFramingStudio = true
+        } label: {
+            Label("Open Framing Studio...", systemImage: "sparkles.rectangle.stack")
+        }
+        .buttonStyle(.bordered)
+    }
+
+    private func copyFramedScreenshot() {
+        let activeConfig = screenshotFrameConfig
+        let currentURL = sourceURL
+        let clipboardFallback = currentURL == nil ? ScreenshotFramingService.loadClipboardCGImage() : nil
+
+        if currentURL == nil && clipboardFallback == nil {
+            framingFeedback = (String(localized: "Select an image or copy a screenshot to the clipboard first."), true)
+            return
+        }
+
+        framingTask?.cancel()
+        isFramingBusy = true
+        framingFeedback = nil
+
+        framingTask = Task { @MainActor in
+            do {
+                let framed = try await Task.detached(priority: .userInitiated) {
+                    try Task.checkCancellation()
+                    if let url = currentURL {
+                        return try ScreenshotFramingService.renderFramedImage(from: url, config: activeConfig)
+                    } else if let clipboardFallback {
+                        return try ScreenshotFramingService.renderFramedCGImage(from: clipboardFallback, config: activeConfig)
+                    }
+                    throw ConversionError.invalidInput(String(localized: "No source image or clipboard image available."))
+                }.value
+                try Task.checkCancellation()
+                try ScreenshotFramingService.copyCGImageToPasteboard(framed)
+                isFramingBusy = false
+                framingFeedback = (String(localized: "Framed screenshot copied to clipboard."), false)
+            } catch is CancellationError {
+                isFramingBusy = false
+            } catch {
+                isFramingBusy = false
+                framingFeedback = (error.localizedDescription, true)
+            }
+        }
+    }
+
+    private func saveFramedScreenshotPNG() {
+        let activeConfig = screenshotFrameConfig
+        let currentURL = sourceURL
+        let clipboardFallback = currentURL == nil ? ScreenshotFramingService.loadClipboardCGImage() : nil
+
+        if currentURL == nil && clipboardFallback == nil {
+            framingFeedback = (String(localized: "Select an image or copy a screenshot to the clipboard first."), true)
+            return
+        }
+
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.png]
+        let suggestedBase = currentURL.map { FileFormat.baseNameByStrippingExtension(from: $0) } ?? "Screenshot"
+        panel.nameFieldStringValue = "\(suggestedBase)-Framed.png"
+        panel.title = String(localized: "Save Framed Screenshot PNG")
+
+        guard panel.runModal() == .OK, let destURL = panel.url else { return }
+
+        framingTask?.cancel()
+        isFramingBusy = true
+        framingFeedback = nil
+
+        framingTask = Task { @MainActor in
+            do {
+                let savedURL = try await Task.detached(priority: .userInitiated) {
+                    try Task.checkCancellation()
+                    let safePolicy: ExistingFileHandling = {
+                        if let src = currentURL,
+                           src.standardizedFileURL.resolvingSymlinksInPath().path == destURL.standardizedFileURL.resolvingSymlinksInPath().path {
+                            return .createUnique
+                        }
+                        return .overwrite
+                    }()
+                    if let currentURL {
+                        return try ScreenshotFramingService.exportFramedPNG(
+                            from: currentURL,
+                            to: destURL,
+                            config: activeConfig,
+                            existingFileHandling: safePolicy
+                        )
+                    } else if let clipboardFallback {
+                        return try ScreenshotFramingService.exportFramedPNG(
+                            from: clipboardFallback,
+                            to: destURL,
+                            config: activeConfig,
+                            existingFileHandling: safePolicy
+                        )
+                    }
+                    throw ConversionError.invalidInput(String(localized: "No source image or clipboard image available."))
+                }.value
+                guard !Task.isCancelled else { return }
+                isFramingBusy = false
+                framingFeedback = (String(localized: "Saved framed PNG to \(savedURL.lastPathComponent)."), false)
+            } catch is CancellationError {
+                isFramingBusy = false
+            } catch {
+                isFramingBusy = false
+                framingFeedback = (error.localizedDescription, true)
             }
         }
     }

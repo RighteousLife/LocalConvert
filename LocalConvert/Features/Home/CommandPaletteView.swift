@@ -630,6 +630,23 @@ enum CommandPaletteCatalog {
             )
         )
 
+        items.append(
+            CommandPaletteItem(
+                id: "tools.screenshot_frame",
+                title: tr("Shareable Screenshot Frame"),
+                subtitle: tr("Frame a screenshot on a gradient backdrop with rounded corners and soft shadow"),
+                category: .tools,
+                systemImage: "sparkles.rectangle.stack",
+                keywords: [
+                    "screenshot frame", "frame screenshot", "shareable screenshot",
+                    "mockup", "gradient", "shadow", "backdrop", "bezel",
+                    "ekran görüntüsü çerçeve", "ekran goruntusu cerceve", "çerçevele", "cercevele", "ekran görüntüsü"
+                ],
+                shortcutHint: nil,
+                action: .imageSection(.resize)
+            )
+        )
+
         // 3. Audio Workspace modes
         for mode in AudioWorkspaceMode.allCases {
             items.append(
@@ -863,7 +880,7 @@ enum CommandPaletteCatalog {
         case .crop:
             return ["image", "crop", "geometry", "rotate", "straighten", "flip", "kırp", "kirp", "döndür", "dondur", "çevir"]
         case .resize:
-            return ["image", "resize", "dimensions", "scale", "width", "height", "yeniden boyutlandır", "boyut", "ölçek", "olcek"]
+            return ["image", "resize", "dimensions", "scale", "width", "height", "screenshot frame", "mockup", "gradient", "yeniden boyutlandır", "boyut", "ölçek", "olcek", "ekran görüntüsü çerçeve"]
         case .upscale:
             return ["image", "upscale", "super resolution", "coreml", "neural", "enlarge", "2x", "4x", "büyüt", "buyut", "çözünürlük artır", "süper çözünürlük", "super cozunurluk"]
         case .targetSize:
@@ -897,6 +914,10 @@ enum CommandPaletteCatalog {
             return ["video", "frame", "capture", "snapshot", "still", "contact sheet", "burst", "timecode", "kare", "kare yakala", "ekran görüntüsü"]
         case .subtitles:
             return ["video", "subtitle", "subtitles", "captions", "srt", "vtt", "webvtt", "burn-in", "mux", "speech", "transcribe", "altyazı", "altyazi", "deşifre", "yazıya dök"]
+        case .jumpCut:
+            return ["video", "jump cut", "jump-cut", "silence", "remove silence", "trim silence", "sessizlik", "sessizlik sil", "sessizliği kes", "sessizligi kes", "kes"]
+        case .autoReframe:
+            return ["video", "reframe", "auto reframe", "auto-reframe", "9:16", "4:5", "1:1", "vertical", "reels", "shorts", "tiktok", "vision", "face track", "kadraj", "otomatik kadraj", "dikey"]
         }
     }
 

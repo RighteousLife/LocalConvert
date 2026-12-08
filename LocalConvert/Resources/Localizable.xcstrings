@@ -64298,6 +64298,1510 @@
           }
         }
       }
+    },
+    "Jump-Cut Silence": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jump-Cut Silence"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessizliği Kes (Jump-Cut)"
+          }
+        }
+      }
+    },
+    "Auto-Reframe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Reframe"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik Kadrajla"
+          }
+        }
+      }
+    },
+    "Detect silent gaps automatically and cut video and audio together in lockstep.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detect silent gaps automatically and cut video and audio together in lockstep."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiz boşlukları otomatik olarak algılar, video ve sesi senkronize biçimde keser."
+          }
+        }
+      }
+    },
+    "Track faces or salient subjects with Apple Vision to reframe landscape clips into 9:16, 4:5, or 1:1.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track faces or salient subjects with Apple Vision to reframe landscape clips into 9:16, 4:5, or 1:1."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yatay klipleri 9:16, 4:5 veya 1:1 oranına uyarlamak için Apple Vision ile yüzleri veya öne çıkan nesneleri takip eder."
+          }
+        }
+      }
+    },
+    "Inspecting video and audio streams...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspecting video and audio streams..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video ve ses akışları inceleniyor..."
+          }
+        }
+      }
+    },
+    "Analyzing silence intervals...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzing silence intervals..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessizlik aralıkları analiz ediliyor..."
+          }
+        }
+      }
+    },
+    "Trimming & stitching speech segments...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trimming & stitching speech segments..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konuşma bölümleri kırpılıp birleştiriliyor..."
+          }
+        }
+      }
+    },
+    "Retrying jump-cut export with software H.264...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retrying jump-cut export with software H.264..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jump-Cut dışa aktarımı yazılımsal H.264 ile yeniden deneniyor..."
+          }
+        }
+      }
+    },
+    "Verifying exported video...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifying exported video..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dışa aktarılan video doğrulanıyor..."
+          }
+        }
+      }
+    },
+    "Jump-Cut Complete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jump-Cut Complete"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jump-Cut Tamamlandı"
+          }
+        }
+      }
+    },
+    "Removed %lld silences (%@ saved) into %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed %lld silences (%@ saved) into %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sessiz bölüm kaldırıldı (%@ tasarruf) → %@"
+          }
+        }
+      }
+    },
+    "9:16 Vertical": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9:16 Vertical"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9:16 Dikey"
+          }
+        }
+      }
+    },
+    "4:5 Portrait": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4:5 Portrait"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4:5 Portre"
+          }
+        }
+      }
+    },
+    "1:1 Square": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1:1 Square"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1:1 Kare"
+          }
+        }
+      }
+    },
+    "Inspecting video dimensions...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspecting video dimensions..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video boyutları inceleniyor..."
+          }
+        }
+      }
+    },
+    "Analyzing subject framing (%lld/%lld)...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzing subject framing (%lld/%lld)..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nesne kadrajı analiz ediliyor (%lld/%lld)..."
+          }
+        }
+      }
+    },
+    "Reframing & encoding video...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reframing & encoding video..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video yeniden kadrajlanıyor ve kodlanıyor..."
+          }
+        }
+      }
+    },
+    "Retrying auto-reframe with software H.264...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retrying auto-reframe with software H.264..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik kadrajlama yazılımsal H.264 ile yeniden deneniyor..."
+          }
+        }
+      }
+    },
+    "Verifying reframed video...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifying reframed video..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadrajlanan video doğrulanıyor..."
+          }
+        }
+      }
+    },
+    "Auto-Reframe Complete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Reframe Complete"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik Kadrajlama Tamamlandı"
+          }
+        }
+      }
+    },
+    "Reframed to %lld×%lld (%@) in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reframed to %lld×%lld (%@) in %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld×%lld (%@) olarak yeniden kadrajlandı → %@"
+          }
+        }
+      }
+    },
+    "Silence Detection & Jump-Cut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silence Detection & Jump-Cut"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessizlik Algılama ve Jump-Cut"
+          }
+        }
+      }
+    },
+    "Noise Threshold": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noise Threshold"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gürültü Eşiği"
+          }
+        }
+      }
+    },
+    "Min Silence Duration": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Min Silence Duration"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Az Sessizlik Süresi"
+          }
+        }
+      }
+    },
+    "Padding Margin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padding Margin"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay Boşluğu"
+          }
+        }
+      }
+    },
+    "Analyze Silence": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyze Silence"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessizliği Analiz Et"
+          }
+        }
+      }
+    },
+    "Remove Silence (Jump-Cut)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Silence (Jump-Cut)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessizliği Kaldır (Jump-Cut)"
+          }
+        }
+      }
+    },
+    "Found %lld silence intervals and 0 speech segments. Lower the threshold or increase min silence duration.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found %lld silence intervals and 0 speech segments. Lower the threshold or increase min silence duration."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sessizlik aralığı ve 0 konuşma bölümü bulundu. Eşiği düşürün veya en az sessizlik süresini artırın."
+          }
+        }
+      }
+    },
+    "%lld speech segments kept · %lld silences · ~%@s saved (est. %@s output)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld speech segments kept · %lld silences · ~%@s saved (est. %@s output)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld konuşma bölümü korundu · %lld sessizlik · ~%@ sn tasarruf (tahmini %@ sn çıktı)"
+          }
+        }
+      }
+    },
+    "Removing silence (Jump-Cut)...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removing silence (Jump-Cut)..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessizlik kaldırılıyor (Jump-Cut)..."
+          }
+        }
+      }
+    },
+    "Vision Subject Tracking & Reframe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vision Subject Tracking & Reframe"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vision Konu Takibi ve Kadraj"
+          }
+        }
+      }
+    },
+    "Target Aspect Ratio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target Aspect Ratio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedef En-Boy Oranı"
+          }
+        }
+      }
+    },
+    "Sampling Rate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sampling Rate"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Örnekleme Hızı"
+          }
+        }
+      }
+    },
+    "Smoothing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smoothing"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yumuşatma"
+          }
+        }
+      }
+    },
+    "%lld frames": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld frames"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kare"
+          }
+        }
+      }
+    },
+    "Analyze Framing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyze Framing"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadrajı Analiz Et"
+          }
+        }
+      }
+    },
+    "Auto-Reframe Video": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Reframe Video"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videoyu Otomatik Kadrajla"
+          }
+        }
+      }
+    },
+    "%lld keyframes (%lld face, %lld saliency) · Target crop %lld×%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld keyframes (%lld face, %lld saliency) · Target crop %lld×%lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ana kare (%lld yüz, %lld belirginlik) · Hedef kırpma %lld×%lld"
+          }
+        }
+      }
+    },
+    "Auto-reframing video...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-reframing video..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video otomatik kadrajlanıyor..."
+          }
+        }
+      }
+    },
+    "Draw Signature": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw Signature"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İmza Çiz"
+          }
+        }
+      }
+    },
+    "Image Signature": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image Signature"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görsel İmza"
+          }
+        }
+      }
+    },
+    "Drag to place • Corner to resize": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to place • Corner to resize"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taşımak için sürükleyin • Boyut için köşeden tutun"
+          }
+        }
+      }
+    },
+    "Loading page preview...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading page preview..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sayfa önizlemesi yükleniyor..."
+          }
+        }
+      }
+    },
+    "Remove white background": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove white background"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beyaz arka planı kaldır"
+          }
+        }
+      }
+    },
+    "Import Signature Image...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Signature Image..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İmza Görselini İçe Aktar..."
+          }
+        }
+      }
+    },
+    "Clear Image": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Image"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görseli Temizle"
+          }
+        }
+      }
+    },
+    "PNG, HEIC, TIFF, JPEG, WebP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG, HEIC, TIFF, JPEG, WebP"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG, HEIC, TIFF, JPEG, WebP"
+          }
+        }
+      }
+    },
+    "Import a valid signature image before stamping onto the PDF.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import a valid signature image before stamping onto the PDF."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF'e eklemeden önce geçerli bir imza görseli içe aktarın."
+          }
+        }
+      }
+    },
+    "Selected image file is empty or exceeds the 50 MB limit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected image file is empty or exceeds the 50 MB limit."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilen görsel dosyası boş veya 50 MB sınırını aşıyor."
+          }
+        }
+      }
+    },
+    "Unable to decode the selected signature image.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to decode the selected signature image."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilen imza görseli çözümlenemedi."
+          }
+        }
+      }
+    },
+    "Paper": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paper"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kağıt"
+          }
+        }
+      }
+    },
+    "Custom Gradient": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Gradient"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Özel Gradyan"
+          }
+        }
+      }
+    },
+    "Cannot frame an empty image.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot frame an empty image."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boş bir görsel çerçevelenemez."
+          }
+        }
+      }
+    },
+    "Computed screenshot frame canvas dimensions are invalid.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Computed screenshot frame canvas dimensions are invalid."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplanan ekran görüntüsü çerçeve tuval boyutları geçersiz."
+          }
+        }
+      }
+    },
+    "Failed to allocate screenshot framing buffer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to allocate screenshot framing buffer."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran görüntüsü çerçeveleme arabelleği ayrılamadı."
+          }
+        }
+      }
+    },
+    "Failed to finalize framed screenshot image.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to finalize framed screenshot image."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çerçevelenmiş ekran görüntüsü tamamlanamadı."
+          }
+        }
+      }
+    },
+    "Failed to create PNG encoder for framed screenshot.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to create PNG encoder for framed screenshot."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çerçevelenmiş ekran görüntüsü için PNG kodlayıcı oluşturulamadı."
+          }
+        }
+      }
+    },
+    "Failed to encode framed screenshot PNG.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to encode framed screenshot PNG."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çerçevelenmiş ekran görüntüsü PNG olarak kodlanamadı."
+          }
+        }
+      }
+    },
+    "The image file could not be decoded for screenshot framing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image file could not be decoded for screenshot framing."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görsel dosyası ekran görüntüsü çerçeveleme için çözümlenemedi."
+          }
+        }
+      }
+    },
+    "Screenshot Framing Studio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screenshot Framing Studio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran Görüntüsü Çerçeveleme Stüdyosu"
+          }
+        }
+      }
+    },
+    "Load Image...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load Image..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görsel Yükle..."
+          }
+        }
+      }
+    },
+    "Paste Clipboard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste Clipboard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panodan Yapıştır"
+          }
+        }
+      }
+    },
+    "Clipboard Image (%lld × %lld px)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard Image (%lld × %lld px)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano Görseli (%lld × %lld px)"
+          }
+        }
+      }
+    },
+    "Load an image or paste a screenshot from the clipboard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load an image or paste a screenshot from the clipboard."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görsel yükleyin veya panodan bir ekran görüntüsü yapıştırın."
+          }
+        }
+      }
+    },
+    "Save Framed PNG...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Framed PNG..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çerçeveli PNG Kaydet..."
+          }
+        }
+      }
+    },
+    "Copy Framed Image": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Framed Image"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çerçeveli Görseli Kopyala"
+          }
+        }
+      }
+    },
+    "Loading image...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading image..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görsel yükleniyor..."
+          }
+        }
+      }
+    },
+    "Rendering preview...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rendering preview..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önizleme işleniyor..."
+          }
+        }
+      }
+    },
+    "Framed screenshot preview": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Framed screenshot preview"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çerçevelenmiş ekran görüntüsü önizlemesi"
+          }
+        }
+      }
+    },
+    "No Screenshot Loaded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Screenshot Loaded"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran Görüntüsü Yüklenmedi"
+          }
+        }
+      }
+    },
+    "Drop an image here, pick a file, or paste directly from your clipboard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop an image here, pick a file, or paste directly from your clipboard."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buraya bir görsel bırakın, dosya seçin veya doğrudan panonuzdan yapıştırın."
+          }
+        }
+      }
+    },
+    "Backdrop Preset": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backdrop Preset"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka Plan Ön Ayarı"
+          }
+        }
+      }
+    },
+    "Backdrop Preset:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backdrop Preset:"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka Plan Ön Ayarı:"
+          }
+        }
+      }
+    },
+    "Start Color": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Color"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç Rengi"
+          }
+        }
+      }
+    },
+    "End Color": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End Color"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitiş Rengi"
+          }
+        }
+      }
+    },
+    "Padding: %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padding: %lld%%"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dolgu: %%%lld"
+          }
+        }
+      }
+    },
+    "Corner Radius: %lld px": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corner Radius: %lld px"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Köşe Yarıçapı: %lld px"
+          }
+        }
+      }
+    },
+    "Drop Shadow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop Shadow"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gölge"
+          }
+        }
+      }
+    },
+    "Drop Shadow: %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop Shadow: %lld%%"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gölge: %%%lld"
+          }
+        }
+      }
+    },
+    "Gradient Angle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gradient Angle"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gradyan Açısı"
+          }
+        }
+      }
+    },
+    "Window Bezel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Window Bezel"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pencere Çerçevesi"
+          }
+        }
+      }
+    },
+    "No image was found on the clipboard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No image was found on the clipboard."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panoda görsel bulunamadı."
+          }
+        }
+      }
+    },
+    "Framed screenshot copied to clipboard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Framed screenshot copied to clipboard."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çerçevelenmiş ekran görüntüsü panoya kopyalandı."
+          }
+        }
+      }
+    },
+    "Save Framed Screenshot PNG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Framed Screenshot PNG"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çerçeveli Ekran Görüntüsü PNG'sini Kaydet"
+          }
+        }
+      }
+    },
+    "Saved framed PNG to %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved framed PNG to %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çerçeveli PNG %@ konumuna kaydedildi."
+          }
+        }
+      }
+    },
+    "Shareable Screenshot Frame": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shareable Screenshot Frame"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılabilir Ekran Görüntüsü Çerçevesi"
+          }
+        }
+      }
+    },
+    "Open Framing Studio...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Framing Studio..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çerçeveleme Stüdyosunu Aç..."
+          }
+        }
+      }
+    },
+    "Select an image or copy a screenshot to the clipboard first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select an image or copy a screenshot to the clipboard first."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce bir görsel seçin veya panoya bir ekran görüntüsü kopyalayın."
+          }
+        }
+      }
+    },
+    "No source image or clipboard image available.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No source image or clipboard image available."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynak görsel veya pano görseli bulunamadı."
+          }
+        }
+      }
+    },
+    "Frame Screenshot with Backdrop & Shadow...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame Screenshot with Backdrop & Shadow..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran Görüntüsünü Arka Plan ve Gölgeyle Çerçevele..."
+          }
+        }
+      }
+    },
+    "Frame Screenshot": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame Screenshot"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran Görüntüsünü Çerçevele"
+          }
+        }
+      }
+    },
+    "Frame Screenshot...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame Screenshot..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran Görüntüsünü Çerçevele..."
+          }
+        }
+      }
+    },
+    "Place a screenshot on a gradient backdrop with rounded corners, soft shadow, and window bezel.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place a screenshot on a gradient backdrop with rounded corners, soft shadow, and window bezel."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran görüntüsünü yuvarlatılmış köşeler, yumuşak gölge ve pencere kenarlığıyla gradyan arka plan üzerine yerleştirir."
+          }
+        }
+      }
+    },
+    "Frame a screenshot on a gradient backdrop with rounded corners and soft shadow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame a screenshot on a gradient backdrop with rounded corners and soft shadow"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir ekran görüntüsünü yuvarlatılmış köşeler ve yumuşak gölgeyle gradyan arka plan üzerine çerçeveler"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
