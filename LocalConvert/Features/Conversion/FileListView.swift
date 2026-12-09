@@ -519,11 +519,40 @@ struct FileListView: View {
                 }
                 conversionActionButtons
             }
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    outputPickerControl
+                    if appState.outputLocation == .customFolder {
+                        customFolderButton
+                    }
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: AppTheme.Spacing.md) {
+                    if appState.hasFolderImportedFiles || appState.preserveFolderStructure {
+                        preserveFolderStructureToggle
+                    }
+                    Spacer(minLength: AppTheme.Spacing.sm)
+                    conversionActionButtons
+                }
+            }
         }
     }
 
     @ViewBuilder
     private var outputLocationControls: some View {
+        outputPickerControl
+
+        if appState.outputLocation == .customFolder {
+            customFolderButton
+        }
+
+        if appState.hasFolderImportedFiles || appState.preserveFolderStructure {
+            preserveFolderStructureToggle
+        }
+    }
+
+    @ViewBuilder
+    private var outputPickerControl: some View {
         HStack(spacing: AppTheme.Spacing.sm) {
             Text("Output:")
                 .font(AppTheme.Typography.subheadline)
@@ -539,21 +568,43 @@ struct FileListView: View {
             .frame(minWidth: 150, maxWidth: 200)
             .accessibilityLabel("Output destination selection")
         }
+    }
 
-        if appState.outputLocation == .customFolder {
-            Button(action: selectCustomFolder) {
-                HStack(spacing: AppTheme.Spacing.xs) {
-                    Image(systemName: "folder")
-                        .font(AppTheme.Typography.caption)
-                    Text(appState.customOutputDirectory?.lastPathComponent ?? String(localized: "Choose Folder..."))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
+    @ViewBuilder
+    private var customFolderButton: some View {
+        Button(action: selectCustomFolder) {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                Image(systemName: "folder")
+                    .font(AppTheme.Typography.caption)
+                Text(appState.customOutputDirectory?.lastPathComponent ?? String(localized: "Choose Folder..."))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(maxWidth: 170, alignment: .leading)
             }
-            .controlSize(.small)
-            .help(appState.customOutputDirectory?.path ?? String(localized: "Click to choose custom output directory"))
-            .accessibilityLabel("Choose custom output folder")
         }
+        .controlSize(.small)
+        .help(appState.customOutputDirectory?.path ?? String(localized: "Click to choose custom output directory"))
+        .accessibilityLabel("Choose custom output folder")
+    }
+
+    @ViewBuilder
+    private var preserveFolderStructureToggle: some View {
+        Toggle(isOn: $appState.preserveFolderStructure) {
+            Text("Preserve Folder Structure")
+                .font(AppTheme.Typography.caption)
+                .lineLimit(1)
+        }
+        .toggleStyle(.checkbox)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(appState.outputLocation == .sameFolder)
+        .help(
+            appState.outputLocation == .sameFolder
+                ? String(localized: "Choose a destination folder other than Same Folder to preserve subfolder structure")
+                : String(localized: "Mirror imported subfolder hierarchy inside the output folder")
+        )
+        .accessibilityLabel("Preserve Folder Structure")
+        .accessibilityIdentifier("convert.preserveFolderStructure")
     }
 
     @ViewBuilder

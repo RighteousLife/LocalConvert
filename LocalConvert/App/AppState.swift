@@ -15,6 +15,8 @@ struct DroppedFile: Identifiable, Sendable {
     let fileSize: Int64
     let formattedFileSize: String
     let availableOutputFormats: [FileFormat]
+    var sourceRootFolderURL: URL? = nil
+    var relativeSubdirectoryPath: String? = nil
     
     var fileName: String {
         url.lastPathComponent
@@ -71,11 +73,19 @@ struct DroppedFile: Identifiable, Sendable {
         return ConversionRegistry.shared.optionDescriptors(from: inFormat, to: outFormat, options: options)
     }
     
-    init(url: URL, detectionResult: FileDetectionResult, options: ConversionOptions = .default) {
+    init(
+        url: URL,
+        detectionResult: FileDetectionResult,
+        options: ConversionOptions = .default,
+        sourceRootFolderURL: URL? = nil,
+        relativeSubdirectoryPath: String? = nil
+    ) {
         self.id = UUID()
         self.url = url
         self.detectionResult = detectionResult
         self.options = options
+        self.sourceRootFolderURL = sourceRootFolderURL
+        self.relativeSubdirectoryPath = relativeSubdirectoryPath
 
         let resolvedSize = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
         self.fileSize = resolvedSize
@@ -426,6 +436,18 @@ final class AppState: ObservableObject {
             }
         }
     }
+    @Published var preserveFolderStructure: Bool = AppSettings.shared.preserveFolderStructure {
+        didSet {
+            guard !isUITestingOutputLocked else { return }
+            if AppSettings.shared.preserveFolderStructure != preserveFolderStructure {
+                AppSettings.shared.preserveFolderStructure = preserveFolderStructure
+            }
+        }
+    }
+
+    var hasFolderImportedFiles: Bool {
+        droppedFiles.contains { $0.relativeSubdirectoryPath != nil || $0.sourceRootFolderURL != nil }
+    }
     
     @Published var isConverting = false {
         didSet {
@@ -692,6 +714,11 @@ final class AppState: ObservableObject {
     /// Public API for adding files into the conversion workflow (used by Finder, Services, Drag & Drop, URL scheme)
     public func addFiles(urls: [URL]) {
         handleDroppedURLs(urls)
+        NSApp?.activate(ignoringOtherApps: true)
+    }
+
+    func addFiles(urls: [URL], folderProvenance: [URL: (root: URL, relativeSubdirectory: String?)]) {
+        handleDroppedURLs(urls, folderProvenance: folderProvenance)
         NSApp?.activate(ignoringOtherApps: true)
     }
 
@@ -985,6 +1012,13 @@ final class AppState: ObservableObject {
     }
     
     func handleDroppedURLs(_ urls: [URL]) {
+        handleDroppedURLs(urls, folderProvenance: [:])
+    }
+
+    func handleDroppedURLs(
+        _ urls: [URL],
+        folderProvenance: [URL: (root: URL, relativeSubdirectory: String?)]
+    ) {
         let before = droppedFiles
         let validation = FinderHandoffHandler.validateAndSanitize(
             urls: urls,
@@ -1004,10 +1038,13 @@ final class AppState: ObservableObject {
                 continue
             }
             let result = fileDetector.detect(url: url)
+            let provenance = folderProvenance[url] ?? folderProvenance[std] ?? folderProvenance[url.resolvingSymlinksInPath().standardizedFileURL]
             var droppedFile = DroppedFile(
                 url: url,
                 detectionResult: result,
-                options: AppSettings.shared.defaultConversionOptions
+                options: AppSettings.shared.defaultConversionOptions,
+                sourceRootFolderURL: provenance?.root,
+                relativeSubdirectoryPath: provenance?.relativeSubdirectory
             )
             droppedFile.options = AppSettings.shared.initialOptionsForNewFile(
                 inputFormat: droppedFile.detectedFormat,
@@ -1269,16 +1306,39 @@ final class AppState: ObservableObject {
                 continue
             }
             
-            let outputDir = interactive.directory ?? OutputManager.resolveOutputDirectory(
+            let baseOutputDir = interactive.directory ?? OutputManager.resolveOutputDirectory(
                 for: file.url,
                 preference: outputLocation,
                 customDirectory: customOutputDirectory
             )
-            
-            // Validate output directory without aborting other valid files in the batch
-            guard OutputManager.isOutputDirectoryValid(outputDir) else {
-                unwritableDirs.append("\(file.url.lastPathComponent) → \(outputDir.path)")
+
+            // Validate base output directory without aborting other valid files in the batch
+            guard OutputManager.isOutputDirectoryValid(baseOutputDir) else {
+                unwritableDirs.append("\(file.url.lastPathComponent) → \(baseOutputDir.path)")
                 continue
+            }
+
+            let resolvedPreference: OutputLocation = interactive.directory != nil ? .customFolder : outputLocation
+            let candidateOutputDir = OutputManager.resolveMirroredOutputDirectory(
+                baseDirectory: baseOutputDir,
+                relativeSubdirectoryPath: file.relativeSubdirectoryPath,
+                preserveFolderStructure: preserveFolderStructure,
+                preference: resolvedPreference
+            )
+
+            let outputDir: URL
+            let rootForJob: URL?
+            if candidateOutputDir.standardizedFileURL != baseOutputDir.standardizedFileURL {
+                do {
+                    outputDir = try OutputManager.ensureMirroredOutputDirectory(candidateOutputDir, inside: baseOutputDir)
+                    rootForJob = baseOutputDir
+                } catch {
+                    unwritableDirs.append("\(file.url.lastPathComponent) → \(candidateOutputDir.path)")
+                    continue
+                }
+            } else {
+                outputDir = baseOutputDir
+                rootForJob = nil
             }
             
             let job = ConversionJob(
@@ -1287,7 +1347,8 @@ final class AppState: ObservableObject {
                 outputFormat: outputFormat,
                 outputDirectory: outputDir,
                 options: file.options,
-                batchID: batchID
+                batchID: batchID,
+                outputRootDirectory: rootForJob
             )
             
             jobs.append(job)
@@ -1333,18 +1394,44 @@ final class AppState: ObservableObject {
             return
         }
 
-        let outputDir = interactive.directory ?? OutputManager.resolveOutputDirectory(
+        let baseOutputDir = interactive.directory ?? OutputManager.resolveOutputDirectory(
             for: file.url,
             preference: outputLocation,
             customDirectory: customOutputDirectory
         )
         
-        guard OutputManager.isOutputDirectoryValid(outputDir) else {
+        guard OutputManager.isOutputDirectoryValid(baseOutputDir) else {
             showError(
                 message: String(localized: "The destination folder is inaccessible or unwritable."),
-                details: String(localized: "Directory path: \(outputDir.path)")
+                details: String(localized: "Directory path: \(baseOutputDir.path)")
             )
             return
+        }
+
+        let resolvedPreference: OutputLocation = interactive.directory != nil ? .customFolder : outputLocation
+        let candidateOutputDir = OutputManager.resolveMirroredOutputDirectory(
+            baseDirectory: baseOutputDir,
+            relativeSubdirectoryPath: file.relativeSubdirectoryPath,
+            preserveFolderStructure: preserveFolderStructure,
+            preference: resolvedPreference
+        )
+
+        let outputDir: URL
+        let rootForJob: URL?
+        if candidateOutputDir.standardizedFileURL != baseOutputDir.standardizedFileURL {
+            do {
+                outputDir = try OutputManager.ensureMirroredOutputDirectory(candidateOutputDir, inside: baseOutputDir)
+                rootForJob = baseOutputDir
+            } catch {
+                showError(
+                    message: String(localized: "The destination folder is inaccessible or unwritable."),
+                    details: error.localizedDescription
+                )
+                return
+            }
+        } else {
+            outputDir = baseOutputDir
+            rootForJob = nil
         }
         
         lastConversionConfig = LastConversionConfig(
@@ -1360,7 +1447,8 @@ final class AppState: ObservableObject {
             inputFormat: inputFormat,
             outputFormat: outputFormat,
             outputDirectory: outputDir,
-            options: file.options
+            options: file.options,
+            outputRootDirectory: rootForJob
         )
         
         isConverting = true
@@ -1379,6 +1467,9 @@ final class AppState: ObservableObject {
         }
         if customOutputDirectory != nil {
             customOutputDirectory = nil
+        }
+        if preserveFolderStructure {
+            preserveFolderStructure = false
         }
     }
 

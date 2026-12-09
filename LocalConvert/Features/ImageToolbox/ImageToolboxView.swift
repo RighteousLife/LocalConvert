@@ -6,9 +6,18 @@ import UniformTypeIdentifiers
 
 struct ImageToolboxView: View {
     @EnvironmentObject private var appState: AppState
+    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    private var hiddenSubCategoriesJSON: String = "{}"
 
     @State private var selectedFileIds: Set<UUID> = []
     @State private var overwriteExisting: Bool = false
+
+    private var visibleSections: [ImageToolboxSection] {
+        let hidden = SidebarConfiguration.decodeHiddenSubCategoryIDs(from: hiddenSubCategoriesJSON)
+        let visibleIDs = Set(SidebarConfiguration.visibleSubCategoryIDs(for: .imageToolbox, hiddenMap: hidden))
+        let filtered = ImageToolboxSection.allCases.filter { visibleIDs.contains($0.rawValue) }
+        return filtered.isEmpty ? [ImageToolboxSection.allCases[0]] : filtered
+    }
 
     private var selectedSection: ImageToolboxSection {
         get { appState.imageToolboxStore.selectedSection }
@@ -109,7 +118,7 @@ struct ImageToolboxView: View {
     var body: some View {
         HSplitView {
             // Left Sidebar
-            List(ImageToolboxSection.allCases, selection: selectedSectionBinding) { section in
+            List(visibleSections, selection: selectedSectionBinding) { section in
                 AppToolboxSidebarRow(
                     String(localized: String.LocalizationValue(section.rawValue)),
                     systemImage: section.iconName,
@@ -140,7 +149,13 @@ struct ImageToolboxView: View {
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
             handleDroppedProviders(providers)
         }
-        .onAppear { syncCandidateSelection() }
+        .onAppear {
+            ensureVisibleSectionSelected()
+            syncCandidateSelection()
+        }
+        .onChange(of: hiddenSubCategoriesJSON) { _, _ in
+            ensureVisibleSectionSelected()
+        }
         .onChange(of: candidateFiles.map(\.id)) { _, _ in syncCandidateSelection() }
         .onChange(of: selectedFileIds) { _, _ in loadPrimaryDetails() }
         .onChange(of: targetFormat) { _, _ in
@@ -692,6 +707,13 @@ struct ImageToolboxView: View {
         case .compare: return comparisonSnapshot != nil
         case .colorManagement: return config.colorTarget != .preserve
         case .backgroundRemoval: return config.backgroundRemoval.enabled
+        }
+    }
+
+    private func ensureVisibleSectionSelected() {
+        let visible = visibleSections
+        if !visible.contains(selectedSection), let first = visible.first {
+            selectedSection = first
         }
     }
 

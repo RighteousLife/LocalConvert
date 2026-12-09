@@ -65802,6 +65802,1462 @@
           }
         }
       }
+    },
+    "Missing CLI subcommand. Run 'localconvert --help' for usage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing CLI subcommand. Run 'localconvert --help' for usage."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CLI alt komutu eksik. Kullanım için 'localconvert --help' çalıştırın."
+          }
+        }
+      }
+    },
+    "Unknown CLI command '%@'. Run 'localconvert --help' for usage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown CLI command '%@'. Run 'localconvert --help' for usage."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilinmeyen CLI komutu '%@'. Kullanım için 'localconvert --help' çalıştırın."
+          }
+        }
+      }
+    },
+    "Unknown option '%@'. Run 'localconvert --help' for usage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown option '%@'. Run 'localconvert --help' for usage."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilinmeyen seçenek '%@'. Kullanım için 'localconvert --help' çalıştırın."
+          }
+        }
+      }
+    },
+    "Option '%@' requires a value.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Option '%@' requires a value."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "'%@' seçeneği bir değer gerektirir."
+          }
+        }
+      }
+    },
+    "Invalid quality '%@'. Expected an integer between 1 and 100.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid quality '%@'. Expected an integer between 1 and 100."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçersiz kalite '%@'. 1 ile 100 arasında bir tam sayı bekleniyor."
+          }
+        }
+      }
+    },
+    "Command '%@' requires at least one input file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command '%@' requires at least one input file."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "'%@' komutu en az bir girdi dosyası gerektirir."
+          }
+        }
+      }
+    },
+    "Command 'convert' requires '--to <format>'.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command 'convert' requires '--to <format>'."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "'convert' komutu '--to <biçim>' gerektirir."
+          }
+        }
+      }
+    },
+    "Command 'pipeline' requires a pipeline name or UUID.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command 'pipeline' requires a pipeline name or UUID."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "'pipeline' komutu bir iş akışı adı veya UUID gerektirir."
+          }
+        }
+      }
+    },
+    "Command '%@' accepts exactly one input file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command '%@' accepts exactly one input file."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "'%@' komutu tam olarak bir girdi dosyası kabul eder."
+          }
+        }
+      }
+    },
+    "Invalid file path '%@'.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid file path '%@'."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçersiz dosya yolu '%@'."
+          }
+        }
+      }
+    },
+    "Cannot create %@. Run manually: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot create %@. Run manually: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ oluşturulamadı. Elle çalıştırın: %@"
+          }
+        }
+      }
+    },
+    "%@ is not a directory. Run manually: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not a directory. Run manually: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bir klasör değil. Elle çalıştırın: %@"
+          }
+        }
+      }
+    },
+    "Permission required for %@. Run manually: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permission required for %@. Run manually: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için izin gerekiyor. Elle çalıştırın: %@"
+          }
+        }
+      }
+    },
+    "Unable to create symlink in %@ (%@). Run manually: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to create symlink in %@ (%@). Run manually: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ konumunda sembolik bağlantı oluşturulamadı (%@). Elle çalıştırın: %@"
+          }
+        }
+      }
+    },
+    "Unable to update %@ (%@). Run manually: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to update %@ (%@). Run manually: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ güncellenemedi (%@). Elle çalıştırın: %@"
+          }
+        }
+      }
+    },
+    "Run headless commands (`localconvert convert ...`, `pipeline`, `remove-bg`, `subtitles`) or open files from Terminal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run headless commands (`localconvert convert ...`, `pipeline`, `remove-bg`, `subtitles`) or open files from Terminal."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlıksız komutları (`localconvert convert ...`, `pipeline`, `remove-bg`, `subtitles`) çalıştırın veya Terminal'den dosya açın."
+          }
+        }
+      }
+    },
+    "Optional system symlink (/usr/local/bin/localconvert)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional system symlink (/usr/local/bin/localconvert)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İsteğe bağlı sistem bağlantısı (/usr/local/bin/localconvert)"
+          }
+        }
+      }
+    },
+    "Linked at /usr/local/bin/localconvert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linked at /usr/local/bin/localconvert"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/usr/local/bin/localconvert konumuna bağlandı"
+          }
+        }
+      }
+    },
+    "Link for system-wide Terminal access without editing PATH.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link for system-wide Terminal access without editing PATH."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PATH düzenlemeden sistem genelinde Terminal erişimi için bağlayın."
+          }
+        }
+      }
+    },
+    "Admin permissions may be required. Or run: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Admin permissions may be required. Or run: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yönetici izni gerekebilir. Veya şunu çalıştırın: %@"
+          }
+        }
+      }
+    },
+    "Relink": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relink"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden Bağla"
+          }
+        }
+      }
+    },
+    "Link in /usr/local/bin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link in /usr/local/bin"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/usr/local/bin İçine Bağla"
+          }
+        }
+      }
+    },
+    "Copied symlink command to clipboard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied symlink command to clipboard."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sembolik bağlantı komutu panoya kopyalandı."
+          }
+        }
+      }
+    },
+    "Copy ln -sf command": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy ln -sf command"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ln -sf komutunu kopyala"
+          }
+        }
+      }
+    },
+    "Copy manual link command": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy manual link command"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elle bağlantı komutunu kopyala"
+          }
+        }
+      }
+    },
+    "Linked localconvert at /usr/local/bin/localconvert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linked localconvert at /usr/local/bin/localconvert."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "localconvert /usr/local/bin/localconvert konumuna bağlandı."
+          }
+        }
+      }
+    },
+    "Preserve Folder Structure": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preserve Folder Structure"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasör Yapısını Koru"
+          }
+        }
+      }
+    },
+    "Preserve folder structure when importing folders": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preserve folder structure when importing folders"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasör içe aktarılırken klasör yapısını koru"
+          }
+        }
+      }
+    },
+    "Choose a destination folder other than Same Folder to preserve subfolder structure": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a destination folder other than Same Folder to preserve subfolder structure"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alt klasör yapısını korumak için Aynı Klasör dışında bir hedef klasör seçin"
+          }
+        }
+      }
+    },
+    "Mirror imported subfolder hierarchy inside the output folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirror imported subfolder hierarchy inside the output folder"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılan alt klasör hiyerarşisini çıktı klasörü içinde aynala"
+          }
+        }
+      }
+    },
+    "Subfolder: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subfolder: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alt klasör: %@"
+          }
+        }
+      }
+    },
+    "Clipboard: Remove Background → Copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard: Remove Background → Copy"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano: Arka Planı Kaldır → Kopyala"
+          }
+        }
+      }
+    },
+    "Clipboard: Extract Text (OCR) → Copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard: Extract Text (OCR) → Copy"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano: Metin Çıkar (OCR) → Kopyala"
+          }
+        }
+      }
+    },
+    "Shortcut could not be registered globally (may already be in use).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut could not be registered globally (may already be in use)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kısayol sistem genelinde kaydedilemedi (başka bir uygulama kullanıyor olabilir)."
+          }
+        }
+      }
+    },
+    "Global Hotkeys": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global Hotkeys"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genel Kısayollar"
+          }
+        }
+      }
+    },
+    "Trigger clipboard actions or toggle the Floating Drop Shelf from any app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trigger clipboard actions or toggle the Floating Drop Shelf from any app."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herhangi bir uygulamadan pano işlemlerini tetikleyin veya Yüzen Bırakma Rafını açıp kapatın."
+          }
+        }
+      }
+    },
+    "System-wide hotkeys work via Carbon without Accessibility permissions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System-wide hotkeys work via Carbon without Accessibility permissions."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistem genelindeki kısayollar Erişilebilirlik izni gerekmeden Carbon ile çalışır."
+          }
+        }
+      }
+    },
+    "Press shortcut...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press shortcut..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kısayola basın..."
+          }
+        }
+      }
+    },
+    "Record Shortcut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record Shortcut"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kısayol Kaydet"
+          }
+        }
+      }
+    },
+    "Not set": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlı değil"
+          }
+        }
+      }
+    },
+    "Recording shortcut for %@. Press Escape to cancel.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording shortcut for %@. Press Escape to cancel."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için kısayol kaydediliyor. İptal etmek için Esc tuşuna basın."
+          }
+        }
+      }
+    },
+    "Shortcut for %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut for %@: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için kısayol: %@"
+          }
+        }
+      }
+    },
+    "Click and press a key combination with Command, Option, or Control": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click and press a key combination with Command, Option, or Control"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tıklayın ve Command, Option veya Control içeren bir tuş bileşimine basın"
+          }
+        }
+      }
+    },
+    "Clear shortcut (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear shortcut (%@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kısayolu temizle (%@)"
+          }
+        }
+      }
+    },
+    "Clear shortcut for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear shortcut for %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için kısayolu temizle"
+          }
+        }
+      }
+    },
+    "Include Command (⌘), Option (⌥), or Control (⌃) with a non-system key.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include Command (⌘), Option (⌥), or Control (⌃) with a non-system key."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistem dışı bir tuşla Command (⌘), Option (⌥) veya Control (⌃) kullanın."
+          }
+        }
+      }
+    },
+    "%@ is already assigned to \"%@\".": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is already assigned to \"%@\"."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ zaten \"%@\" için atanmış."
+          }
+        }
+      }
+    },
+    "Could not register %@ globally. It may already be reserved by macOS or another app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not register %@ globally. It may already be reserved by macOS or another app."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sistem genelinde kaydedilemedi. macOS veya başka bir uygulama tarafından ayrılmış olabilir."
+          }
+        }
+      }
+    },
+    "Batch Metadata & EXIF Date Shift": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch Metadata & EXIF Date Shift"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplu Üst Veri ve EXIF Tarih Kaydırma"
+          }
+        }
+      }
+    },
+    "Shift capture timestamps and edit Author, Copyright, Title, or Keywords across multiple images": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shift capture timestamps and edit Author, Copyright, Title, or Keywords across multiple images"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birden çok görselde çekim tarihlerini kaydırın ve Yazar, Telif Hakkı, Başlık veya Anahtar Kelimeleri düzenleyin"
+          }
+        }
+      }
+    },
+    "Single File": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single File"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tek Dosya"
+          }
+        }
+      }
+    },
+    "Batch & EXIF Dates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch & EXIF Dates"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplu ve EXIF Tarihleri"
+          }
+        }
+      }
+    },
+    "Metadata Mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metadata Mode"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üst Veri Kipi"
+          }
+        }
+      }
+    },
+    "Metadata workspace mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metadata workspace mode"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üst veri çalışma alanı kipi"
+          }
+        }
+      }
+    },
+    "Saved updated metadata copy for 1 image.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved updated metadata copy for 1 image."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 görsel için güncellenmiş üst veri kopyası kaydedildi."
+          }
+        }
+      }
+    },
+    "Saved updated metadata copies for %lld images.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved updated metadata copies for %lld images."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld görsel için güncellenmiş üst veri kopyası kaydedildi."
+          }
+        }
+      }
+    },
+    "Batch Images": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch Images"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplu Görseller"
+          }
+        }
+      }
+    },
+    "Batch Images (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch Images (%lld)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplu Görseller (%lld)"
+          }
+        }
+      }
+    },
+    "Supports JPEG, PNG, HEIC, TIFF, and WebP.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supports JPEG, PNG, HEIC, TIFF, and WebP."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JPEG, PNG, HEIC, TIFF ve WebP biçimlerini destekler."
+          }
+        }
+      }
+    },
+    "Drop multiple images here or click Add Images...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop multiple images here or click Add Images..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birden çok görseli buraya bırakın veya Görsel Ekle'ye tıklayın..."
+          }
+        }
+      }
+    },
+    "Inspecting EXIF dates and tags...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspecting EXIF dates and tags..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EXIF tarihleri ve etiketler inceleniyor..."
+          }
+        }
+      }
+    },
+    "Remove %@ from batch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@ from batch"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ öğesini toplu listeden kaldır"
+          }
+        }
+      }
+    },
+    "EXIF Date Shift": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EXIF Date Shift"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EXIF Tarih Kaydırma"
+          }
+        }
+      }
+    },
+    "Days": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gün"
+          }
+        }
+      }
+    },
+    "Hours": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saat"
+          }
+        }
+      }
+    },
+    "Minutes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minutes"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dakika"
+          }
+        }
+      }
+    },
+    "Reset EXIF date shift": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset EXIF date shift"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EXIF tarih kaydırmasını sıfırla"
+          }
+        }
+      }
+    },
+    "%@ offset": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ offset"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kaydırma"
+          }
+        }
+      }
+    },
+    "Adjust %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ayarla"
+          }
+        }
+      }
+    },
+    "Shifts existing EXIF DateTimeOriginal, DateTimeDigitized, and TIFF DateTime tags (positive = forward, negative = backward).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shifts existing EXIF DateTimeOriginal, DateTimeDigitized, and TIFF DateTime tags (positive = forward, negative = backward)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mevcut EXIF DateTimeOriginal, DateTimeDigitized ve TIFF DateTime etiketlerini kaydırır (artı = ileri, eksi = geri)."
+          }
+        }
+      }
+    },
+    "Batch Tags & Privacy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch Tags & Privacy"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplu Etiketler ve Gizlilik"
+          }
+        }
+      }
+    },
+    "Photographer or creator (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photographer or creator (optional)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğrafçı veya oluşturucu (isteğe bağlı)"
+          }
+        }
+      }
+    },
+    "© Copyright notice (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "© Copyright notice (optional)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "© Telif hakkı bildirimi (isteğe bağlı)"
+          }
+        }
+      }
+    },
+    "Title / Object Name (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title / Object Name (optional)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlık / Nesne Adı (isteğe bağlı)"
+          }
+        }
+      }
+    },
+    "Caption or description (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caption or description (optional)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alt yazı veya açıklama (isteğe bağlı)"
+          }
+        }
+      }
+    },
+    "Comma-separated keywords (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comma-separated keywords (optional)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virgülle ayrılmış anahtar kelimeler (isteğe bağlı)"
+          }
+        }
+      }
+    },
+    "Strip GPS Location": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strip GPS Location"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPS Konumunu Kaldır"
+          }
+        }
+      }
+    },
+    "Blank fields leave each file's existing tags unchanged. Original source files are never modified.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blank fields leave each file's existing tags unchanged. Original source files are never modified."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boş alanlar her dosyanın mevcut etiketlerini korur. Özgün kaynak dosyalar asla değiştirilmez."
+          }
+        }
+      }
+    },
+    "Writing updated copies...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing updated copies..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncellenmiş kopyalar yazılıyor..."
+          }
+        }
+      }
+    },
+    "Add images to edit tags or shift EXIF timestamps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add images to edit tags or shift EXIF timestamps."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiket düzenlemek veya EXIF tarihlerini kaydırmak için görsel ekleyin."
+          }
+        }
+      }
+    },
+    "No supported images (JPEG, PNG, HEIC, TIFF, WebP) in batch.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No supported images (JPEG, PNG, HEIC, TIFF, WebP) in batch."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplu listede desteklenen görsel (JPEG, PNG, HEIC, TIFF, WebP) yok."
+          }
+        }
+      }
+    },
+    "1 supported image ready": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 supported image ready"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 desteklenen görsel hazır"
+          }
+        }
+      }
+    },
+    "%lld supported images ready": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld supported images ready"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld desteklenen görsel hazır"
+          }
+        }
+      }
+    },
+    "Save Updated Copies...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Updated Copies..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncellenmiş Kopyaları Kaydet..."
+          }
+        }
+      }
+    },
+    "Choose an output folder to save updated copies without touching the originals": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an output folder to save updated copies without touching the originals"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Özgün dosyalara dokunmadan güncellenmiş kopyaları kaydetmek için bir çıktı klasörü seçin"
+          }
+        }
+      }
+    },
+    "No EXIF date": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No EXIF date"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EXIF tarihi yok"
+          }
+        }
+      }
+    },
+    "Save Copies Here": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Copies Here"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopyaları Buraya Kaydet"
+          }
+        }
+      }
+    },
+    "Choose a destination folder for updated metadata copies. Original files remain untouched.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a destination folder for updated metadata copies. Original files remain untouched."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncellenmiş üst veri kopyaları için bir hedef klasör seçin. Özgün dosyalar değişmeden kalır."
+          }
+        }
+      }
+    },
+    "Collapse %@ tools": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapse %@ tools"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ araçlarını daralt"
+          }
+        }
+      }
+    },
+    "Expand %@ tools": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand %@ tools"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ araçlarını genişlet"
+          }
+        }
+      }
+    },
+    "At least one tool must remain visible": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least one tool must remain visible"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En az bir araç görünür kalmalıdır"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

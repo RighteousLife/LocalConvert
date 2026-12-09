@@ -51,8 +51,17 @@ enum FileChecksumCalculator {
     }
 }
 
+enum MetadataWorkspaceMode: String, CaseIterable, Identifiable {
+    case single = "Single File"
+    case batchEXIF = "Batch & EXIF Dates"
+
+    var id: String { rawValue }
+}
+
 struct MetadataView: View {
     @ObservedObject var metadataManager: MetadataManager
+    @State private var workspaceMode: MetadataWorkspaceMode = .single
+    @State private var batchURLs: [URL] = []
     @State private var isTargeted: Bool = false
     @State private var showDiscardAlert: Bool = false
     @State private var showingSaveInPlaceConfirmation: Bool = false
@@ -70,13 +79,22 @@ struct MetadataView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay {
                 VStack(spacing: 0) {
+                    modePickerBar
+
+                    AppDivider()
+
                     // Content
-                    if metadataManager.isLoading {
-                        AppLoadingStateView(message: "Loading metadata...")
-                    } else if let doc = metadataManager.document, let caps = metadataManager.capabilities {
-                        editorContent(doc: doc, caps: caps)
-                    } else {
-                        emptyDropZone
+                    switch workspaceMode {
+                    case .single:
+                        if metadataManager.isLoading {
+                            AppLoadingStateView(message: "Loading metadata...")
+                        } else if let doc = metadataManager.document, let caps = metadataManager.capabilities {
+                            editorContent(doc: doc, caps: caps)
+                        } else {
+                            emptyDropZone
+                        }
+                    case .batchEXIF:
+                        BatchMetadataEditorSectionView(urls: $batchURLs)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -86,20 +104,87 @@ struct MetadataView: View {
                 await refreshChecksums(for: metadataManager.activeURL)
             }
             .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
-                guard let provider = providers.first else { return false }
-                provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
-                    if let url = item as? URL {
-                        Task { @MainActor in
-                            await metadataManager.load(url: url)
-                        }
-                    } else if let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil) {
-                        Task { @MainActor in
-                            await metadataManager.load(url: url)
-                        }
-                    }
-                }
+                guard !providers.isEmpty else { return false }
+                handleDroppedProviders(providers)
                 return true
             }
+    }
+
+    private var modePickerBar: some View {
+        HStack {
+            Spacer(minLength: 0)
+            Picker("Metadata Mode", selection: $workspaceMode) {
+                ForEach(MetadataWorkspaceMode.allCases) { mode in
+                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityLabel("Metadata workspace mode")
+            .accessibilityIdentifier("metadata.modePicker")
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, AppTheme.Spacing.xl)
+        .padding(.vertical, AppTheme.Spacing.sm)
+        .background(AppTheme.Colors.subtleSurface)
+    }
+
+    private func handleDroppedProviders(_ providers: [NSItemProvider]) {
+        Task { @MainActor in
+            var droppedURLs: [URL] = []
+            for provider in providers {
+                if let url = await loadDroppedFileURL(from: provider) {
+                    droppedURLs.append(url)
+                }
+            }
+            guard !droppedURLs.isEmpty else { return }
+
+            if droppedURLs.count > 1 || workspaceMode == .batchEXIF {
+                appendBatchURLs(droppedURLs)
+                workspaceMode = .batchEXIF
+            } else if let firstURL = droppedURLs.first {
+                await metadataManager.load(url: firstURL)
+            }
+        }
+    }
+
+    private func appendBatchURLs(_ incoming: [URL]) {
+        var seen = Set(batchURLs.map { $0.standardizedFileURL.path })
+        for url in incoming {
+            let key = url.standardizedFileURL.path
+            if !seen.contains(key) {
+                seen.insert(key)
+                batchURLs.append(url)
+            }
+        }
+    }
+
+    private func loadDroppedFileURL(from provider: NSItemProvider) async -> URL? {
+        if provider.canLoadObject(ofClass: NSURL.self) {
+            return await withCheckedContinuation { continuation in
+                _ = provider.loadObject(ofClass: NSURL.self) { object, _ in
+                    guard let nsURL = object as? NSURL else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    let resolved = nsURL.isFileReferenceURL() ? (nsURL.filePathURL ?? (nsURL as URL)) : (nsURL as URL)
+                    continuation.resume(returning: resolved)
+                }
+            }
+        }
+        return await withCheckedContinuation { continuation in
+            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+                if let url = item as? URL {
+                    continuation.resume(returning: url)
+                } else if let data = item as? Data,
+                          let url = URL(dataRepresentation: data, relativeTo: nil) {
+                    continuation.resume(returning: url)
+                } else {
+                    continuation.resume(returning: nil)
+                }
+            }
+        }
     }
     
     // MARK: - Editor Content

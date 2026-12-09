@@ -223,6 +223,7 @@ final class AppLifecycleManager: ObservableObject {
     /// Invoked on `Cmd+Q` or `NSApplication.shared.terminate`.
     /// Flushes persistent undo/recovery journals and cleans temporary scratch files safely.
     func prepareForTermination(appState: AppState? = AppState.shared) {
+        GlobalHotkeyManager.shared.unregisterAll()
         appState?.watchFolderManager.stopAll()
         appState?.conversionQueue.cancelAll()
         appState?.audioEditorStore.clearAutosavesForCleanShutdown()

@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 import os.log
 
 // MARK: - CLI Bridge Errors & Result
@@ -31,25 +32,36 @@ struct CLIBridgeInstallStatus: Equatable, Sendable {
     let resolvedAppPath: String
 }
 
+struct CLISystemLinkStatus: Equatable, Sendable {
+    let linkURL: URL
+    let isLinked: Bool
+    let isDirectoryWritable: Bool
+    let manualCommand: String
+}
+
 // MARK: - CLI Bridge Installer
 
 /// Installs and removes a lightweight `~/.local/bin/localconvert` bash/zsh launcher script
-/// that opens `LocalConvert.app` with any passed file paths or `localconvert://` URLs.
+/// that opens `LocalConvert.app` for GUI file queueing or executes headless CLI subcommands.
 struct CLIBridgeInstaller: Sendable {
 
     static let shared = CLIBridgeInstaller()
     static let commandName = "localconvert"
+    static let systemSymlinkURL = URL(fileURLWithPath: "/usr/local/bin/localconvert")
     private static let logger = Logger(subsystem: "com.localconvert.app", category: "CLIBridgeInstaller")
 
     let baseDirectory: URL
     let appBundlePathOverride: String?
+    private let targetSystemSymlinkURL: URL
 
     init(
         baseDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
-        appBundlePathOverride: String? = nil
+        appBundlePathOverride: String? = nil,
+        systemSymlinkURL: URL = CLIBridgeInstaller.systemSymlinkURL
     ) {
         self.baseDirectory = baseDirectory.standardizedFileURL
         self.appBundlePathOverride = appBundlePathOverride
+        self.targetSystemSymlinkURL = systemSymlinkURL.standardizedFileURL
     }
 
     var binDirectoryURL: URL {
@@ -120,8 +132,38 @@ struct CLIBridgeInstaller: Sendable {
 
         usage() {
           printf "Usage: localconvert [--] [file ...]\\n"
-          printf "Opens LocalConvert and queues the specified files for local conversion.\\n"
+          printf "       localconvert <command> [options] [file ...]\\n\\n"
+          printf "Commands:\\n"
+          printf "  convert     Batch-convert files or directories headlessly (--to, -o, --quality, --preserve-structure, --json)\\n"
+          printf "  pipeline    Run a saved Automation Pipeline headlessly (<name-or-id>, -o, --json)\\n"
+          printf "  remove-bg   Remove image backgrounds using Apple Vision (-o, --format, --crop, --json)\\n"
+          printf "  subtitles   Generate offline SRT/VTT subtitles from video (--format, -o, --locale, --json)\\n"
+          printf "  -v, --version  Show LocalConvert version\\n"
+          printf "  -h, --help     Show this help message\\n\\n"
+          printf "Passing file paths without a subcommand opens LocalConvert and queues them.\\n"
         }
+
+        APP_TARGET=\(escapedAppPath)
+        if [[ "$APP_TARGET" == /* && ! -d "$APP_TARGET" ]]; then
+          APP_TARGET="LocalConvert"
+        fi
+
+        if [[ $# -gt 0 ]]; then
+          case "$1" in
+            convert|pipeline|remove-bg|subtitles|--cli|-v|--version)
+              if [[ "$APP_TARGET" == "LocalConvert" ]]; then
+                APP_EXEC="/Applications/LocalConvert.app/Contents/MacOS/LocalConvert"
+              else
+                APP_EXEC="${APP_TARGET%/}/Contents/MacOS/LocalConvert"
+              fi
+              if [[ ! -x "$APP_EXEC" ]]; then
+                printf "localconvert: LocalConvert executable not found at '%s'\\n" "$APP_EXEC" >&2
+                exit 1
+              fi
+              exec "$APP_EXEC" --cli "$@"
+              ;;
+          esac
+        fi
 
         END_OF_OPTIONS=0
         FILTERED_ARGS=()
@@ -145,11 +187,6 @@ struct CLIBridgeInstaller: Sendable {
           fi
           FILTERED_ARGS+=("$arg")
         done
-
-        APP_TARGET=\(escapedAppPath)
-        if [[ "$APP_TARGET" == /* && ! -d "$APP_TARGET" ]]; then
-          APP_TARGET="LocalConvert"
-        fi
 
         if [[ ${#FILTERED_ARGS[@]} -eq 0 ]]; then
           open -a "$APP_TARGET"
@@ -235,6 +272,110 @@ struct CLIBridgeInstaller: Sendable {
             }
         }
         return status()
+    }
+
+    func systemLinkStatus() -> CLISystemLinkStatus {
+        let fm = FileManager.default
+        let linkURL = targetSystemSymlinkURL
+        let parentDir = linkURL.deletingLastPathComponent()
+        let manualCmd = Self.manualSystemLinkCommand(scriptURL: scriptURL, linkURL: linkURL)
+
+        var isParentDir: ObjCBool = false
+        let isDirectoryWritable: Bool
+        if fm.fileExists(atPath: parentDir.path, isDirectory: &isParentDir) {
+            isDirectoryWritable = isParentDir.boolValue && fm.isWritableFile(atPath: parentDir.path)
+        } else {
+            let grandParent = parentDir.deletingLastPathComponent()
+            var isGrandDir: ObjCBool = false
+            isDirectoryWritable = fm.fileExists(atPath: grandParent.path, isDirectory: &isGrandDir)
+                && isGrandDir.boolValue
+                && fm.isWritableFile(atPath: grandParent.path)
+        }
+
+        var isLinked = false
+        var linkStat = Darwin.stat()
+        if Darwin.lstat(linkURL.path, &linkStat) == 0,
+           (linkStat.st_mode & S_IFMT) == S_IFLNK,
+           let rawDestination = try? fm.destinationOfSymbolicLink(atPath: linkURL.path) {
+            let resolvedDestination: URL
+            if rawDestination.hasPrefix("/") {
+                resolvedDestination = URL(fileURLWithPath: rawDestination).standardizedFileURL
+            } else {
+                resolvedDestination = URL(fileURLWithPath: rawDestination, relativeTo: parentDir).standardizedFileURL
+            }
+            if resolvedDestination.path == scriptURL.standardizedFileURL.path,
+               fm.fileExists(atPath: linkURL.path) {
+                isLinked = true
+            }
+        }
+
+        return CLISystemLinkStatus(
+            linkURL: linkURL,
+            isLinked: isLinked,
+            isDirectoryWritable: isDirectoryWritable,
+            manualCommand: manualCmd
+        )
+    }
+
+    @discardableResult
+    func linkInUsrLocalBin() throws -> CLISystemLinkStatus {
+        if !isInstalled {
+            _ = try install()
+        }
+
+        let fm = FileManager.default
+        let linkURL = targetSystemSymlinkURL
+        let linkDir = linkURL.deletingLastPathComponent()
+        let manualCmd = Self.manualSystemLinkCommand(scriptURL: scriptURL, linkURL: linkURL)
+
+        var isDir: ObjCBool = false
+        if !fm.fileExists(atPath: linkDir.path, isDirectory: &isDir) {
+            do {
+                try fm.createDirectory(at: linkDir, withIntermediateDirectories: true)
+            } catch {
+                throw CLIBridgeError.permissionUpdateFailed(
+                    String(localized: "Cannot create \(linkDir.path). Run manually: \(manualCmd)")
+                )
+            }
+        } else if !isDir.boolValue {
+            throw CLIBridgeError.permissionUpdateFailed(
+                String(localized: "\(linkDir.path) is not a directory. Run manually: \(manualCmd)")
+            )
+        }
+
+        guard fm.isWritableFile(atPath: linkDir.path) else {
+            throw CLIBridgeError.permissionUpdateFailed(
+                String(localized: "Permission required for \(linkDir.path). Run manually: \(manualCmd)")
+            )
+        }
+
+        let tempLinkURL = linkDir.appendingPathComponent(".localconvert-link-\(UUID().uuidString)", isDirectory: false)
+        defer {
+            try? fm.removeItem(at: tempLinkURL)
+        }
+
+        do {
+            try fm.createSymbolicLink(atPath: tempLinkURL.path, withDestinationPath: scriptURL.path)
+        } catch {
+            throw CLIBridgeError.permissionUpdateFailed(
+                String(localized: "Unable to create symlink in \(linkDir.path) (\(error.localizedDescription)). Run manually: \(manualCmd)")
+            )
+        }
+
+        if Darwin.rename(tempLinkURL.path, linkURL.path) != 0 {
+            let errMsg = String(cString: Darwin.strerror(errno))
+            throw CLIBridgeError.permissionUpdateFailed(
+                String(localized: "Unable to update \(linkURL.path) (\(errMsg)). Run manually: \(manualCmd)")
+            )
+        }
+
+        Self.logger.info("Linked \(linkURL.path, privacy: .private) -> \(scriptURL.path, privacy: .private)")
+        return systemLinkStatus()
+    }
+
+    private static func manualSystemLinkCommand(scriptURL: URL, linkURL: URL) -> String {
+        let dirPath = linkURL.deletingLastPathComponent().path
+        return "sudo mkdir -p \(singleQuotedShellLiteral(dirPath)) && sudo ln -sf \(singleQuotedShellLiteral(scriptURL.path)) \(singleQuotedShellLiteral(linkURL.path))"
     }
 
     private static func singleQuotedShellLiteral(_ value: String) -> String {

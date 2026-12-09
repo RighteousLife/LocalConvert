@@ -6,9 +6,18 @@ import UniformTypeIdentifiers
 
 struct VideoToolboxView: View {
     @EnvironmentObject private var appState: AppState
+    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    private var hiddenSubCategoriesJSON: String = "{}"
 
     @State private var detailWidth: CGFloat = 640
     @State private var isDropTargeted: Bool = false
+
+    private var visibleSections: [VideoToolboxSection] {
+        let hidden = SidebarConfiguration.decodeHiddenSubCategoryIDs(from: hiddenSubCategoriesJSON)
+        let visibleIDs = Set(SidebarConfiguration.visibleSubCategoryIDs(for: .videoToolbox, hiddenMap: hidden))
+        let filtered = VideoToolboxSection.allCases.filter { visibleIDs.contains($0.rawValue) }
+        return filtered.isEmpty ? [VideoToolboxSection.allCases[0]] : filtered
+    }
 
     private var store: VideoToolboxStore {
         appState.videoToolboxStore
@@ -51,7 +60,7 @@ struct VideoToolboxView: View {
 
     var body: some View {
         HSplitView {
-            List(VideoToolboxSection.allCases, selection: selectedSectionBinding) { section in
+            List(visibleSections, selection: selectedSectionBinding) { section in
                 AppToolboxSidebarRow(
                     LocalizedStringKey(section.rawValue),
                     systemImage: section.iconName,
@@ -115,7 +124,13 @@ struct VideoToolboxView: View {
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
             handleDroppedProviders(providers)
         }
-        .onAppear { syncFromQueueIfNeeded() }
+        .onAppear {
+            ensureVisibleSectionSelected()
+            syncFromQueueIfNeeded()
+        }
+        .onChange(of: hiddenSubCategoriesJSON) { _, _ in
+            ensureVisibleSectionSelected()
+        }
         .onChange(of: queuedVideoFiles.map(\.url)) { _, _ in
             syncFromQueueIfNeeded()
         }
@@ -328,6 +343,13 @@ struct VideoToolboxView: View {
     }
 
     // MARK: - Helpers
+
+    private func ensureVisibleSectionSelected() {
+        let visible = visibleSections
+        if !visible.contains(store.selectedSection), let first = visible.first {
+            store.selectedSection = first
+        }
+    }
 
     private func syncFromQueueIfNeeded() {
         if store.primaryVideoURL == nil, let first = queuedVideoFiles.first {

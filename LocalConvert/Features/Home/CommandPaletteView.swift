@@ -632,6 +632,22 @@ enum CommandPaletteCatalog {
 
         items.append(
             CommandPaletteItem(
+                id: "tools.batch_metadata_exif",
+                title: tr("Batch Metadata & EXIF Date Shift"),
+                subtitle: tr("Shift capture timestamps and edit Author, Copyright, Title, or Keywords across multiple images"),
+                category: .tools,
+                systemImage: "calendar.badge.clock",
+                keywords: [
+                    "exif shift", "date shift", "metadata edit", "batch metadata", "copyright", "author", "keywords",
+                    "tarih kaydır", "tarih kaydir", "telif", "metadata düzenle", "metadata duzenle", "toplu üst veri"
+                ],
+                shortcutHint: nil,
+                action: .navigationTab(.metadata)
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
                 id: "tools.screenshot_frame",
                 title: tr("Shareable Screenshot Frame"),
                 subtitle: tr("Frame a screenshot on a gradient backdrop with rounded corners and soft shadow"),
@@ -827,7 +843,7 @@ enum CommandPaletteCatalog {
         case .videoToolbox:
             return ("Compress, merge clips, create GIF/WebP, edit audio tracks, capture frames, and subtitles", nil, ["tab", "video", "video toolbox", "video araçları", "gif", "webp", "merge", "concat", "subtitle", "srt", "vtt", "burn-in", "frame", "altyazı", "birleştir", "kare", "ses ayır", "sıkıştır"])
         case .metadata:
-            return ("Inspect, edit, and strip file metadata tags", "nav_metadata", ["tab", "exif", "iptc", "xmp", "privacy", "üst veri", "ust veri", "etiket", "gizlilik"])
+            return ("Inspect, edit, and strip file metadata tags", "nav_metadata", ["tab", "exif", "exif shift", "date shift", "metadata edit", "copyright", "iptc", "xmp", "privacy", "üst veri", "ust veri", "tarih kaydır", "telif", "metadata düzenle", "etiket", "gizlilik"])
         case .presets:
             return ("Manage saved conversion presets and watch folders", "nav_presets", ["tab", "presets", "watch folders", "ön ayarlar", "on ayarlar", "izlenen klasörler"])
         case .history:

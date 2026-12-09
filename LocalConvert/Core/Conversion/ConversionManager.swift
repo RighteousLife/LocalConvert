@@ -16,6 +16,7 @@ struct ConversionJob: Identifiable, Sendable {
     let source: ConversionSource
     let watchFolderRuleID: UUID?
     let watchFolderRuleName: String?
+    let outputRootDirectory: URL?
     
     init(
         id: UUID = UUID(),
@@ -29,7 +30,8 @@ struct ConversionJob: Identifiable, Sendable {
         presetName: String? = nil,
         source: ConversionSource = .manual,
         watchFolderRuleID: UUID? = nil,
-        watchFolderRuleName: String? = nil
+        watchFolderRuleName: String? = nil,
+        outputRootDirectory: URL? = nil
     ) {
         self.id = id
         self.inputURLs = inputURLs
@@ -43,6 +45,7 @@ struct ConversionJob: Identifiable, Sendable {
         self.source = source
         self.watchFolderRuleID = watchFolderRuleID
         self.watchFolderRuleName = watchFolderRuleName
+        self.outputRootDirectory = outputRootDirectory
     }
     
     var inputURL: URL? {
@@ -550,7 +553,8 @@ final class ConversionManager: ObservableObject {
             presetName: oldJob.presetName,
             source: oldJob.source,
             watchFolderRuleID: oldJob.watchFolderRuleID,
-            watchFolderRuleName: oldJob.watchFolderRuleName
+            watchFolderRuleName: oldJob.watchFolderRuleName,
+            outputRootDirectory: oldJob.outputRootDirectory
         )
         
         // Clean up old job record
@@ -587,7 +591,8 @@ final class ConversionManager: ObservableObject {
                 presetName: oldJob.presetName,
                 source: oldJob.source,
                 watchFolderRuleID: oldJob.watchFolderRuleID,
-                watchFolderRuleName: oldJob.watchFolderRuleName
+                watchFolderRuleName: oldJob.watchFolderRuleName,
+                outputRootDirectory: oldJob.outputRootDirectory
             )
         }
 
@@ -754,6 +759,40 @@ final class ConversionManager: ObservableObject {
             return
         }
         
+        // Ensure mirrored output directory safely before disk space check and engine execution
+        if let rootDir = job.outputRootDirectory {
+            do {
+                _ = try OutputManager.ensureMirroredOutputDirectory(job.outputDirectory, inside: rootDir)
+            } catch let err as ConversionError {
+                jobCompletedTimes[job.id] = Date()
+                jobErrors[job.id] = err
+                jobStatuses[job.id] = .failed(err)
+                StructuredDiagnostics.record(
+                    category: .fileAccess,
+                    severity: StructuredDiagnostics.severity(for: err),
+                    stage: "outputDirectoryCheck",
+                    operationID: job.id.uuidString,
+                    filename: primaryInputURL.lastPathComponent,
+                    message: err.localizedDescription
+                )
+                return
+            } catch {
+                let err = ConversionError.outputDirectoryNotWritable(job.outputDirectory)
+                jobCompletedTimes[job.id] = Date()
+                jobErrors[job.id] = err
+                jobStatuses[job.id] = .failed(err)
+                StructuredDiagnostics.record(
+                    category: .fileAccess,
+                    severity: .validation,
+                    stage: "outputDirectoryCheck",
+                    operationID: job.id.uuidString,
+                    filename: primaryInputURL.lastPathComponent,
+                    message: err.localizedDescription
+                )
+                return
+            }
+        }
+
         // Pre-flight disk space guard on staging and destination volumes
         do {
             try diskSpaceGuard.validateSufficientSpace(
@@ -829,8 +868,8 @@ final class ConversionManager: ObservableObject {
                 return
             }
             
-            // Save last used directory
-            OutputManager.lastUsedDirectory = result.outputURL.deletingLastPathComponent()
+            // Save last used directory (preserve root when writing into mirrored subdirectories)
+            OutputManager.lastUsedDirectory = job.outputRootDirectory ?? result.outputURL.deletingLastPathComponent()
             
             jobResults[job.id] = result
             jobStatuses[job.id] = .completed(result)

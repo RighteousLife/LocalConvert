@@ -3,10 +3,22 @@ import PDFKit
 
 struct PDFToolboxView: View {
     @EnvironmentObject private var appState: AppState
+    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    private var hiddenSubCategoriesJSON: String = "{}"
     @State private var pageRanges: String = ""
     @State private var rotationDegrees: Int = 90
     @State private var gridColumns: Int = 2
     @State private var gridRows: Int = 2
+
+    private static let organizeOperationIDs: Set<String> = [
+        "pageStudio", "merge", "separatePages", "splitEveryPage", "splitRanges",
+        "extract", "delete", "reorder", "rotate", "pdfToImages", "imagesToPDF"
+    ]
+
+    private var visibleSubCategories: [StudioSubCategoryDescriptor] {
+        let hidden = SidebarConfiguration.decodeHiddenSubCategoryIDs(from: hiddenSubCategoriesJSON)
+        return SidebarConfiguration.visibleSubCategories(for: .pdfToolbox, hiddenMap: hidden)
+    }
 
     private var selectedOperation: String {
         get { appState.pdfToolboxStore.selectedOperation }
@@ -141,57 +153,31 @@ struct PDFToolboxView: View {
     var body: some View {
         HSplitView {
             // Left Toolbox Sidebar
+            let visibleItems = visibleSubCategories
+            let organizeItems = visibleItems.filter { Self.organizeOperationIDs.contains($0.id) }
+            let proToolItems = visibleItems.filter { !Self.organizeOperationIDs.contains($0.id) }
+
             List(selection: selectedOperationBinding) {
-                Section {
-                    AppToolboxSidebarRow(String(localized: "Page Studio"), systemImage: "square.grid.2x2", isSelected: selectedOperation == "pageStudio")
-                        .tag("pageStudio")
-                    AppToolboxSidebarRow(String(localized: "Merge PDFs"), systemImage: "doc.on.doc", isSelected: selectedOperation == "merge")
-                        .tag("merge")
-                    AppToolboxSidebarRow(String(localized: "Split Pages"), systemImage: "square.split.2x2", isSelected: selectedOperation == "separatePages")
-                        .tag("separatePages")
-                    AppToolboxSidebarRow(String(localized: "Split Every Page"), systemImage: "arrow.up.doc", isSelected: selectedOperation == "splitEveryPage")
-                        .tag("splitEveryPage")
-                    AppToolboxSidebarRow(String(localized: "Split by Ranges"), systemImage: "scissors", isSelected: selectedOperation == "splitRanges")
-                        .tag("splitRanges")
-                    AppToolboxSidebarRow(String(localized: "Extract Pages"), systemImage: "doc.text.magnifyingglass", isSelected: selectedOperation == "extract")
-                        .tag("extract")
-                    AppToolboxSidebarRow(String(localized: "Delete Pages"), systemImage: "trash", isSelected: selectedOperation == "delete")
-                        .tag("delete")
-                    AppToolboxSidebarRow(String(localized: "Reorder Pages"), systemImage: "arrow.up.arrow.down.square", isSelected: selectedOperation == "reorder")
-                        .tag("reorder")
-                    AppToolboxSidebarRow(String(localized: "Rotate Pages"), systemImage: "rotate.right", isSelected: selectedOperation == "rotate")
-                        .tag("rotate")
-                    AppToolboxSidebarRow(String(localized: "PDF → Images"), systemImage: "photo.on.rectangle", isSelected: selectedOperation == "pdfToImages")
-                        .tag("pdfToImages")
-                    AppToolboxSidebarRow(String(localized: "Images → PDF"), systemImage: "doc.append", isSelected: selectedOperation == "imagesToPDF")
-                        .tag("imagesToPDF")
-                } header: {
-                    AppSidebarSectionHeader(title: String(localized: "Organize"))
+                if !organizeItems.isEmpty {
+                    Section {
+                        ForEach(organizeItems) { item in
+                            AppToolboxSidebarRow(item.localizedTitle, systemImage: item.systemImage, isSelected: selectedOperation == item.id)
+                                .tag(item.id)
+                        }
+                    } header: {
+                        AppSidebarSectionHeader(title: String(localized: "Organize"))
+                    }
                 }
 
-                Section {
-                    AppToolboxSidebarRow(String(localized: "Power Tools Studio"), systemImage: "wand.and.rays", isSelected: selectedOperation == "powerTools")
-                        .tag("powerTools")
-                    AppToolboxSidebarRow(String(localized: "Annotate & Edit"), systemImage: "pencil.and.outline", isSelected: selectedOperation == "annotate")
-                        .tag("annotate")
-                    AppToolboxSidebarRow(String(localized: "OCR & Searchable PDF"), systemImage: "text.viewfinder", isSelected: selectedOperation == "ocr")
-                        .tag("ocr")
-                    AppToolboxSidebarRow(String(localized: "PDF/A & Archiving"), systemImage: "archivebox", isSelected: selectedOperation == "pdfa")
-                        .tag("pdfa")
-                    AppToolboxSidebarRow(String(localized: "Redact"), systemImage: "eye.slash.fill", isSelected: selectedOperation == "redact")
-                        .tag("redact")
-                    AppToolboxSidebarRow(String(localized: "Compare"), systemImage: "doc.on.doc.fill", isSelected: selectedOperation == "compare")
-                        .tag("compare")
-                    AppToolboxSidebarRow(String(localized: "Compress PDF"), systemImage: "arrow.down.right.and.arrow.up.left", isSelected: selectedOperation == "compress")
-                        .tag("compress")
-                    AppToolboxSidebarRow(String(localized: "Forms"), systemImage: "list.bullet.rectangle", isSelected: selectedOperation == "forms")
-                        .tag("forms")
-                    AppToolboxSidebarRow(String(localized: "Inspect & Security"), systemImage: "lock.shield", isSelected: selectedOperation == "inspectSecurity")
-                        .tag("inspectSecurity")
-                    AppToolboxSidebarRow(String(localized: "Normalize Page Sizes"), systemImage: "arrow.up.right.and.arrow.down.left.rectangle", isSelected: selectedOperation == "normalizePageSizes")
-                        .tag("normalizePageSizes")
-                } header: {
-                    AppSidebarSectionHeader(title: String(localized: "PDF Pro Tools"))
+                if !proToolItems.isEmpty {
+                    Section {
+                        ForEach(proToolItems) { item in
+                            AppToolboxSidebarRow(item.localizedTitle, systemImage: item.systemImage, isSelected: selectedOperation == item.id)
+                                .tag(item.id)
+                        }
+                    } header: {
+                        AppSidebarSectionHeader(title: String(localized: "PDF Pro Tools"))
+                    }
                 }
             }
             .listStyle(.sidebar)
@@ -211,7 +197,11 @@ struct PDFToolboxView: View {
         }
         .navigationTitle("PDF Toolbox")
         .onAppear {
+            ensureVisibleOperationSelected()
             syncSelectionState()
+        }
+        .onChange(of: hiddenSubCategoriesJSON) { _, _ in
+            ensureVisibleOperationSelected()
         }
         .onChange(of: candidateFiles.map { $0.id }) { _, _ in
             syncSelectionState()
@@ -219,6 +209,15 @@ struct PDFToolboxView: View {
         .onChange(of: selectedOperation) { _, _ in
             syncSelectionState()
         }
+    }
+
+    private func ensureVisibleOperationSelected() {
+        let visible = visibleSubCategories
+        guard !visible.contains(where: { $0.id == selectedOperation }),
+              let first = visible.first else {
+            return
+        }
+        selectedOperation = first.id
     }
     
     // MARK: - Subviews

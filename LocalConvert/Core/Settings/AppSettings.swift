@@ -73,7 +73,10 @@ enum ConcurrentConversionLimit: String, CaseIterable, Sendable {
         }
     }
 
-    static func availableCases(processorCount: Int = ProcessInfo.processInfo.activeProcessorCount) -> [ConcurrentConversionLimit] {
+    private static let cachedProcessorCount: Int = ProcessInfo.processInfo.activeProcessorCount
+    static let cachedAvailableCases: [ConcurrentConversionLimit] = availableCases(processorCount: cachedProcessorCount)
+
+    static func availableCases(processorCount: Int = cachedProcessorCount) -> [ConcurrentConversionLimit] {
         let cap = min(8, max(1, processorCount))
         return allCases.filter { limit in
             switch limit {
@@ -518,6 +521,9 @@ final class AppSettings: ObservableObject {
         self._audioAutoPauseArbitrationRaw = AppStorage(wrappedValue: true, "settings.audioAutoPauseArbitration", store: defaults)
         self._hiddenSidebarTabIDsJSON = AppStorage(wrappedValue: "[]", "settings.hiddenSidebarTabIDsJSON", store: defaults)
         self._sidebarTabOrderJSON = AppStorage(wrappedValue: "[]", "settings.sidebarTabOrderJSON", store: defaults)
+        self._hiddenSidebarSubCategoriesJSON = AppStorage(wrappedValue: "{}", "settings.hiddenSidebarSubCategoriesJSON", store: defaults)
+        self._preserveFolderStructure = AppStorage(wrappedValue: false, "settings.preserveFolderStructure", store: defaults)
+        self._globalHotkeysJSON = AppStorage(wrappedValue: "{}", "settings.globalHotkeysJSON", store: defaults)
         self._hasCompletedOnboarding = AppStorage(wrappedValue: false, "settings.hasCompletedOnboarding", store: defaults)
         self._dropShelfEnabled = AppStorage(wrappedValue: false, "settings.dropShelfEnabled", store: defaults)
         self._verboseLogging = AppStorage(wrappedValue: false, "settings.verboseLogging", store: defaults)
@@ -704,6 +710,14 @@ final class AppSettings: ObservableObject {
     /// Restore unfinished conversion queue items on app launch (default true).
     @AppStorage("settings.restoreUnfinishedQueueOnLaunch")
     var restoreUnfinishedQueueOnLaunch: Bool = true
+
+    /// Mirror nested directory hierarchies when converting imported folders into another destination.
+    @AppStorage("settings.preserveFolderStructure")
+    var preserveFolderStructure: Bool = false {
+        didSet {
+            objectWillChange.send()
+        }
+    }
     
     // MARK: - Conversion
     
@@ -967,12 +981,28 @@ final class AppSettings: ObservableObject {
     @AppStorage("settings.sidebarTabOrderJSON")
     private var sidebarTabOrderJSON: String = "[]"
 
+    @AppStorage("settings.hiddenSidebarSubCategoriesJSON")
+    private var hiddenSidebarSubCategoriesJSON: String = "{}"
+
+    @AppStorage("settings.globalHotkeysJSON")
+    private var globalHotkeysJSON: String = "{}"
+
     @AppStorage("settings.hasCompletedOnboarding")
     var hasCompletedOnboarding: Bool = false
 
     @AppStorage("settings.dropShelfEnabled")
     var dropShelfEnabled: Bool = false {
         didSet {
+            objectWillChange.send()
+        }
+    }
+
+    var globalHotkeyBindings: [GlobalHotkeyAction: HotkeyBinding] {
+        get {
+            GlobalHotkeyManager.decodeBindings(from: globalHotkeysJSON)
+        }
+        set {
+            globalHotkeysJSON = GlobalHotkeyManager.encodeBindings(newValue)
             objectWillChange.send()
         }
     }
@@ -1005,20 +1035,38 @@ final class AppSettings: ObservableObject {
         }
     }
 
+    var hiddenSidebarSubCategoryIDs: [String: Set<String>] {
+        get {
+            SidebarConfiguration.decodeHiddenSubCategoryIDs(from: hiddenSidebarSubCategoriesJSON)
+        }
+        set {
+            let sanitized = SidebarConfiguration(
+                orderedTabIDs: sidebarTabOrder,
+                hiddenTabIDs: hiddenSidebarTabIDs,
+                hiddenSubCategoryIDs: newValue
+            ).hiddenSubCategoryIDs
+            hiddenSidebarSubCategoriesJSON = SidebarConfiguration.encodeHiddenSubCategoryIDs(sanitized)
+            objectWillChange.send()
+        }
+    }
+
     var sidebarConfiguration: SidebarConfiguration {
         get {
             SidebarConfiguration(
                 orderedTabIDs: Self.decodeSidebarTabOrder(from: sidebarTabOrderJSON),
-                hiddenTabIDs: Self.decodeHiddenSidebarTabIDs(from: hiddenSidebarTabIDsJSON)
+                hiddenTabIDs: Self.decodeHiddenSidebarTabIDs(from: hiddenSidebarTabIDsJSON),
+                hiddenSubCategoryIDs: SidebarConfiguration.decodeHiddenSubCategoryIDs(from: hiddenSidebarSubCategoriesJSON)
             )
         }
         set {
             let sanitized = SidebarConfiguration(
                 orderedTabIDs: newValue.orderedTabIDs,
-                hiddenTabIDs: newValue.hiddenTabIDs
+                hiddenTabIDs: newValue.hiddenTabIDs,
+                hiddenSubCategoryIDs: newValue.hiddenSubCategoryIDs
             )
             sidebarTabOrderJSON = Self.encodeStringArray(sanitized.orderedTabIDs)
             hiddenSidebarTabIDsJSON = Self.encodeStringArray(Array(sanitized.hiddenTabIDs).sorted())
+            hiddenSidebarSubCategoriesJSON = SidebarConfiguration.encodeHiddenSubCategoryIDs(sanitized.hiddenSubCategoryIDs)
             objectWillChange.send()
         }
     }
@@ -1104,6 +1152,10 @@ final class AppSettings: ObservableObject {
         audioAutoPauseArbitration = true
         hiddenSidebarTabIDsJSON = "[]"
         sidebarTabOrderJSON = "[]"
+        hiddenSidebarSubCategoriesJSON = "{}"
+        preserveFolderStructure = false
+        globalHotkeysJSON = "{}"
+        GlobalHotkeyManager.shared.unregisterAll()
         dropShelfEnabled = false
         verboseLogging = false
 

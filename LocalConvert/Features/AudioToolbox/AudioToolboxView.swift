@@ -45,6 +45,8 @@ struct AudioToolboxView: View {
     @EnvironmentObject var appState: AppState
     @ObservedObject private var metadataManager = MetadataManager.shared
     @StateObject private var previewPlayer = AudioPreviewController()
+    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    private var hiddenSubCategoriesJSON: String = "{}"
 
     var hideEmbeddedAudioEditor: Bool = false
 
@@ -70,15 +72,19 @@ struct AudioToolboxView: View {
     @State private var showingSaveInPlaceConfirmation = false
 
     private var visibleSections: [AudioToolboxSection] {
-        hideEmbeddedAudioEditor
+        let base = hideEmbeddedAudioEditor
             ? AudioToolboxSection.allCases.filter { $0 != .audioEditor }
             : AudioToolboxSection.allCases
+        let hidden = SidebarConfiguration.decodeHiddenSubCategoryIDs(from: hiddenSubCategoriesJSON)
+        let visibleIDs = Set(SidebarConfiguration.visibleSubCategoryIDs(for: .audioWorkspace, hiddenMap: hidden))
+        let filtered = base.filter { $0 == .audioEditor || visibleIDs.contains($0.rawValue) }
+        return filtered.isEmpty ? [base[0]] : filtered
     }
 
     private var selectedSection: AudioToolboxSection {
         let current = appState.audioToolboxStore.selectedSection
         if hideEmbeddedAudioEditor && current == .audioEditor {
-            return .convert
+            return visibleSections.first ?? .convert
         }
         return current
     }
@@ -201,7 +207,13 @@ struct AudioToolboxView: View {
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
             handleDroppedProviders(providers)
         }
-        .onAppear { syncCandidateSelection() }
+        .onAppear {
+            ensureVisibleSectionSelected()
+            syncCandidateSelection()
+        }
+        .onChange(of: hiddenSubCategoriesJSON) { _, _ in
+            ensureVisibleSectionSelected()
+        }
         .onChange(of: candidateFiles.map(\.id)) { _, _ in syncCandidateSelection() }
         .onChange(of: selectedFileIds) { _, _ in loadPrimaryDetails() }
         .onChange(of: selectedSection) { _, newSec in
@@ -1283,6 +1295,13 @@ struct AudioToolboxView: View {
             let totalDur = primaryInfo?.duration ?? 0
             cfg.trimStartSeconds = trimStart > 0.01 ? trimStart : nil
             cfg.trimEndSeconds = (trimEnd > 0.01 && (totalDur == 0 || trimEnd < totalDur - 0.02)) ? trimEnd : nil
+        }
+    }
+
+    private func ensureVisibleSectionSelected() {
+        let visible = visibleSections
+        if !visible.contains(appState.audioToolboxStore.selectedSection), let first = visible.first {
+            appState.audioToolboxStore.selectedSection = first
         }
     }
 

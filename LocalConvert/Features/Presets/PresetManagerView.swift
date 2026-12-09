@@ -6,7 +6,9 @@ struct PresetManagerView: View {
 
     @ObservedObject var presetManager = PresetManager.shared
     @EnvironmentObject var appState: AppState
-    
+    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    private var hiddenSubCategoriesJSON: String = "{}"
+
     @State private var selectedSection: PresetsWorkspaceSection = .presets
     @State private var selectedPresetId: UUID?
     @State private var isShowingCreateSheet = false
@@ -17,6 +19,13 @@ struct PresetManagerView: View {
     @State private var applyFeedbackMessage: String?
     @State private var headerWidth: CGFloat = 680
     
+    private var visibleSections: [PresetsWorkspaceSection] {
+        let hidden = SidebarConfiguration.decodeHiddenSubCategoryIDs(from: hiddenSubCategoriesJSON)
+        let visibleIDs = Set(SidebarConfiguration.visibleSubCategoryIDs(for: .presets, hiddenMap: hidden))
+        let filtered = PresetsWorkspaceSection.allCases.filter { visibleIDs.contains($0.rawValue) }
+        return filtered.isEmpty ? [PresetsWorkspaceSection.allCases[0]] : filtered
+    }
+
     private var selectedPreset: SavedPreset? {
         if let id = selectedPresetId {
             return presetManager.presets.first { $0.id == id }
@@ -54,7 +63,12 @@ struct PresetManagerView: View {
             if let req = presetManager.requestedSection {
                 selectedSection = req
                 presetManager.requestedSection = nil
+            } else {
+                ensureVisibleSectionSelected()
             }
+        }
+        .onChange(of: hiddenSubCategoriesJSON) { _, _ in
+            ensureVisibleSectionSelected()
         }
         .onChange(of: presetManager.requestedSection) { _, newSec in
             if let req = newSec {
@@ -87,10 +101,17 @@ struct PresetManagerView: View {
         }
     }
 
+    private func ensureVisibleSectionSelected() {
+        let visible = visibleSections
+        if !visible.contains(selectedSection), let first = visible.first {
+            selectedSection = first
+        }
+    }
+
     private var sectionHeaderBar: some View {
         HStack(spacing: AppTheme.Spacing.md) {
             let picker = Picker("Presets Section", selection: $selectedSection) {
-                ForEach(PresetsWorkspaceSection.allCases) { section in
+                ForEach(visibleSections) { section in
                     Text(LocalizedStringKey(section.rawValue))
                         .lineLimit(1)
                         .tag(section)

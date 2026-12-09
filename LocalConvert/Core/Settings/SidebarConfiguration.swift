@@ -1,8 +1,19 @@
 import Foundation
 import SwiftUI
 
+/// Descriptor for a single sub-category / section inside a multi-section studio workspace.
+struct StudioSubCategoryDescriptor: Identifiable, Hashable, Sendable {
+    let id: String
+    let titleKey: String
+    let systemImage: String
+
+    var localizedTitle: String {
+        String(localized: String.LocalizationValue(titleKey))
+    }
+}
+
 /// Persisted customization state for primary and utility sidebar tabs:
-/// explicit tab ordering and user-hidden optional tabs.
+/// explicit tab ordering, user-hidden optional tabs, and per-studio hidden sub-categories.
 struct SidebarConfiguration: Codable, Equatable, Sendable {
     static let lockedTabIDs: Set<String> = [
         AppNavigationTab.convert.rawValue,
@@ -10,14 +21,91 @@ struct SidebarConfiguration: Codable, Equatable, Sendable {
     ]
 
     static let defaultOrder: [String] = AppNavigationTab.sidebarTabs.map(\.rawValue)
+    static let defaultTabOrderIDs: [String] = defaultOrder
+    static let defaultConfiguration = SidebarConfiguration()
 
     private static let validTabIDs: Set<String> = Set(defaultOrder)
     private static let primaryTabSet: Set<AppNavigationTab> = Set(AppNavigationTab.primarySidebarTabs)
     private static let utilityTabSet: Set<AppNavigationTab> = Set(AppNavigationTab.utilitySidebarTabs)
 
+    private static let pdfSubCategories: [StudioSubCategoryDescriptor] = [
+        StudioSubCategoryDescriptor(id: "pageStudio", titleKey: "Page Studio", systemImage: "square.grid.2x2"),
+        StudioSubCategoryDescriptor(id: "merge", titleKey: "Merge PDFs", systemImage: "doc.on.doc"),
+        StudioSubCategoryDescriptor(id: "separatePages", titleKey: "Split Pages", systemImage: "square.split.2x2"),
+        StudioSubCategoryDescriptor(id: "splitEveryPage", titleKey: "Split Every Page", systemImage: "arrow.up.doc"),
+        StudioSubCategoryDescriptor(id: "splitRanges", titleKey: "Split by Ranges", systemImage: "scissors"),
+        StudioSubCategoryDescriptor(id: "extract", titleKey: "Extract Pages", systemImage: "doc.text.magnifyingglass"),
+        StudioSubCategoryDescriptor(id: "delete", titleKey: "Delete Pages", systemImage: "trash"),
+        StudioSubCategoryDescriptor(id: "reorder", titleKey: "Reorder Pages", systemImage: "arrow.up.arrow.down.square"),
+        StudioSubCategoryDescriptor(id: "rotate", titleKey: "Rotate Pages", systemImage: "rotate.right"),
+        StudioSubCategoryDescriptor(id: "pdfToImages", titleKey: "PDF → Images", systemImage: "photo.on.rectangle"),
+        StudioSubCategoryDescriptor(id: "imagesToPDF", titleKey: "Images → PDF", systemImage: "doc.append"),
+        StudioSubCategoryDescriptor(id: "powerTools", titleKey: "Power Tools Studio", systemImage: "wand.and.rays"),
+        StudioSubCategoryDescriptor(id: "annotate", titleKey: "Annotate & Edit", systemImage: "pencil.and.outline"),
+        StudioSubCategoryDescriptor(id: "ocr", titleKey: "OCR & Searchable PDF", systemImage: "text.viewfinder"),
+        StudioSubCategoryDescriptor(id: "pdfa", titleKey: "PDF/A & Archiving", systemImage: "archivebox"),
+        StudioSubCategoryDescriptor(id: "redact", titleKey: "Redact", systemImage: "eye.slash.fill"),
+        StudioSubCategoryDescriptor(id: "compare", titleKey: "Compare", systemImage: "doc.on.doc.fill"),
+        StudioSubCategoryDescriptor(id: "compress", titleKey: "Compress PDF", systemImage: "arrow.down.right.and.arrow.up.left"),
+        StudioSubCategoryDescriptor(id: "forms", titleKey: "Forms", systemImage: "list.bullet.rectangle"),
+        StudioSubCategoryDescriptor(id: "inspectSecurity", titleKey: "Inspect & Security", systemImage: "lock.shield"),
+        StudioSubCategoryDescriptor(id: "normalizePageSizes", titleKey: "Normalize Page Sizes", systemImage: "arrow.up.right.and.arrow.down.left.rectangle")
+    ]
+
+    private static let imageSubCategories: [StudioSubCategoryDescriptor] = ImageToolboxSection.allCases.map {
+        StudioSubCategoryDescriptor(id: $0.rawValue, titleKey: $0.rawValue, systemImage: $0.iconName)
+    }
+
+    private static let videoSubCategories: [StudioSubCategoryDescriptor] = VideoToolboxSection.allCases.map {
+        StudioSubCategoryDescriptor(id: $0.rawValue, titleKey: $0.rawValue, systemImage: $0.iconName)
+    }
+
+    private static let audioSubCategories: [StudioSubCategoryDescriptor] = AudioToolboxSection.allCases
+        .filter { $0 != .audioEditor }
+        .map {
+            StudioSubCategoryDescriptor(id: $0.rawValue, titleKey: $0.rawValue, systemImage: $0.iconName)
+        }
+
+    private static let utilitySubCategories: [StudioSubCategoryDescriptor] = UtilityWorkspaceTool.allCases.map {
+        StudioSubCategoryDescriptor(id: $0.rawValue, titleKey: $0.rawValue, systemImage: $0.systemImage)
+    }
+
+    private static let presetsSubCategories: [StudioSubCategoryDescriptor] = PresetsWorkspaceSection.allCases.map {
+        let icon: String
+        switch $0 {
+        case .presets:
+            icon = "slider.horizontal.3"
+        case .pipelines:
+            icon = "point.3.connected.trianglepath.dotted"
+        case .watchFolders:
+            icon = "folder.badge.gearshape"
+        }
+        return StudioSubCategoryDescriptor(id: $0.rawValue, titleKey: $0.rawValue, systemImage: icon)
+    }
+
+    static func subCategories(for tab: AppNavigationTab) -> [StudioSubCategoryDescriptor] {
+        switch tab {
+        case .pdfToolbox:
+            return pdfSubCategories
+        case .imageToolbox:
+            return imageSubCategories
+        case .videoToolbox:
+            return videoSubCategories
+        case .audioWorkspace:
+            return audioSubCategories
+        case .utilities:
+            return utilitySubCategories
+        case .presets:
+            return presetsSubCategories
+        default:
+            return []
+        }
+    }
+
     private enum CodingKeys: String, CodingKey {
         case orderedTabIDs
         case hiddenTabIDs
+        case hiddenSubCategoryIDs
     }
 
     var orderedTabIDs: [String] {
@@ -38,19 +126,35 @@ struct SidebarConfiguration: Codable, Equatable, Sendable {
         }
     }
 
+    var hiddenSubCategoryIDs: [String: Set<String>] = [:] {
+        didSet {
+            let sanitized = Self.sanitizeHiddenSubCategories(hiddenSubCategoryIDs)
+            if sanitized != hiddenSubCategoryIDs {
+                hiddenSubCategoryIDs = sanitized
+            }
+        }
+    }
+
     init(
         orderedTabIDs: [String] = SidebarConfiguration.defaultOrder,
-        hiddenTabIDs: Set<String> = []
+        hiddenTabIDs: Set<String> = [],
+        hiddenSubCategoryIDs: [String: Set<String>] = [:]
     ) {
         self.orderedTabIDs = Self.sanitizeOrder(orderedTabIDs)
         self.hiddenTabIDs = Self.sanitizeHidden(hiddenTabIDs)
+        self.hiddenSubCategoryIDs = Self.sanitizeHiddenSubCategories(hiddenSubCategoryIDs)
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let rawOrder = try container.decodeIfPresent([String].self, forKey: .orderedTabIDs) ?? Self.defaultOrder
         let rawHidden = try container.decodeIfPresent(Set<String>.self, forKey: .hiddenTabIDs) ?? []
-        self.init(orderedTabIDs: rawOrder, hiddenTabIDs: rawHidden)
+        let rawHiddenSubCategories = try container.decodeIfPresent([String: Set<String>].self, forKey: .hiddenSubCategoryIDs) ?? [:]
+        self.init(
+            orderedTabIDs: rawOrder,
+            hiddenTabIDs: rawHidden,
+            hiddenSubCategoryIDs: rawHiddenSubCategories
+        )
     }
 
     // MARK: - Computed Properties
@@ -75,6 +179,10 @@ struct SidebarConfiguration: Codable, Equatable, Sendable {
         orderedTabIDs == Self.defaultOrder
     }
 
+    var isDefault: Bool {
+        orderedTabIDs == Self.defaultTabOrderIDs && hiddenTabIDs.isEmpty && hiddenSubCategoryIDs.isEmpty
+    }
+
     func isTabVisible(_ tab: AppNavigationTab) -> Bool {
         if Self.lockedTabIDs.contains(tab.rawValue) {
             return true
@@ -86,6 +194,58 @@ struct SidebarConfiguration: Codable, Equatable, Sendable {
         !Self.lockedTabIDs.contains(tab.rawValue)
     }
 
+    // MARK: - Sub-Category Visibility Helpers
+
+    static func visibleSubCategories(
+        for tab: AppNavigationTab,
+        hiddenMap: [String: Set<String>]
+    ) -> [StudioSubCategoryDescriptor] {
+        let all = subCategories(for: tab)
+        guard !all.isEmpty else { return [] }
+        let hidden = hiddenMap[tab.rawValue] ?? []
+        let filtered = all.filter { !hidden.contains($0.id) }
+        return filtered.isEmpty ? [all[0]] : filtered
+    }
+
+    static func visibleSubCategoryIDs(
+        for tab: AppNavigationTab,
+        hiddenMap: [String: Set<String>]
+    ) -> [String] {
+        visibleSubCategories(for: tab, hiddenMap: hiddenMap).map(\.id)
+    }
+
+    func visibleSubCategories(for tab: AppNavigationTab) -> [StudioSubCategoryDescriptor] {
+        Self.visibleSubCategories(for: tab, hiddenMap: hiddenSubCategoryIDs)
+    }
+
+    func visibleSubCategoryIDs(for tab: AppNavigationTab) -> [String] {
+        visibleSubCategories(for: tab).map(\.id)
+    }
+
+    func firstVisibleSubCategoryID(for tab: AppNavigationTab) -> String? {
+        visibleSubCategories(for: tab).first?.id
+    }
+
+    func isSubCategoryVisible(_ subID: String, in tab: AppNavigationTab) -> Bool {
+        let all = Self.subCategories(for: tab)
+        guard all.contains(where: { $0.id == subID }) else { return false }
+        let hidden = hiddenSubCategoryIDs[tab.rawValue] ?? []
+        if !hidden.contains(subID) {
+            return true
+        }
+        let anyVisible = all.contains { !hidden.contains($0.id) }
+        return !anyVisible && all.first?.id == subID
+    }
+
+    func canHideSubCategory(_ subID: String, in tab: AppNavigationTab) -> Bool {
+        let all = Self.subCategories(for: tab)
+        guard all.contains(where: { $0.id == subID }) else { return false }
+        if !isSubCategoryVisible(subID, in: tab) {
+            return true
+        }
+        return visibleSubCategories(for: tab).count > 1
+    }
+
     // MARK: - Mutating Helpers
 
     mutating func setVisibility(_ visible: Bool, for tab: AppNavigationTab) {
@@ -94,6 +254,23 @@ struct SidebarConfiguration: Codable, Equatable, Sendable {
             hiddenTabIDs.remove(tab.rawValue)
         } else {
             hiddenTabIDs.insert(tab.rawValue)
+        }
+    }
+
+    mutating func setSubCategory(_ subID: String, in tab: AppNavigationTab, visible: Bool) {
+        let all = Self.subCategories(for: tab)
+        guard all.contains(where: { $0.id == subID }) else { return }
+        var hidden = hiddenSubCategoryIDs[tab.rawValue] ?? []
+        if visible {
+            hidden.remove(subID)
+        } else {
+            guard canHideSubCategory(subID, in: tab) else { return }
+            hidden.insert(subID)
+        }
+        if hidden.isEmpty {
+            hiddenSubCategoryIDs.removeValue(forKey: tab.rawValue)
+        } else {
+            hiddenSubCategoryIDs[tab.rawValue] = hidden
         }
     }
 
@@ -120,6 +297,39 @@ struct SidebarConfiguration: Codable, Equatable, Sendable {
     mutating func resetToDefault() {
         orderedTabIDs = Self.defaultOrder
         hiddenTabIDs = []
+        hiddenSubCategoryIDs = [:]
+    }
+
+    func sanitized() -> SidebarConfiguration {
+        SidebarConfiguration(
+            orderedTabIDs: orderedTabIDs,
+            hiddenTabIDs: hiddenTabIDs,
+            hiddenSubCategoryIDs: hiddenSubCategoryIDs
+        )
+    }
+
+    static func encodeHiddenSubCategoryIDs(_ dict: [String: Set<String>]) -> String {
+        let sanitized = sanitizeHiddenSubCategories(dict)
+        guard !sanitized.isEmpty else { return "{}" }
+        let sortedArrays = sanitized.mapValues { $0.sorted() }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(sortedArrays),
+              let string = String(data: data, encoding: .utf8) else {
+            return "{}"
+        }
+        return string
+    }
+
+    static func decodeHiddenSubCategoryIDs(from json: String) -> [String: Set<String>] {
+        let trimmed = json.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              trimmed != "{}",
+              let data = trimmed.data(using: .utf8),
+              let decoded = try? JSONDecoder().decode([String: [String]].self, from: data) else {
+            return [:]
+        }
+        return sanitizeHiddenSubCategories(decoded.mapValues { Set($0) })
     }
 
     static func applying(
@@ -159,6 +369,28 @@ struct SidebarConfiguration: Codable, Equatable, Sendable {
         rawHidden
             .intersection(validTabIDs)
             .subtracting(lockedTabIDs)
+    }
+
+    private static func sanitizeHiddenSubCategories(_ raw: [String: Set<String>]) -> [String: Set<String>] {
+        guard !raw.isEmpty else { return [:] }
+        var result: [String: Set<String>] = [:]
+
+        for (tabID, rawSubIDs) in raw {
+            guard let tab = AppNavigationTab(rawValue: tabID) else { continue }
+            let descriptors = subCategories(for: tab)
+            guard !descriptors.isEmpty else { continue }
+
+            let validIDs = Set(descriptors.map(\.id))
+            var filtered = rawSubIDs.intersection(validIDs)
+            if filtered.count >= descriptors.count, let firstID = descriptors.first?.id {
+                filtered.remove(firstID)
+            }
+            if !filtered.isEmpty {
+                result[tab.rawValue] = filtered
+            }
+        }
+
+        return result
     }
 }
 

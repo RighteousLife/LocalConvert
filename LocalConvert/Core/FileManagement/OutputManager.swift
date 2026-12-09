@@ -63,6 +63,43 @@ enum FilenameTemplateToken: String, CaseIterable, Identifiable, Sendable {
 // MARK: - Output Manager
 
 struct OutputManager: Sendable {
+
+    private final class DateTimeFormatterCache: @unchecked Sendable {
+        static let shared = DateTimeFormatterCache()
+
+        private let lock = NSLock()
+        private let dateFormatter: DateFormatter
+        private let timeFormatter: DateFormatter
+
+        private init() {
+            let calendar = Calendar(identifier: .gregorian)
+            let locale = Locale(identifier: "en_US_POSIX")
+
+            let df = DateFormatter()
+            df.calendar = calendar
+            df.locale = locale
+            df.dateFormat = "yyyy-MM-dd"
+            self.dateFormatter = df
+
+            let tf = DateFormatter()
+            tf.calendar = calendar
+            tf.locale = locale
+            tf.dateFormat = "HH-mm-ss"
+            self.timeFormatter = tf
+        }
+
+        func formatTokens(for date: Date, timeZone: TimeZone) -> (date: String, time: String) {
+            lock.lock()
+            defer { lock.unlock() }
+            if dateFormatter.timeZone != timeZone {
+                dateFormatter.timeZone = timeZone
+            }
+            if timeFormatter.timeZone != timeZone {
+                timeFormatter.timeZone = timeZone
+            }
+            return (dateFormatter.string(from: date), timeFormatter.string(from: date))
+        }
+    }
     
     private static let logger = Logger(subsystem: "com.localconvert.app", category: "OutputManager")
     
@@ -130,6 +167,131 @@ struct OutputManager: Sendable {
             return false
         }
         return FileManager.default.isWritableFile(atPath: url.path)
+    }
+
+    // MARK: - Recursive Folder Mirroring
+
+    /// Validates and splits a relative subdirectory path into safe path components.
+    /// Rejects the entire path if it is empty, absolute, tilde-prefixed, contains backslashes/NUL/control
+    /// characters, or includes empty, `.`, or `..` components.
+    static func sanitizedRelativeSubdirectoryComponents(from relativePath: String?) -> [String] {
+        guard let raw = relativePath, !raw.isEmpty else { return [] }
+        if raw.hasPrefix("/") || raw.hasPrefix("~") || raw.contains("\\") {
+            return []
+        }
+        if raw.unicodeScalars.contains(where: { $0.value == 0 || CharacterSet.controlCharacters.contains($0) }) {
+            return []
+        }
+
+        let components = raw.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        guard !components.isEmpty else { return [] }
+        for component in components {
+            if component.isEmpty || component == "." || component == ".." || component.hasPrefix("~") {
+                return []
+            }
+        }
+        return components
+    }
+
+    /// Computes a sanitized relative subdirectory path from `rootFolderURL` to `fileURL`'s parent folder.
+    /// Returns `nil` when `fileURL` resides directly in `rootFolderURL` or escapes `rootFolderURL`.
+    static func computeRelativeSubdirectoryPath(for fileURL: URL, rootFolderURL: URL) -> String? {
+        guard fileURL.isFileURL, rootFolderURL.isFileURL else { return nil }
+        let root = rootFolderURL.resolvingSymlinksInPath().standardizedFileURL
+        let fileResolved = fileURL.resolvingSymlinksInPath().standardizedFileURL
+        guard fileResolved.pathComponents.starts(with: root.pathComponents) else {
+            return nil
+        }
+
+        let fileParent = fileURL.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL
+        let rootComponents = root.pathComponents
+        let parentComponents = fileParent.pathComponents
+        guard parentComponents.count > rootComponents.count,
+              parentComponents.starts(with: rootComponents) else {
+            return nil
+        }
+
+        let relativeComponents = Array(parentComponents.dropFirst(rootComponents.count))
+        let validated = sanitizedRelativeSubdirectoryComponents(from: relativeComponents.joined(separator: "/"))
+        guard !validated.isEmpty else { return nil }
+        return validated.joined(separator: "/")
+    }
+
+    /// Resolves the output directory for a file when folder-structure mirroring is enabled.
+    /// Returns `baseDirectory` unchanged when mirroring is disabled or `preference == .sameFolder`.
+    static func resolveMirroredOutputDirectory(
+        baseDirectory: URL,
+        relativeSubdirectoryPath: String?,
+        preserveFolderStructure: Bool,
+        preference: OutputLocation
+    ) -> URL {
+        guard preserveFolderStructure, preference != .sameFolder else {
+            return baseDirectory
+        }
+        let components = sanitizedRelativeSubdirectoryComponents(from: relativeSubdirectoryPath)
+        guard !components.isEmpty else {
+            return baseDirectory
+        }
+        return components.reduce(baseDirectory) { partialURL, component in
+            partialURL.appendingPathComponent(component, isDirectory: true)
+        }
+    }
+
+    /// Safely ensures a mirrored subdirectory exists inside `baseDirectory`, rejecting symlink escapes
+    /// at every intermediate path component before creating or validating the target directory.
+    static func ensureMirroredOutputDirectory(_ directory: URL, inside baseDirectory: URL) throws -> URL {
+        guard isOutputDirectoryValid(baseDirectory) else {
+            throw ConversionError.outputDirectoryNotWritable(baseDirectory)
+        }
+
+        let fileManager = FileManager.default
+        let baseStd = baseDirectory.standardizedFileURL
+        let baseResolved = baseDirectory.resolvingSymlinksInPath().standardizedFileURL
+        let dirStd = directory.standardizedFileURL
+
+        let relativeComponents: [String]
+        if dirStd.pathComponents.starts(with: baseStd.pathComponents) {
+            relativeComponents = Array(dirStd.pathComponents.dropFirst(baseStd.pathComponents.count))
+        } else {
+            let dirResolvedPre = directory.resolvingSymlinksInPath().standardizedFileURL
+            guard dirResolvedPre.pathComponents.starts(with: baseResolved.pathComponents) else {
+                throw ConversionError.outputDirectoryNotWritable(directory)
+            }
+            relativeComponents = Array(dirResolvedPre.pathComponents.dropFirst(baseResolved.pathComponents.count))
+        }
+
+        var current = baseResolved
+        for component in relativeComponents {
+            if component.isEmpty || component == "." || component == ".." || component.hasPrefix("~") {
+                throw ConversionError.outputDirectoryNotWritable(directory)
+            }
+            current = current.appendingPathComponent(component, isDirectory: true)
+            var isDir: ObjCBool = false
+            if fileManager.fileExists(atPath: current.path, isDirectory: &isDir) {
+                guard isDir.boolValue else {
+                    throw ConversionError.outputDirectoryNotWritable(directory)
+                }
+                let currentResolved = current.resolvingSymlinksInPath().standardizedFileURL
+                guard currentResolved.pathComponents.starts(with: baseResolved.pathComponents) else {
+                    throw ConversionError.outputDirectoryNotWritable(directory)
+                }
+            } else if (try? fileManager.destinationOfSymbolicLink(atPath: current.path)) != nil {
+                throw ConversionError.outputDirectoryNotWritable(directory)
+            }
+        }
+
+        do {
+            try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        } catch {
+            throw ConversionError.outputDirectoryNotWritable(directory)
+        }
+
+        let finalResolved = directory.resolvingSymlinksInPath().standardizedFileURL
+        guard finalResolved.pathComponents.starts(with: baseResolved.pathComponents),
+              isOutputDirectoryValid(directory) else {
+            throw ConversionError.outputDirectoryNotWritable(directory)
+        }
+        return directory
     }
     
     /// Generates a safe output URL avoiding collisions
@@ -289,15 +451,10 @@ struct OutputManager: Sendable {
         let resolvedExt = sanitizeFilenameComponent(outputFormat.fileExtension)
         let resolvedFormat = sanitizeFilenameComponent(outputFormat.rawValue)
 
-        let dateFormatter = DateFormatter()
-        dateFormatter.calendar = Calendar(identifier: .gregorian)
-        dateFormatter.locale = Locale(identifier: "en_US_POSIX")
-        dateFormatter.timeZone = timeZone
-        dateFormatter.dateFormat = "yyyy-MM-dd"
-        let dateTokenValue = dateFormatter.string(from: date)
-
-        dateFormatter.dateFormat = "HH-mm-ss"
-        let timeTokenValue = dateFormatter.string(from: date)
+        let (dateTokenValue, timeTokenValue) = DateTimeFormatterCache.shared.formatTokens(
+            for: date,
+            timeZone: timeZone
+        )
 
         let optionWidth: Int?
         let optionHeight: Int?

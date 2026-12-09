@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Darwin
 
 // MARK: - App Delegate for macOS Services & Open With
 
@@ -232,9 +233,39 @@ final class EscapeCancelMonitor: ObservableObject {
     }
 }
 
-// MARK: - App Scene
+// MARK: - App Scene & Headless CLI Entry Point
 
 @main
+enum LocalConvertEntryPoint {
+    static func main() {
+        if HeadlessCLIParser.shouldHandleProcessArguments(CommandLine.arguments) {
+            NSApplication.shared.setActivationPolicy(.prohibited)
+            let args = CommandLine.arguments
+            Task {
+                let result = await HeadlessCLIRunner.run(arguments: args)
+                if !result.stdout.isEmpty {
+                    FileHandle.standardOutput.write(Data(result.stdout.utf8))
+                    if !result.stdout.hasSuffix("\n") {
+                        FileHandle.standardOutput.write(Data("\n".utf8))
+                    }
+                }
+                if !result.stderr.isEmpty {
+                    FileHandle.standardError.write(Data(result.stderr.utf8))
+                    if !result.stderr.hasSuffix("\n") {
+                        FileHandle.standardError.write(Data("\n".utf8))
+                    }
+                }
+                fflush(stdout)
+                fflush(stderr)
+                Darwin.exit(result.exitCode)
+            }
+            CFRunLoopRun()
+            return
+        }
+        LocalConvertApp.main()
+    }
+}
+
 struct LocalConvertApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var appState: AppState
@@ -433,6 +464,10 @@ struct LocalConvertApp: App {
                         if AppSettings.shared.dropShelfEnabled {
                             DropShelfPanelController.shared.syncVisibility(enabled: true, appState: appState)
                         }
+                        GlobalHotkeyManager.shared.sync(
+                            bindings: AppSettings.shared.globalHotkeyBindings,
+                            appState: appState
+                        )
                     }
                 }
                 .onOpenURL { url in

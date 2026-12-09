@@ -59,62 +59,94 @@ struct SettingsView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            settingsTabForm {
-                GeneralSettingsSection()
-                SidebarSettingsContainer()
-                UpdatesSettingsSection()
-                AboutSettingsSection(
-                    showingLicensesSheet: $showingLicensesSheet,
-                    showingFormatsSheet: $showingFormatsSheet
-                )
+            Group {
+                if selectedTab == .general {
+                    settingsTabForm {
+                        GeneralSettingsSection()
+                        SidebarSettingsContainer()
+                        UpdatesSettingsSection()
+                        AboutSettingsSection(
+                            showingLicensesSheet: $showingLicensesSheet,
+                            showingFormatsSheet: $showingFormatsSheet
+                        )
+                    }
+                } else {
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             .tabItem {
                 Label(SettingsTabSelection.general.localizedTitle, systemImage: SettingsTabSelection.general.systemImage)
             }
             .tag(SettingsTabSelection.general)
 
-            settingsTabForm {
-                OutputFilesSettingsSection()
-                Section("Output Filename Template") {
-                    FilenameTemplateBuilderView()
+            Group {
+                if selectedTab == .output {
+                    settingsTabForm {
+                        OutputFilesSettingsSection()
+                        Section("Output Filename Template") {
+                            FilenameTemplateBuilderView()
+                        }
+                        ConversionDefaultsSettingsSection()
+                    }
+                } else {
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                ConversionDefaultsSettingsSection()
             }
             .tabItem {
                 Label(SettingsTabSelection.output.localizedTitle, systemImage: SettingsTabSelection.output.systemImage)
             }
             .tag(SettingsTabSelection.output)
 
-            settingsTabForm {
-                NotificationsSettingsSection()
-                JobsHistorySettingsSection()
-                AppleShortcutsSettingsSection()
+            Group {
+                if selectedTab == .automation {
+                    settingsTabForm {
+                        NotificationsSettingsSection()
+                        JobsHistorySettingsSection()
+                        AppleShortcutsSettingsSection()
+                    }
+                } else {
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             .tabItem {
                 Label(SettingsTabSelection.automation.localizedTitle, systemImage: SettingsTabSelection.automation.systemImage)
             }
             .tag(SettingsTabSelection.automation)
 
-            settingsTabForm {
-                KeyboardShortcutsSettingsSection()
+            Group {
+                if selectedTab == .shortcuts {
+                    settingsTabForm {
+                        GlobalHotkeysSettingsSection()
+                        KeyboardShortcutsSettingsSection()
+                    }
+                } else {
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             .tabItem {
                 Label(SettingsTabSelection.shortcuts.localizedTitle, systemImage: SettingsTabSelection.shortcuts.systemImage)
             }
             .tag(SettingsTabSelection.shortcuts)
 
-            settingsTabForm {
-                PerformanceSettingsSection()
-                UndoEditingHistorySettingsSection()
-                TerminalCLISettingsSection()
-                PrivacyDiagnosticsSettingsSection()
-                ResetDefaultsSettingsSection()
+            Group {
+                if selectedTab == .advanced {
+                    settingsTabForm {
+                        PerformanceSettingsSection()
+                        UndoEditingHistorySettingsSection()
+                        TerminalCLISettingsSection()
+                        PrivacyDiagnosticsSettingsSection()
+                        ResetDefaultsSettingsSection()
+                    }
+                } else {
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             .tabItem {
                 Label(SettingsTabSelection.advanced.localizedTitle, systemImage: SettingsTabSelection.advanced.systemImage)
             }
             .tag(SettingsTabSelection.advanced)
         }
+        .transaction { $0.animation = nil }
         .accessibilityIdentifier("settings.tabView")
         .padding(.top, AppTheme.Spacing.md)
         .padding(.horizontal, AppTheme.Spacing.lg)
@@ -171,6 +203,9 @@ private struct GeneralSettingsSection: View {
 
     @AppStorage("settings.dropShelfEnabled", store: AppStoragePaths.userDefaults)
     private var dropShelfEnabled: Bool = false
+
+    @AppStorage("settings.audioAutoPauseArbitration", store: AppStoragePaths.userDefaults)
+    private var audioAutoPauseArbitration: Bool = true
 
     private var appearanceModeBinding: Binding<AppearanceMode> {
         Binding(
@@ -233,8 +268,11 @@ private struct GeneralSettingsSection: View {
             Toggle(
                 "Automatically pause other audio transport when playback starts",
                 isOn: Binding(
-                    get: { AppSettings.shared.audioAutoPauseArbitration },
-                    set: { AppSettings.shared.audioAutoPauseArbitration = $0 }
+                    get: { audioAutoPauseArbitration },
+                    set: {
+                        audioAutoPauseArbitration = $0
+                        AppSettings.shared.audioAutoPauseArbitration = $0
+                    }
                 )
             )
             .accessibilityLabel("Automatically pause other audio transport when playback starts")
@@ -251,21 +289,28 @@ private struct SidebarSettingsContainer: View {
     @AppStorage("settings.sidebarTabOrderJSON", store: AppStoragePaths.userDefaults)
     private var sidebarTabOrderJSON: String = "[]"
 
+    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    private var hiddenSidebarSubCategoriesJSON: String = "{}"
+
+    @State private var cachedConfiguration: SidebarConfiguration = SidebarConfiguration()
+
+    private func reloadCachedConfiguration() {
+        cachedConfiguration = SidebarConfiguration(
+            orderedTabIDs: AppSettings.decodeSidebarTabOrder(from: sidebarTabOrderJSON),
+            hiddenTabIDs: AppSettings.decodeHiddenSidebarTabIDs(from: hiddenSidebarTabIDsJSON),
+            hiddenSubCategoryIDs: SidebarConfiguration.decodeHiddenSubCategoryIDs(from: hiddenSidebarSubCategoriesJSON)
+        )
+    }
+
     private var configurationBinding: Binding<SidebarConfiguration> {
         Binding(
-            get: {
-                SidebarConfiguration(
-                    orderedTabIDs: AppSettings.decodeSidebarTabOrder(from: sidebarTabOrderJSON),
-                    hiddenTabIDs: AppSettings.decodeHiddenSidebarTabIDs(from: hiddenSidebarTabIDsJSON)
-                )
-            },
+            get: { cachedConfiguration },
             set: { newValue in
-                let sanitized = SidebarConfiguration(
-                    orderedTabIDs: newValue.orderedTabIDs,
-                    hiddenTabIDs: newValue.hiddenTabIDs
-                )
+                let sanitized = newValue.sanitized()
+                cachedConfiguration = sanitized
                 sidebarTabOrderJSON = AppSettings.encodeStringArray(sanitized.orderedTabIDs)
                 hiddenSidebarTabIDsJSON = AppSettings.encodeStringArray(Array(sanitized.hiddenTabIDs).sorted())
+                hiddenSidebarSubCategoriesJSON = SidebarConfiguration.encodeHiddenSubCategoryIDs(sanitized.hiddenSubCategoryIDs)
                 if AppSettings.shared.defaults === AppStoragePaths.userDefaults {
                     AppSettings.shared.sidebarConfiguration = sanitized
                 }
@@ -277,8 +322,11 @@ private struct SidebarSettingsContainer: View {
         SidebarCustomizationSettingsSection(
             configuration: configurationBinding,
             onReset: {
+                let reset = SidebarConfiguration()
+                cachedConfiguration = reset
                 sidebarTabOrderJSON = "[]"
                 hiddenSidebarTabIDsJSON = "[]"
+                hiddenSidebarSubCategoriesJSON = "{}"
                 if AppSettings.shared.defaults === AppStoragePaths.userDefaults {
                     AppSettings.shared.resetSidebarConfiguration()
                 }
@@ -287,6 +335,10 @@ private struct SidebarSettingsContainer: View {
                 OnboardingController.shared.present()
             }
         )
+        .onAppear { reloadCachedConfiguration() }
+        .onChange(of: sidebarTabOrderJSON) { _, _ in reloadCachedConfiguration() }
+        .onChange(of: hiddenSidebarTabIDsJSON) { _, _ in reloadCachedConfiguration() }
+        .onChange(of: hiddenSidebarSubCategoriesJSON) { _, _ in reloadCachedConfiguration() }
     }
 }
 
@@ -302,6 +354,9 @@ private struct OutputFilesSettingsSection: View {
 
     @AppStorage("settings.afterConversionAction", store: AppStoragePaths.userDefaults)
     private var afterConversionActionRaw: String = AfterConversionAction.revealInFinder.rawValue
+
+    @AppStorage("settings.preserveFolderStructure", store: AppStoragePaths.userDefaults)
+    private var preserveFolderStructure: Bool = false
 
     private var defaultOutputLocationBinding: Binding<DefaultOutputLocation> {
         Binding(
@@ -373,6 +428,19 @@ private struct OutputFilesSettingsSection: View {
                 }
             }
             .accessibilityLabel("After Conversion Action")
+
+            Toggle(
+                "Preserve folder structure when importing folders",
+                isOn: Binding(
+                    get: { preserveFolderStructure },
+                    set: { newValue in
+                        preserveFolderStructure = newValue
+                        AppSettings.shared.preserveFolderStructure = newValue
+                        AppState.shared?.preserveFolderStructure = newValue
+                    }
+                )
+            )
+            .accessibilityIdentifier("settings.output.preserveFolderStructure")
         }
     }
 
@@ -549,7 +617,7 @@ private struct PerformanceSettingsSection: View {
     var body: some View {
         Section("Performance & Energy") {
             Picker("Maximum Concurrent Conversions", selection: concurrentConversionsBinding) {
-                ForEach(ConcurrentConversionLimit.availableCases(), id: \.self) { limit in
+                ForEach(ConcurrentConversionLimit.cachedAvailableCases, id: \.self) { limit in
                     Text(LocalizedStringKey(limit.rawValue)).tag(limit)
                 }
             }
@@ -729,6 +797,12 @@ private struct UndoEditingHistorySettingsSection: View {
     @ObservedObject private var undoCoordinator = UndoRedoCoordinator.shared
     @State private var recoveryUsageBytes: Int64 = 0
 
+    private static let cachedByteFormatter: ByteCountFormatter = {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter
+    }()
+
     private var maxEntriesBinding: Binding<Int> {
         Binding(
             get: { EditingHistoryLimitDefaults.clampedEntries(editingHistoryMaxEntriesRaw) },
@@ -783,7 +857,7 @@ private struct UndoEditingHistorySettingsSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Recovery Storage Usage")
                         .font(AppTheme.Typography.body)
-                    let usageFormatted = ByteCountFormatter.string(fromByteCount: recoveryUsageBytes, countStyle: .file)
+                    let usageFormatted = Self.cachedByteFormatter.string(fromByteCount: recoveryUsageBytes)
                     let limitFormatted = Self.formattedStorageLabel(mb: storageLimitBinding.wrappedValue)
                     Text("\(usageFormatted) of \(limitFormatted)")
                         .font(AppTheme.Typography.monoCaption)
@@ -902,7 +976,8 @@ private struct UpdatesSettingsSection: View {
 }
 
 private struct TerminalCLISettingsSection: View {
-    @State private var cliStatus: CLIBridgeInstallStatus = CLIBridgeInstaller.shared.status()
+    @State private var cliStatus: CLIBridgeInstallStatus? = nil
+    @State private var systemLinkStatus: CLISystemLinkStatus? = nil
     @State private var feedbackMessage: String? = nil
     @State private var errorMessage: String? = nil
 
@@ -912,7 +987,7 @@ private struct TerminalCLISettingsSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Install ~/.local/bin/localconvert launcher")
                         .font(AppTheme.Typography.body)
-                    Text("Open or queue files directly from Terminal with `localconvert file1.png file2.pdf`.")
+                    Text("Run headless commands (`localconvert convert ...`, `pipeline`, `remove-bg`, `subtitles`) or open files from Terminal.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -920,22 +995,60 @@ private struct TerminalCLISettingsSection: View {
 
                 Spacer(minLength: AppTheme.Spacing.sm)
 
+                let installed = cliStatus?.isInstalled ?? false
                 AppStatusBadge(
-                    text: cliStatus.isInstalled ? String(localized: "Installed") : String(localized: "Not Installed"),
-                    tint: cliStatus.isInstalled ? AppTheme.Colors.success : .secondary
+                    text: installed ? String(localized: "Installed") : String(localized: "Not Installed"),
+                    tint: installed ? AppTheme.Colors.success : .secondary
                 )
             }
 
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: AppTheme.Spacing.sm) {
-                    cliActionButtons
-                }
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                    cliActionButtons
+            HStack(spacing: AppTheme.Spacing.sm) {
+                cliActionButtons
+                Spacer(minLength: 0)
+            }
+
+            if let systemLink = systemLinkStatus {
+                HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Optional system symlink (/usr/local/bin/localconvert)")
+                            .font(.caption.weight(.medium))
+                        Text(systemLink.isLinked
+                             ? String(localized: "Linked at /usr/local/bin/localconvert")
+                             : (systemLink.isDirectoryWritable
+                                ? String(localized: "Link for system-wide Terminal access without editing PATH.")
+                                : String(localized: "Admin permissions may be required. Or run: \(systemLink.manualCommand)")))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Spacer(minLength: AppTheme.Spacing.xs)
+
+                    Button(systemLink.isLinked ? String(localized: "Relink") : String(localized: "Link in /usr/local/bin")) {
+                        linkSystemCLI()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityIdentifier("settings.cli.linkSystemButton")
+
+                    if !systemLink.isLinked {
+                        Button {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(systemLink.manualCommand, forType: .string)
+                            feedbackMessage = String(localized: "Copied symlink command to clipboard.")
+                        } label: {
+                            Image(systemName: "doc.on.doc")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .help("Copy ln -sf command")
+                        .accessibilityLabel("Copy manual link command")
+                    }
                 }
             }
 
-            if cliStatus.isInstalled && !cliStatus.isBinDirectoryInPATH {
+            if let status = cliStatus, status.isInstalled && !status.isBinDirectoryInPATH && !(systemLinkStatus?.isLinked ?? false) {
                 Text("Add ~/.local/bin to your shell PATH if `localconvert` is not found in Terminal.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -949,17 +1062,23 @@ private struct TerminalCLISettingsSection: View {
             }
         }
         .task {
-            cliStatus = CLIBridgeInstaller.shared.status()
+            let loaded = await Task.detached(priority: .utility) {
+                (CLIBridgeInstaller.shared.status(), CLIBridgeInstaller.shared.systemLinkStatus())
+            }.value
+            cliStatus = loaded.0
+            systemLinkStatus = loaded.1
         }
     }
 
     @ViewBuilder
     private var cliActionButtons: some View {
-        Button(cliStatus.isInstalled ? String(localized: "Reinstall CLI Helper") : String(localized: "Install CLI Helper")) {
+        let installed = cliStatus?.isInstalled ?? false
+        Button(installed ? String(localized: "Reinstall CLI Helper") : String(localized: "Install CLI Helper")) {
             installCLI()
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
         .accessibilityIdentifier("settings.cli.installButton")
 
         Button(role: .destructive) {
@@ -969,7 +1088,8 @@ private struct TerminalCLISettingsSection: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
-        .disabled(!cliStatus.isInstalled)
+        .disabled(!installed)
+        .fixedSize(horizontal: true, vertical: false)
         .accessibilityIdentifier("settings.cli.removeButton")
     }
 
@@ -977,7 +1097,19 @@ private struct TerminalCLISettingsSection: View {
         errorMessage = nil
         do {
             cliStatus = try CLIBridgeInstaller.shared.install()
+            systemLinkStatus = CLIBridgeInstaller.shared.systemLinkStatus()
             feedbackMessage = String(localized: "Installed localconvert CLI helper at ~/.local/bin/localconvert.")
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func linkSystemCLI() {
+        errorMessage = nil
+        do {
+            systemLinkStatus = try CLIBridgeInstaller.shared.linkInUsrLocalBin()
+            cliStatus = CLIBridgeInstaller.shared.status()
+            feedbackMessage = String(localized: "Linked localconvert at /usr/local/bin/localconvert.")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -987,6 +1119,7 @@ private struct TerminalCLISettingsSection: View {
         errorMessage = nil
         do {
             cliStatus = try CLIBridgeInstaller.shared.remove()
+            systemLinkStatus = CLIBridgeInstaller.shared.systemLinkStatus()
             feedbackMessage = String(localized: "Removed localconvert CLI helper.")
         } catch {
             errorMessage = error.localizedDescription
@@ -1012,13 +1145,9 @@ private struct PrivacyDiagnosticsSettingsSection: View {
             Toggle("Enable Verbose Diagnostic Logging", isOn: $verboseLogging)
                 .accessibilityLabel("Enable Verbose Diagnostic Logging")
 
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: AppTheme.Spacing.sm) {
-                    diagnosticsActionButtons
-                }
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                    diagnosticsActionButtons
-                }
+            HStack(spacing: AppTheme.Spacing.sm) {
+                diagnosticsActionButtons
+                Spacer(minLength: 0)
             }
 
             Text("Exported diagnostic bundles automatically redact /Users/<username> paths, credentials, and GPS tags into a local .zip file.")
@@ -1196,22 +1325,16 @@ private struct AboutSettingsSection: View {
             }
             .padding(.vertical, AppTheme.Spacing.xs)
 
-            ViewThatFits(in: .horizontal) {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     aboutCheckUpdatesButton
                     aboutGitHubButton
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: AppTheme.Spacing.sm) {
                     aboutLicensesButton
                     aboutFormatsButton
-                }
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        aboutCheckUpdatesButton
-                        aboutGitHubButton
-                    }
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        aboutLicensesButton
-                        aboutFormatsButton
-                    }
+                    Spacer(minLength: 0)
                 }
             }
         }
@@ -1322,17 +1445,9 @@ struct ApplicationVisibilitySelector: View {
 struct LicensesSheetView: View {
     @Binding var isPresented: Bool
     @State private var searchText = ""
-    
-    private var licenseText: String {
-        if let url = Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "md"),
-           let text = try? String(contentsOf: url, encoding: .utf8) {
-            return text
-        }
-        if let resourceDir = Bundle.main.resourceURL,
-           let text = try? String(contentsOf: resourceDir.appendingPathComponent("THIRD_PARTY_NOTICES.md"), encoding: .utf8) {
-            return text
-        }
-        return """
+    @State private var licenseText: String = Self.fallbackLicenseText
+
+    nonisolated private static let fallbackLicenseText: String = """
         LocalConvert Third-Party Notices
         
         1. libwebp & libsharpyuv (v1.6.0 / v0.1.2) — BSD 3-Clause (Google LLC)
@@ -1341,8 +1456,19 @@ struct LicensesSheetView: View {
         4. LibreOffice Runtime (v26.8.0.3) — MPL 2.0 (The Document Foundation)
         5. Apple macOS Frameworks — Operating System Library Exception
         """
+
+    nonisolated private static func loadLicenseTextFromBundle() -> String {
+        if let url = Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "md"),
+           let text = try? String(contentsOf: url, encoding: .utf8) {
+            return text
+        }
+        if let resourceDir = Bundle.main.resourceURL,
+           let text = try? String(contentsOf: resourceDir.appendingPathComponent("THIRD_PARTY_NOTICES.md"), encoding: .utf8) {
+            return text
+        }
+        return fallbackLicenseText
     }
-    
+
     private var filteredText: String {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return licenseText }
@@ -1422,6 +1548,11 @@ struct LicensesSheetView: View {
         .padding(AppTheme.Spacing.xl)
         .frame(minWidth: 540, minHeight: 460)
         .appWorkspaceSurface()
+        .task {
+            licenseText = await Task.detached(priority: .utility) {
+                Self.loadLicenseTextFromBundle()
+            }.value
+        }
         .onExitCommand { isPresented = false }
     }
 }

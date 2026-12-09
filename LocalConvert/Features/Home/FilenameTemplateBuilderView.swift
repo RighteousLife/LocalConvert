@@ -62,17 +62,29 @@ struct FilenameTemplateBuilderView: View {
                     .font(AppTheme.Typography.caption.weight(.medium))
                     .foregroundStyle(.secondary)
 
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 132), spacing: AppTheme.Spacing.xs)],
-                    alignment: .leading,
-                    spacing: AppTheme.Spacing.xs
-                ) {
-                    ForEach(FilenameTemplateToken.allCases) { token in
-                        FilenameTokenChipButton(token: token) {
-                            templateBinding.wrappedValue = OutputManager.appendingToken(
-                                token,
-                                to: currentTemplate
-                            )
+                let allTokens = FilenameTemplateToken.allCases
+                let columnCount = 3
+                let rowStarts = Array(stride(from: 0, to: allTokens.count, by: columnCount))
+
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    ForEach(rowStarts, id: \.self) { startIndex in
+                        let endIndex = min(startIndex + columnCount, allTokens.count)
+                        HStack(spacing: AppTheme.Spacing.xs) {
+                            ForEach(allTokens[startIndex..<endIndex]) { token in
+                                FilenameTokenChipButton(token: token) {
+                                    templateBinding.wrappedValue = OutputManager.appendingToken(
+                                        token,
+                                        to: currentTemplate
+                                    )
+                                }
+                            }
+                            if endIndex - startIndex < columnCount {
+                                ForEach(0..<(columnCount - (endIndex - startIndex)), id: \.self) { _ in
+                                    Color.clear
+                                        .frame(maxWidth: .infinity, maxHeight: 1)
+                                        .accessibilityHidden(true)
+                                }
+                            }
                         }
                     }
                 }

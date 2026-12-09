@@ -33,6 +33,8 @@ enum UtilityWorkspaceTool: String, CaseIterable, Identifiable, Sendable {
 /// Main-pane container for Tools & Utilities selected from the left sidebar.
 struct ToolsAndUtilitiesWorkspaceView: View {
     @EnvironmentObject private var appState: AppState
+    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    private var hiddenSubCategoriesJSON: String = "{}"
     @ObservedObject var folderAnalyzerController: FolderSpaceAnalyzerSheetController
     @ObservedObject var duplicateFinderController: DuplicateFinderSheetController
     @ObservedObject var textAndArchiveController: TextAndArchiveUtilityController
@@ -58,6 +60,13 @@ struct ToolsAndUtilitiesWorkspaceView: View {
         self.textAndArchiveController = textAndArchiveController
         self.quickQRController = quickQRController
         self.shortcutsController = shortcutsController
+    }
+
+    private var visibleTools: [UtilityWorkspaceTool] {
+        let hidden = SidebarConfiguration.decodeHiddenSubCategoryIDs(from: hiddenSubCategoriesJSON)
+        let visibleIDs = Set(SidebarConfiguration.visibleSubCategoryIDs(for: .utilities, hiddenMap: hidden))
+        let filtered = UtilityWorkspaceTool.allCases.filter { visibleIDs.contains($0.rawValue) }
+        return filtered.isEmpty ? [UtilityWorkspaceTool.allCases[0]] : filtered
     }
 
     private var activeTool: UtilityWorkspaceTool {
@@ -109,8 +118,17 @@ struct ToolsAndUtilitiesWorkspaceView: View {
         }
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
-            if let initialToolOverride, appState.selectedUtilityTool != initialToolOverride {
-                appState.selectedUtilityTool = initialToolOverride
+            if let initialToolOverride {
+                if appState.selectedUtilityTool != initialToolOverride {
+                    appState.selectedUtilityTool = initialToolOverride
+                }
+            } else {
+                ensureVisibleToolSelected()
+            }
+        }
+        .onChange(of: hiddenSubCategoriesJSON) { _, _ in
+            if initialToolOverride == nil {
+                ensureVisibleToolSelected()
             }
         }
         .appWorkspaceSurface()
@@ -118,9 +136,16 @@ struct ToolsAndUtilitiesWorkspaceView: View {
         .accessibilityIdentifier("workspace.toolsAndUtilities")
     }
 
+    private func ensureVisibleToolSelected() {
+        let visible = visibleTools
+        if !visible.contains(appState.selectedUtilityTool), let first = visible.first {
+            appState.selectedUtilityTool = first
+        }
+    }
+
     private var toolSwitchBar: some View {
         Picker(String(localized: "Utilities"), selection: initialToolOverride == nil ? selectedToolBinding : .constant(activeTool)) {
-            ForEach(UtilityWorkspaceTool.allCases) { tool in
+            ForEach(visibleTools) { tool in
                 Text(tool.localizedTitle)
                     .lineLimit(1)
                     .tag(tool)

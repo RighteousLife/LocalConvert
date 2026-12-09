@@ -76,6 +76,29 @@ struct FileRowView: View {
                         .accessibilityLabel("Video trim active: \(trim.displaySummary)")
                     }
                 }
+
+                if let relativeSubdir = currentFile.relativeSubdirectoryPath, !relativeSubdir.isEmpty {
+                    HStack(spacing: 4) {
+                        Image(systemName: "folder")
+                            .font(.system(size: 10, weight: .medium))
+                        Text(relativeSubdir)
+                            .font(.caption2)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1.5)
+                    .background(AppTheme.Colors.subtleSurface)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.xs)
+                            .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 0.5)
+                    )
+                    .help(relativeSubdir)
+                    .accessibilityLabel(String(localized: "Subfolder: \(relativeSubdir)"))
+                    .accessibilityIdentifier("filerow.relativeSubdirectory")
+                }
             }
             .frame(minWidth: 140, alignment: .leading)
             

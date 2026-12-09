@@ -13,9 +13,14 @@ extension AppState {
         guard !foldersToScan.isEmpty else { return }
 
         var discoveredURLs: [URL] = []
+        var provenanceMap: [URL: (root: URL, relativeSubdirectory: String?)] = [:]
         let fileManager = FileManager.default
 
         for folder in foldersToScan {
+            if discoveredURLs.count >= 1000 {
+                break
+            }
+            let rootResolved = folder.resolvingSymlinksInPath().standardizedFileURL
             guard let enumerator = fileManager.enumerator(
                 at: folder,
                 includingPropertiesForKeys: [.isRegularFileKey, .isHiddenKey],
@@ -28,6 +33,10 @@ extension AppState {
                 }
 
                 let standardized = fileURL.resolvingSymlinksInPath().standardizedFileURL
+                guard standardized.pathComponents.starts(with: rootResolved.pathComponents) else {
+                    continue
+                }
+
                 var isDir: ObjCBool = false
                 guard fileManager.fileExists(atPath: standardized.path, isDirectory: &isDir), !isDir.boolValue else {
                     continue
@@ -42,13 +51,18 @@ extension AppState {
                     let targets = ConversionRegistry.shared.supportedOutputFormats(for: format)
                     if !targets.isEmpty {
                         discoveredURLs.append(standardized)
+                        let rel = OutputManager.computeRelativeSubdirectoryPath(
+                            for: standardized,
+                            rootFolderURL: rootResolved
+                        )
+                        provenanceMap[standardized] = (root: folder, relativeSubdirectory: rel)
                     }
                 }
             }
         }
 
         if !discoveredURLs.isEmpty {
-            addFiles(urls: discoveredURLs)
+            addFiles(urls: discoveredURLs, folderProvenance: provenanceMap)
             let count = discoveredURLs.count
             dropFeedbackText = "\(count) supported file\(count == 1 ? "" : "s") imported from folder"
             Task { @MainActor in

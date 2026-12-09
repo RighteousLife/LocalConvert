@@ -47,7 +47,7 @@ enum KeyboardShortcutsCatalog: Sendable {
         "Audio Workspace"
     ]
 
-    static var allEntries: [AppShortcutEntry] {
+    static let allEntries: [AppShortcutEntry] = {
         var entries: [AppShortcutEntry] = KeyboardShortcutDescriptor.defaultShortcuts.map {
             AppShortcutEntry(
                 id: $0.id,
@@ -91,7 +91,14 @@ enum KeyboardShortcutsCatalog: Sendable {
             entries.append(extra)
         }
         return entries
-    }
+    }()
+
+    private static let cachedGroups: [(category: String, entries: [AppShortcutEntry])] = {
+        categoryOrder.compactMap { category in
+            let items = allEntries.filter { $0.category == category }
+            return items.isEmpty ? nil : (category: category, entries: items)
+        }
+    }()
 
     private static func localizationBundle(for locale: Locale) -> Bundle {
         if let langCode = locale.language.languageCode?.identifier,
@@ -104,20 +111,19 @@ enum KeyboardShortcutsCatalog: Sendable {
 
     static func groupedEntries(matching query: String = "", locale: Locale = .current) -> [(category: String, entries: [AppShortcutEntry])] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let filtered: [AppShortcutEntry]
         if trimmed.isEmpty {
-            filtered = allEntries
-        } else {
-            let bundle = localizationBundle(for: locale)
-            filtered = allEntries.filter { entry in
-                let localizedAction = String(localized: String.LocalizationValue(entry.action), bundle: bundle, locale: locale)
-                let localizedCategory = String(localized: String.LocalizationValue(entry.category), bundle: bundle, locale: locale)
-                return entry.action.localizedCaseInsensitiveContains(trimmed)
-                    || localizedAction.localizedCaseInsensitiveContains(trimmed)
-                    || entry.shortcut.localizedCaseInsensitiveContains(trimmed)
-                    || entry.category.localizedCaseInsensitiveContains(trimmed)
-                    || localizedCategory.localizedCaseInsensitiveContains(trimmed)
-            }
+            return cachedGroups
+        }
+
+        let bundle = localizationBundle(for: locale)
+        let filtered = allEntries.filter { entry in
+            let localizedAction = String(localized: String.LocalizationValue(entry.action), bundle: bundle, locale: locale)
+            let localizedCategory = String(localized: String.LocalizationValue(entry.category), bundle: bundle, locale: locale)
+            return entry.action.localizedCaseInsensitiveContains(trimmed)
+                || localizedAction.localizedCaseInsensitiveContains(trimmed)
+                || entry.shortcut.localizedCaseInsensitiveContains(trimmed)
+                || entry.category.localizedCaseInsensitiveContains(trimmed)
+                || localizedCategory.localizedCaseInsensitiveContains(trimmed)
         }
 
         return categoryOrder.compactMap { category in
