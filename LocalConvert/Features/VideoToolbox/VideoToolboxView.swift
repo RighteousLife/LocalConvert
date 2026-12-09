@@ -339,6 +339,18 @@ struct VideoToolboxView: View {
                 outputDirectory: effectiveOutputDirectory,
                 detailWidth: detailWidth
             )
+        case .split:
+            VideoSplitSectionView(
+                store: store,
+                outputDirectory: effectiveOutputDirectory,
+                detailWidth: detailWidth
+            )
+        case .speed:
+            VideoSpeedSectionView(
+                store: store,
+                outputDirectory: effectiveOutputDirectory,
+                detailWidth: detailWidth
+            )
         }
     }
 

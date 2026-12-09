@@ -17,6 +17,43 @@ struct VideoCompressSectionView: View {
     @State private var resolution: VideoResolutionPreset = .p1080
     @State private var audioBitrateKbps: Int = 128
 
+    @State private var hasActivatedPreview: Bool = false
+    @State private var previewResult: PreConversionPreviewService.LivePreviewComparisonResult? = nil
+    @State private var isGeneratingPreview: Bool = false
+    @State private var previewError: String? = nil
+    @State private var previewTimestampSeconds: Double = 0.0
+    @State private var previewTask: Task<Void, Never>? = nil
+    @State private var previewGenerationID: UUID = UUID()
+
+    private struct PreviewParamsKey: Equatable {
+        let codec: VideoCompressCodec
+        let rateMode: VideoCompressRateMode
+        let targetSizeMB: Double
+        let qualityPercent: Int
+        let resolution: VideoResolutionPreset
+        let audioBitrateKbps: Int
+        let timestampSeconds: Double
+    }
+
+    private var previewParamsKey: PreviewParamsKey {
+        PreviewParamsKey(
+            codec: codec,
+            rateMode: rateMode,
+            targetSizeMB: targetSizeMB,
+            qualityPercent: Int(qualityPercent),
+            resolution: resolution,
+            audioBitrateKbps: audioBitrateKbps,
+            timestampSeconds: previewTimestampSeconds
+        )
+    }
+
+    private var maxPreviewTimestamp: Double {
+        guard let duration = store.primaryMediaInfo?.duration, duration > 1.5 else {
+            return 0.0
+        }
+        return max(0.0, duration - 1.5)
+    }
+
     private var estimatedBitrateText: String? {
         guard rateMode == .targetSizeMB, let info = store.primaryMediaInfo else { return nil }
         let kbps = VideoToolboxEngine.computeTargetVideoBitrateKbps(
@@ -91,6 +128,8 @@ struct VideoCompressSectionView: View {
                 }
             }
 
+            livePreviewSection
+
             HStack {
                 Spacer(minLength: 0)
                 Button {
@@ -126,6 +165,172 @@ struct VideoCompressSectionView: View {
                 codec = first
             }
         }
+        .onChange(of: previewParamsKey) { _, _ in
+            guard hasActivatedPreview else { return }
+            schedulePreviewGeneration(debounced: true)
+        }
+        .onChange(of: store.primaryVideoURL) { _, _ in
+            resetPreviewState()
+        }
+        .onDisappear {
+            previewTask?.cancel()
+            previewTask = nil
+        }
+    }
+
+    // MARK: - Live Pre-Conversion Preview
+
+    @ViewBuilder
+    private var livePreviewSection: some View {
+        let maxTimestamp = maxPreviewTimestamp
+
+        Group {
+            if maxTimestamp > 0 {
+                LiveSplitCompareSliderView(
+                    title: "Live Compression Preview",
+                    preview: previewResult,
+                    isLoading: isGeneratingPreview,
+                    errorMessage: previewError,
+                    hasInputFile: store.primaryVideoURL != nil,
+                    accentBadge: String(localized: "1.5s Snippet"),
+                    onGenerateOrRefresh: {
+                        hasActivatedPreview = true
+                        schedulePreviewGeneration(debounced: false)
+                    },
+                    onCancel: {
+                        cancelPreviewGeneration()
+                    }
+                ) {
+                    timestampScrubControls(maxTimestamp: maxTimestamp)
+                }
+            } else {
+                LiveSplitCompareSliderView(
+                    title: "Live Compression Preview",
+                    preview: previewResult,
+                    isLoading: isGeneratingPreview,
+                    errorMessage: previewError,
+                    hasInputFile: store.primaryVideoURL != nil,
+                    accentBadge: String(localized: "1.5s Snippet"),
+                    onGenerateOrRefresh: {
+                        hasActivatedPreview = true
+                        schedulePreviewGeneration(debounced: false)
+                    },
+                    onCancel: {
+                        cancelPreviewGeneration()
+                    }
+                )
+            }
+        }
+        .accessibilityIdentifier("videoToolbox.compress.livePreview")
+    }
+
+    private func timestampScrubControls(maxTimestamp: Double) -> some View {
+        let clampedBinding = Binding<Double>(
+            get: { min(max(0.0, previewTimestampSeconds), maxTimestamp) },
+            set: { previewTimestampSeconds = min(max(0.0, $0), maxTimestamp) }
+        )
+        return HStack(spacing: AppTheme.Spacing.sm) {
+            Text("Preview Time")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Slider(value: clampedBinding, in: 0...maxTimestamp, step: 0.5)
+                .accessibilityLabel("Preview Timestamp")
+                .accessibilityValue(formatPreviewTimestamp(clampedBinding.wrappedValue))
+            Text(formatPreviewTimestamp(clampedBinding.wrappedValue))
+                .font(AppTheme.Typography.monoCaption)
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 42, alignment: .trailing)
+        }
+    }
+
+    private func formatPreviewTimestamp(_ seconds: Double) -> String {
+        let total = max(0, Int(seconds.rounded(.down)))
+        let hrs = total / 3600
+        let mins = (total % 3600) / 60
+        let secs = total % 60
+        let posix = Locale(identifier: "en_US_POSIX")
+        if hrs > 0 {
+            return String(format: "%d:%02d:%02d", locale: posix, hrs, mins, secs)
+        }
+        return String(format: "%d:%02d", locale: posix, mins, secs)
+    }
+
+    private func schedulePreviewGeneration(debounced: Bool) {
+        previewTask?.cancel()
+        previewTask = nil
+
+        guard let url = store.primaryVideoURL else {
+            isGeneratingPreview = false
+            return
+        }
+
+        let generationID = UUID()
+        previewGenerationID = generationID
+        previewError = nil
+
+        let capturedCodec = codec
+        let capturedRateMode = rateMode
+        let capturedTargetSizeMB = targetSizeMB
+        let capturedQuality = Int(qualityPercent)
+        let capturedResolution = resolution
+        let capturedAudioBitrate = audioBitrateKbps
+        let capturedTimestamp = min(max(0.0, previewTimestampSeconds), maxPreviewTimestamp > 0 ? maxPreviewTimestamp : 0.0)
+
+        previewTask = Task { @MainActor in
+            if debounced {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled, previewGenerationID == generationID else { return }
+            }
+
+            isGeneratingPreview = true
+            do {
+                let result = try await PreConversionPreviewService.generateVideoCompressionPreview(
+                    inputURL: url,
+                    codec: capturedCodec,
+                    rateMode: capturedRateMode,
+                    targetSizeMB: capturedTargetSizeMB,
+                    qualityPercent: capturedQuality,
+                    resolution: capturedResolution,
+                    audioBitrateKbps: capturedAudioBitrate,
+                    timestampSeconds: capturedTimestamp
+                )
+                guard !Task.isCancelled, previewGenerationID == generationID else { return }
+                previewResult = result
+                isGeneratingPreview = false
+            } catch is CancellationError {
+                guard previewGenerationID == generationID else { return }
+                isGeneratingPreview = false
+            } catch let convErr as ConversionError where convErr == .cancelled {
+                guard previewGenerationID == generationID else { return }
+                isGeneratingPreview = false
+            } catch {
+                guard !Task.isCancelled, previewGenerationID == generationID else { return }
+                previewError = error.localizedDescription
+                isGeneratingPreview = false
+            }
+        }
+    }
+
+    private func cancelPreviewGeneration() {
+        previewTask?.cancel()
+        previewTask = nil
+        previewGenerationID = UUID()
+        isGeneratingPreview = false
+        if previewResult == nil {
+            hasActivatedPreview = false
+        }
+    }
+
+    private func resetPreviewState() {
+        previewTask?.cancel()
+        previewTask = nil
+        previewGenerationID = UUID()
+        hasActivatedPreview = false
+        previewResult = nil
+        previewError = nil
+        isGeneratingPreview = false
+        previewTimestampSeconds = 0.0
     }
 }
 

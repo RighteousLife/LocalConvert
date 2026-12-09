@@ -12,6 +12,8 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
     case subtitles = "Auto-Subtitles"
     case jumpCut = "Jump-Cut Silence"
     case autoReframe = "Auto-Reframe"
+    case split = "Split Video"
+    case speed = "Speed Control"
 
     var id: String { rawValue }
 
@@ -25,6 +27,8 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
         case .subtitles: return String(localized: "Auto-Subtitles")
         case .jumpCut: return String(localized: "Jump-Cut Silence")
         case .autoReframe: return String(localized: "Auto-Reframe")
+        case .split: return String(localized: "Split Video")
+        case .speed: return String(localized: "Speed Control")
         }
     }
 
@@ -46,6 +50,10 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
             return "Detect silent gaps automatically and cut video and audio together in lockstep."
         case .autoReframe:
             return "Track faces or salient subjects with Apple Vision to reframe landscape clips into 9:16, 4:5, or 1:1."
+        case .split:
+            return "Split long videos into equal duration or target MB chunks"
+        case .speed:
+            return "Speed up timelapses or slow down clips (0.25x–4.0x)"
         }
     }
 
@@ -63,6 +71,8 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
         case .subtitles: return "captions.bubble"
         case .jumpCut: return "scissors"
         case .autoReframe: return "crop.rotate"
+        case .split: return "square.split.2x1"
+        case .speed: return "gauge.with.dots.needle.67percent"
         }
     }
 
@@ -76,6 +86,8 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
         case .subtitles: return "videoToolbox.section.subtitles"
         case .jumpCut: return "videoToolbox.section.jump_cut"
         case .autoReframe: return "videoToolbox.section.auto_reframe"
+        case .split: return "videoToolbox.section.split"
+        case .speed: return "videoToolbox.section.speed"
         }
     }
 }

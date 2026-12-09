@@ -49,7 +49,8 @@ struct SidebarConfiguration: Codable, Equatable, Sendable {
         StudioSubCategoryDescriptor(id: "compress", titleKey: "Compress PDF", systemImage: "arrow.down.right.and.arrow.up.left"),
         StudioSubCategoryDescriptor(id: "forms", titleKey: "Forms", systemImage: "list.bullet.rectangle"),
         StudioSubCategoryDescriptor(id: "inspectSecurity", titleKey: "Inspect & Security", systemImage: "lock.shield"),
-        StudioSubCategoryDescriptor(id: "normalizePageSizes", titleKey: "Normalize Page Sizes", systemImage: "arrow.up.right.and.arrow.down.left.rectangle")
+        StudioSubCategoryDescriptor(id: "normalizePageSizes", titleKey: "Normalize Page Sizes", systemImage: "arrow.up.right.and.arrow.down.left.rectangle"),
+        StudioSubCategoryDescriptor(id: "slidePrintPrep", titleKey: "Slides & Print Prep", systemImage: "rectangle.grid.2x2")
     ]
 
     private static let imageSubCategories: [StudioSubCategoryDescriptor] = ImageToolboxSection.allCases.map {

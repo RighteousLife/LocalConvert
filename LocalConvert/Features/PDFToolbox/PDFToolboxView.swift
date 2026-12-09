@@ -129,7 +129,7 @@ struct PDFToolboxView: View {
     }
     
     var isSingleOnlyOperation: Bool {
-        ["splitRanges", "extract", "delete", "reorder", "normalizePageSizes"].contains(selectedOperation)
+        ["splitRanges", "extract", "delete", "reorder", "normalizePageSizes", "slidePrintPrep"].contains(selectedOperation)
     }
     
     var canExecute: Bool {
@@ -147,7 +147,7 @@ struct PDFToolboxView: View {
     // MARK: - Body
     
     private var isDedicatedProOperation: Bool {
-        ["pageStudio", "powerTools", "annotate", "ocr", "pdfa", "redact", "compare", "forms", "inspectSecurity", "normalizePageSizes"].contains(selectedOperation)
+        ["pageStudio", "powerTools", "annotate", "ocr", "pdfa", "redact", "compare", "forms", "inspectSecurity", "normalizePageSizes", "slidePrintPrep"].contains(selectedOperation)
     }
 
     var body: some View {
@@ -426,7 +426,11 @@ struct PDFToolboxView: View {
                 }
 
                 if selectedOperation == "compress" {
-                    PDFCompressOptionsView(selectedFiles: selectedFiles, options: compressOptionsBinding)
+                    PDFCompressOptionsView(
+                        selectedFiles: selectedFiles,
+                        options: compressOptionsBinding,
+                        password: pdfPassword.isEmpty ? nil : pdfPassword
+                    )
                 }
 
                 if selectedOperation == "separatePages" {
@@ -623,6 +627,20 @@ struct PDFToolboxView: View {
         switch selectedOperation {
         case "powerTools":
             PDFPageOrganizerAndSecurityView(selectedFiles: selectedFiles, password: $pdfPassword)
+        case "slidePrintPrep":
+            let activeURL = selectedFiles.count == 1 ? selectedFiles.first?.url : nil
+            let outDir = activeURL.map {
+                OutputManager.resolveOutputDirectory(
+                    for: $0,
+                    preference: appState.outputLocation,
+                    customDirectory: appState.customOutputDirectory
+                )
+            } ?? FileManager.default.temporaryDirectory
+            PDFSlidePrintPrepSectionView(
+                inputURL: activeURL,
+                password: pdfPassword.isEmpty ? nil : pdfPassword,
+                outputDirectory: outDir
+            )
         case "normalizePageSizes":
             PDFPageNormalizationView(selectedFiles: selectedFiles, password: $pdfPassword) { request, suppliedPassword in
                 guard selectedFiles.count == 1,
@@ -779,6 +797,7 @@ struct PDFToolboxView: View {
         switch op {
         case "pageStudio": return String(localized: "PDF Page Studio")
         case "powerTools": return String(localized: "PDF Power Tools Studio")
+        case "slidePrintPrep": return String(localized: "Slides & Print Prep")
         case "normalizePageSizes": return String(localized: "Normalize PDF Page Sizes")
         case "annotate": return String(localized: "Annotate & Edit PDF")
         case "merge": return String(localized: "Merge PDFs")
@@ -806,6 +825,7 @@ struct PDFToolboxView: View {
         switch op {
         case "pageStudio": return String(localized: "Visually organize, reorder, move, duplicate, delete, rotate, crop, resize, insert, and split pages.")
         case "powerTools": return String(localized: "Organize thumbnails, apply true redaction, stamp signatures, flatten forms, number pages, watermark, and lock/unlock PDFs.")
+        case "slidePrintPrep": return String(localized: "Create 2-up/4-up/6-up sheets, auto-crop white margins, or invert dark slides for clean printing.")
         case "normalizePageSizes": return String(localized: "Fit every source page to a consistent target size while preserving source order.")
         case "annotate": return String(localized: "Add and edit highlights, underlines, strikeouts, sticky notes, callout text, freehand ink, shapes, and arrows.")
         case "merge": return String(localized: "Combine multiple PDF documents into a single sequential file.")

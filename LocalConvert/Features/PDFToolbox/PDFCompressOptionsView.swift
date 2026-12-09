@@ -3,6 +3,19 @@ import SwiftUI
 struct PDFCompressOptionsView: View {
     let selectedFiles: [DroppedFile]
     @Binding var options: PDFCompressionOptions
+    var password: String? = nil
+
+    @State private var hasActivatedPreview: Bool = false
+    @State private var previewResult: PreConversionPreviewService.LivePreviewComparisonResult? = nil
+    @State private var isGeneratingPreview: Bool = false
+    @State private var previewError: String? = nil
+    @State private var pageIndex: Int = 0
+    @State private var previewTask: Task<Void, Never>? = nil
+    @State private var previewGenerationID: UUID = UUID()
+
+    private var primaryPDFURL: URL? {
+        selectedFiles.first?.url
+    }
 
     private var totalOriginalBytes: Int64 {
         selectedFiles.reduce(0) { sum, f in
@@ -137,6 +150,8 @@ struct PDFCompressOptionsView: View {
                 }
             }
 
+            livePreviewSection
+
             if options.imageCodec == .losslessFlate || options.profile == .maximumQuality || options.strategy == .losslessCleanup {
                 AppInfoBanner(
                     style: .info,
@@ -161,5 +176,168 @@ struct PDFCompressOptionsView: View {
                 )
             }
         }
+        .onChange(of: options) { _, _ in
+            guard hasActivatedPreview else { return }
+            schedulePreviewGeneration(debounced: true)
+        }
+        .onChange(of: pageIndex) { _, _ in
+            guard hasActivatedPreview else { return }
+            schedulePreviewGeneration(debounced: true)
+        }
+        .onChange(of: primaryPDFURL) { _, _ in
+            resetPreviewState()
+        }
+        .onDisappear {
+            previewTask?.cancel()
+            previewTask = nil
+        }
+    }
+
+    // MARK: - Live Pre-Conversion Preview
+
+    @ViewBuilder
+    private var livePreviewSection: some View {
+        let totalPages = previewResult?.pageCount ?? 0
+
+        Group {
+            if totalPages > 1 {
+                LiveSplitCompareSliderView(
+                    title: "Live Compression Preview",
+                    preview: previewResult,
+                    isLoading: isGeneratingPreview,
+                    errorMessage: previewError,
+                    hasInputFile: primaryPDFURL != nil,
+                    triggerAccessibilityIdentifier: "pdf.compress.livePreview.trigger",
+                    onGenerateOrRefresh: {
+                        hasActivatedPreview = true
+                        schedulePreviewGeneration(debounced: false)
+                    },
+                    onCancel: {
+                        cancelPreviewGeneration()
+                    }
+                ) {
+                    pdfPageStepperControls(totalPages: totalPages)
+                }
+            } else {
+                LiveSplitCompareSliderView(
+                    title: "Live Compression Preview",
+                    preview: previewResult,
+                    isLoading: isGeneratingPreview,
+                    errorMessage: previewError,
+                    hasInputFile: primaryPDFURL != nil,
+                    triggerAccessibilityIdentifier: "pdf.compress.livePreview.trigger",
+                    onGenerateOrRefresh: {
+                        hasActivatedPreview = true
+                        schedulePreviewGeneration(debounced: false)
+                    },
+                    onCancel: {
+                        cancelPreviewGeneration()
+                    }
+                )
+            }
+        }
+        .accessibilityIdentifier("pdf.compress.livePreview")
+    }
+
+    private func pdfPageStepperControls(totalPages: Int) -> some View {
+        HStack(spacing: AppTheme.Spacing.sm) {
+            Text("Page \(pageIndex + 1) of \(totalPages)")
+                .font(AppTheme.Typography.monoCaption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: AppTheme.Spacing.xs) {
+                Button {
+                    pageIndex = max(0, pageIndex - 1)
+                } label: {
+                    Image(systemName: "chevron.left")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(pageIndex <= 0)
+                .accessibilityLabel("Previous Page")
+
+                Button {
+                    pageIndex = min(max(0, totalPages - 1), pageIndex + 1)
+                } label: {
+                    Image(systemName: "chevron.right")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(pageIndex >= totalPages - 1)
+                .accessibilityLabel("Next Page")
+            }
+        }
+    }
+
+    private func schedulePreviewGeneration(debounced: Bool) {
+        previewTask?.cancel()
+        previewTask = nil
+
+        guard let url = primaryPDFURL else {
+            isGeneratingPreview = false
+            return
+        }
+
+        let generationID = UUID()
+        previewGenerationID = generationID
+        previewError = nil
+
+        let capturedOptions = options
+        let capturedPageIndex = pageIndex
+        let capturedPassword = password ?? options.password
+
+        previewTask = Task { @MainActor in
+            if debounced {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled, previewGenerationID == generationID else { return }
+            }
+
+            isGeneratingPreview = true
+            do {
+                let result = try await PreConversionPreviewService.generatePDFCompressionPreview(
+                    inputURL: url,
+                    options: capturedOptions,
+                    pageIndex: capturedPageIndex,
+                    password: capturedPassword
+                )
+                guard !Task.isCancelled, previewGenerationID == generationID else { return }
+                previewResult = result
+                isGeneratingPreview = false
+            } catch is CancellationError {
+                guard previewGenerationID == generationID else { return }
+                isGeneratingPreview = false
+            } catch let convErr as ConversionError where convErr == .cancelled {
+                guard previewGenerationID == generationID else { return }
+                isGeneratingPreview = false
+            } catch {
+                guard !Task.isCancelled, previewGenerationID == generationID else { return }
+                previewError = error.localizedDescription
+                isGeneratingPreview = false
+            }
+        }
+    }
+
+    private func cancelPreviewGeneration() {
+        previewTask?.cancel()
+        previewTask = nil
+        previewGenerationID = UUID()
+        isGeneratingPreview = false
+        if previewResult == nil {
+            hasActivatedPreview = false
+        }
+    }
+
+    private func resetPreviewState() {
+        previewTask?.cancel()
+        previewTask = nil
+        previewGenerationID = UUID()
+        hasActivatedPreview = false
+        previewResult = nil
+        previewError = nil
+        isGeneratingPreview = false
+        pageIndex = 0
     }
 }

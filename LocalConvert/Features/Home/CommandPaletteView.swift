@@ -284,6 +284,13 @@ enum CommandPaletteCatalog {
             subtitle: "Fit every PDF page to a consistent target paper size",
             systemImage: "doc.text.magnifyingglass",
             keywords: ["pdf", "normalize", "a4", "letter", "paper size", "sayfa boyutu", "boyut", "standartlaştır"]
+        ),
+        PDFToolDescriptor(
+            operationID: "slidePrintPrep",
+            title: "Slides & Print Prep",
+            subtitle: "Create N-up sheets, auto-crop white margins, or invert dark slides",
+            systemImage: "rectangle.grid.2x2",
+            keywords: ["pdf", "n-up", "2-up", "4-up", "6-up", "slides", "print prep", "crop margins", "auto-crop", "invert pdf", "grayscale", "slayt", "baskı", "baski", "kenar kırp", "kenar kirp", "renk ters çevir", "gri ton"]
         )
     ]
 
@@ -934,6 +941,10 @@ enum CommandPaletteCatalog {
             return ["video", "jump cut", "jump-cut", "silence", "remove silence", "trim silence", "sessizlik", "sessizlik sil", "sessizliği kes", "sessizligi kes", "kes"]
         case .autoReframe:
             return ["video", "reframe", "auto reframe", "auto-reframe", "9:16", "4:5", "1:1", "vertical", "reels", "shorts", "tiktok", "vision", "face track", "kadraj", "otomatik kadraj", "dikey"]
+        case .split:
+            return ["video", "split", "split video", "video chunks", "segment", "25 mb", "duration", "video böl", "video bol", "parçala", "parcala", "kes"]
+        case .speed:
+            return ["video", "speed", "speed control", "timelapse", "slow motion", "fast forward", "0.25x", "2x", "4x", "hız kontrolü", "hızlandır", "hizlandir", "yavaşlat", "yavaslat"]
         }
     }
 
