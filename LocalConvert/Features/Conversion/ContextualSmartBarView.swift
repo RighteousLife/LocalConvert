@@ -1643,8 +1643,21 @@ struct ContextualSmartBarView: View {
                             }
                         }
                         .padding(.vertical, 2)
+                        .padding(.trailing, AppTheme.Spacing.lg)
                     }
-                    .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity)
+                    .frame(minWidth: 0, maxWidth: .infinity)
+                    .mask(
+                        HStack(spacing: 0) {
+                            Rectangle()
+                                .fill(Color.black)
+                            LinearGradient(
+                                colors: [.black, .clear],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                            .frame(width: AppTheme.Spacing.xl)
+                        }
+                    )
                 }
                 .padding(.horizontal, AppTheme.Spacing.lg)
                 .padding(.vertical, AppTheme.Spacing.xs + 2)
@@ -1740,6 +1753,7 @@ struct ContextualSmartBarView: View {
                 Label(action.title, systemImage: action.systemImage)
                     .font(AppTheme.Typography.rowSubtitle)
                     .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
@@ -1763,6 +1777,7 @@ struct ContextualSmartBarView: View {
                 Label(action.title, systemImage: action.systemImage)
                     .font(AppTheme.Typography.rowSubtitle)
                     .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
@@ -1793,6 +1808,7 @@ struct ContextualSmartBarView: View {
                 )
                 .font(AppTheme.Typography.rowSubtitle)
                 .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
             }
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
@@ -1833,6 +1849,7 @@ struct ContextualSmartBarView: View {
                 )
                 .font(AppTheme.Typography.rowSubtitle)
                 .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
             }
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
@@ -1917,6 +1934,7 @@ struct ContextualSmartBarView: View {
                 Label(action.title, systemImage: action.systemImage)
                     .font(AppTheme.Typography.rowSubtitle)
                     .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
@@ -1942,6 +1960,7 @@ struct ContextualSmartBarView: View {
                 )
                 .font(AppTheme.Typography.rowSubtitle)
                 .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
             }
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
@@ -1976,6 +1995,7 @@ struct ContextualSmartBarView: View {
                 )
                 .font(AppTheme.Typography.rowSubtitle)
                 .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
             }
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
@@ -2058,7 +2078,7 @@ struct ContextualSmartBarView: View {
                 )
                 .font(AppTheme.Typography.rowSubtitle)
                 .lineLimit(1)
-                .truncationMode(.tail)
+                .fixedSize(horizontal: true, vertical: false)
             }
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
@@ -2075,6 +2095,7 @@ struct ContextualSmartBarView: View {
                     Label(action.title, systemImage: action.systemImage)
                         .font(AppTheme.Typography.rowSubtitle)
                         .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
                 .controlSize(.small)
                 .buttonStyle(.borderedProminent)
@@ -2101,6 +2122,7 @@ struct ContextualSmartBarView: View {
                     )
                     .font(AppTheme.Typography.rowSubtitle)
                     .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 }
                 .controlSize(.small)
                 .buttonStyle(.bordered)

@@ -29,8 +29,10 @@ struct AudioPlayerBarView: View {
                 HStack(spacing: AppTheme.Spacing.md) {
                     playerTrackInfoBlock
                         .frame(minWidth: 165, maxWidth: 240, alignment: .leading)
+                    Spacer(minLength: 0)
                     playerTransportBlock
-                        .frame(minWidth: 260, maxWidth: .infinity)
+                        .frame(minWidth: 260, maxWidth: 640)
+                    Spacer(minLength: 0)
                     playerRightControlsBlock
                 }
             } else {

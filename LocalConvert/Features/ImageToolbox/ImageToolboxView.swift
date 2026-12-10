@@ -76,6 +76,7 @@ struct ImageToolboxView: View {
     @State private var presetNameInput: String = ""
     @State private var presetDescInput: String = ""
     @State private var bottomBarWidth: CGFloat = 600
+    @State private var workspaceWidth: CGFloat = 800
     @State private var bannerMessage: (text: String, isError: Bool)?
     @State private var isDropTargeted: Bool = false
     @State private var pendingMissingProject: ImageProjectDocument?
@@ -240,8 +241,9 @@ struct ImageToolboxView: View {
                 subtitle: String(localized: String.LocalizationValue(selectedSection.summary)),
                 metadataText: dimsMetadataText
             ) {
+                let compactHeader = workspaceWidth < 520
                 HStack(spacing: AppTheme.Spacing.xs) {
-                    if let jxl = jxlInfo, jxl.isJPEGReconstructable {
+                    if !compactHeader, let jxl = jxlInfo, jxl.isJPEGReconstructable {
                         AppStatusBadge(text: String(localized: "JPEG Bitstream Embedded"), tint: AppTheme.Colors.success)
                     }
                     Menu {
@@ -253,11 +255,17 @@ struct ImageToolboxView: View {
                             openImageProjectPicker()
                         }
                     } label: {
-                        Label("Project", systemImage: "doc.badge.gearshape")
+                        if compactHeader {
+                            Label("Project", systemImage: "doc.badge.gearshape")
+                                .labelStyle(.iconOnly)
+                        } else {
+                            Label("Project", systemImage: "doc.badge.gearshape")
+                        }
                     }
                     .controlSize(.small)
                     .menuStyle(.borderedButton)
                     .fixedSize(horizontal: true, vertical: false)
+                    .help("Image Project (.lcimg)")
                     .accessibilityLabel("Image Project")
                     if sectionSupportsLivePreview(selectedSection) {
                         Button {
@@ -266,15 +274,26 @@ struct ImageToolboxView: View {
                                 scheduleLivePreview(immediate: true)
                             }
                         } label: {
-                            Label(
-                                showLivePreview ? String(localized: "Hide Preview") : String(localized: "Show Preview"),
-                                systemImage: showLivePreview ? "eye.slash" : "eye"
-                            )
-                            .lineLimit(1)
+                            Group {
+                                if compactHeader {
+                                    Label(
+                                        showLivePreview ? String(localized: "Hide Preview") : String(localized: "Show Preview"),
+                                        systemImage: showLivePreview ? "eye.slash" : "eye"
+                                    )
+                                    .labelStyle(.iconOnly)
+                                } else {
+                                    Label(
+                                        showLivePreview ? String(localized: "Hide Preview") : String(localized: "Show Preview"),
+                                        systemImage: showLivePreview ? "eye.slash" : "eye"
+                                    )
+                                    .lineLimit(1)
+                                }
+                            }
                         }
                         .controlSize(.small)
                         .buttonStyle(.bordered)
                         .fixedSize(horizontal: true, vertical: false)
+                        .help(showLivePreview ? String(localized: "Hide Preview") : String(localized: "Show Preview"))
                     }
                 }
             }
@@ -339,7 +358,9 @@ struct ImageToolboxView: View {
 
                         sectionContent
                     }
+                    .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
                     .padding(AppTheme.Spacing.xl)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -352,12 +373,19 @@ struct ImageToolboxView: View {
                     onAction: banner.isError ? nil : { appState.selectedTab = .jobs },
                     onDismiss: { bannerMessage = nil }
                 )
+                .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth)
                 .padding(.horizontal, AppTheme.Spacing.xl)
                 .padding(.vertical, AppTheme.Spacing.sm)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
 
             // Bottom Sticky Export Bar
             bottomActionBar
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(workspaceWidth - newWidth) > 0.5 {
+                workspaceWidth = newWidth
+            }
         }
     }
 
@@ -565,6 +593,9 @@ struct ImageToolboxView: View {
                 .help("Allow overwriting existing destination file names when exporting")
         }
 
+        let compactBottomBar = bottomBarWidth < 500
+        let barControlSize: ControlSize = compactBottomBar ? .small : .regular
+
         let resetButton = Button("Reset Pipeline") {
             appState.imageToolboxStore.resetConfig(for: primaryURL)
             benchmarkTelemetry = nil
@@ -575,7 +606,7 @@ struct ImageToolboxView: View {
             bannerMessage = nil
         }
         .buttonStyle(.bordered)
-        .controlSize(.small)
+        .controlSize(barControlSize)
         .fixedSize()
 
         let savePresetButton = Button("Save Preset...") {
@@ -584,6 +615,7 @@ struct ImageToolboxView: View {
             showingSavePresetPopover = true
         }
         .buttonStyle(.bordered)
+        .controlSize(barControlSize)
         .fixedSize()
 
         let compareButton = Button("Compare Output") {
@@ -591,6 +623,7 @@ struct ImageToolboxView: View {
             triggerComparisonBuild()
         }
         .buttonStyle(.bordered)
+        .controlSize(barControlSize)
         .fixedSize()
         .accessibilityLabel("Compare Output")
 
@@ -599,6 +632,7 @@ struct ImageToolboxView: View {
         } label: {
             Label(exportButtonLabel, systemImage: "square.and.arrow.up")
         }
+        .controlSize(barControlSize)
         .fixedSize()
         .accessibilityLabel(exportButtonLabel)
         .accessibilityIdentifier("imagetoolbox.exportButton")
@@ -646,7 +680,8 @@ struct ImageToolboxView: View {
                     }
                 }
             }
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
                 if abs(bottomBarWidth - newWidth) > 0.5 {
                     bottomBarWidth = newWidth

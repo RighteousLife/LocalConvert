@@ -234,7 +234,9 @@ struct WatchFoldersSectionView: View {
                     configurationCard(rule: rule)
                     activitySection(rule: rule, records: ruleRecords)
                 }
+                .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth)
                 .padding(AppTheme.Spacing.xl)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
         }
     }
@@ -273,8 +275,10 @@ struct WatchFoldersSectionView: View {
                 }
             }
         }
+        .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.xl)
         .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(AppTheme.Colors.subtleSurface)
     }
 

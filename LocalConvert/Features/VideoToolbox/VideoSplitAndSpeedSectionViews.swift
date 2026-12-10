@@ -46,7 +46,7 @@ struct VideoSplitSectionView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             AppCard(title: "Split Video", icon: "square.split.2x1") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    labeledSplitControl(title: "Split Mode", wide: detailWidth >= 520) {
+                    videoLabeledControl(title: "Split Mode", wide: detailWidth >= 520) {
                         modePicker
                     }
 
@@ -71,18 +71,41 @@ struct VideoSplitSectionView: View {
                             }
                         }
 
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text("Segment Duration")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                            Slider(value: $segmentDurationSeconds, in: 2...1800, step: 1)
-                            Stepper("", value: $segmentDurationSeconds, in: 2...1800, step: 5)
-                                .labelsHidden()
-                                .controlSize(.small)
-                            Text("\(Int(segmentDurationSeconds.rounded())) s")
-                                .font(AppTheme.Typography.monoCaption)
-                                .frame(minWidth: 54, alignment: .trailing)
+                        if detailWidth >= 520 {
+                            HStack(spacing: AppTheme.Spacing.sm) {
+                                Text("Segment Duration")
+                                    .font(AppTheme.Typography.rowTitle)
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                    .frame(width: 148, alignment: .leading)
+                                Slider(value: $segmentDurationSeconds, in: 2...1800, step: 1)
+                                Stepper("", value: $segmentDurationSeconds, in: 2...1800, step: 5)
+                                    .labelsHidden()
+                                    .controlSize(.small)
+                                Text("\(Int(segmentDurationSeconds.rounded())) s")
+                                    .font(AppTheme.Typography.monoCaption)
+                                    .foregroundStyle(.secondary)
+                                    .frame(minWidth: 54, alignment: .trailing)
+                            }
+                            .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
+                        } else {
+                            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                                HStack(spacing: AppTheme.Spacing.sm) {
+                                    Text("Segment Duration")
+                                        .font(AppTheme.Typography.rowTitle)
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(1)
+                                    Spacer(minLength: 0)
+                                    Stepper("", value: $segmentDurationSeconds, in: 2...1800, step: 5)
+                                        .labelsHidden()
+                                        .controlSize(.small)
+                                    Text("\(Int(segmentDurationSeconds.rounded())) s")
+                                        .font(AppTheme.Typography.monoCaption)
+                                        .foregroundStyle(.secondary)
+                                        .frame(minWidth: 48, alignment: .trailing)
+                                }
+                                Slider(value: $segmentDurationSeconds, in: 2...1800, step: 1)
+                            }
                         }
                     } else {
                         LazyVGrid(
@@ -105,18 +128,41 @@ struct VideoSplitSectionView: View {
                             }
                         }
 
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text("Target Chunk Size")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                            Slider(value: $targetChunkSizeMB, in: 2...2000, step: 1)
-                            Stepper("", value: $targetChunkSizeMB, in: 2...2000, step: 5)
-                                .labelsHidden()
-                                .controlSize(.small)
-                            Text("\(Int(targetChunkSizeMB.rounded())) MB")
-                                .font(AppTheme.Typography.monoCaption)
-                                .frame(minWidth: 64, alignment: .trailing)
+                        if detailWidth >= 520 {
+                            HStack(spacing: AppTheme.Spacing.sm) {
+                                Text("Target Chunk Size")
+                                    .font(AppTheme.Typography.rowTitle)
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                    .frame(width: 148, alignment: .leading)
+                                Slider(value: $targetChunkSizeMB, in: 2...2000, step: 1)
+                                Stepper("", value: $targetChunkSizeMB, in: 2...2000, step: 5)
+                                    .labelsHidden()
+                                    .controlSize(.small)
+                                Text("\(Int(targetChunkSizeMB.rounded())) MB")
+                                    .font(AppTheme.Typography.monoCaption)
+                                    .foregroundStyle(.secondary)
+                                    .frame(minWidth: 64, alignment: .trailing)
+                            }
+                            .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
+                        } else {
+                            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                                HStack(spacing: AppTheme.Spacing.sm) {
+                                    Text("Target Chunk Size")
+                                        .font(AppTheme.Typography.rowTitle)
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(1)
+                                    Spacer(minLength: 0)
+                                    Stepper("", value: $targetChunkSizeMB, in: 2...2000, step: 5)
+                                        .labelsHidden()
+                                        .controlSize(.small)
+                                    Text("\(Int(targetChunkSizeMB.rounded())) MB")
+                                        .font(AppTheme.Typography.monoCaption)
+                                        .foregroundStyle(.secondary)
+                                        .frame(minWidth: 56, alignment: .trailing)
+                                }
+                                Slider(value: $targetChunkSizeMB, in: 2...2000, step: 1)
+                            }
                         }
                     }
 
@@ -168,14 +214,15 @@ struct VideoSplitSectionView: View {
             .fixedSize(horizontal: true, vertical: false)
             .accessibilityIdentifier("videoToolbox.split.mode")
         } else {
-            Picker("Split Mode", selection: $mode) {
-                ForEach(VideoSplitMode.allCases) { item in
-                    Text(item.localizedTitle).tag(item)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("videoToolbox.split.mode")
+            SettingsPopUpPicker(
+                selection: $mode,
+                options: VideoSplitMode.allCases.map {
+                    SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+                },
+                width: videoPickerWidth(for: detailWidth),
+                accessibilityLabel: String(localized: "Split Mode"),
+                accessibilityIdentifier: "videoToolbox.split.mode"
+            )
         }
     }
 
@@ -244,17 +291,16 @@ struct VideoSpeedSectionView: View {
                         }
                     }
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text("Speed Multiplier")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        Slider(value: $speedMultiplier, in: 0.25...4.0, step: 0.05)
-                            .accessibilityIdentifier("videoToolbox.speed.multiplier")
-                        Text(formatMultiplier(speedMultiplier))
-                            .font(AppTheme.Typography.monoCaption)
-                            .frame(minWidth: 54, alignment: .trailing)
-                    }
+                    videoSliderRow(
+                        title: "Speed Multiplier",
+                        wide: detailWidth >= 520,
+                        value: $speedMultiplier,
+                        range: 0.25...4.0,
+                        step: 0.05,
+                        formatted: formatMultiplier(speedMultiplier),
+                        valueWidth: 54,
+                        accessibilityIdentifier: "videoToolbox.speed.multiplier"
+                    )
 
                     Toggle("Mute audio track", isOn: $muteAudio)
                         .font(AppTheme.Typography.rowTitle)
@@ -302,34 +348,6 @@ struct VideoSpeedSectionView: View {
         )
         store.runOperation(title: String(localized: "Adjusting video speed...")) { progress in
             try await VideoSplitAndSpeedEngine.adjustSpeed(request, progress: progress)
-        }
-    }
-}
-
-// MARK: - Responsive Form Helper
-
-@ViewBuilder
-private func labeledSplitControl<Content: View>(
-    title: LocalizedStringKey,
-    wide: Bool,
-    @ViewBuilder content: () -> Content
-) -> some View {
-    if wide {
-        HStack(spacing: AppTheme.Spacing.sm) {
-            Text(title)
-                .font(AppTheme.Typography.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Spacer(minLength: AppTheme.Spacing.xs)
-            content()
-        }
-    } else {
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
-            Text(title)
-                .font(AppTheme.Typography.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            content()
         }
     }
 }

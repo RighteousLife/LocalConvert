@@ -10,7 +10,7 @@ struct CaptureAndMediaWorkspaceView: View {
     @State private var clipboardSeedImage: CGImage? = nil
 
     private let columns = [
-        GridItem(.adaptive(minimum: 250), spacing: AppTheme.Spacing.md, alignment: .top)
+        GridItem(.adaptive(minimum: 270), spacing: AppTheme.Spacing.md, alignment: .top)
     ]
 
     var body: some View {
@@ -26,7 +26,9 @@ struct CaptureAndMediaWorkspaceView: View {
                     screenOCRCard
                     voiceMemoCard
                 }
+                .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
                 .padding(AppTheme.Spacing.lg)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -64,8 +66,10 @@ struct CaptureAndMediaWorkspaceView: View {
 
             Spacer(minLength: 0)
         }
+        .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -73,22 +77,18 @@ struct CaptureAndMediaWorkspaceView: View {
         workspaceCard(
             icon: "photo.on.rectangle.angled",
             title: String(localized: "Media Viewer"),
-            subtitle: String(localized: "Inspect images, PDFs, audio, and video or drop a file here to annotate locally.")
+            subtitle: String(localized: "Inspect images, PDFs, audio, and video — or drop any supported file onto this card to annotate locally.")
         ) {
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                Button {
-                    appState.openMediaViewerEmpty()
-                } label: {
-                    Label("Open Media Viewer...", systemImage: "photo.on.rectangle.angled")
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .accessibilityIdentifier("captureWorkspace.openMediaViewer")
-
-                Text("Or drop any image, video, audio, or PDF file onto this card.")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(.secondary)
+            Button {
+                appState.openMediaViewerEmpty()
+            } label: {
+                Label("Open Media Viewer...", systemImage: "photo.on.rectangle.angled")
+                    .lineLimit(1)
             }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityIdentifier("captureWorkspace.openMediaViewer")
         }
         .overlay {
             if isDropTargeted {
@@ -113,18 +113,24 @@ struct CaptureAndMediaWorkspaceView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
 
                 Button("3s Timer") {
                     triggerScreenCapture(delay: .threeSeconds)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
 
                 Button("5s Timer") {
                     triggerScreenCapture(delay: .fiveSeconds)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
             }
             .accessibilityIdentifier("captureWorkspace.screenCaptureButtons")
         }
@@ -223,7 +229,7 @@ struct CaptureAndMediaWorkspaceView: View {
 
             footer()
         }
-        .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 146, maxHeight: .infinity, alignment: .topLeading)
         .padding(AppTheme.Spacing.cardInnerPadding)
         .background(AppTheme.Colors.cardBackground, in: RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous))
         .overlay(

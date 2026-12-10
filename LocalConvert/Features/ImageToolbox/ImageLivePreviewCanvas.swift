@@ -35,13 +35,21 @@ struct ImageLivePreviewCanvas: View {
     @State private var isHoldingBefore: Bool = false
     @State private var canvasWidth: CGFloat = 600
 
+    private var effectiveMinCanvasHeight: CGFloat {
+        let hasImages = (afterImage ?? beforeImage) != nil
+        if canvasWidth < 500 {
+            return hasImages ? min(minCanvasHeight, 190) : min(minCanvasHeight, 174)
+        }
+        return minCanvasHeight
+    }
+
     var body: some View {
         AppCard(padding: 0) {
             VStack(spacing: 0) {
                 toolbar
                 AppDivider()
                 canvasArea
-                    .frame(minHeight: minCanvasHeight, maxHeight: .infinity)
+                    .frame(minHeight: effectiveMinCanvasHeight, maxHeight: .infinity)
                     .background(AppTheme.Colors.elevatedSurface)
                     .clipped()
 
@@ -290,12 +298,13 @@ struct ImageLivePreviewCanvas: View {
                 }
             }
         } else {
-            VStack(spacing: AppTheme.Spacing.sm) {
+            let compactEmpty = canvasWidth < 500
+            VStack(spacing: compactEmpty ? AppTheme.Spacing.xs + 2 : AppTheme.Spacing.sm) {
                 if isLoading {
                     ProgressView()
                 } else {
                     Image(systemName: "photo")
-                        .font(.system(size: 32, weight: .light))
+                        .font(.system(size: compactEmpty ? 24 : 32, weight: .light))
                         .foregroundStyle(.tertiary)
                 }
                 Text(emptyTitle)
@@ -308,11 +317,11 @@ struct ImageLivePreviewCanvas: View {
                 if showFullRenderButton, let onRenderFull, !isLoading {
                     Button(fullRenderButtonTitle, action: onRenderFull)
                         .buttonStyle(.borderedProminent)
-                        .controlSize(.regular)
+                        .controlSize(compactEmpty ? .small : .regular)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(AppTheme.Spacing.lg)
+            .padding(compactEmpty ? AppTheme.Spacing.md : AppTheme.Spacing.lg)
         }
     }
 

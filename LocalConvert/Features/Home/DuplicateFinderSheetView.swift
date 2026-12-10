@@ -49,8 +49,6 @@ struct DuplicateFinderSheetView: View {
     @State private var errorMessage: String? = nil
     @State private var isDropTargeted: Bool = false
     @State private var scanTask: Task<Void, Never>? = nil
-    @State private var controlsBarWidth: CGFloat = 760
-    @State private var footerBarWidth: CGFloat = 760
 
     init(
         controller: DuplicateFinderSheetController = .shared,
@@ -103,16 +101,20 @@ struct DuplicateFinderSheetView: View {
                     message: errorMessage,
                     onDismiss: { self.errorMessage = nil }
                 )
+                .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil)
                 .padding(.horizontal, AppTheme.Spacing.lg)
                 .padding(.bottom, AppTheme.Spacing.sm)
+                .frame(maxWidth: .infinity, alignment: .center)
             } else if let statusBanner {
                 AppInfoBanner(
                     style: .success,
                     message: statusBanner,
                     onDismiss: { self.statusBanner = nil }
                 )
+                .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil)
                 .padding(.horizontal, AppTheme.Spacing.lg)
                 .padding(.bottom, AppTheme.Spacing.sm)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
 
             AppDivider()
@@ -170,7 +172,8 @@ struct DuplicateFinderSheetView: View {
                 Text("Find exact byte-identical files using SHA-256 and move duplicates safely to Trash")
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: AppTheme.Spacing.sm)
@@ -192,41 +195,33 @@ struct DuplicateFinderSheetView: View {
     // MARK: - Controls Bar
 
     private var controlsBar: some View {
-        let useSingleRow = controlsBarWidth >= 780
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                chooseFolderControl
+                subfoldersToggleControl
+                Spacer(minLength: AppTheme.Spacing.xs)
+                keepPolicyControl
+                scanButtonControl
+            }
 
-        return Group {
-            if useSingleRow {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     chooseFolderControl
                     subfoldersToggleControl
-                    Spacer(minLength: AppTheme.Spacing.xs)
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: AppTheme.Spacing.sm) {
                     keepPolicyControl
+                    Spacer(minLength: AppTheme.Spacing.xs)
                     scanButtonControl
                 }
-            } else {
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        chooseFolderControl
-                        subfoldersToggleControl
-                        Spacer(minLength: 0)
-                    }
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        keepPolicyControl
-                        Spacer(minLength: AppTheme.Spacing.xs)
-                        scanButtonControl
-                    }
-                }
             }
         }
-        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(AppTheme.Colors.subtleSurface)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(controlsBarWidth - newWidth) > 0.5 {
-                controlsBarWidth = newWidth
-            }
-        }
     }
 
     private var chooseFolderControl: some View {
@@ -378,8 +373,10 @@ struct DuplicateFinderSheetView: View {
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(.secondary)
             }
+            .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil, alignment: .leading)
             .padding(.horizontal, AppTheme.Spacing.lg)
             .padding(.vertical, AppTheme.Spacing.sm)
+            .frame(maxWidth: .infinity, alignment: .center)
 
             ScrollView {
                 LazyVStack(spacing: AppTheme.Spacing.sm) {
@@ -387,8 +384,10 @@ struct DuplicateFinderSheetView: View {
                         duplicateGroupCard(group)
                     }
                 }
+                .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil, alignment: .leading)
                 .padding(.horizontal, AppTheme.Spacing.lg)
                 .padding(.bottom, AppTheme.Spacing.md)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
             .accessibilityIdentifier("duplicateFinder.groupsList")
         }
@@ -518,31 +517,25 @@ struct DuplicateFinderSheetView: View {
         .disabled(selectedToTrash.isEmpty || isScanning)
         .accessibilityIdentifier("duplicateFinder.trashButton")
 
-        return Group {
-            if footerBarWidth >= 520 {
-                HStack(spacing: AppTheme.Spacing.sm) {
-                    summaryView
-                    Spacer(minLength: AppTheme.Spacing.xs)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                summaryView
+                Spacer(minLength: AppTheme.Spacing.xs)
+                trashButton
+            }
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                summaryView
+                HStack {
+                    Spacer(minLength: 0)
                     trashButton
                 }
-            } else {
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                    summaryView
-                    HStack {
-                        Spacer(minLength: 0)
-                        trashButton
-                    }
-                }
             }
         }
-        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.md)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(footerBarWidth - newWidth) > 0.5 {
-                footerBarWidth = newWidth
-            }
-        }
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 
     // MARK: - Actions

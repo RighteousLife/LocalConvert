@@ -132,13 +132,12 @@ struct PDFAnnotationStudioView: View {
     private func toolPaletteBar(for fileURL: URL, draft: PDFAnnotationWorkspaceDraft) -> some View {
         AppCard(title: "Annotation Tools", icon: "pencil.and.outline") {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(PDFAnnotationTool.allCases) { tool in
-                            toolPaletteButton(for: tool)
-                        }
+                PDFFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                    ForEach(PDFAnnotationTool.allCases) { tool in
+                        toolPaletteButton(for: tool)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: AppTheme.Spacing.md) {
@@ -154,12 +153,12 @@ struct PDFAnnotationStudioView: View {
                     }
 
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                        Text("\(draft.records.count) annotation(s) in document")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
+                        flattenToggle(for: fileURL, draft: draft)
 
                         HStack(spacing: AppTheme.Spacing.sm) {
-                            flattenToggle(for: fileURL, draft: draft)
+                            Text("\(draft.records.count) annotation(s) in document")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
                             Spacer(minLength: 0)
                             saveAnnotatedButton(for: draft)
                         }
@@ -209,7 +208,7 @@ struct PDFAnnotationStudioView: View {
                 pageNavControls
                 AppDivider().frame(height: 14)
                 zoomSegmentedPicker
-                Spacer(minLength: AppTheme.Spacing.xs)
+                Spacer(minLength: AppTheme.Spacing.sm)
                 Text(toolHintText)
                     .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
@@ -220,9 +219,19 @@ struct PDFAnnotationStudioView: View {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     pageNavControls
-                    Spacer(minLength: 0)
+                    Spacer(minLength: AppTheme.Spacing.sm)
                     zoomSegmentedPicker
                 }
+                Text(toolHintText)
+                    .font(AppTheme.Typography.rowSubtitle)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                pageNavControls
+                zoomSegmentedPicker
                 Text(toolHintText)
                     .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
@@ -276,7 +285,7 @@ struct PDFAnnotationStudioView: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(minWidth: 160, maxWidth: 230)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     @ViewBuilder

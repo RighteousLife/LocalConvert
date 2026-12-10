@@ -118,6 +118,7 @@ struct PDFPageStudioView: View {
                         Text("\(draft.pages.count) page(s) in workspace • Non-destructive draft until exported to a new PDF.")
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(.secondary)
+                            .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: AppTheme.Spacing.sm) {
                             pageStudioSplitMenu(draft: draft)
@@ -125,6 +126,20 @@ struct PDFPageStudioView: View {
                             Spacer(minLength: 0)
                             pageStudioExportButton(draft: draft)
                         }
+                    }
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                        Text("\(draft.pages.count) page(s) in workspace • Non-destructive draft until exported to a new PDF.")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        PDFFlowLayout(horizontalSpacing: AppTheme.Spacing.sm, verticalSpacing: AppTheme.Spacing.xs) {
+                            pageStudioSplitMenu(draft: draft)
+                            pageStudioExtractButton(draft: draft)
+                            pageStudioExportButton(draft: draft)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
@@ -212,134 +227,163 @@ struct PDFPageStudioView: View {
 
     @ViewBuilder
     private func selectionToolbar(for url: URL, draft: PDFPageWorkspaceDraft) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: AppTheme.Spacing.xs) {
-                Text("Select:")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: true, vertical: false)
-                Button("All") { selectedPageIDs = Set(draft.pages.map(\.id)) }.buttonStyle(.bordered).controlSize(.small).fixedSize(horizontal: true, vertical: false)
-                Button("Odd") {
-                    selectedPageIDs = Set(draft.pages.enumerated().compactMap { ($0.offset + 1) % 2 == 1 ? $0.element.id : nil })
-                }.buttonStyle(.bordered).controlSize(.small).fixedSize(horizontal: true, vertical: false)
-                Button("Even") {
-                    selectedPageIDs = Set(draft.pages.enumerated().compactMap { ($0.offset + 1) % 2 == 0 ? $0.element.id : nil })
-                }.buttonStyle(.bordered).controlSize(.small).fixedSize(horizontal: true, vertical: false)
-                Button("None") { selectedPageIDs.removeAll() }.buttonStyle(.bordered).controlSize(.small).fixedSize(horizontal: true, vertical: false)
-                Button("Range...") { showRangePopover = true }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .popover(isPresented: $showRangePopover) {
-                        VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                            Text("Select Page Range")
-                                .font(AppTheme.Typography.cardTitle)
-                            TextField("e.g. 1-3, 5", text: $rangeSelectionInput)
-                                .textFieldStyle(.roundedBorder)
-                                .frame(width: 180)
-                            HStack {
-                                Spacer()
-                                Button("Select") {
-                                    let nums = Set(PageRangeParser.parse(rangeSelectionInput, maxPages: draft.pages.count))
-                                    selectedPageIDs = Set(draft.pages.enumerated().compactMap { nums.contains($0.offset + 1) ? $0.element.id : nil })
-                                    showRangePopover = false
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.small)
+        PDFFlowLayout(horizontalSpacing: AppTheme.Spacing.xs, verticalSpacing: AppTheme.Spacing.xs) {
+            Text("Select:")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: true, vertical: false)
+            Button("All") { selectedPageIDs = Set(draft.pages.map(\.id)) }.buttonStyle(.bordered).controlSize(.small).fixedSize(horizontal: true, vertical: false)
+            Button("Odd") {
+                selectedPageIDs = Set(draft.pages.enumerated().compactMap { ($0.offset + 1) % 2 == 1 ? $0.element.id : nil })
+            }.buttonStyle(.bordered).controlSize(.small).fixedSize(horizontal: true, vertical: false)
+            Button("Even") {
+                selectedPageIDs = Set(draft.pages.enumerated().compactMap { ($0.offset + 1) % 2 == 0 ? $0.element.id : nil })
+            }.buttonStyle(.bordered).controlSize(.small).fixedSize(horizontal: true, vertical: false)
+            Button("None") { selectedPageIDs.removeAll() }.buttonStyle(.bordered).controlSize(.small).fixedSize(horizontal: true, vertical: false)
+            Button("Range...") { showRangePopover = true }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+                .popover(isPresented: $showRangePopover) {
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                        Text("Select Page Range")
+                            .font(AppTheme.Typography.cardTitle)
+                        TextField("e.g. 1-3, 5", text: $rangeSelectionInput)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 180)
+                        HStack {
+                            Spacer()
+                            Button("Select") {
+                                let nums = Set(PageRangeParser.parse(rangeSelectionInput, maxPages: draft.pages.count))
+                                selectedPageIDs = Set(draft.pages.enumerated().compactMap { nums.contains($0.offset + 1) ? $0.element.id : nil })
+                                showRangePopover = false
                             }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
                         }
-                        .padding(AppTheme.Spacing.md)
                     }
-
-                if !selectedPageIDs.isEmpty {
-                    Text("\(selectedPageIDs.count) selected")
-                        .font(AppTheme.Typography.badge)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(AppTheme.Colors.accentTint)
-                        .clipShape(Capsule())
+                    .padding(AppTheme.Spacing.md)
                 }
+
+            if !selectedPageIDs.isEmpty {
+                Text("\(selectedPageIDs.count) selected")
+                    .font(AppTheme.Typography.badge)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(AppTheme.Colors.accentTint)
+                    .clipShape(Capsule())
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
     private func operationsToolbar(for url: URL, draft: PDFPageWorkspaceDraft) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: AppTheme.Spacing.xs) {
-                Button { shiftSelected(offset: -1, for: url) } label: {
-                    Label("Move Left", systemImage: "arrow.left")
-                }
-                .disabled(selectedPageIDs.isEmpty)
-
-                Button { shiftSelected(offset: 1, for: url) } label: {
-                    Label("Move Right", systemImage: "arrow.right")
-                }
-                .disabled(selectedPageIDs.isEmpty)
-
+                operationsMoveButtons(for: url)
                 AppDivider().frame(height: 18)
-
-                Button { rotateSelected(delta: 270, for: url) } label: {
-                    Label("Rotate Left", systemImage: "rotate.left")
-                }
-                .disabled(draft.pages.isEmpty)
-
-                Button { rotateSelected(delta: 90, for: url) } label: {
-                    Label("Rotate Right", systemImage: "rotate.right")
-                }
-                .disabled(draft.pages.isEmpty)
-
-                Button { duplicateSelected(for: url) } label: {
-                    Label("Duplicate", systemImage: "plus.square.on.square")
-                }
-                .disabled(selectedPageIDs.isEmpty)
-
-                Button(role: .destructive) { deleteSelected(for: url) } label: {
-                    Label("Delete", systemImage: "trash")
-                }
-                .disabled(selectedPageIDs.isEmpty || selectedPageIDs.count >= draft.pages.count)
-
+                operationsEditButtons(for: url, draft: draft)
                 AppDivider().frame(height: 18)
-
-                Button {
-                    cropDraftRect = firstSelectedCrop(in: draft) ?? .fullPage
-                    cropApplyAll = selectedPageIDs.isEmpty
-                    showCropSheet = true
-                } label: {
-                    Label("Crop", systemImage: "crop")
-                }
-                .disabled(draft.pages.isEmpty)
-
-                Button {
-                    resizeApplyAll = selectedPageIDs.isEmpty
-                    showResizeSheet = true
-                } label: {
-                    Label("Page Size", systemImage: "rectangle.arrowtriangle.2.inward")
-                }
-                .disabled(draft.pages.isEmpty)
-
-                Button {
-                    insertPosition = draft.pages.count + 1
-                    insertSourceURL = nil
-                    insertPageRange = ""
-                    showInsertSheet = true
-                } label: {
-                    Label("Insert PDF...", systemImage: "doc.badge.plus")
-                }
-                .disabled(draft.pages.isEmpty)
-
-                Button {
-                    resetDraft(for: url)
-                } label: {
-                    Label("Reset", systemImage: "arrow.counterclockwise")
-                }
-                .disabled(draft.pages.isEmpty)
+                operationsTransformButtons(for: url, draft: draft)
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+
+            PDFFlowLayout(horizontalSpacing: AppTheme.Spacing.xs, verticalSpacing: AppTheme.Spacing.xs) {
+                operationsMoveButtons(for: url)
+                operationsEditButtons(for: url, draft: draft)
+                operationsTransformButtons(for: url, draft: draft)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    @ViewBuilder
+    private func operationsMoveButtons(for url: URL) -> some View {
+        Button { shiftSelected(offset: -1, for: url) } label: {
+            Label("Move Left", systemImage: "arrow.left")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(selectedPageIDs.isEmpty)
+
+        Button { shiftSelected(offset: 1, for: url) } label: {
+            Label("Move Right", systemImage: "arrow.right")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(selectedPageIDs.isEmpty)
+    }
+
+    @ViewBuilder
+    private func operationsEditButtons(for url: URL, draft: PDFPageWorkspaceDraft) -> some View {
+        Button { rotateSelected(delta: 270, for: url) } label: {
+            Label("Rotate Left", systemImage: "rotate.left")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(draft.pages.isEmpty)
+
+        Button { rotateSelected(delta: 90, for: url) } label: {
+            Label("Rotate Right", systemImage: "rotate.right")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(draft.pages.isEmpty)
+
+        Button { duplicateSelected(for: url) } label: {
+            Label("Duplicate", systemImage: "plus.square.on.square")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(selectedPageIDs.isEmpty)
+
+        Button(role: .destructive) { deleteSelected(for: url) } label: {
+            Label("Delete", systemImage: "trash")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(selectedPageIDs.isEmpty || selectedPageIDs.count >= draft.pages.count)
+    }
+
+    @ViewBuilder
+    private func operationsTransformButtons(for url: URL, draft: PDFPageWorkspaceDraft) -> some View {
+        Button {
+            cropDraftRect = firstSelectedCrop(in: draft) ?? .fullPage
+            cropApplyAll = selectedPageIDs.isEmpty
+            showCropSheet = true
+        } label: {
+            Label("Crop", systemImage: "crop")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(draft.pages.isEmpty)
+
+        Button {
+            resizeApplyAll = selectedPageIDs.isEmpty
+            showResizeSheet = true
+        } label: {
+            Label("Page Size", systemImage: "rectangle.arrowtriangle.2.inward")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(draft.pages.isEmpty)
+
+        Button {
+            insertPosition = draft.pages.count + 1
+            insertSourceURL = nil
+            insertPageRange = ""
+            showInsertSheet = true
+        } label: {
+            Label("Insert PDF...", systemImage: "doc.badge.plus")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(draft.pages.isEmpty)
+
+        Button {
+            resetDraft(for: url)
+        } label: {
+            Label("Reset", systemImage: "arrow.counterclockwise")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(draft.pages.isEmpty)
     }
 
     // MARK: - Sheets

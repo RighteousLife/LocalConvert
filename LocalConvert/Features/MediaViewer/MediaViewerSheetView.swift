@@ -235,7 +235,7 @@ struct MediaViewerSheetView: View {
                 .padding(AppTheme.Spacing.xl)
                 .background(
                     RoundedRectangle(cornerRadius: AppTheme.Radius.xl)
-                        .fill(isDropTargeted ? AppTheme.Colors.accentTint.opacity(0.45) : AppTheme.Colors.cardBackground.opacity(0.75))
+                        .fill(isDropTargeted ? AppTheme.Colors.accentTint.opacity(0.45) : AppTheme.Colors.cardBackground)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: AppTheme.Radius.xl)
@@ -345,8 +345,8 @@ struct MediaViewerSheetView: View {
                 Text(subtitle)
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: AppTheme.Spacing.sm)

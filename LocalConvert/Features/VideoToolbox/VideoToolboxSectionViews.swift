@@ -68,17 +68,20 @@ struct VideoCompressSectionView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             AppCard(title: "Compression Settings", icon: "slider.horizontal.3") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    labeledPicker(title: "Encoder", wide: detailWidth >= 520) {
-                        Picker("Encoder", selection: $codec) {
-                            ForEach(availableCodecs) { item in
-                                Text(item.localizedTitle).tag(item)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
+                    let pickerWidth = videoPickerWidth(for: detailWidth)
+
+                    videoLabeledControl(title: "Encoder", wide: detailWidth >= 520) {
+                        SettingsPopUpPicker(
+                            selection: $codec,
+                            options: availableCodecs.map {
+                                SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+                            },
+                            width: pickerWidth,
+                            accessibilityLabel: String(localized: "Encoder")
+                        )
                     }
 
-                    labeledPicker(title: "Rate Control", wide: detailWidth >= 520) {
+                    videoLabeledControl(title: "Rate Control", wide: detailWidth >= 520) {
                         Picker("Rate Control", selection: $rateMode) {
                             ForEach(VideoCompressRateMode.allCases) { item in
                                 Text(item.localizedTitle).tag(item)
@@ -90,40 +93,39 @@ struct VideoCompressSectionView: View {
                     }
 
                     if rateMode == .targetSizeMB {
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text("Target Size (MB)")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                            Slider(value: $targetSizeMB, in: 2...500, step: 1)
-                            Text("\(Int(targetSizeMB)) MB")
-                                .font(AppTheme.Typography.monoCaption)
-                                .frame(minWidth: 58, alignment: .trailing)
-                        }
+                        videoSliderRow(
+                            title: "Target Size (MB)",
+                            wide: detailWidth >= 520,
+                            value: $targetSizeMB,
+                            range: 2...500,
+                            step: 1,
+                            formatted: "\(Int(targetSizeMB)) MB"
+                        )
                         if let est = estimatedBitrateText {
                             Text(est)
                                 .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                         }
                     } else {
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text("Quality")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                            Slider(value: $qualityPercent, in: 25...95, step: 1)
-                            Text("\(Int(qualityPercent))%")
-                                .font(AppTheme.Typography.monoCaption)
-                                .frame(minWidth: 44, alignment: .trailing)
-                        }
+                        videoSliderRow(
+                            title: "Quality",
+                            wide: detailWidth >= 520,
+                            value: $qualityPercent,
+                            range: 25...95,
+                            step: 1,
+                            formatted: "\(Int(qualityPercent))%"
+                        )
                     }
 
-                    labeledPicker(title: "Max Resolution", wide: detailWidth >= 520) {
-                        Picker("Max Resolution", selection: $resolution) {
-                            ForEach(VideoResolutionPreset.allCases) { item in
-                                Text(item.localizedTitle).tag(item)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
+                    videoLabeledControl(title: "Max Resolution", wide: detailWidth >= 520) {
+                        SettingsPopUpPicker(
+                            selection: $resolution,
+                            options: VideoResolutionPreset.allCases.map {
+                                SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+                            },
+                            width: pickerWidth,
+                            accessibilityLabel: String(localized: "Max Resolution")
+                        )
                     }
                 }
             }
@@ -426,11 +428,12 @@ struct VideoMergeSectionView: View {
                     }
 
                     Toggle("Auto-normalize mismatched clips (re-encodes if codecs/sizes differ)", isOn: $normalizeIfMismatched)
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowTitle)
 
-                    labeledPicker(title: "Output Name", wide: detailWidth >= 520) {
+                    videoLabeledControl(title: "Output Name", wide: detailWidth >= 520) {
                         TextField("merged_video", text: $outputName)
                             .textFieldStyle(.roundedBorder)
+                            .frame(maxWidth: detailWidth >= 520 ? videoPickerWidth(for: detailWidth) : .infinity)
                     }
                 }
             }
@@ -489,7 +492,9 @@ struct VideoGIFWebPSectionView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             AppCard(title: "Animation Export", icon: "sparkles.rectangle.stack") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    labeledPicker(title: "Format", wide: detailWidth >= 520) {
+                    let pickerWidth = videoPickerWidth(for: detailWidth)
+
+                    videoLabeledControl(title: "Format", wide: detailWidth >= 520) {
                         Picker("Format", selection: $format) {
                             ForEach(VideoAnimationFormat.allCases) { item in
                                 Text(item.localizedTitle).tag(item)
@@ -500,61 +505,69 @@ struct VideoGIFWebPSectionView: View {
                         .fixedSize(horizontal: true, vertical: false)
                     }
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text("Frame Rate (FPS)")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                        Slider(value: $fps, in: 10...30, step: 1)
-                        Text("\(Int(fps)) fps")
-                            .font(AppTheme.Typography.monoCaption)
-                            .frame(minWidth: 52, alignment: .trailing)
-                    }
+                    videoSliderRow(
+                        title: "Frame Rate (FPS)",
+                        wide: detailWidth >= 520,
+                        value: $fps,
+                        range: 10...30,
+                        step: 1,
+                        formatted: "\(Int(fps)) fps"
+                    )
 
-                    labeledPicker(title: "Width Scale", wide: detailWidth >= 520) {
-                        Picker("Width Scale", selection: $maxWidth) {
-                            Text("320 px").tag(320)
-                            Text("480 px").tag(480)
-                            Text("640 px").tag(640)
-                            Text("960 px").tag(960)
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
+                    videoLabeledControl(title: "Width Scale", wide: detailWidth >= 520) {
+                        SettingsPopUpPicker(
+                            selection: $maxWidth,
+                            options: [
+                                SettingsPopUpOption(value: 320, title: "320 px"),
+                                SettingsPopUpOption(value: 480, title: "480 px"),
+                                SettingsPopUpOption(value: 640, title: "640 px"),
+                                SettingsPopUpOption(value: 960, title: "960 px")
+                            ],
+                            width: pickerWidth,
+                            accessibilityLabel: String(localized: "Width Scale")
+                        )
                     }
 
                     if format == .gif {
-                        labeledPicker(title: "Palette Dithering", wide: detailWidth >= 520) {
-                            Picker("Palette Dithering", selection: $ditherMode) {
-                                ForEach(VideoGIFDitherMode.allCases) { item in
-                                    Text(item.localizedTitle).tag(item)
-                                }
-                            }
-                            .labelsHidden()
-                            .pickerStyle(.menu)
+                        videoLabeledControl(title: "Palette Dithering", wide: detailWidth >= 520) {
+                            SettingsPopUpPicker(
+                                selection: $ditherMode,
+                                options: VideoGIFDitherMode.allCases.map {
+                                    SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+                                },
+                                width: pickerWidth,
+                                accessibilityLabel: String(localized: "Palette Dithering")
+                            )
                         }
                     } else {
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text("WebP Quality")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                            Slider(value: $webpQuality, in: 35...100, step: 1)
-                            Text("\(Int(webpQuality))%")
-                                .font(AppTheme.Typography.monoCaption)
-                                .frame(minWidth: 44, alignment: .trailing)
-                        }
+                        videoSliderRow(
+                            title: "WebP Quality",
+                            wide: detailWidth >= 520,
+                            value: Binding(
+                                get: { Double(webpQuality) },
+                                set: { webpQuality = Float($0) }
+                            ),
+                            range: 35...100,
+                            step: 1,
+                            formatted: "\(Int(webpQuality))%"
+                        )
                     }
 
-                    labeledPicker(title: "Looping", wide: detailWidth >= 520) {
-                        Picker("Looping", selection: $loopCount) {
-                            Text("Infinite Loop").tag(0)
-                            Text("Play Once").tag(1)
-                            Text("Loop 3×").tag(3)
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
+                    videoLabeledControl(title: "Looping", wide: detailWidth >= 520) {
+                        SettingsPopUpPicker(
+                            selection: $loopCount,
+                            options: [
+                                SettingsPopUpOption(value: 0, title: String(localized: "Infinite Loop")),
+                                SettingsPopUpOption(value: 1, title: String(localized: "Play Once")),
+                                SettingsPopUpOption(value: 3, title: String(localized: "Loop 3×"))
+                            ],
+                            width: pickerWidth,
+                            accessibilityLabel: String(localized: "Looping")
+                        )
                     }
 
                     Toggle("Trim Clip Range (Seconds)", isOn: $useTrimRange)
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowTitle)
 
                     if useTrimRange {
                         HStack(spacing: AppTheme.Spacing.sm) {
@@ -626,19 +639,22 @@ struct VideoAudioTrackSectionView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             AppCard(title: "Audio Track Operations", icon: "waveform.badge.minus") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    labeledPicker(title: "Operation", wide: detailWidth >= 520) {
-                        Picker("Operation", selection: $action) {
-                            ForEach(VideoAudioTrackAction.allCases) { item in
-                                Text(item.localizedTitle).tag(item)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
+                    let pickerWidth = videoPickerWidth(for: detailWidth)
+
+                    videoLabeledControl(title: "Operation", wide: detailWidth >= 520) {
+                        SettingsPopUpPicker(
+                            selection: $action,
+                            options: VideoAudioTrackAction.allCases.map {
+                                SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+                            },
+                            width: pickerWidth,
+                            accessibilityLabel: String(localized: "Operation")
+                        )
                     }
 
                     switch action {
                     case .extract:
-                        labeledPicker(title: "Audio Format", wide: detailWidth >= 520) {
+                        videoLabeledControl(title: "Audio Format", wide: detailWidth >= 520) {
                             Picker("Audio Format", selection: $extractFormat) {
                                 ForEach(VideoToolboxAudioExportFormat.allCases) { item in
                                     Text(item.rawValue).tag(item)
@@ -672,18 +688,19 @@ struct VideoAudioTrackSectionView: View {
                             Spacer(minLength: 0)
                         }
 
-                        labeledPicker(title: "Duration Handling", wide: detailWidth >= 520) {
-                            Picker("Duration Handling", selection: $replaceTiming) {
-                                ForEach(VideoReplaceAudioTiming.allCases) { item in
-                                    Text(item.localizedTitle).tag(item)
-                                }
-                            }
-                            .labelsHidden()
-                            .pickerStyle(.menu)
+                        videoLabeledControl(title: "Duration Handling", wide: detailWidth >= 520) {
+                            SettingsPopUpPicker(
+                                selection: $replaceTiming,
+                                options: VideoReplaceAudioTiming.allCases.map {
+                                    SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+                                },
+                                width: pickerWidth,
+                                accessibilityLabel: String(localized: "Duration Handling")
+                            )
                         }
 
                         Toggle("Mix with original video audio", isOn: $mixWithOriginal)
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowTitle)
                     }
                 }
             }
@@ -756,17 +773,20 @@ struct VideoFrameCaptureSectionView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             AppCard(title: "Frame Capture", icon: "camera.metering.center.weighted") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    labeledPicker(title: "Capture Mode", wide: detailWidth >= 520) {
-                        Picker("Capture Mode", selection: $mode) {
-                            ForEach(VideoFrameCaptureMode.allCases) { item in
-                                Text(item.localizedTitle).tag(item)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
+                    let pickerWidth = videoPickerWidth(for: detailWidth)
+
+                    videoLabeledControl(title: "Capture Mode", wide: detailWidth >= 520) {
+                        SettingsPopUpPicker(
+                            selection: $mode,
+                            options: VideoFrameCaptureMode.allCases.map {
+                                SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+                            },
+                            width: pickerWidth,
+                            accessibilityLabel: String(localized: "Capture Mode")
+                        )
                     }
 
-                    labeledPicker(title: "Image Format", wide: detailWidth >= 520) {
+                    videoLabeledControl(title: "Image Format", wide: detailWidth >= 520) {
                         Picker("Image Format", selection: $format) {
                             ForEach(VideoFrameCaptureFormat.allCases) { item in
                                 Text(item.rawValue).tag(item)
@@ -779,53 +799,80 @@ struct VideoFrameCaptureSectionView: View {
 
                     switch mode {
                     case .singleFrame:
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text("Timestamp")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                            Slider(value: $timestampSeconds, in: 0...maxDuration)
-                                .onChange(of: timestampSeconds) { _, newVal in
-                                    timecodeText = VideoSubtitleEngine.formatVTTTimestamp(newVal)
-                                }
-                            TextField("00:00:00.000", text: $timecodeText)
-                                .textFieldStyle(.roundedBorder)
-                                .font(AppTheme.Typography.monoCaption)
-                                .frame(width: 104)
-                                .onSubmit {
-                                    if let parsed = VideoSubtitleEngine.parseTimestamp(timecodeText) {
-                                        timestampSeconds = min(maxDuration, max(0, parsed))
+                        if detailWidth >= 520 {
+                            HStack(spacing: AppTheme.Spacing.sm) {
+                                Text("Timestamp")
+                                    .font(AppTheme.Typography.rowTitle)
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                    .frame(width: 148, alignment: .leading)
+                                Slider(value: $timestampSeconds, in: 0...maxDuration)
+                                    .onChange(of: timestampSeconds) { _, newVal in
+                                        timecodeText = VideoSubtitleEngine.formatVTTTimestamp(newVal)
                                     }
+                                TextField("00:00:00.000", text: $timecodeText)
+                                    .textFieldStyle(.roundedBorder)
+                                    .font(AppTheme.Typography.monoCaption)
+                                    .frame(width: 104)
+                                    .onSubmit {
+                                        if let parsed = VideoSubtitleEngine.parseTimestamp(timecodeText) {
+                                            timestampSeconds = min(maxDuration, max(0, parsed))
+                                        }
+                                    }
+                            }
+                        } else {
+                            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                                HStack {
+                                    Text("Timestamp")
+                                        .font(AppTheme.Typography.rowTitle)
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(1)
+                                    Spacer(minLength: 0)
+                                    TextField("00:00:00.000", text: $timecodeText)
+                                        .textFieldStyle(.roundedBorder)
+                                        .font(AppTheme.Typography.monoCaption)
+                                        .frame(width: 104)
+                                        .onSubmit {
+                                            if let parsed = VideoSubtitleEngine.parseTimestamp(timecodeText) {
+                                                timestampSeconds = min(maxDuration, max(0, parsed))
+                                            }
+                                        }
                                 }
+                                Slider(value: $timestampSeconds, in: 0...maxDuration)
+                                    .onChange(of: timestampSeconds) { _, newVal in
+                                        timecodeText = VideoSubtitleEngine.formatVTTTimestamp(newVal)
+                                    }
+                            }
                         }
                     case .intervalBurst:
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text("Interval (seconds)")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
+                        videoLabeledControl(title: "Interval (seconds)", wide: detailWidth >= 520) {
                             TextField("2.0", value: $intervalSeconds, format: .number)
                                 .textFieldStyle(.roundedBorder)
-                                .frame(width: 72)
-                            Spacer(minLength: 0)
+                                .frame(width: 84)
                         }
                     case .contactSheet:
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text("Grid:")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                            Picker("Columns", selection: $contactColumns) {
-                                Text("3 Columns").tag(3)
-                                Text("4 Columns").tag(4)
+                        videoLabeledControl(title: "Grid", wide: detailWidth >= 520) {
+                            HStack(spacing: AppTheme.Spacing.sm) {
+                                SettingsPopUpPicker(
+                                    selection: $contactColumns,
+                                    options: [
+                                        SettingsPopUpOption(value: 3, title: String(localized: "3 Columns")),
+                                        SettingsPopUpOption(value: 4, title: String(localized: "4 Columns"))
+                                    ],
+                                    width: 114,
+                                    accessibilityLabel: String(localized: "Columns")
+                                )
+                                SettingsPopUpPicker(
+                                    selection: $contactRows,
+                                    options: [
+                                        SettingsPopUpOption(value: 2, title: String(localized: "2 Rows")),
+                                        SettingsPopUpOption(value: 3, title: String(localized: "3 Rows")),
+                                        SettingsPopUpOption(value: 4, title: String(localized: "4 Rows"))
+                                    ],
+                                    width: 114,
+                                    accessibilityLabel: String(localized: "Rows")
+                                )
                             }
-                            .labelsHidden()
-                            .pickerStyle(.menu)
-                            Picker("Rows", selection: $contactRows) {
-                                Text("2 Rows").tag(2)
-                                Text("3 Rows").tag(3)
-                                Text("4 Rows").tag(4)
-                            }
-                            .labelsHidden()
-                            .pickerStyle(.menu)
-                            Spacer(minLength: 0)
                         }
                     }
                 }
@@ -863,28 +910,89 @@ struct VideoFrameCaptureSectionView: View {
     }
 }
 
-// MARK: - Responsive Form Helper
+// MARK: - Shared Responsive Form Helpers
+
+func videoPickerWidth(for detailWidth: CGFloat) -> CGFloat {
+    detailWidth >= 520
+        ? AppTheme.Layout.settingsPickerWidth
+        : min(AppTheme.Layout.settingsPickerWidth, max(180, detailWidth - 68))
+}
 
 @ViewBuilder
-private func labeledPicker<Content: View>(
+func videoLabeledControl<Content: View>(
     title: LocalizedStringKey,
     wide: Bool,
     @ViewBuilder content: () -> Content
 ) -> some View {
     if wide {
-        HStack(spacing: AppTheme.Spacing.sm) {
+        HStack(alignment: .center, spacing: AppTheme.Spacing.md) {
             Text(title)
-                .font(AppTheme.Typography.caption)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: AppTheme.Spacing.xs)
+                .font(AppTheme.Typography.rowTitle)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            Spacer(minLength: AppTheme.Spacing.sm)
             content()
         }
+        .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
+    } else {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            Text(title)
+                .font(AppTheme.Typography.rowTitle)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            content()
+        }
+    }
+}
+
+@ViewBuilder
+func videoSliderRow(
+    title: LocalizedStringKey,
+    wide: Bool,
+    value: Binding<Double>,
+    range: ClosedRange<Double>,
+    step: Double,
+    formatted: String,
+    valueWidth: CGFloat = 68,
+    accessibilityIdentifier: String? = nil
+) -> some View {
+    if wide {
+        HStack(spacing: AppTheme.Spacing.sm) {
+            Text(title)
+                .font(AppTheme.Typography.rowTitle)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .frame(width: 148, alignment: .leading)
+            if let accessibilityIdentifier {
+                Slider(value: value, in: range, step: step)
+                    .accessibilityIdentifier(accessibilityIdentifier)
+            } else {
+                Slider(value: value, in: range, step: step)
+            }
+            Text(formatted)
+                .font(AppTheme.Typography.monoCaption)
+                .foregroundStyle(.secondary)
+                .frame(minWidth: valueWidth, alignment: .trailing)
+        }
+        .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
     } else {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
-            Text(title)
-                .font(AppTheme.Typography.caption)
-                .foregroundStyle(.secondary)
-            content()
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Text(title)
+                    .font(AppTheme.Typography.rowTitle)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Text(formatted)
+                    .font(AppTheme.Typography.monoCaption)
+                    .foregroundStyle(.secondary)
+            }
+            if let accessibilityIdentifier {
+                Slider(value: value, in: range, step: step)
+                    .accessibilityIdentifier(accessibilityIdentifier)
+            } else {
+                Slider(value: value, in: range, step: step)
+            }
         }
     }
 }

@@ -677,13 +677,18 @@ struct ImageSVGOptimizerView: View {
                     Toggle("Strip Inkscape / Sodipodi Editor Attributes", isOn: $options.removeEditorNamespaces)
                     Toggle("Safe Whitespace Normalization", isOn: $options.collapseWhitespace)
 
-                    HStack {
-                        Text("Original: \(ByteCountFormatter.string(fromByteCount: res.originalBytes, countStyle: .file)) → Optimized: \(ByteCountFormatter.string(fromByteCount: res.optimizedBytes, countStyle: .file))")
-                            .font(AppTheme.Typography.monoCaption)
-                        Spacer()
-                        Button("Export Optimized SVG...") { exportOptimizedSVG(res) }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(res.blockedForSecurity || !rep.isValidXML)
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Text("Original: \(ByteCountFormatter.string(fromByteCount: res.originalBytes, countStyle: .file)) → Optimized: \(ByteCountFormatter.string(fromByteCount: res.optimizedBytes, countStyle: .file))")
+                                .font(AppTheme.Typography.monoCaption)
+                            Spacer()
+                            exportOptimizedSVGButton(res)
+                        }
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            Text("Original: \(ByteCountFormatter.string(fromByteCount: res.originalBytes, countStyle: .file)) → Optimized: \(ByteCountFormatter.string(fromByteCount: res.optimizedBytes, countStyle: .file))")
+                                .font(AppTheme.Typography.monoCaption)
+                            exportOptimizedSVGButton(res)
+                        }
                     }
 
                     if let statusText {
@@ -695,6 +700,13 @@ struct ImageSVGOptimizerView: View {
         .onAppear { runSVG() }
         .onChange(of: sourceURL) { _, _ in runSVG() }
         .onChange(of: options) { _, _ in runSVG() }
+    }
+
+    private func exportOptimizedSVGButton(_ res: SVGOptimizationResult) -> some View {
+        Button("Export Optimized SVG...") { exportOptimizedSVG(res) }
+            .buttonStyle(.borderedProminent)
+            .fixedSize()
+            .disabled(res.blockedForSecurity || !res.inspection.isValidXML)
     }
 
     private func stat(_ title: String, _ val: String) -> some View {

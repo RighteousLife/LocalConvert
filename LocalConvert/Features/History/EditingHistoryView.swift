@@ -190,8 +190,10 @@ struct EditingHistoryView: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil, alignment: .leading)
         .padding(.horizontal, isEmbeddedInWorkspace ? AppTheme.Spacing.xl : AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+        .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editingHistory.surfaceDescription")
     }
@@ -230,8 +232,10 @@ struct EditingHistoryView: View {
                 }
             }
         }
-        .padding(.horizontal, AppTheme.Spacing.lg)
+        .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil, alignment: .leading)
+        .padding(.horizontal, isEmbeddedInWorkspace ? AppTheme.Spacing.xl : AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.xs + 2)
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 
     @ViewBuilder
@@ -281,8 +285,8 @@ struct EditingHistoryView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .frame(maxWidth: 140)
             .fixedSize(horizontal: true, vertical: false)
+            .frame(maxWidth: 165)
             .disabled(!currentCanUndo || coordinator.isExecutingUndoRedo)
             .help("\(currentUndoButtonTitle) (⌘Z)")
             .accessibilityLabel(currentUndoButtonTitle)
@@ -297,8 +301,8 @@ struct EditingHistoryView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .frame(maxWidth: 140)
             .fixedSize(horizontal: true, vertical: false)
+            .frame(maxWidth: 165)
             .disabled(!currentCanRedo || coordinator.isExecutingUndoRedo)
             .help("\(currentRedoButtonTitle) (⇧⌘Z)")
             .accessibilityLabel(currentRedoButtonTitle)
@@ -329,8 +333,10 @@ struct EditingHistoryView: View {
                     )
                 }
             }
-            .padding(.horizontal, AppTheme.Spacing.lg)
+            .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil, alignment: .leading)
+            .padding(.horizontal, isEmbeddedInWorkspace ? AppTheme.Spacing.xl : AppTheme.Spacing.lg)
             .padding(.top, AppTheme.Spacing.xs + 2)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
     }
 
@@ -392,8 +398,10 @@ struct EditingHistoryView: View {
                         archivedBranchDisclosure(entries: archivedList)
                     }
                 }
-                .padding(.horizontal, AppTheme.Spacing.lg)
+                .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil, alignment: .leading)
+                .padding(.horizontal, isEmbeddedInWorkspace ? AppTheme.Spacing.xl : AppTheme.Spacing.lg)
                 .padding(.vertical, AppTheme.Spacing.sm + 2)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
         }
     }
@@ -424,8 +432,10 @@ struct EditingHistoryView: View {
                         archivedBranchDisclosure(entries: archivedList)
                     }
                 }
-                .padding(.horizontal, AppTheme.Spacing.lg)
+                .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil, alignment: .leading)
+                .padding(.horizontal, isEmbeddedInWorkspace ? AppTheme.Spacing.xl : AppTheme.Spacing.lg)
                 .padding(.vertical, AppTheme.Spacing.sm + 2)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
         }
     }
@@ -440,7 +450,7 @@ struct EditingHistoryView: View {
                     .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 360)
+                    .frame(maxWidth: isEmbeddedInWorkspace ? 460 : 380)
 
                 Text("⌘Z Undo · ⇧⌘Z Redo · ⌥⌘Z History")
                     .font(AppTheme.Typography.monoCaption)
@@ -521,10 +531,10 @@ struct EditingHistoryView: View {
             .accessibilityHint(helpText)
         }
         .padding(AppTheme.Spacing.cardInnerPadding)
-        .background(Color.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous))
+        .background(AppTheme.Colors.subtleSurface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07), lineWidth: 1)
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
         )
     }
 
@@ -668,11 +678,11 @@ struct EditingHistoryView: View {
         .padding(AppTheme.Spacing.cardInnerPadding)
         .background(
             isCurrentHead
-                ? Color.accentColor.opacity(0.07)
-                : Color.primary.opacity(isArchived ? 0.02 : 0.035),
+                ? AppTheme.Colors.accentTint
+                : (isArchived ? AppTheme.Colors.subtleSurface : AppTheme.Colors.cardBackground),
             in: RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous)
         )
-        .opacity(isUndone ? 0.72 : (isArchived ? 0.82 : 1.0))
+        .opacity(isUndone ? 0.78 : (isArchived ? 0.86 : 1.0))
         .overlay {
             if isUndone {
                 RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous)
@@ -683,7 +693,7 @@ struct EditingHistoryView: View {
             } else {
                 RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous)
                     .strokeBorder(
-                        isCurrentHead ? AppTheme.Colors.accent.opacity(0.45) : Color.primary.opacity(0.07),
+                        isCurrentHead ? AppTheme.Colors.accent.opacity(0.55) : AppTheme.Colors.cardBorder,
                         lineWidth: isCurrentHead ? 1.25 : 1
                     )
             }

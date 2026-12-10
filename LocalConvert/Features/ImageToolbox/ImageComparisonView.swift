@@ -114,7 +114,9 @@ struct ImageComparisonView: View {
                     AppInfoBanner(style: .info, message: note)
                 }
             }
+            .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
             .padding(AppTheme.Spacing.lg)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

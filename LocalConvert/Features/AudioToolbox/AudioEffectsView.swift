@@ -63,13 +63,14 @@ struct AudioEffectsView: View {
 
                     HStack {
                         Text("Playback Speed")
-                            .frame(width: 120, alignment: .leading)
+                            .font(AppTheme.Typography.rowTitle)
+                            .frame(width: 136, alignment: .leading)
                         Slider(value: $config.speedMultiplier, in: 0.25...4.0, step: 0.05)
                             .accessibilityLabel("Playback Speed")
                             .accessibilityValue(String(format: "%.2f times", config.speedMultiplier))
                         Text(String(format: "%.2f×", config.speedMultiplier))
                             .font(AppTheme.Typography.monoCaption)
-                            .frame(width: 48, alignment: .trailing)
+                            .frame(width: 72, alignment: .trailing)
                     }
 
                     ViewThatFits(in: .horizontal) {
@@ -190,22 +191,24 @@ struct AudioEffectsView: View {
                     ForEach($config.eqBands) { $band in
                         HStack {
                             Text(band.label)
-                                .font(AppTheme.Typography.rowSubtitle)
-                                .frame(width: 145, alignment: .leading)
+                                .font(AppTheme.Typography.rowTitle)
+                                .frame(width: 136, alignment: .leading)
+                                .lineLimit(1)
                             Slider(value: $band.gainDB, in: -12...12, step: 0.5)
                             Text(String(format: "%+.1f dB", band.gainDB))
                                 .font(AppTheme.Typography.monoCaption)
-                                .frame(width: 58, alignment: .trailing)
+                                .frame(width: 72, alignment: .trailing)
                         }
                     }
 
                     AppDivider()
 
-                    HStack(spacing: 16) {
+                    HStack(spacing: 12) {
                         Toggle("High-Pass Filter", isOn: Binding(
                             get: { config.highPassHz != nil },
                             set: { config.highPassHz = $0 ? 80.0 : nil }
                         ))
+                        .frame(width: 136, alignment: .leading)
                         if let hp = config.highPassHz {
                             Slider(
                                 value: Binding(
@@ -217,15 +220,16 @@ struct AudioEffectsView: View {
                             )
                             Text("\(Int(hp)) Hz")
                                 .font(AppTheme.Typography.monoCaption)
-                                .frame(width: 56, alignment: .trailing)
+                                .frame(width: 72, alignment: .trailing)
                         }
                     }
 
-                    HStack(spacing: 16) {
+                    HStack(spacing: 12) {
                         Toggle("Low-Pass Filter", isOn: Binding(
                             get: { config.lowPassHz != nil },
                             set: { config.lowPassHz = $0 ? 12000.0 : nil }
                         ))
+                        .frame(width: 136, alignment: .leading)
                         if let lp = config.lowPassHz {
                             Slider(
                                 value: Binding(
@@ -237,7 +241,7 @@ struct AudioEffectsView: View {
                             )
                             Text("\(Int(lp)) Hz")
                                 .font(AppTheme.Typography.monoCaption)
-                                .frame(width: 64, alignment: .trailing)
+                                .frame(width: 72, alignment: .trailing)
                         }
                     }
                 }
@@ -247,15 +251,30 @@ struct AudioEffectsView: View {
             AppCard(title: "Noise Reduction, Dynamics, Loudness & Stereo", icon: "sparkles") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm + 2) {
                     // Noise Reduction (FFmpeg afftdn + adeclick)
-                    HStack {
-                        Text("Noise Reduction (FFT)")
-                            .frame(width: 155, alignment: .leading)
-                        Picker("", selection: $config.noiseReduction) {
-                            ForEach(AudioNoiseReductionLevel.allCases) { level in
-                                Text(LocalizedStringKey(level.rawValue)).tag(level)
-                            }
+                    let noiseSegmentedPicker = Picker("", selection: $config.noiseReduction) {
+                        ForEach(AudioNoiseReductionLevel.allCases) { level in
+                            Text(LocalizedStringKey(level.rawValue)).tag(level)
                         }
-                        .pickerStyle(.segmented)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .fixedSize(horizontal: true, vertical: false)
+
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Text("Noise Reduction (FFT)")
+                                .font(AppTheme.Typography.rowTitle)
+                                .frame(width: 136, alignment: .leading)
+                                .lineLimit(1)
+                            noiseSegmentedPicker
+                            Spacer(minLength: 0)
+                        }
+
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            Text("Noise Reduction (FFT)")
+                                .font(AppTheme.Typography.rowTitle)
+                            noiseSegmentedPicker
+                        }
                     }
 
                     Toggle("De-Click / Impulse Removal", isOn: $config.declickEnabled)
@@ -266,7 +285,7 @@ struct AudioEffectsView: View {
                     ViewThatFits(in: .horizontal) {
                         HStack {
                             Toggle("Compressor", isOn: $config.compressorEnabled)
-                                .frame(width: 120, alignment: .leading)
+                                .frame(width: 136, alignment: .leading)
                             if config.compressorEnabled {
                                 Text("Thresh \(Int(config.compressorThresholdDB)) dB")
                                     .font(AppTheme.Typography.monoCaption)
@@ -300,49 +319,76 @@ struct AudioEffectsView: View {
                         }
                     }
 
-                    HStack {
-                        Toggle("Peak Limiter", isOn: $config.limiterEnabled)
-                            .frame(width: 120, alignment: .leading)
-                        if config.limiterEnabled {
-                            Text("Ceiling \(String(format: "%.1f dB", config.limiterCeilingDB))")
-                                .font(AppTheme.Typography.monoCaption)
-                            Slider(value: $config.limiterCeilingDB, in: -6.0...(-0.1), step: 0.1)
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Toggle("Peak Limiter", isOn: $config.limiterEnabled)
+                                .frame(width: 136, alignment: .leading)
+                            if config.limiterEnabled {
+                                Text("Ceiling \(String(format: "%.1f dB", config.limiterCeilingDB))")
+                                    .font(AppTheme.Typography.monoCaption)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                Slider(value: $config.limiterCeilingDB, in: -6.0...(-0.1), step: 0.1)
+                            }
+                        }
+
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            Toggle("Peak Limiter", isOn: $config.limiterEnabled)
+                            if config.limiterEnabled {
+                                HStack(spacing: 8) {
+                                    Text("Ceiling \(String(format: "%.1f dB", config.limiterCeilingDB))")
+                                        .font(AppTheme.Typography.monoCaption)
+                                        .fixedSize(horizontal: true, vertical: false)
+                                    Slider(value: $config.limiterCeilingDB, in: -6.0...(-0.1), step: 0.1)
+                                }
+                            }
                         }
                     }
 
                     AppDivider()
 
                     // Loudness Normalization
-                    HStack {
-                        Text("Normalization")
-                            .frame(width: 120, alignment: .leading)
-                        Picker("", selection: $config.normalizationMode) {
-                            ForEach(AudioNormalizationMode.allCases) { mode in
-                                Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+                    let normalizationPicker = SettingsPopUpPicker(
+                        selection: $config.normalizationMode,
+                        options: AudioNormalizationMode.allCases.map {
+                            SettingsPopUpOption(value: $0, title: String(localized: String.LocalizationValue($0.rawValue)))
+                        },
+                        width: 196,
+                        accessibilityLabel: String(localized: "Normalization")
+                    )
+
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Text("Normalization")
+                                .font(AppTheme.Typography.rowTitle)
+                                .frame(width: 136, alignment: .leading)
+                            normalizationPicker
+                            Spacer()
+                            if let url = primaryInputURL {
+                                inspectLoudnessButton(url: url)
                             }
                         }
-                        .labelsHidden()
-                        Spacer()
-                        if let url = primaryInputURL {
-                            Button {
-                                analyzeLoudness(url: url)
-                            } label: {
-                                if isAnalyzingLoudness {
-                                    ProgressView().controlSize(.small)
-                                } else {
-                                    Label("Inspect Loudness", systemImage: "waveform.and.magnifyingglass")
+
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            HStack {
+                                Text("Normalization")
+                                    .font(AppTheme.Typography.rowTitle)
+                                Spacer(minLength: AppTheme.Spacing.sm)
+                                normalizationPicker
+                            }
+                            if let url = primaryInputURL {
+                                HStack {
+                                    Spacer(minLength: 0)
+                                    inspectLoudnessButton(url: url)
                                 }
                             }
-                            .controlSize(.small)
-                            .disabled(isAnalyzingLoudness)
                         }
                     }
 
                     if config.normalizationMode == .ebuR128 {
                         HStack {
                             Text("Target Loudness")
-                                .font(AppTheme.Typography.rowSubtitle)
-                                .frame(width: 120, alignment: .leading)
+                                .font(AppTheme.Typography.rowTitle)
+                                .frame(width: 136, alignment: .leading)
                             Slider(value: $config.targetLUFS, in: -24...(-9), step: 0.5)
                                 .accessibilityLabel("Target Loudness")
                                 .accessibilityValue(String(format: "%.1f LUFS", config.targetLUFS))
@@ -352,8 +398,8 @@ struct AudioEffectsView: View {
                         }
                         HStack {
                             Text("True Peak Ceiling")
-                                .font(AppTheme.Typography.rowSubtitle)
-                                .frame(width: 120, alignment: .leading)
+                                .font(AppTheme.Typography.rowTitle)
+                                .frame(width: 136, alignment: .leading)
                             Slider(value: $config.targetTruePeakDB, in: -4...0, step: 0.5)
                                 .accessibilityLabel("True Peak Ceiling")
                                 .accessibilityValue(String(format: "%.1f decibels true peak", config.targetTruePeakDB))
@@ -364,8 +410,8 @@ struct AudioEffectsView: View {
                     } else if config.normalizationMode == .peak {
                         HStack {
                             Text("Target Peak")
-                                .font(AppTheme.Typography.rowSubtitle)
-                                .frame(width: 120, alignment: .leading)
+                                .font(AppTheme.Typography.rowTitle)
+                                .frame(width: 136, alignment: .leading)
                             Slider(value: $config.peakNormalizeTargetDB, in: -6...0, step: 0.5)
                                 .accessibilityLabel("Target Peak")
                                 .accessibilityValue(String(format: "%.1f dBFS", config.peakNormalizeTargetDB))
@@ -480,6 +526,23 @@ struct AudioEffectsView: View {
     }
 
     @ViewBuilder
+    private func inspectLoudnessButton(url: URL) -> some View {
+        Button {
+            analyzeLoudness(url: url)
+        } label: {
+            if isAnalyzingLoudness {
+                ProgressView().controlSize(.small)
+            } else {
+                Label("Inspect Loudness", systemImage: "waveform.and.magnifyingglass")
+                    .lineLimit(1)
+            }
+        }
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(isAnalyzingLoudness)
+    }
+
+    @ViewBuilder
     private func sliderRow(
         title: String,
         value: Binding<Double>,
@@ -489,13 +552,15 @@ struct AudioEffectsView: View {
     ) -> some View {
         HStack {
             Text(title)
-                .frame(width: 120, alignment: .leading)
+                .font(AppTheme.Typography.rowTitle)
+                .frame(width: 136, alignment: .leading)
+                .lineLimit(1)
             Slider(value: value, in: range, step: step)
                 .accessibilityLabel(title)
                 .accessibilityValue(formatted)
             Text(formatted)
                 .font(AppTheme.Typography.monoCaption)
-                .frame(width: 68, alignment: .trailing)
+                .frame(width: 72, alignment: .trailing)
         }
     }
 

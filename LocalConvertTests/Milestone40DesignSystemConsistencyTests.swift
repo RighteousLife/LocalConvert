@@ -24,6 +24,7 @@ final class Milestone40DesignSystemConsistencyTests: XCTestCase {
         OutputReservationCoordinator.clearReservedOutputURLs()
         AppStoragePaths.clearTestOverrides()
         AppState.shared = previousAppState
+        try? await Task.sleep(for: .milliseconds(150))
         if let sandbox {
             if case .failure(let error) = sandbox.cleanup() {
                 XCTFail("TestSandbox cleanup failed: \(error.localizedDescription)")

@@ -70,29 +70,50 @@ struct ImageColorAdjustmentsView: View {
 
     private var headerControls: some View {
         AppCard(padding: AppTheme.Spacing.md) {
-            HStack(spacing: AppTheme.Spacing.md) {
-                Toggle("Enable Color & Tone Adjustments", isOn: $config.colorAdjustments.isEnabled)
-                    .fontWeight(.medium)
-                    .help("Temporarily bypass all color and tone edits for quick A/B visual comparison")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.md) {
+                    Toggle("Enable Color & Tone Adjustments", isOn: $config.colorAdjustments.isEnabled)
+                        .fontWeight(.medium)
+                        .help("Temporarily bypass all color and tone edits for quick A/B visual comparison")
 
-                Spacer(minLength: AppTheme.Spacing.sm)
+                    Spacer(minLength: AppTheme.Spacing.sm)
 
-                if config.colorAdjustments.hasActiveAdjustments {
-                    AppStatusBadge(text: "Active", tint: AppTheme.Colors.accent)
-                }
-
-                Button("Reset Color & Light") {
-                    store.updateConfig(for: url, explicitType: .imageConfigEdit, explicitTitle: "Reset Color & Light") {
-                        $0.colorAdjustments.resetAll()
+                    if config.colorAdjustments.hasActiveAdjustments {
+                        AppStatusBadge(text: "Active", tint: AppTheme.Colors.accent)
                     }
-                    selectedCurvePointID = nil
+
+                    resetColorAndLightButton
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(!config.colorAdjustments.hasActiveAdjustments && config.colorAdjustments.isEnabled)
-                .accessibilityLabel("Reset Color & Light")
+
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    Toggle("Enable Color & Tone Adjustments", isOn: $config.colorAdjustments.isEnabled)
+                        .fontWeight(.medium)
+                        .help("Temporarily bypass all color and tone edits for quick A/B visual comparison")
+
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        if config.colorAdjustments.hasActiveAdjustments {
+                            AppStatusBadge(text: "Active", tint: AppTheme.Colors.accent)
+                        }
+                        Spacer(minLength: 0)
+                        resetColorAndLightButton
+                    }
+                }
             }
         }
+    }
+
+    private var resetColorAndLightButton: some View {
+        Button("Reset Color & Light") {
+            store.updateConfig(for: url, explicitType: .imageConfigEdit, explicitTitle: "Reset Color & Light") {
+                $0.colorAdjustments.resetAll()
+            }
+            selectedCurvePointID = nil
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize()
+        .disabled(!config.colorAdjustments.hasActiveAdjustments && config.colorAdjustments.isEnabled)
+        .accessibilityLabel("Reset Color & Light")
     }
 
     // MARK: - 1. Light & Tone Card
@@ -245,24 +266,34 @@ struct ImageColorAdjustmentsView: View {
         let lvl = config.colorAdjustments.levels[selectedLevelsChannel]
         return AppCard(title: "Levels", icon: "slider.horizontal.below.rectangle") {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                HStack {
-                    Picker("Levels Channel", selection: $selectedLevelsChannel) {
-                        ForEach(ImageToneChannel.allCases) { ch in
-                            Text(LocalizedStringKey(ch.rawValue)).tag(ch)
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Picker("Levels Channel", selection: $selectedLevelsChannel) {
+                            ForEach(ImageToneChannel.allCases) { ch in
+                                Text(LocalizedStringKey(ch.rawValue)).tag(ch)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 260)
+                        Spacer()
+                        resetLevelsButton
+                    }
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        Picker("Levels Channel", selection: $selectedLevelsChannel) {
+                            ForEach(ImageToneChannel.allCases) { ch in
+                                Text(LocalizedStringKey(ch.rawValue)).tag(ch)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+
+                        HStack {
+                            Spacer(minLength: 0)
+                            resetLevelsButton
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 260)
-                    Spacer()
-                    Button("Reset Channel") {
-                        store.updateConfig(for: url, explicitType: .imageConfigEdit, explicitTitle: "Reset Levels") { cfg in
-                            cfg.colorAdjustments.levels[selectedLevelsChannel] = ImageChannelLevels()
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .fixedSize(horizontal: true, vertical: false)
                 }
 
                 sliderRow(
@@ -351,25 +382,36 @@ struct ImageColorAdjustmentsView: View {
         let offset = config.colorAdjustments.colorBalance[selectedBalanceRegion]
         return AppCard(title: "3-Band Color Balance", icon: "paintpalette") {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-                HStack {
-                    Picker("Tonal Region", selection: $selectedBalanceRegion) {
-                        ForEach(ImageTonalRegion.allCases) { r in
-                            Text(LocalizedStringKey(r.rawValue)).tag(r)
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Picker("Tonal Region", selection: $selectedBalanceRegion) {
+                            ForEach(ImageTonalRegion.allCases) { r in
+                                Text(LocalizedStringKey(r.rawValue)).tag(r)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 280)
+
+                        Spacer()
+
+                        resetBalanceRegionButton
+                    }
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        Picker("Tonal Region", selection: $selectedBalanceRegion) {
+                            ForEach(ImageTonalRegion.allCases) { r in
+                                Text(LocalizedStringKey(r.rawValue)).tag(r)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+
+                        HStack {
+                            Spacer(minLength: 0)
+                            resetBalanceRegionButton
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 280)
-
-                    Spacer()
-
-                    Button("Reset Region") {
-                        store.updateConfig(for: url, explicitType: .imageConfigEdit, explicitTitle: "Reset Color Balance") { cfg in
-                            cfg.colorAdjustments.colorBalance[selectedBalanceRegion] = ImageRGBBalanceOffset()
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
 
                 Toggle("Preserve Luminance", isOn: $config.colorAdjustments.colorBalance.preserveLuminance)
@@ -418,6 +460,28 @@ struct ImageColorAdjustmentsView: View {
                 )
             }
         }
+    }
+
+    private var resetLevelsButton: some View {
+        Button("Reset Channel") {
+            store.updateConfig(for: url, explicitType: .imageConfigEdit, explicitTitle: "Reset Levels") { cfg in
+                cfg.colorAdjustments.levels[selectedLevelsChannel] = ImageChannelLevels()
+            }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var resetBalanceRegionButton: some View {
+        Button("Reset Region") {
+            store.updateConfig(for: url, explicitType: .imageConfigEdit, explicitTitle: "Reset Color Balance") { cfg in
+                cfg.colorAdjustments.colorBalance[selectedBalanceRegion] = ImageRGBBalanceOffset()
+            }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     // MARK: - Shared Coalesced Slider Helper

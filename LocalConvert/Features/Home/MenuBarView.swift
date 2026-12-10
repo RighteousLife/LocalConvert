@@ -565,8 +565,9 @@ struct MenuBarDropPopoverView: View {
                                         )
                                     }
                                 }
+                                .padding(.vertical, 2)
                             }
-                            .frame(maxHeight: 140)
+                            .frame(maxHeight: 164)
                         }
 
                         if !session.compatiblePipelines.isEmpty {

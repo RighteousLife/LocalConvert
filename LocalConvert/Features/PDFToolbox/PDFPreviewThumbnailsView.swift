@@ -17,6 +17,13 @@ struct PDFPreviewThumbnailsView: NSViewRepresentable {
         pdfView.autoScales = true
         pdfView.displayMode = .singlePageContinuous
         pdfView.displayDirection = .horizontal
+        pdfView.displaysPageBreaks = true
+        pdfView.pageShadowsEnabled = true
+        pdfView.backgroundColor = NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                ? NSColor(srgbRed: 0.114, green: 0.122, blue: 0.133, alpha: 1.0)
+                : NSColor(srgbRed: 0.902, green: 0.914, blue: 0.933, alpha: 1.0)
+        }
 
         let thumbnailView = PDFThumbnailView()
         thumbnailView.translatesAutoresizingMaskIntoConstraints = false

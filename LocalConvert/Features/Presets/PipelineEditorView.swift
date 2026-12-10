@@ -346,8 +346,11 @@ private struct PipelineDetailEditorView: View {
                         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                             TextField("Pipeline Name", text: $draft.name)
                                 .textFieldStyle(.roundedBorder)
-                            TextField("Description (optional)", text: $draft.description)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            TextField("Description (optional)", text: $draft.description, axis: .vertical)
                                 .textFieldStyle(.roundedBorder)
+                                .lineLimit(1...3)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
 
@@ -388,7 +391,9 @@ private struct PipelineDetailEditorView: View {
                         }
                     }
                 }
+                .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth)
                 .padding(AppTheme.Spacing.xl)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
         }
         .onChange(of: pipeline.id) { _, _ in
@@ -411,13 +416,18 @@ private struct PipelineDetailEditorView: View {
                 Spacer(minLength: AppTheme.Spacing.sm)
                 actionButtons
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 titleBlock
                 actionButtons
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.xl)
         .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -611,12 +621,19 @@ private struct PipelineDetailEditorView: View {
         case .convertFormat:
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: AppTheme.Spacing.sm) {
-                    Picker("Target Format", selection: step.targetFormat) {
-                        ForEach([FileFormat.webp, .png, .jpg, .jxl, .heic, .tiff, .pdf, .mp4, .mp3, .m4a], id: \.self) { fmt in
-                            Text(fmt.shortExtensionLabel).tag(fmt)
+                    HStack(spacing: AppTheme.Spacing.xs) {
+                        Text("Target Format")
+                            .font(AppTheme.Typography.rowSubtitle)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: true, vertical: false)
+                        Picker("Target Format", selection: step.targetFormat) {
+                            ForEach([FileFormat.webp, .png, .jpg, .jxl, .heic, .tiff, .pdf, .mp4, .mp3, .m4a], id: \.self) { fmt in
+                                Text(fmt.shortExtensionLabel).tag(fmt)
+                            }
                         }
+                        .labelsHidden()
+                        .frame(width: 150)
                     }
-                    .frame(maxWidth: 160)
 
                     Slider(value: step.quality, in: 0.2...1.0, step: 0.05)
                         .frame(width: 110)
@@ -625,12 +642,19 @@ private struct PipelineDetailEditorView: View {
                         .foregroundStyle(.secondary)
                 }
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                    Picker("Target Format", selection: step.targetFormat) {
-                        ForEach([FileFormat.webp, .png, .jpg, .jxl, .heic, .tiff, .pdf, .mp4, .mp3, .m4a], id: \.self) { fmt in
-                            Text(fmt.shortExtensionLabel).tag(fmt)
+                    HStack(spacing: AppTheme.Spacing.xs) {
+                        Text("Target Format")
+                            .font(AppTheme.Typography.rowSubtitle)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: true, vertical: false)
+                        Picker("Target Format", selection: step.targetFormat) {
+                            ForEach([FileFormat.webp, .png, .jpg, .jxl, .heic, .tiff, .pdf, .mp4, .mp3, .m4a], id: \.self) { fmt in
+                                Text(fmt.shortExtensionLabel).tag(fmt)
+                            }
                         }
+                        .labelsHidden()
+                        .frame(width: 150)
                     }
-                    .frame(maxWidth: 180)
                     HStack {
                         Slider(value: step.quality, in: 0.2...1.0, step: 0.05)
                             .frame(maxWidth: 160)

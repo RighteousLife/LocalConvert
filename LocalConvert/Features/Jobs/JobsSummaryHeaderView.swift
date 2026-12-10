@@ -44,9 +44,7 @@ struct JobsSummaryHeaderView: View {
 
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                         filterPicker
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            headerActionButtons
-                        }
+                        wrappedHeaderActionButtons
                     }
                 }
             } else {
@@ -67,9 +65,10 @@ struct JobsSummaryHeaderView: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(AppTheme.Colors.subtleSurface)
         .alert("Clear Completed Jobs", isPresented: $showingClearCompletedAlert) {
             Button("Cancel", role: .cancel) { }
@@ -160,76 +159,127 @@ struct JobsSummaryHeaderView: View {
     }
 
     @ViewBuilder
-    private var headerActionButtons: some View {
-        HStack(spacing: AppTheme.Spacing.sm) {
-            if completedCount > 0, let firstOutput = manager.completedJobs.compactMap({ manager.result(for: $0.id)?.outputURL }).first {
-                Button {
-                    NSWorkspace.shared.activateFileViewerSelecting([firstOutput.deletingLastPathComponent()])
-                } label: {
-                    Label("Open Output Folder", systemImage: "folder")
-                }
-                .controlSize(.small)
-                .buttonStyle(.bordered)
-                .help("Open directory containing completed files")
-                .accessibilityLabel("Open output folder")
-            }
+    private var wrappedHeaderActionButtons: some View {
+        ViewThatFits(in: .horizontal) {
+            headerActionButtons
 
-            if hasActiveJobs {
-                Button(role: .destructive) {
-                    appState.cancelConversion()
-                } label: {
-                    Label("Cancel All", systemImage: "xmark.circle")
-                }
-                .controlSize(.small)
-                .buttonStyle(.bordered)
-                .help("Cancel all active conversions")
-                .accessibilityLabel("Cancel all active conversions")
-            }
-
-            if completedCount > 0 {
-                Button {
-                    if completedCount > 1 {
-                        showingClearCompletedAlert = true
-                    } else {
-                        appState.conversionManager.clearCompletedJobs()
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                if completedCount > 0 || hasActiveJobs {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        openOutputFolderButton
+                        cancelAllButton
+                        clearCompletedButton
                     }
-                } label: {
-                    Label("Clear Completed", systemImage: "checkmark.circle")
                 }
-                .controlSize(.small)
-                .buttonStyle(.bordered)
-                .help("Clear completed jobs from list")
-                .accessibilityLabel("Clear completed jobs")
-            }
-
-            if failedCount > 0 {
-                Button {
-                    appState.conversionManager.retryFailedJobs(using: appState.conversionQueue)
-                } label: {
-                    Label("Retry Failed", systemImage: "arrow.clockwise")
-                }
-                .controlSize(.small)
-                .buttonStyle(.borderedProminent)
-                .help("Re-enqueue all failed jobs")
-                .accessibilityLabel("Retry failed jobs")
-                .accessibilityIdentifier("jobs.retryFailed")
-
-                Button {
-                    if failedCount > 1 {
-                        showingClearFailedAlert = true
-                    } else {
-                        appState.conversionManager.clearFailedJobs()
+                if failedCount > 0 {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        retryFailedButton
+                        clearFailedButton
                     }
-                } label: {
-                    Label("Clear Failed", systemImage: "xmark.circle")
                 }
-                .controlSize(.small)
-                .buttonStyle(.bordered)
-                .help("Clear failed and cancelled jobs from list")
-                .accessibilityLabel("Clear failed jobs")
             }
         }
+    }
+
+    @ViewBuilder
+    private var headerActionButtons: some View {
+        HStack(spacing: AppTheme.Spacing.sm) {
+            openOutputFolderButton
+            cancelAllButton
+            clearCompletedButton
+            retryFailedButton
+            clearFailedButton
+        }
         .fixedSize(horizontal: true, vertical: false)
+    }
+
+    @ViewBuilder
+    private var openOutputFolderButton: some View {
+        if completedCount > 0, let firstOutput = manager.completedJobs.compactMap({ manager.result(for: $0.id)?.outputURL }).first {
+            Button {
+                NSWorkspace.shared.activateFileViewerSelecting([firstOutput.deletingLastPathComponent()])
+            } label: {
+                Label("Open Output Folder", systemImage: "folder")
+            }
+            .controlSize(.small)
+            .buttonStyle(.bordered)
+            .fixedSize(horizontal: true, vertical: false)
+            .help("Open directory containing completed files")
+            .accessibilityLabel("Open output folder")
+        }
+    }
+
+    @ViewBuilder
+    private var cancelAllButton: some View {
+        if hasActiveJobs {
+            Button(role: .destructive) {
+                appState.cancelConversion()
+            } label: {
+                Label("Cancel All", systemImage: "xmark.circle")
+            }
+            .controlSize(.small)
+            .buttonStyle(.bordered)
+            .fixedSize(horizontal: true, vertical: false)
+            .help("Cancel all active conversions")
+            .accessibilityLabel("Cancel all active conversions")
+        }
+    }
+
+    @ViewBuilder
+    private var clearCompletedButton: some View {
+        if completedCount > 0 {
+            Button {
+                if completedCount > 1 {
+                    showingClearCompletedAlert = true
+                } else {
+                    appState.conversionManager.clearCompletedJobs()
+                }
+            } label: {
+                Label("Clear Completed", systemImage: "checkmark.circle")
+            }
+            .controlSize(.small)
+            .buttonStyle(.bordered)
+            .fixedSize(horizontal: true, vertical: false)
+            .help("Clear completed jobs from list")
+            .accessibilityLabel("Clear completed jobs")
+        }
+    }
+
+    @ViewBuilder
+    private var retryFailedButton: some View {
+        if failedCount > 0 {
+            Button {
+                appState.conversionManager.retryFailedJobs(using: appState.conversionQueue)
+            } label: {
+                Label("Retry Failed", systemImage: "arrow.clockwise")
+            }
+            .controlSize(.small)
+            .buttonStyle(.borderedProminent)
+            .fixedSize(horizontal: true, vertical: false)
+            .help("Re-enqueue all failed jobs")
+            .accessibilityLabel("Retry failed jobs")
+            .accessibilityIdentifier("jobs.retryFailed")
+        }
+    }
+
+    @ViewBuilder
+    private var clearFailedButton: some View {
+        if failedCount > 0 {
+            Button {
+                if failedCount > 1 {
+                    showingClearFailedAlert = true
+                } else {
+                    appState.conversionManager.clearFailedJobs()
+                }
+            } label: {
+                Label("Clear Failed", systemImage: "xmark.circle")
+            }
+            .controlSize(.small)
+            .buttonStyle(.bordered)
+            .fixedSize(horizontal: true, vertical: false)
+            .help("Clear failed and cancelled jobs from list")
+            .accessibilityLabel("Clear failed jobs")
+        }
     }
     
     private func summaryItem(title: LocalizedStringKey, count: Int, color: Color) -> some View {

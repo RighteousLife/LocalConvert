@@ -3,6 +3,7 @@ import AppKit
 
 struct PresetEditView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @ObservedObject var presetManager = PresetManager.shared
     
     let originalPreset: SavedPreset?
@@ -114,127 +115,237 @@ struct PresetEditView: View {
             .padding(.horizontal, AppTheme.Spacing.lg)
             .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
             
-            Divider()
-            
-            Form {
-                Section("General") {
-                    TextField("Preset Name:", text: $name, prompt: Text("e.g. Web-Optimized WebP"))
-                    TextField("Description:", text: $presetDescription, prompt: Text("Optional description"))
-                }
-                
-                Section("Target Format") {
-                    Picker("Convert To:", selection: $targetFormat) {
-                        ForEach(validTargetFormats, id: \.self) { format in
-                            Text("\(format.displayName) (\(format.fileExtension.uppercased()))").tag(format)
+            AppDivider()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    presetSheetSection(title: "General") {
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(spacing: AppTheme.Spacing.sm) {
+                                Text("Preset Name")
+                                    .font(AppTheme.Typography.rowTitle)
+                                    .frame(width: 92, alignment: .leading)
+                                TextField("e.g. Web-Optimized WebP", text: $name)
+                                    .textFieldStyle(.roundedBorder)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .frame(minHeight: 26)
+
+                            SettingsRowDivider()
+
+                            HStack(alignment: .firstTextBaseline, spacing: AppTheme.Spacing.sm) {
+                                Text("Description")
+                                    .font(AppTheme.Typography.rowTitle)
+                                    .frame(width: 92, alignment: .leading)
+                                TextField("Optional description", text: $presetDescription, axis: .vertical)
+                                    .textFieldStyle(.roundedBorder)
+                                    .lineLimit(1...2)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .frame(minHeight: 26)
                         }
                     }
-                }
-                
-                Section("Source Compatibility") {
-                    Picker("Input Files:", selection: $constraintMode) {
-                        ForEach(ConstraintMode.allCases) { mode in
-                            Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+
+                    presetSheetSection(title: "Target Format") {
+                        SettingsLabeledRow("Convert To:") {
+                            SettingsPopUpPicker(
+                                selection: $targetFormat,
+                                options: validTargetFormats.map { format in
+                                    SettingsPopUpOption(
+                                        value: format,
+                                        title: "\(format.displayName) (\(format.fileExtension.uppercased()))"
+                                    )
+                                },
+                                width: 220,
+                                accessibilityLabel: AppLocalization.string("Convert To:", locale: locale)
+                            )
+                            .frame(width: 220)
                         }
                     }
-                    
-                    if constraintMode == .category {
-                        Picker("Category:", selection: $selectedCategoryConstraint) {
-                            ForEach(FormatCategory.allCases, id: \.self) { category in
-                                Text(category.displayName).tag(category)
+
+                    presetSheetSection(title: "Source Compatibility") {
+                        VStack(alignment: .leading, spacing: 0) {
+                            SettingsLabeledRow("Input Files:") {
+                                SettingsPopUpPicker(
+                                    selection: $constraintMode,
+                                    options: ConstraintMode.allCases.map { mode in
+                                        SettingsPopUpOption(
+                                            value: mode,
+                                            title: AppLocalization.string(mode.rawValue, locale: locale)
+                                        )
+                                    },
+                                    width: 220,
+                                    accessibilityLabel: AppLocalization.string("Input Files:", locale: locale)
+                                )
+                                .frame(width: 220)
+                            }
+
+                            if constraintMode == .category {
+                                SettingsRowDivider()
+                                SettingsLabeledRow("Category:") {
+                                    SettingsPopUpPicker(
+                                        selection: $selectedCategoryConstraint,
+                                        options: FormatCategory.allCases.map { category in
+                                            SettingsPopUpOption(value: category, title: category.displayName)
+                                        },
+                                        width: 220,
+                                        accessibilityLabel: AppLocalization.string("Category:", locale: locale)
+                                    )
+                                    .frame(width: 220)
+                                }
+                            } else if constraintMode == .specific {
+                                SettingsRowDivider()
+                                SettingsLabeledRow("Source Format:") {
+                                    SettingsPopUpPicker(
+                                        selection: $selectedSourceFormat,
+                                        options: validSourceFormats.map { format in
+                                            SettingsPopUpOption(
+                                                value: format,
+                                                title: "\(format.displayName) (\(format.fileExtension.uppercased()))"
+                                            )
+                                        },
+                                        width: 220,
+                                        accessibilityLabel: AppLocalization.string("Source Format:", locale: locale)
+                                    )
+                                    .frame(width: 220)
+                                }
                             }
                         }
-                    } else if constraintMode == .specific {
-                        Picker("Source Format:", selection: $selectedSourceFormat) {
-                            ForEach(validSourceFormats, id: \.self) { format in
-                                Text("\(format.displayName) (\(format.fileExtension.uppercased()))").tag(format)
+                    }
+
+                    presetSheetSection(title: "Conversion Options") {
+                        VStack(alignment: .leading, spacing: 0) {
+                            SettingsToggleRow("Preserve Metadata", isOn: $preserveMetadata)
+
+                            if targetFormat.category == .image || targetFormat == .pdf {
+                                SettingsRowDivider()
+                                HStack(spacing: AppTheme.Spacing.sm) {
+                                    Text("Quality:")
+                                        .font(AppTheme.Typography.rowTitle)
+                                    Slider(value: $imageQuality, in: 0.1...1.0, step: 0.05)
+                                    Text("\(Int(imageQuality * 100))%")
+                                        .font(AppTheme.Typography.monoCaption)
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 36, alignment: .trailing)
+                                }
+                                .frame(minHeight: 28)
+                            }
+
+                            if targetFormat == .webp {
+                                SettingsRowDivider()
+                                SettingsToggleRow("WebP Lossless", isOn: $webpLossless)
+                            }
+
+                            if targetFormat == .pdf
+                                || (constraintMode == .category && selectedCategoryConstraint == .document)
+                                || (constraintMode == .specific && selectedSourceFormat == .pdf) {
+                                SettingsRowDivider()
+                                SettingsLabeledRow("PDF DPI:") {
+                                    let bundle = AppLocalization.bundle(for: locale)
+                                    SettingsPopUpPicker(
+                                        selection: $pdfDPI,
+                                        options: [
+                                            SettingsPopUpOption(value: 72.0, title: String(localized: "72 DPI (Screen)", bundle: bundle, locale: locale)),
+                                            SettingsPopUpOption(value: 150.0, title: String(localized: "150 DPI (Standard)", bundle: bundle, locale: locale)),
+                                            SettingsPopUpOption(value: 300.0, title: String(localized: "300 DPI (High / Print)", bundle: bundle, locale: locale))
+                                        ],
+                                        width: 220,
+                                        accessibilityLabel: AppLocalization.string("PDF DPI:", locale: locale)
+                                    )
+                                    .frame(width: 220)
+                                }
+                            }
+
+                            if targetFormat.category == .video || targetFormat.category == .audio {
+                                SettingsRowDivider()
+                                SettingsLabeledRow("Media Quality:") {
+                                    SettingsPopUpPicker(
+                                        selection: $mediaQuality,
+                                        options: QualityPreset.allCases.map { q in
+                                            SettingsPopUpOption(
+                                                value: q,
+                                                title: AppLocalization.string(q.rawValue, locale: locale)
+                                            )
+                                        },
+                                        width: 220,
+                                        accessibilityLabel: AppLocalization.string("Media Quality:", locale: locale)
+                                    )
+                                    .frame(width: 220)
+                                }
                             }
                         }
                     }
-                }
-                
-                Section("Conversion Options") {
-                    Toggle("Preserve Metadata", isOn: $preserveMetadata)
-                    
-                    if targetFormat.category == .image || targetFormat == .pdf {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text("Quality:")
-                                Spacer()
-                                Text("\(Int(imageQuality * 100))%")
-                                    .font(AppTheme.Typography.monoCaption)
-                                    .foregroundStyle(.secondary)
+
+                    presetSheetSection(title: "Output Destination") {
+                        VStack(alignment: .leading, spacing: 0) {
+                            SettingsLabeledRow("Save To:") {
+                                SettingsPopUpPicker(
+                                    selection: $destinationMode,
+                                    options: DestinationMode.allCases.map { mode in
+                                        SettingsPopUpOption(
+                                            value: mode,
+                                            title: AppLocalization.string(mode.rawValue, locale: locale)
+                                        )
+                                    },
+                                    width: 220,
+                                    accessibilityLabel: AppLocalization.string("Save To:", locale: locale)
+                                )
+                                .frame(width: 220)
                             }
-                            Slider(value: $imageQuality, in: 0.1...1.0, step: 0.05)
-                        }
-                    }
-                    
-                    if targetFormat == .webp {
-                        Toggle("WebP Lossless", isOn: $webpLossless)
-                    }
-                    
-                    if targetFormat == .pdf
-                        || (constraintMode == .category && selectedCategoryConstraint == .document)
-                        || (constraintMode == .specific && selectedSourceFormat == .pdf) {
-                        Picker("PDF DPI:", selection: $pdfDPI) {
-                            Text("72 DPI (Screen)").tag(72.0)
-                            Text("150 DPI (Standard)").tag(150.0)
-                            Text("300 DPI (High / Print)").tag(300.0)
-                        }
-                    }
-                    
-                    if targetFormat.category == .video || targetFormat.category == .audio {
-                        Picker("Media Quality:", selection: $mediaQuality) {
-                            ForEach(QualityPreset.allCases, id: \.self) { q in
-                                Text(LocalizedStringKey(q.rawValue)).tag(q)
+
+                            if destinationMode == .customDirectory {
+                                SettingsRowDivider()
+                                HStack(spacing: AppTheme.Spacing.sm) {
+                                    TextField("Path:", text: $customDirectoryPath)
+                                        .textFieldStyle(.roundedBorder)
+                                    Button("Browse...") {
+                                        chooseCustomDirectory()
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                }
                             }
                         }
                     }
-                }
-                
-                Section("Output Destination") {
-                    Picker("Save To:", selection: $destinationMode) {
-                        ForEach(DestinationMode.allCases) { mode in
-                            Text(LocalizedStringKey(mode.rawValue)).tag(mode)
-                        }
-                    }
-                    
-                    if destinationMode == .customDirectory {
-                        HStack {
-                            TextField("Path:", text: $customDirectoryPath)
-                                .textFieldStyle(.roundedBorder)
-                            Button("Browse...") {
-                                chooseCustomDirectory()
+
+                    presetSheetSection(title: "Output Naming") {
+                        VStack(alignment: .leading, spacing: 0) {
+                            SettingsLabeledRow("Filename:") {
+                                SettingsPopUpPicker(
+                                    selection: $namingMode,
+                                    options: NamingMode.allCases.map { mode in
+                                        SettingsPopUpOption(
+                                            value: mode,
+                                            title: AppLocalization.string(mode.rawValue, locale: locale)
+                                        )
+                                    },
+                                    width: 220,
+                                    accessibilityLabel: AppLocalization.string("Filename:", locale: locale)
+                                )
+                                .frame(width: 220)
                             }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
+
+                            if namingMode == .addSuffix {
+                                SettingsRowDivider()
+                                TextField("Suffix:", text: $namingText, prompt: Text("_converted"))
+                                    .textFieldStyle(.roundedBorder)
+                            } else if namingMode == .addPrefix {
+                                SettingsRowDivider()
+                                TextField("Prefix:", text: $namingText, prompt: Text("converted_"))
+                                    .textFieldStyle(.roundedBorder)
+                            }
                         }
                     }
-                }
-                
-                Section("Output Naming") {
-                    Picker("Filename:", selection: $namingMode) {
-                        ForEach(NamingMode.allCases) { mode in
-                            Text(LocalizedStringKey(mode.rawValue)).tag(mode)
-                        }
-                    }
-                    
-                    if namingMode == .addSuffix {
-                        TextField("Suffix:", text: $namingText, prompt: Text("_converted"))
-                    } else if namingMode == .addPrefix {
-                        TextField("Prefix:", text: $namingText, prompt: Text("converted_"))
+
+                    if let error = errorMessage {
+                        AppInfoBanner(style: .error, message: error)
                     }
                 }
-                
-                if let error = errorMessage {
-                    Section {
-                        Text(error)
-                            .foregroundStyle(AppTheme.Colors.error)
-                            .font(AppTheme.Typography.rowSubtitle)
-                    }
-                }
+                .padding(.horizontal, AppTheme.Spacing.lg)
+                .padding(.vertical, 10)
             }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .appWorkspaceSurface()
             
             AppDivider()
@@ -249,11 +360,41 @@ struct PresetEditView: View {
                 .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .keyboardShortcut(.defaultAction)
             }
-            .padding(AppTheme.Spacing.lg)
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.vertical, 10)
             .background(AppTheme.Colors.subtleSurface)
         }
         .frame(minWidth: 460, idealWidth: 500, maxWidth: 600, minHeight: 420, idealHeight: 490, maxHeight: 540)
         .appWorkspaceSurface()
+    }
+
+    @ViewBuilder
+    private func presetSheetSection<Content: View>(
+        title: LocalizedStringKey,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(AppTheme.Typography.settingsSectionHeader)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .padding(.leading, AppTheme.Spacing.xs)
+
+            VStack(alignment: .leading, spacing: 0) {
+                content()
+            }
+            .environment(\.controlSize, .regular)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(AppTheme.Colors.cardBackground)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
+                    .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+            )
+        }
     }
     
     // MARK: - Filtered Formats

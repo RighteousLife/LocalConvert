@@ -310,8 +310,10 @@ struct ReduceFileSizeSheetView: View {
                 }
             }
         }
+        .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableDetailMaxWidth : nil, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -413,8 +415,10 @@ struct ReduceFileSizeSheetView: View {
                 .accessibilityIdentifier("reduceSize.runButton")
             }
         }
+        .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableDetailMaxWidth : nil, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -449,7 +453,9 @@ struct ReduceFileSizeSheetView: View {
                         outputsCard
                     }
                 }
+                .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableDetailMaxWidth : nil, alignment: .leading)
                 .padding(AppTheme.Spacing.lg)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
         }
     }
@@ -548,7 +554,7 @@ struct ReduceFileSizeSheetView: View {
                     AppDivider()
                         .padding(.vertical, AppTheme.Spacing.xxs)
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
+                    HStack(alignment: .top, spacing: AppTheme.Spacing.sm) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(first.guidance.headline)
                                 .font(AppTheme.Typography.caption.weight(.semibold))
@@ -578,6 +584,7 @@ struct ReduceFileSizeSheetView: View {
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.mini)
+                        .fixedSize(horizontal: true, vertical: false)
                         .disabled(isRunning)
                     }
                 }
@@ -588,11 +595,14 @@ struct ReduceFileSizeSheetView: View {
     private var modeSelectionSection: some View {
         Picker("Reduction Mode", selection: $selectedMode) {
             ForEach(ReduceFileSizeMode.allCases) { mode in
-                Text(mode.localizedTitle).tag(mode)
+                Text(mode.localizedTitle)
+                    .lineLimit(1)
+                    .tag(mode)
             }
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        .frame(minWidth: 0, maxWidth: .infinity)
         .accessibilityLabel("Reduction Mode")
         .accessibilityIdentifier("reduceSize.modePicker")
     }
@@ -785,11 +795,20 @@ struct ReduceFileSizeSheetView: View {
             TextField("Archive Name", text: $zipArchiveName)
                 .textFieldStyle(.roundedBorder)
 
-            HStack(spacing: AppTheme.Spacing.sm) {
-                SecureField("Password (optional)", text: $zipPassword)
-                    .textFieldStyle(.roundedBorder)
-                SecureField("Confirm Password", text: $zipConfirmPassword)
-                    .textFieldStyle(.roundedBorder)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    SecureField("Password (optional)", text: $zipPassword)
+                        .textFieldStyle(.roundedBorder)
+                    SecureField("Confirm Password", text: $zipConfirmPassword)
+                        .textFieldStyle(.roundedBorder)
+                }
+
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    SecureField("Password (optional)", text: $zipPassword)
+                        .textFieldStyle(.roundedBorder)
+                    SecureField("Confirm Password", text: $zipConfirmPassword)
+                        .textFieldStyle(.roundedBorder)
+                }
             }
 
             if hasMismatch {

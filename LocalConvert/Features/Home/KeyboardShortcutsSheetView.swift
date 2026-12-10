@@ -319,6 +319,7 @@ struct KeyboardShortcutsSheetView: View {
                     }
                 }
                 .padding(AppTheme.Spacing.xl)
+                .padding(.bottom, AppTheme.Spacing.md)
             }
         }
     }

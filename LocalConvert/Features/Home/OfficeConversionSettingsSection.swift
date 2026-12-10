@@ -6,6 +6,8 @@ struct OfficeConversionSettingsSection: View {
     let sectionID: String?
     let isHighlighted: Bool
 
+    @Environment(\.locale) private var locale
+
     @AppStorage("settings.officePDFEnginePreference", store: AppStoragePaths.userDefaults)
     private var officePDFEnginePreferenceRaw: String = OfficePDFEnginePreference.enhancedLibreOffice.rawValue
 
@@ -43,17 +45,23 @@ struct OfficeConversionSettingsSection: View {
                 LocalizedStringKey("Office to PDF Engine"),
                 subtitle: LocalizedStringKey(enginePreferenceBinding.wrappedValue.localizedDescription)
             ) {
-                Picker("Office to PDF Engine", selection: enginePreferenceBinding) {
-                    ForEach(OfficePDFEnginePreference.allCases) { preference in
-                        Text(preference.localizedTitle)
-                            .tag(preference)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Office to PDF Engine")
-                .accessibilityIdentifier("settings.office.engine")
+                SettingsPopUpPicker(
+                    selection: enginePreferenceBinding,
+                    options: OfficePDFEnginePreference.allCases.map { preference in
+                        let titleKey: String = switch preference {
+                        case .enhancedLibreOffice: "Enhanced LibreOffice (Built-in)"
+                        case .appleIWorkIfInstalled: "Apple iWork (Pages / Numbers / Keynote)"
+                        case .microsoftOfficeIfInstalled: "Microsoft Office (Word / Excel / PowerPoint)"
+                        }
+                        return SettingsPopUpOption(
+                            value: preference,
+                            title: AppLocalization.string(titleKey, locale: locale)
+                        )
+                    },
+                    accessibilityLabel: AppLocalization.string("Office to PDF Engine", locale: locale),
+                    accessibilityIdentifier: "settings.office.engine"
+                )
+                .frame(width: AppTheme.Layout.settingsPickerWidth)
             }
 
             SettingsRowDivider()

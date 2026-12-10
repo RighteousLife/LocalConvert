@@ -85,9 +85,13 @@ struct BatchMetadataEditorSectionView: View {
                     dateShiftCard
                     batchTagsCard
                 }
+                .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth)
                 .padding(.horizontal, AppTheme.Spacing.xl)
                 .padding(.vertical, AppTheme.Spacing.md)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .layoutPriority(0)
 
             AppBottomActionBar {
                 ViewThatFits(in: .horizontal) {
@@ -105,8 +109,13 @@ struct BatchMetadataEditorSectionView: View {
                         }
                     }
                 }
+                .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: PreviewTaskKey(urls: urls, dateShift: dateShift)) {
             await refreshPreviews()
         }

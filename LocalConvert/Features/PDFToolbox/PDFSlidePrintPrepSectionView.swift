@@ -40,14 +40,36 @@ struct PDFSlidePrintPrepSectionView: View {
                     message: String(localized: "Select a single PDF above to create N-up sheets, auto-crop white margins, or invert dark slides for clean printing.")
                 )
             } else {
-                Picker("", selection: $mode) {
-                    ForEach(PDFSlidePrintPrepMode.allCases) { prepMode in
-                        Text(LocalizedStringKey(prepMode.rawValue)).tag(prepMode)
+                ViewThatFits(in: .horizontal) {
+                    Picker("", selection: $mode) {
+                        ForEach(PDFSlidePrintPrepMode.allCases) { prepMode in
+                            Text(LocalizedStringKey(prepMode.rawValue)).tag(prepMode)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .accessibilityIdentifier("pdf.printPrep.mode")
+
+                    PDFFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                        ForEach(PDFSlidePrintPrepMode.allCases) { prepMode in
+                            let isSelected = mode == prepMode
+                            Button {
+                                mode = prepMode
+                            } label: {
+                                Text(LocalizedStringKey(prepMode.rawValue))
+                                    .font(AppTheme.Typography.caption)
+                                    .lineLimit(1)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .tint(isSelected ? AppTheme.Colors.accent : .secondary)
+                            .fixedSize(horizontal: true, vertical: false)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("pdf.printPrep.mode")
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .accessibilityIdentifier("pdf.printPrep.mode")
 
                 if let errorMessage {
                     AppInfoBanner(style: .error, message: errorMessage)
@@ -150,7 +172,7 @@ struct PDFSlidePrintPrepSectionView: View {
                 }
             }
             .labelsHidden()
-            .frame(maxWidth: 200)
+            .frame(minWidth: 160, maxWidth: AppTheme.Layout.settingsPickerWidth)
             .accessibilityIdentifier("pdf.printPrep.sheetSize")
         }
     }
@@ -167,7 +189,7 @@ struct PDFSlidePrintPrepSectionView: View {
                 }
             }
             .labelsHidden()
-            .frame(maxWidth: 200)
+            .frame(minWidth: 160, maxWidth: AppTheme.Layout.settingsPickerWidth)
             .accessibilityIdentifier("pdf.printPrep.orientation")
         }
     }
@@ -242,7 +264,7 @@ struct PDFSlidePrintPrepSectionView: View {
                         Text("300 DPI").tag(300)
                     }
                     .labelsHidden()
-                    .frame(maxWidth: 160)
+                    .frame(width: 160)
                     .accessibilityIdentifier("pdf.printPrep.dpi")
                     Spacer()
                 }

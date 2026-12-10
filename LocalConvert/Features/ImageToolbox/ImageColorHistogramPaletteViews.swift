@@ -19,15 +19,19 @@ struct ImageHistogramAnalysisCardView: View {
             AppCard(title: "Real Pixel Histogram & Clipping Analysis", icon: "waveform.path.ecg") {
                 if let hist = histogram {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            channelToggle("Luma", isOn: $showLuminance, tint: .primary)
-                            channelToggle("R", isOn: $showRed, tint: .red)
-                            channelToggle("G", isOn: $showGreen, tint: .green)
-                            channelToggle("B", isOn: $showBlue, tint: .blue)
-                            Spacer()
-                            Button("Recompute") { computeHistogram() }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: AppTheme.Spacing.sm) {
+                                channelToggles
+                                Spacer()
+                                recomputeButton
+                            }
+                            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                                HStack(spacing: AppTheme.Spacing.sm) {
+                                    channelToggles
+                                    Spacer(minLength: 0)
+                                }
+                                recomputeButton
+                            }
                         }
 
                         histogramCanvas(hist)
@@ -60,6 +64,21 @@ struct ImageHistogramAnalysisCardView: View {
         }
         .onAppear { computeHistogram() }
         .onChange(of: previewImage) { _, _ in computeHistogram() }
+    }
+
+    @ViewBuilder
+    private var channelToggles: some View {
+        channelToggle("Luma", isOn: $showLuminance, tint: .primary)
+        channelToggle("R", isOn: $showRed, tint: .red)
+        channelToggle("G", isOn: $showGreen, tint: .green)
+        channelToggle("B", isOn: $showBlue, tint: .blue)
+    }
+
+    private var recomputeButton: some View {
+        Button("Recompute") { computeHistogram() }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize()
     }
 
     private func channelToggle(_ title: String, isOn: Binding<Bool>, tint: Color) -> some View {

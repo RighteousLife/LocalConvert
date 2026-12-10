@@ -189,6 +189,7 @@ struct ScreenshotFramingSheetView: View {
                 dismiss()
             }
         }
+        .buttonStyle(.bordered)
         .controlSize(.small)
         .keyboardShortcut(.cancelAction)
     }
@@ -347,15 +348,15 @@ struct ScreenshotFramingSheetView: View {
                     Spacer()
                 }
 
-                Picker("Backdrop Preset", selection: $config.backdropPreset) {
-                    ForEach(ScreenshotBackdropPreset.allCases) { preset in
-                        Text(preset.localizedTitle).tag(preset)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("imageToolbox.screenshotFrame.preset")
+                SettingsPopUpPicker(
+                    selection: $config.backdropPreset,
+                    options: ScreenshotBackdropPreset.allCases.map {
+                        SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+                    },
+                    width: AppTheme.Layout.settingsPickerWidth,
+                    accessibilityLabel: "Backdrop Preset",
+                    accessibilityIdentifier: "imageToolbox.screenshotFrame.preset"
+                )
 
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 40), spacing: AppTheme.Spacing.xs)],
@@ -412,14 +413,14 @@ struct ScreenshotFramingSheetView: View {
                 Text("Aspect Ratio")
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(.secondary)
-                Picker("Aspect Ratio", selection: $config.aspectPreset) {
-                    ForEach(ScreenshotAspectPreset.allCases) { ratio in
-                        Text(ratio.localizedTitle).tag(ratio)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                SettingsPopUpPicker(
+                    selection: $config.aspectPreset,
+                    options: ScreenshotAspectPreset.allCases.map {
+                        SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+                    },
+                    width: AppTheme.Layout.settingsPickerWidth,
+                    accessibilityLabel: "Aspect Ratio"
+                )
             }
 
             AppDivider()

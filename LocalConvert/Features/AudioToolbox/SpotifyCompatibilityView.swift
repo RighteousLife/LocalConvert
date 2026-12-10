@@ -116,18 +116,22 @@ struct SpotifyCompatibilityView: View {
                         Text("Inspect MP3, M4A, MP4, M4B, M4P, FLAC, WAV, OGG, and Opus tracks for Spotify Desktop Local Files compatibility.")
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text("Original source files are never overwritten or modified. DRM-protected and unknown containers remain read-only.")
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     Spacer(minLength: AppTheme.Spacing.sm)
 
                     Button(action: openFiles) {
                         Label("Add Files...", systemImage: "plus")
+                            .lineLimit(1)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
+                    .fixedSize(horizontal: true, vertical: false)
                     .disabled(isWorking)
                     .accessibilityLabel("Add local audio files for Spotify compatibility inspection")
                 }

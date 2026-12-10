@@ -57,7 +57,8 @@ struct ImageBackgroundRemovalSectionView: View {
                         }
                     } else if config.backgroundRemoval.fillMode == .blurredBackground {
                         sliderRow(
-                            title: String(localized: "Background Blur: \(Int(config.backgroundRemoval.blurRadius.rounded())) px"),
+                            title: String(localized: "Background Blur"),
+                            valueText: "\(Int(config.backgroundRemoval.blurRadius.rounded())) px",
                             value: $config.backgroundRemoval.blurRadius,
                             range: 2.0...40.0,
                             step: 1.0,
@@ -68,7 +69,8 @@ struct ImageBackgroundRemovalSectionView: View {
                     AppDivider()
 
                     sliderRow(
-                        title: String(localized: "Edge Feathering: \(String(format: "%.1f", config.backgroundRemoval.edgeRefinement)) px"),
+                        title: String(localized: "Edge Feathering"),
+                        valueText: "\(String(format: "%.1f", config.backgroundRemoval.edgeRefinement)) px",
                         value: $config.backgroundRemoval.edgeRefinement,
                         range: 0.0...4.0,
                         step: 0.5,
@@ -143,24 +145,35 @@ struct ImageBackgroundRemovalSectionView: View {
 
     private func sliderRow(
         title: String,
+        valueText: String,
         value: Binding<Double>,
         range: ClosedRange<Double>,
         step: Double,
         axId: String
     ) -> some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: AppTheme.Spacing.md) {
-                Text(title)
-                    .fixedSize()
-                Spacer(minLength: AppTheme.Spacing.sm)
-                Slider(value: value, in: range, step: step)
-                    .frame(minWidth: 120, maxWidth: 240)
-                    .accessibilityIdentifier(axId)
-            }
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            HStack(spacing: AppTheme.Spacing.sm) {
                 Text(title)
                     .font(AppTheme.Typography.caption)
+                    .frame(width: 130, alignment: .leading)
+                Slider(value: value, in: range, step: step)
+                    .frame(minWidth: 120)
+                    .accessibilityIdentifier(axId)
+                Text(valueText)
+                    .font(AppTheme.Typography.monoCaption)
                     .foregroundStyle(.secondary)
+                    .frame(width: 54, alignment: .trailing)
+            }
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                HStack {
+                    Text(title)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(valueText)
+                        .font(AppTheme.Typography.monoCaption)
+                        .foregroundStyle(.secondary)
+                }
                 Slider(value: value, in: range, step: step)
                     .accessibilityIdentifier(axId)
             }

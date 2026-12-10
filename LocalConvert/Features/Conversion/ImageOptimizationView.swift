@@ -73,6 +73,7 @@ struct ImageOptimizationSectionView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
+                .frame(width: 170, alignment: .leading)
                 .accessibilityLabel("Optimization Mode")
             }
             
@@ -215,6 +216,7 @@ struct ImageOptimizationSectionView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
+                .frame(width: 170, alignment: .leading)
                 .accessibilityLabel("Resize Mode")
                 
                 if options.resizeMode != .none {
@@ -242,6 +244,7 @@ struct ImageOptimizationSectionView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
+                .frame(width: 170, alignment: .leading)
                 .accessibilityLabel("Crop Mode")
                 
                 if options.cropMode != .none {
@@ -252,6 +255,7 @@ struct ImageOptimizationSectionView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
+                    .frame(width: 170, alignment: .leading)
                     .accessibilityLabel("Crop Aspect Ratio")
                 }
             }

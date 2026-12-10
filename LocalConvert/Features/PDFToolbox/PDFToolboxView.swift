@@ -234,6 +234,19 @@ struct PDFToolboxView: View {
         )
     }
 
+    private var detailContentMaxWidth: CGFloat {
+        switch selectedOperation {
+        case "pageStudio", "annotate", "compare":
+            return AppTheme.Layout.readableWorkspaceMaxWidth
+        default:
+            return AppTheme.Layout.readableDetailMaxWidth
+        }
+    }
+
+    private var previewHasOptionsBelow: Bool {
+        ["compress", "separatePages", "splitRanges", "extract", "delete", "reorder", "rotate"].contains(selectedOperation)
+    }
+
     @ViewBuilder
     private var configurationView: some View {
         VStack(spacing: 0) {
@@ -243,6 +256,8 @@ struct PDFToolboxView: View {
                 subtitle: operationDescription(for: selectedOperation),
                 metadataText: String(localized: "\(selectedCount) of \(candidateFiles.count) selected")
             )
+            .frame(maxWidth: detailContentMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
 
             // 2. File Selection (Horizontal Strip for standard/Pro tools; Ordered List for Merge / Images → PDF)
             if !isMultiInputOperation {
@@ -273,6 +288,11 @@ struct PDFToolboxView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                 }
+                .frame(maxWidth: detailContentMaxWidth)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(AppTheme.Colors.subtleSurface)
+                .overlay(alignment: .top) { AppDivider() }
+                .overlay(alignment: .bottom) { AppDivider() }
             }
 
             // 3. Detail & Options Section
@@ -360,7 +380,10 @@ struct PDFToolboxView: View {
 
                     pdfOperationDetailContent
                 }
-                .padding(AppTheme.Spacing.xl)
+                .frame(maxWidth: detailContentMaxWidth, alignment: .leading)
+                .padding(.horizontal, AppTheme.Spacing.xl)
+                .padding(.vertical, AppTheme.Spacing.lg)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             if !isDedicatedProOperation {
@@ -388,9 +411,12 @@ struct PDFToolboxView: View {
                             Label(executeButtonTitle, systemImage: "play.fill")
                         }
                         .buttonStyle(.borderedProminent)
+                        .fixedSize(horizontal: true, vertical: false)
                         .disabled(!canExecute)
                         .accessibilityLabel(executeButtonTitle)
                     }
+                    .frame(maxWidth: detailContentMaxWidth)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 }
             }
         }
@@ -416,7 +442,7 @@ struct PDFToolboxView: View {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
                 if singleFile.detectedFormat == .pdf {
                     PDFPreviewThumbnailsView(pdfURL: singleFile.url, password: pdfPassword.isEmpty ? nil : pdfPassword)
-                        .frame(height: 300)
+                        .frame(height: previewHasOptionsBelow ? 210 : 260)
                         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
                         .accessibilityLabel("PDF Document Preview and Thumbnails")
                 }
@@ -464,7 +490,7 @@ struct PDFToolboxView: View {
                             Text("180° Flip").tag(180)
                             Text("90° Counter-Clockwise").tag(270)
                         }
-                        .frame(maxWidth: 260)
+                        .frame(maxWidth: 320)
                         .accessibilityLabel("PDF Rotation Selection")
                     }
                 }
@@ -509,15 +535,27 @@ struct PDFToolboxView: View {
     private var separatePagesLayoutOptions: some View {
         AppCard(title: String(localized: "Split Grid Layout"), icon: "square.grid.2x2") {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                Stepper(value: $gridColumns, in: PDFGridLayout.minimumDivisionCount...PDFGridLayout.maximumDivisionCount) {
+                HStack(spacing: AppTheme.Spacing.sm) {
                     Text("Columns across: \(gridColumns)")
+                        .font(AppTheme.Typography.body)
+                        .monospacedDigit()
+                        .frame(minWidth: 130, alignment: .leading)
+                    Stepper("", value: $gridColumns, in: PDFGridLayout.minimumDivisionCount...PDFGridLayout.maximumDivisionCount)
+                        .labelsHidden()
                 }
+                .accessibilityElement(children: .combine)
                 .accessibilityLabel("Columns across")
                 .accessibilityValue("\(gridColumns)")
 
-                Stepper(value: $gridRows, in: PDFGridLayout.minimumDivisionCount...PDFGridLayout.maximumDivisionCount) {
+                HStack(spacing: AppTheme.Spacing.sm) {
                     Text("Rows down: \(gridRows)")
+                        .font(AppTheme.Typography.body)
+                        .monospacedDigit()
+                        .frame(minWidth: 130, alignment: .leading)
+                    Stepper("", value: $gridRows, in: PDFGridLayout.minimumDivisionCount...PDFGridLayout.maximumDivisionCount)
+                        .labelsHidden()
                 }
+                .accessibilityElement(children: .combine)
                 .accessibilityLabel("Rows down")
                 .accessibilityValue("\(gridRows)")
 
@@ -858,5 +896,70 @@ struct PDFToolboxView: View {
         if panel.runModal() == .OK {
             appState.handleDroppedURLs(panel.urls)
         }
+    }
+}
+
+/// Wrapping horizontal layout for toolbars and segmented pill groups inside PDF Toolbox.
+struct PDFFlowLayout: Layout {
+    var horizontalSpacing: CGFloat = AppTheme.Spacing.xs
+    var verticalSpacing: CGFloat = AppTheme.Spacing.xs
+
+    private struct Row {
+        var items: [(subview: LayoutSubview, size: CGSize)] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .greatestFiniteMagnitude
+        let rows = computeRows(maxWidth: maxWidth, subviews: subviews)
+        let width = proposal.width ?? rows.map(\.width).max() ?? 0
+        let totalHeight = rows.enumerated().reduce(CGFloat(0)) { partial, item in
+            partial + item.element.height + (item.offset > 0 ? verticalSpacing : 0)
+        }
+        return CGSize(width: width, height: totalHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let rows = computeRows(maxWidth: bounds.width, subviews: subviews)
+        var y = bounds.minY
+        for row in rows {
+            var x = bounds.minX
+            for item in row.items {
+                let yOffset = (row.height - item.size.height) / 2
+                item.subview.place(
+                    at: CGPoint(x: x, y: y + yOffset),
+                    proposal: ProposedViewSize(width: item.size.width, height: item.size.height)
+                )
+                x += item.size.width + horizontalSpacing
+            }
+            y += row.height + verticalSpacing
+        }
+    }
+
+    private func computeRows(maxWidth: CGFloat, subviews: Subviews) -> [Row] {
+        var rows: [Row] = []
+        var current = Row()
+        let limit = (maxWidth.isFinite && maxWidth > 0) ? maxWidth : .greatestFiniteMagnitude
+
+        for subview in subviews {
+            var size = subview.sizeThatFits(.unspecified)
+            if limit.isFinite && size.width > limit {
+                size = subview.sizeThatFits(ProposedViewSize(width: limit, height: nil))
+            }
+            let nextWidth = current.items.isEmpty ? size.width : current.width + horizontalSpacing + size.width
+            if !current.items.isEmpty && nextWidth > limit {
+                rows.append(current)
+                current = Row(items: [(subview, size)], width: size.width, height: size.height)
+            } else {
+                current.items.append((subview, size))
+                current.width = nextWidth
+                current.height = max(current.height, size.height)
+            }
+        }
+        if !current.items.isEmpty {
+            rows.append(current)
+        }
+        return rows
     }
 }

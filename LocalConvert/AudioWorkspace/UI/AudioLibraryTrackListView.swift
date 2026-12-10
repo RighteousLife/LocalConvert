@@ -112,6 +112,7 @@ struct AudioLibraryTrackListView: View {
                     headerTitleStack
                     Spacer(minLength: AppTheme.Spacing.sm)
                     headerSearchField
+                        .frame(maxWidth: 440)
                     headerSortControls
                     headerActionButtons
                 }

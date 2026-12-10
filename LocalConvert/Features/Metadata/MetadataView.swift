@@ -99,6 +99,7 @@ struct MetadataView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .appWorkspaceSurface()
             .navigationTitle("Metadata")
             .task(id: metadataManager.activeURL) {
                 await refreshChecksums(for: metadataManager.activeURL)
@@ -208,8 +209,10 @@ struct MetadataView: View {
                     }
                 }
             }
+            .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
             .padding(.horizontal, AppTheme.Spacing.xl)
             .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+            .frame(maxWidth: .infinity, alignment: .center)
             .background(AppTheme.Colors.subtleSurface)
             .alert("Discard Unsaved Metadata Changes?", isPresented: $showDiscardAlert) {
                 Button("Cancel", role: .cancel) {}
@@ -278,8 +281,12 @@ struct MetadataView: View {
                     // Offline File Checksums (SHA-256 & MD5)
                     checksumsSection
                 }
+                .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth)
                 .padding(AppTheme.Spacing.xl)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .layoutPriority(0)
             
             // Bottom Action Bar
             AppBottomActionBar {
@@ -300,7 +307,11 @@ struct MetadataView: View {
                         }
                     }
                 }
+                .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
         }
     }
 

@@ -18,7 +18,7 @@ struct PDFCompareView: View {
     }
 
     @ViewBuilder
-    private var pdfComparePickers: some View {
+    private func pdfComparePickers(constrainedWidth: CGFloat?) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
             Text("Baseline (Original) PDF")
                 .font(AppTheme.Typography.caption)
@@ -30,6 +30,7 @@ struct PDFCompareView: View {
                 }
             }
             .labelsHidden()
+            .frame(maxWidth: constrainedWidth ?? .infinity, alignment: .leading)
         }
 
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
@@ -43,6 +44,7 @@ struct PDFCompareView: View {
                 }
             }
             .labelsHidden()
+            .frame(maxWidth: constrainedWidth ?? .infinity, alignment: .leading)
         }
     }
 
@@ -54,7 +56,7 @@ struct PDFCompareView: View {
             Label(isComparing ? "Comparing..." : "Run Comparison", systemImage: "arrow.left.arrow.right")
         }
         .buttonStyle(.borderedProminent)
-        .fixedSize()
+        .fixedSize(horizontal: true, vertical: false)
         .disabled(leftFileID == nil || rightFileID == nil || isComparing)
     }
 
@@ -62,15 +64,24 @@ struct PDFCompareView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             AppCard(title: "Compare Two PDF Documents", icon: "doc.on.doc.fill") {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: AppTheme.Spacing.md) {
-                        pdfComparePickers
-                        Spacer()
+                    HStack(alignment: .bottom, spacing: AppTheme.Spacing.md) {
+                        pdfComparePickers(constrainedWidth: AppTheme.Layout.settingsPickerWidth)
+                        Spacer(minLength: AppTheme.Spacing.sm)
                         pdfCompareButton
                     }
+
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                         HStack(spacing: AppTheme.Spacing.md) {
-                            pdfComparePickers
+                            pdfComparePickers(constrainedWidth: AppTheme.Layout.settingsPickerWidth)
                         }
+                        HStack {
+                            Spacer()
+                            pdfCompareButton
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                        pdfComparePickers(constrainedWidth: nil)
                         HStack {
                             Spacer()
                             pdfCompareButton
@@ -160,6 +171,7 @@ struct PDFCompareView: View {
                 : "exclamationmark.triangle.fill"
         )
         .font(AppTheme.Typography.rowTitle)
+        .lineLimit(2)
         .foregroundStyle(
             report.modifiedPagesCount + report.addedPagesCount + report.removedPagesCount == 0
                 ? AppTheme.Colors.success

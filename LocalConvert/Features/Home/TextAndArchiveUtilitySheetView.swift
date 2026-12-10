@@ -1079,8 +1079,10 @@ struct TextAndArchiveUtilitySheetView: View {
                     message: errorMessage,
                     onDismiss: { self.errorMessage = nil }
                 )
+                .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil)
                 .padding(.horizontal, AppTheme.Spacing.lg)
                 .padding(.bottom, AppTheme.Spacing.sm)
+                .frame(maxWidth: .infinity, alignment: .center)
             } else if let statusBanner {
                 AppInfoBanner(
                     style: .success,
@@ -1094,8 +1096,10 @@ struct TextAndArchiveUtilitySheetView: View {
                         self.lastSavedURL = nil
                     }
                 )
+                .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil)
                 .padding(.horizontal, AppTheme.Spacing.lg)
                 .padding(.bottom, AppTheme.Spacing.sm)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
 
             AppDivider()
@@ -1134,27 +1138,25 @@ struct TextAndArchiveUtilitySheetView: View {
     // MARK: - Header & Footer
 
     private var headerBar: some View {
-        Group {
-            if contentWidth >= 740 {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                headerTitleBlock(allowSingleLineSubtitle: true)
+                Spacer(minLength: AppTheme.Spacing.sm)
+                modePickerControl
+                if !isEmbeddedInWorkspace {
+                    doneButtonControl
+                }
+            }
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 HStack(spacing: AppTheme.Spacing.md) {
-                    headerTitleBlock
-                    Spacer(minLength: AppTheme.Spacing.sm)
-                    modePickerControl
+                    headerTitleBlock(allowSingleLineSubtitle: false)
+                    Spacer(minLength: 0)
                     if !isEmbeddedInWorkspace {
                         doneButtonControl
                     }
                 }
-            } else {
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                    HStack(spacing: AppTheme.Spacing.md) {
-                        headerTitleBlock
-                        Spacer(minLength: 0)
-                        if !isEmbeddedInWorkspace {
-                            doneButtonControl
-                        }
-                    }
-                    modePickerControl
-                }
+                modePickerControl
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -1168,12 +1170,13 @@ struct TextAndArchiveUtilitySheetView: View {
             modePickerControl
             Spacer(minLength: 0)
         }
-        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 
-    private var headerTitleBlock: some View {
+    private func headerTitleBlock(allowSingleLineSubtitle: Bool) -> some View {
         HStack(spacing: AppTheme.Spacing.md) {
             ZStack {
                 RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
@@ -1192,7 +1195,8 @@ struct TextAndArchiveUtilitySheetView: View {
                 Text("Inspect archives, create encrypted ZIPs, format text, or export URLs to PDF")
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(allowSingleLineSubtitle ? 1 : 2)
+                    .fixedSize(horizontal: allowSingleLineSubtitle, vertical: true)
             }
         }
     }
@@ -1236,8 +1240,10 @@ struct TextAndArchiveUtilitySheetView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -1267,8 +1273,9 @@ struct TextAndArchiveUtilitySheetView: View {
                 encryptedZipMakerPane
             }
         }
-        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil, maxHeight: .infinity, alignment: .topLeading)
         .padding(AppTheme.Spacing.lg)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private var archiveModeSegmentedPicker: some View {
@@ -1492,7 +1499,7 @@ struct TextAndArchiveUtilitySheetView: View {
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Text("Archive Name")
                             .font(AppTheme.Typography.caption)
-                            .frame(width: 110, alignment: .leading)
+                            .frame(width: 128, alignment: .leading)
                         TextField("ShareablePackage", text: $zipArchiveName)
                             .textFieldStyle(.roundedBorder)
                     }
@@ -1506,7 +1513,7 @@ struct TextAndArchiveUtilitySheetView: View {
                         HStack(spacing: AppTheme.Spacing.sm) {
                             Text("Password")
                                 .font(AppTheme.Typography.caption)
-                                .frame(width: 110, alignment: .leading)
+                                .frame(width: 128, alignment: .leading)
                             if showZipPassword {
                                 TextField("Password", text: $zipPassword)
                                     .textFieldStyle(.roundedBorder)
@@ -1526,7 +1533,7 @@ struct TextAndArchiveUtilitySheetView: View {
                         HStack(spacing: AppTheme.Spacing.sm) {
                             Text("Confirm Password")
                                 .font(AppTheme.Typography.caption)
-                                .frame(width: 110, alignment: .leading)
+                                .frame(width: 128, alignment: .leading)
                             if showZipPassword {
                                 TextField("Confirm Password", text: $zipConfirmPassword)
                                     .textFieldStyle(.roundedBorder)
@@ -1596,8 +1603,9 @@ struct TextAndArchiveUtilitySheetView: View {
                 base64ToolPane
             }
         }
-        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableWorkspaceMaxWidth : nil, maxHeight: .infinity, alignment: .topLeading)
         .padding(AppTheme.Spacing.lg)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private var markdownToolPane: some View {
@@ -1735,43 +1743,68 @@ struct TextAndArchiveUtilitySheetView: View {
                 }
             }
 
-            HStack(spacing: AppTheme.Spacing.sm) {
-                Button("Pretty-Print") {
-                    runJSONFormat(pretty: true)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    jsonActionButtons
+                    Spacer(minLength: AppTheme.Spacing.xs)
+                    jsonExportButtons
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
 
-                Button("Minify") {
-                    runJSONFormat(pretty: false)
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        jsonActionButtons
+                        Spacer(minLength: 0)
+                    }
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Spacer(minLength: 0)
+                        jsonExportButtons
+                    }
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-
-                Spacer()
-
-                Button("Copy Output") {
-                    copyStringToPasteboard(jsonOutput)
-                    statusBanner = String(localized: "JSON output copied to clipboard.")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(jsonOutput.isEmpty)
-
-                Button("Save .json...") {
-                    saveTextDocument(
-                        jsonOutput,
-                        baseName: "FormattedJSON",
-                        extension: "json",
-                        prompt: String(localized: "Save JSON")
-                    )
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .disabled(jsonOutput.isEmpty)
-                .accessibilityIdentifier("textArchiveUtility.saveJSONButton")
             }
         }
+    }
+
+    @ViewBuilder
+    private var jsonActionButtons: some View {
+        Button("Pretty-Print") {
+            runJSONFormat(pretty: true)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+
+        Button("Minify") {
+            runJSONFormat(pretty: false)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    @ViewBuilder
+    private var jsonExportButtons: some View {
+        Button("Copy Output") {
+            copyStringToPasteboard(jsonOutput)
+            statusBanner = String(localized: "JSON output copied to clipboard.")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(jsonOutput.isEmpty)
+
+        Button("Save .json...") {
+            saveTextDocument(
+                jsonOutput,
+                baseName: "FormattedJSON",
+                extension: "json",
+                prompt: String(localized: "Save JSON")
+            )
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(jsonOutput.isEmpty)
+        .accessibilityIdentifier("textArchiveUtility.saveJSONButton")
     }
 
     private var base64ToolPane: some View {
@@ -1806,51 +1839,76 @@ struct TextAndArchiveUtilitySheetView: View {
                 }
             }
 
-            HStack(spacing: AppTheme.Spacing.sm) {
-                Button("Encode UTF-8") {
-                    errorMessage = nil
-                    base64Output = QuickTextToolsEngine.encodeBase64(base64Input)
-                    statusBanner = String(localized: "Encoded text to Base64.")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    base64ActionButtons
+                    Spacer(minLength: AppTheme.Spacing.xs)
+                    base64ExportButtons
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
 
-                Button("Decode Base64") {
-                    errorMessage = nil
-                    do {
-                        base64Output = try QuickTextToolsEngine.decodeBase64(base64Input)
-                        statusBanner = String(localized: "Decoded Base64 to UTF-8 text.")
-                    } catch {
-                        errorMessage = error.localizedDescription
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        base64ActionButtons
+                        Spacer(minLength: 0)
+                    }
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Spacer(minLength: 0)
+                        base64ExportButtons
                     }
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-
-                Spacer()
-
-                Button("Copy Output") {
-                    copyStringToPasteboard(base64Output)
-                    statusBanner = String(localized: "Base64 result copied to clipboard.")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(base64Output.isEmpty)
-
-                Button("Save .txt...") {
-                    saveTextDocument(
-                        base64Output,
-                        baseName: "Base64Output",
-                        extension: "txt",
-                        prompt: String(localized: "Save Text")
-                    )
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .disabled(base64Output.isEmpty)
-                .accessibilityIdentifier("textArchiveUtility.saveBase64Button")
             }
         }
+    }
+
+    @ViewBuilder
+    private var base64ActionButtons: some View {
+        Button("Encode UTF-8") {
+            errorMessage = nil
+            base64Output = QuickTextToolsEngine.encodeBase64(base64Input)
+            statusBanner = String(localized: "Encoded text to Base64.")
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+
+        Button("Decode Base64") {
+            errorMessage = nil
+            do {
+                base64Output = try QuickTextToolsEngine.decodeBase64(base64Input)
+                statusBanner = String(localized: "Decoded Base64 to UTF-8 text.")
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    @ViewBuilder
+    private var base64ExportButtons: some View {
+        Button("Copy Output") {
+            copyStringToPasteboard(base64Output)
+            statusBanner = String(localized: "Base64 result copied to clipboard.")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(base64Output.isEmpty)
+
+        Button("Save .txt...") {
+            saveTextDocument(
+                base64Output,
+                baseName: "Base64Output",
+                extension: "txt",
+                prompt: String(localized: "Save Text")
+            )
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(base64Output.isEmpty)
+        .accessibilityIdentifier("textArchiveUtility.saveBase64Button")
     }
 
     // MARK: - Tab 3: URL to PDF
@@ -1893,7 +1951,9 @@ struct TextAndArchiveUtilitySheetView: View {
 
             Spacer(minLength: 0)
         }
+        .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableDetailMaxWidth : nil, maxHeight: .infinity, alignment: .topLeading)
         .padding(AppTheme.Spacing.lg)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     // MARK: - Actions

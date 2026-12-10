@@ -155,8 +155,9 @@ struct ToolsAndUtilitiesWorkspaceView: View {
         .labelsHidden()
         .controlSize(.regular)
         .accessibilityIdentifier("toolsWorkspace.picker")
-        .frame(minWidth: 0, maxWidth: .infinity)
+        .frame(minWidth: 0, maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 }

@@ -699,132 +699,192 @@ struct QuickLookAndCompareView: View {
     // MARK: - Header
 
     private func headerBar(for item: BeforeAfterComparisonItem) -> some View {
-        HStack(spacing: AppTheme.Spacing.md) {
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
-                Text("Before & After Comparison")
-                    .font(AppTheme.Typography.sectionTitle)
-                    .lineLimit(1)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                headerTitleBlock(for: item)
+                Spacer(minLength: AppTheme.Spacing.sm)
+                headerActionControls(for: item)
+            }
 
-                HStack(spacing: AppTheme.Spacing.xs) {
-                    Text(item.inputURL.lastPathComponent)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Image(systemName: "arrow.right")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                    Text(item.outputURL.lastPathComponent)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    headerTitleBlock(for: item)
+                    Spacer(minLength: AppTheme.Spacing.xs)
+                    doneButton
+                }
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    if let summary = item.sizeDelta?.savingsSummary {
+                        SizeSavingsBadge(summary: summary)
+                            .accessibilityIdentifier("quickCompare.sizeDeltaBadge")
+                    }
+                    Spacer(minLength: 0)
+                    if let onQuickLook {
+                        quickLookButton(for: item, action: onQuickLook)
+                    }
+                    revealButton(for: item)
                 }
             }
-
-            Spacer(minLength: AppTheme.Spacing.sm)
-
-            if let summary = item.sizeDelta?.savingsSummary {
-                SizeSavingsBadge(summary: summary)
-                    .accessibilityIdentifier("quickCompare.sizeDeltaBadge")
-            }
-
-            if let onQuickLook {
-                Button {
-                    onQuickLook(item.outputURL)
-                } label: {
-                    Label("Quick Look", systemImage: "eye")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize()
-                .help("Open native Quick Look preview for converted output")
-                .accessibilityIdentifier("quickCompare.quickLookButton")
-            }
-
-            Button {
-                NSWorkspace.shared.activateFileViewerSelecting([item.outputURL])
-            } label: {
-                Label("Reveal", systemImage: "folder")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .fixedSize()
-            .help("Show converted file in Finder")
-            .accessibilityIdentifier("quickCompare.revealButton")
-
-            Button("Done") {
-                dismiss()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .keyboardShortcut(.cancelAction)
-            .fixedSize()
-            .accessibilityIdentifier("quickCompare.doneButton")
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.md)
         .background(AppTheme.Colors.subtleSurface)
     }
 
-    // MARK: - Controls Bar
-
-    private func controlsBar(for item: BeforeAfterComparisonItem) -> some View {
-        HStack(spacing: AppTheme.Spacing.md) {
-            Picker("View Mode", selection: $viewMode) {
-                ForEach(ViewMode.allCases) { mode in
-                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 220)
-            .accessibilityIdentifier("quickCompare.modePicker")
-
-            if item.involvesPDF && maxPageCount > 1 {
-                AppDivider().frame(width: 1, height: 18)
-
-                HStack(spacing: AppTheme.Spacing.xs) {
-                    Button {
-                        currentPageIndex = max(0, currentPageIndex - 1)
-                    } label: {
-                        Image(systemName: "chevron.left")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(currentPageIndex <= 0)
-                    .accessibilityLabel("Previous page")
-
-                    Text("Page \(currentPageIndex + 1) of \(maxPageCount)")
-                        .font(AppTheme.Typography.monoCaption)
-                        .foregroundStyle(.secondary)
-                        .frame(minWidth: 88, alignment: .center)
-
-                    Button {
-                        currentPageIndex = min(maxPageCount - 1, currentPageIndex + 1)
-                    } label: {
-                        Image(systemName: "chevron.right")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(currentPageIndex >= maxPageCount - 1)
-                    .accessibilityLabel("Next page")
-                }
-                .accessibilityIdentifier("quickCompare.pageSelector")
-            }
-
-            Spacer(minLength: 0)
+    private func headerTitleBlock(for item: BeforeAfterComparisonItem) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+            Text("Before & After Comparison")
+                .font(AppTheme.Typography.sectionTitle)
+                .lineLimit(1)
 
             HStack(spacing: AppTheme.Spacing.xs) {
-                AppStatusBadge(text: "Before: \(item.beforeLabel)", tint: .secondary, style: .rounded)
+                Text(item.inputURL.lastPathComponent)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
                 Image(systemName: "arrow.right")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
-                AppStatusBadge(text: "After: \(item.afterLabel)", tint: AppTheme.Colors.accent, style: .rounded)
+                Text(item.outputURL.lastPathComponent)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func headerActionControls(for item: BeforeAfterComparisonItem) -> some View {
+        if let summary = item.sizeDelta?.savingsSummary {
+            SizeSavingsBadge(summary: summary)
+                .accessibilityIdentifier("quickCompare.sizeDeltaBadge")
+        }
+
+        if let onQuickLook {
+            quickLookButton(for: item, action: onQuickLook)
+        }
+
+        revealButton(for: item)
+        doneButton
+    }
+
+    private func quickLookButton(for item: BeforeAfterComparisonItem, action: @escaping (URL) -> Void) -> some View {
+        Button {
+            action(item.outputURL)
+        } label: {
+            Label("Quick Look", systemImage: "eye")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize()
+        .help("Open native Quick Look preview for converted output")
+        .accessibilityIdentifier("quickCompare.quickLookButton")
+    }
+
+    private func revealButton(for item: BeforeAfterComparisonItem) -> some View {
+        Button {
+            NSWorkspace.shared.activateFileViewerSelecting([item.outputURL])
+        } label: {
+            Label("Reveal", systemImage: "folder")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize()
+        .help("Show converted file in Finder")
+        .accessibilityIdentifier("quickCompare.revealButton")
+    }
+
+    private var doneButton: some View {
+        Button("Done") {
+            dismiss()
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .keyboardShortcut(.cancelAction)
+        .fixedSize()
+        .accessibilityIdentifier("quickCompare.doneButton")
+    }
+
+    // MARK: - Controls Bar
+
+    private func controlsBar(for item: BeforeAfterComparisonItem) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                modePicker
+                if item.involvesPDF && maxPageCount > 1 {
+                    AppDivider().frame(width: 1, height: 18)
+                    pageSelectorControls
+                }
+                Spacer(minLength: 0)
+                formatTransitionBadges(for: item)
+            }
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    modePicker
+                    Spacer(minLength: 0)
+                    formatTransitionBadges(for: item)
+                }
+                if item.involvesPDF && maxPageCount > 1 {
+                    pageSelectorControls
+                }
             }
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
+    }
+
+    private var modePicker: some View {
+        Picker("View Mode", selection: $viewMode) {
+            ForEach(ViewMode.allCases) { mode in
+                Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 220)
+        .accessibilityIdentifier("quickCompare.modePicker")
+    }
+
+    private var pageSelectorControls: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            Button {
+                currentPageIndex = max(0, currentPageIndex - 1)
+            } label: {
+                Image(systemName: "chevron.left")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(currentPageIndex <= 0)
+            .accessibilityLabel("Previous page")
+
+            Text("Page \(currentPageIndex + 1) of \(maxPageCount)")
+                .font(AppTheme.Typography.monoCaption)
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 88, alignment: .center)
+
+            Button {
+                currentPageIndex = min(maxPageCount - 1, currentPageIndex + 1)
+            } label: {
+                Image(systemName: "chevron.right")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(currentPageIndex >= maxPageCount - 1)
+            .accessibilityLabel("Next page")
+        }
+        .accessibilityIdentifier("quickCompare.pageSelector")
+    }
+
+    private func formatTransitionBadges(for item: BeforeAfterComparisonItem) -> some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            AppStatusBadge(text: "Before: \(item.beforeLabel)", tint: .secondary, style: .rounded)
+            Image(systemName: "arrow.right")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+            AppStatusBadge(text: "After: \(item.afterLabel)", tint: AppTheme.Colors.accent, style: .rounded)
+        }
     }
 
     // MARK: - Comparison Canvas
@@ -920,7 +980,7 @@ struct QuickLookAndCompareView: View {
                                 }
                                 .overlay {
                                     Image(systemName: "arrow.left.and.right")
-                                        .font(.caption2.bold())
+                                        .font(AppTheme.Typography.badgeLabel)
                                         .foregroundStyle(.white)
                                 }
                                 .shadow(color: Color.black.opacity(0.25), radius: 3, x: 0, y: 1)
@@ -965,7 +1025,7 @@ struct QuickLookAndCompareView: View {
         VStack(spacing: AppTheme.Spacing.xs + 2) {
             Text(title)
                 .font(AppTheme.Typography.badge.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
                 .lineLimit(1)
                 .padding(.horizontal, AppTheme.Spacing.sm)
                 .padding(.vertical, 3)

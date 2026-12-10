@@ -62,12 +62,14 @@ struct PDFPageNormalizationView: View {
                         AppInfoBanner(style: .warning, message: "Select exactly one source PDF to normalize.")
                     }
 
-                    Picker("Target size", selection: $targetMode) {
-                        ForEach(TargetMode.allCases) { mode in
-                            Text(mode.title).tag(mode)
+                    normalizationControlRow("Target size") {
+                        Picker("Target size", selection: $targetMode) {
+                            ForEach(TargetMode.allCases) { mode in
+                                Text(mode.title).tag(mode)
+                            }
                         }
+                        .labelsHidden()
                     }
-                    .frame(maxWidth: 360)
 
                     targetControls
 
@@ -89,6 +91,7 @@ struct PDFPageNormalizationView: View {
                             }
                         }
                         .buttonStyle(.borderedProminent)
+                        .fixedSize(horizontal: true, vertical: false)
                         .disabled(sourceURL == nil || isInspecting)
                     }
                 }
@@ -122,40 +125,71 @@ struct PDFPageNormalizationView: View {
     }
 
     @ViewBuilder
+    private func normalizationControlRow<Control: View>(_ label: LocalizedStringKey, @ViewBuilder control: () -> Control) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                Text(label)
+                    .font(AppTheme.Typography.body)
+                    .frame(width: 120, alignment: .leading)
+                control()
+                    .frame(width: AppTheme.Layout.settingsPickerWidth, alignment: .leading)
+                Spacer(minLength: 0)
+            }
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                Text(label)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                control()
+                    .frame(maxWidth: AppTheme.Layout.settingsPickerWidth, alignment: .leading)
+            }
+        }
+    }
+
+    @ViewBuilder
     private var targetControls: some View {
         switch targetMode {
         case .firstPage, .specificPage, .largestPage:
             if targetMode == .specificPage {
-                TextField("Source page number (1-based)", text: $specificPageText)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(maxWidth: 260)
-                    .accessibilityLabel("Specific source page number")
-            }
-            Picker("Orientation", selection: $orientation) {
-                Text("Match reference page").tag(PDFPageTargetOrientation.reference)
-                Text("Portrait").tag(PDFPageTargetOrientation.portrait)
-                Text("Landscape").tag(PDFPageTargetOrientation.landscape)
-            }
-            .frame(maxWidth: 300)
-        case .standard:
-            Picker("Paper family", selection: $selectedCatalog) {
-                Text("ISO A").tag(PDFPageSizeCatalog.isoA)
-                Text("ISO B").tag(PDFPageSizeCatalog.isoB)
-                Text("JIS B").tag(PDFPageSizeCatalog.jisB)
-                Text("North American").tag(PDFPageSizeCatalog.northAmerican)
-            }
-            .frame(maxWidth: 300)
-            Picker("Paper format", selection: $selectedPaperID) {
-                ForEach(paperSizes) { paper in
-                    Text(paper.name).tag(paper.id)
+                normalizationControlRow("Source page") {
+                    TextField("Source page number (1-based)", text: $specificPageText)
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityLabel("Specific source page number")
                 }
             }
-            .frame(maxWidth: 300)
-            Picker("Orientation", selection: $orientation) {
-                Text("Portrait").tag(PDFPageTargetOrientation.portrait)
-                Text("Landscape").tag(PDFPageTargetOrientation.landscape)
+            normalizationControlRow("Orientation") {
+                Picker("Orientation", selection: $orientation) {
+                    Text("Match reference page").tag(PDFPageTargetOrientation.reference)
+                    Text("Portrait").tag(PDFPageTargetOrientation.portrait)
+                    Text("Landscape").tag(PDFPageTargetOrientation.landscape)
+                }
+                .labelsHidden()
             }
-            .frame(maxWidth: 300)
+        case .standard:
+            normalizationControlRow("Paper family") {
+                Picker("Paper family", selection: $selectedCatalog) {
+                    Text("ISO A").tag(PDFPageSizeCatalog.isoA)
+                    Text("ISO B").tag(PDFPageSizeCatalog.isoB)
+                    Text("JIS B").tag(PDFPageSizeCatalog.jisB)
+                    Text("North American").tag(PDFPageSizeCatalog.northAmerican)
+                }
+                .labelsHidden()
+            }
+            normalizationControlRow("Paper format") {
+                Picker("Paper format", selection: $selectedPaperID) {
+                    ForEach(paperSizes) { paper in
+                        Text(paper.name).tag(paper.id)
+                    }
+                }
+                .labelsHidden()
+            }
+            normalizationControlRow("Orientation") {
+                Picker("Orientation", selection: $orientation) {
+                    Text("Portrait").tag(PDFPageTargetOrientation.portrait)
+                    Text("Landscape").tag(PDFPageTargetOrientation.landscape)
+                }
+                .labelsHidden()
+            }
         case .custom:
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: AppTheme.Spacing.sm) {

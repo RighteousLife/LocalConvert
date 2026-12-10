@@ -28,26 +28,16 @@ struct PDFInspectorSecurityView: View {
             if selectedFiles.count != 1 {
                 AppInfoBanner(style: .info, message: "Select a single PDF file to inspect internals and configure encryption/permissions.")
             } else if let file = selectedFiles.first {
-                HStack(spacing: AppTheme.Spacing.sm) {
-                    Picker("", selection: $inspectorTab) {
-                        Text("Overview").tag(0)
-                        Text("Fonts (\(report?.fonts.count ?? 0))").tag(1)
-                        Text("Images (\(report?.images.count ?? 0))").tag(2)
-                        Text("Security").tag(3)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        inspectorTabPicker
+                        inspectorRefreshButton(url: file.url, compact: true)
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
 
-                    Button {
-                        refreshInspection(url: file.url)
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
+                    VStack(alignment: .trailing, spacing: AppTheme.Spacing.xs) {
+                        inspectorTabPicker
+                        inspectorRefreshButton(url: file.url, compact: false)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(isInspecting)
-                    .help("Re-inspect PDF")
-                    .accessibilityLabel("Re-inspect PDF")
                 }
 
                 if let inspectionError {
@@ -146,7 +136,9 @@ struct PDFInspectorSecurityView: View {
                                 tint: font.isEmbedded ? AppTheme.Colors.success : AppTheme.Colors.warning
                             )
                         }
-                        AppDivider()
+                        if font.id != r.fonts.last?.id {
+                            AppDivider()
+                        }
                     }
                 }
             }
@@ -191,7 +183,9 @@ struct PDFInspectorSecurityView: View {
                                 }
                                 Spacer()
                             }
-                            AppDivider()
+                            if img.id != r.images.last?.id {
+                                AppDivider()
+                            }
                         }
                     }
                 }
@@ -220,7 +214,9 @@ struct PDFInspectorSecurityView: View {
                         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                             ForEach(r.digitalSignatures) { sig in
                                 signatureRow(sig)
-                                AppDivider()
+                                if sig.id != r.digitalSignatures.last?.id {
+                                    AppDivider()
+                                }
                             }
                         }
                     }
@@ -308,6 +304,7 @@ struct PDFInspectorSecurityView: View {
                                 Label(securityMode == .encrypt ? "Save Encrypted PDF" : "Save Unlocked PDF", systemImage: "lock.shield")
                             }
                             .buttonStyle(.borderedProminent)
+                            .fixedSize(horizontal: true, vertical: false)
                             .disabled(securityMode == .encrypt && newUserPassword.isEmpty && newOwnerPassword.isEmpty)
                         }
                     }
@@ -377,14 +374,45 @@ struct PDFInspectorSecurityView: View {
         }
     }
 
+    private var inspectorTabPicker: some View {
+        Picker("", selection: $inspectorTab) {
+            Text("Overview").tag(0)
+            Text("Fonts (\(report?.fonts.count ?? 0))").tag(1)
+            Text("Images (\(report?.images.count ?? 0))").tag(2)
+            Text("Security").tag(3)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+    }
+
+    @ViewBuilder
+    private func inspectorRefreshButton(url: URL, compact: Bool) -> some View {
+        Button {
+            refreshInspection(url: url)
+        } label: {
+            if compact {
+                Image(systemName: "arrow.clockwise")
+            } else {
+                Label("Re-inspect PDF", systemImage: "arrow.clockwise")
+            }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(isInspecting)
+        .help("Re-inspect PDF")
+        .accessibilityLabel("Re-inspect PDF")
+    }
+
     @ViewBuilder
     private func infoRow(_ label: String, _ value: String) -> some View {
         GridRow {
             Text(label)
-                .font(AppTheme.Typography.rowSubtitle)
+                .font(AppTheme.Typography.caption)
                 .foregroundStyle(.secondary)
+                .frame(minWidth: 120, alignment: .leading)
             Text(value)
-                .font(AppTheme.Typography.rowSubtitle)
+                .font(AppTheme.Typography.caption)
                 .textSelection(.enabled)
         }
     }

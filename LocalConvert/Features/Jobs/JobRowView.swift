@@ -32,55 +32,35 @@ struct JobRowView: View {
             
             // File & Conversion Details
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs + 1) {
-                HStack(spacing: AppTheme.Spacing.sm) {
-                    Text(job.sourceFilename)
-                        .font(AppTheme.Typography.rowTitleMedium)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    
-                    // Format Badge: SOURCE -> TARGET
-                    AppStatusBadge(
-                        text: "\(job.sourceFormat.rawValue.uppercased()) → \(job.targetFormat.rawValue.uppercased())",
-                        tint: .secondary,
-                        style: .rounded
-                    )
-                    .fixedSize(horizontal: true, vertical: false)
-                    
-                    // Preset Badge
-                    if let presetName = job.presetName, !presetName.isEmpty {
-                        HStack(spacing: AppTheme.Spacing.xxs) {
-                            Image(systemName: "bolt.fill")
-                                .font(.caption2)
-                            Text(presetName)
-                                .font(AppTheme.Typography.badgeLabel)
-                        }
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(AppTheme.Colors.accentTint)
-                        .foregroundStyle(AppTheme.Colors.accent)
-                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
-                        .fixedSize(horizontal: true, vertical: false)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Text(job.sourceFilename)
+                            .font(AppTheme.Typography.rowTitleMedium)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+
+                        jobMetadataBadges
+
+                        Spacer(minLength: AppTheme.Spacing.sm)
+
+                        jobDurationLabel
                     }
 
-                    if job.source == .watchFolder {
-                        let wfLabel = job.watchFolderRuleName.map { "Watch Folder · \($0)" } ?? "Watch Folder"
-                        AppStatusBadge(
-                            text: wfLabel,
-                            tint: AppTheme.Colors.info,
-                            style: .rounded
-                        )
-                        .fixedSize(horizontal: true, vertical: false)
-                        .accessibilityIdentifier("job.sourceBadge.watchFolder")
-                    }
-                    
-                    Spacer(minLength: AppTheme.Spacing.sm)
-                    
-                    // Duration or Timestamp
-                    if let duration = duration {
-                        Text(String(format: "%.1fs", duration))
-                            .font(AppTheme.Typography.monoCaption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            Text(job.sourceFilename)
+                                .font(AppTheme.Typography.rowTitleMedium)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+
+                            jobDurationLabel
+                        }
+
+                        HStack(spacing: AppTheme.Spacing.xs + 2) {
+                            jobMetadataBadges
+                            Spacer(minLength: 0)
+                        }
                     }
                 }
                 
@@ -119,11 +99,17 @@ struct JobRowView: View {
                                 .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.tertiary)
                             
-                            Text("\(outURL.lastPathComponent) · \(sizeComp.formattedOutput) · \(sizeComp.formattedSummary)")
+                            Text(outURL.lastPathComponent)
                                 .font(AppTheme.Typography.monoCaption)
                                 .foregroundStyle(sizeComp.savedBytes > 0 ? AppTheme.Colors.success : .secondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
+
+                            Text("· \(sizeComp.formattedOutput) · \(sizeComp.formattedSummary)")
+                                .font(AppTheme.Typography.monoCaption)
+                                .foregroundStyle(sizeComp.savedBytes > 0 ? AppTheme.Colors.success : .secondary)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                     } else {
                         Text(status.progressMessage ?? status.displayTitle)
@@ -163,6 +149,53 @@ struct JobRowView: View {
     }
     
     // MARK: - Subviews
+
+    @ViewBuilder
+    private var jobMetadataBadges: some View {
+        AppStatusBadge(
+            text: "\(job.sourceFormat.rawValue.uppercased()) → \(job.targetFormat.rawValue.uppercased())",
+            tint: .secondary,
+            style: .rounded
+        )
+        .fixedSize(horizontal: true, vertical: false)
+
+        if let presetName = job.presetName, !presetName.isEmpty {
+            HStack(spacing: AppTheme.Spacing.xxs) {
+                Image(systemName: "bolt.fill")
+                    .font(.caption2)
+                Text(presetName)
+                    .font(AppTheme.Typography.badgeLabel)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(AppTheme.Colors.accentTint)
+            .foregroundStyle(AppTheme.Colors.accent)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
+            .fixedSize(horizontal: true, vertical: false)
+        }
+
+        if job.source == .watchFolder {
+            let wfLabel = job.watchFolderRuleName.map { "Watch Folder · \($0)" } ?? "Watch Folder"
+            AppStatusBadge(
+                text: wfLabel,
+                tint: AppTheme.Colors.info,
+                style: .rounded
+            )
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityIdentifier("job.sourceBadge.watchFolder")
+        }
+    }
+
+    @ViewBuilder
+    private var jobDurationLabel: some View {
+        if let duration = duration {
+            Text(String(format: "%.1fs", duration))
+                .font(AppTheme.Typography.monoCaption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+    }
     
     @ViewBuilder
     private var statusIcon: some View {

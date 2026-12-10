@@ -98,14 +98,24 @@ struct ImageCropRotateSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
-            Picker("Geometry Tool", selection: $editorMode) {
-                ForEach(CropEditorMode.allCases) { m in
-                    Text(LocalizedStringKey(m.rawValue)).tag(m)
+            ViewThatFits(in: .horizontal) {
+                Picker("Geometry Tool", selection: $editorMode) {
+                    ForEach(CropEditorMode.allCases) { m in
+                        Text(LocalizedStringKey(m.rawValue)).tag(m)
+                    }
                 }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 360)
+
+                Picker("Geometry Tool", selection: $editorMode) {
+                    ForEach(CropEditorMode.allCases) { m in
+                        Text(LocalizedStringKey(m.rawValue)).tag(m)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 360)
 
             if editorMode == .cropAndShapes {
                 interactiveCanvasCard
@@ -161,6 +171,14 @@ struct ImageCropRotateSectionView: View {
                 }
                 zoomToolbarControls
             }
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    overlayGridMenuPicker
+                    Spacer(minLength: 0)
+                    cropQuickButtons
+                }
+                zoomToolbarControls
+            }
         }
         .padding(.horizontal, AppTheme.Spacing.md)
         .padding(.vertical, AppTheme.Spacing.sm)
@@ -172,6 +190,7 @@ struct ImageCropRotateSectionView: View {
             Text("Grid:")
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(.secondary)
+                .fixedSize()
             Picker("Grid Overlay", selection: $config.cropTransform.overlayGrid) {
                 ForEach(ImageCropOverlayGrid.allCases) { g in
                     Text(LocalizedStringKey(g.rawValue)).tag(g)
@@ -180,6 +199,22 @@ struct ImageCropRotateSectionView: View {
             .labelsHidden()
             .pickerStyle(.segmented)
             .fixedSize()
+        }
+    }
+
+    private var overlayGridMenuPicker: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            Text("Grid:")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize()
+            Picker("Grid Overlay", selection: $config.cropTransform.overlayGrid) {
+                ForEach(ImageCropOverlayGrid.allCases) { g in
+                    Text(LocalizedStringKey(g.rawValue)).tag(g)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
         }
     }
 
@@ -543,21 +578,47 @@ struct ImageCropRotateSectionView: View {
     private var canvasStatusFooter: some View {
         let dims = orientedSourceDims
         let out = croppedPixelDims
-        return HStack(spacing: AppTheme.Spacing.md) {
-            Text("Oriented: \(dims.width)×\(dims.height) px")
-                .font(AppTheme.Typography.monoCaption)
-                .foregroundStyle(.secondary)
-            Text("·").foregroundStyle(.tertiary)
-            Text("Crop Selection: \(out.width)×\(out.height) px")
-                .font(AppTheme.Typography.monoCaption.weight(.medium))
-            if config.cropTransform.shape.isGeometricMask {
-                AppStatusBadge(text: config.cropTransform.shape.rawValue, tint: AppTheme.Colors.accent)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    Text("Oriented: \(dims.width)×\(dims.height) px")
+                        .font(AppTheme.Typography.monoCaption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                    Text("·").foregroundStyle(.tertiary)
+                    Text("Crop Selection: \(out.width)×\(out.height) px")
+                        .font(AppTheme.Typography.monoCaption.weight(.medium))
+                        .fixedSize()
+                }
+                if config.cropTransform.shape.isGeometricMask {
+                    AppStatusBadge(text: config.cropTransform.shape.rawValue, tint: AppTheme.Colors.accent)
+                }
+                Spacer(minLength: 0)
+                Text(panModeEnabled ? "Pan Mode Active" : "Drag handles to resize · Drag inside to move")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
             }
-            Spacer(minLength: 0)
-            Text(panModeEnabled ? "Pan Mode Active" : "Drag handles to resize · Drag inside to move")
-                .font(AppTheme.Typography.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    Text("Oriented: \(dims.width)×\(dims.height) px")
+                        .font(AppTheme.Typography.monoCaption)
+                        .foregroundStyle(.secondary)
+                    Text("·").foregroundStyle(.tertiary)
+                    Text("Crop: \(out.width)×\(out.height) px")
+                        .font(AppTheme.Typography.monoCaption.weight(.medium))
+                    if config.cropTransform.shape.isGeometricMask {
+                        AppStatusBadge(text: config.cropTransform.shape.rawValue, tint: AppTheme.Colors.accent)
+                    }
+                    Spacer(minLength: 0)
+                }
+                Text(panModeEnabled ? "Pan Mode Active" : "Drag handles to resize · Drag inside to move")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
         .padding(.horizontal, AppTheme.Spacing.md)
         .padding(.vertical, AppTheme.Spacing.xs + 2)
@@ -877,7 +938,7 @@ struct ImageCropRotateSectionView: View {
     private var geometricShapeAndFillCard: some View {
         AppCard(title: "Geometric Crop Shape & Background", icon: "circle.hexagongrid") {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: AppTheme.Spacing.xs)], spacing: AppTheme.Spacing.xs) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 148), spacing: AppTheme.Spacing.xs)], spacing: AppTheme.Spacing.xs) {
                     ForEach(ImageCropShape.allCases) { shape in
                         let selected = config.cropTransform.shape == shape
                         Button {

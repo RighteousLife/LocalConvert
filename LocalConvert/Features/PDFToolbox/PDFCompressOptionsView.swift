@@ -35,7 +35,7 @@ struct PDFCompressOptionsView: View {
                 }
             }
             .labelsHidden()
-            .frame(minWidth: 160, maxWidth: 190)
+            .frame(minWidth: 170, maxWidth: 210)
             .accessibilityLabel("Image Codec")
             .onChange(of: options.imageCodec) { _, _ in options.profile = .custom }
         }
@@ -47,7 +47,7 @@ struct PDFCompressOptionsView: View {
                 .font(AppTheme.Typography.monoCaption)
                 .foregroundStyle(.secondary)
             Slider(value: $options.targetDPI, in: 72...300, step: 12)
-                .frame(minWidth: 120, maxWidth: 160)
+                .frame(minWidth: 140, maxWidth: 180)
                 .disabled(dpiAndQualityDisabled)
                 .accessibilityLabel("Target image resolution")
                 .accessibilityValue("\(Int(options.targetDPI)) DPI")
@@ -59,7 +59,7 @@ struct PDFCompressOptionsView: View {
                 .font(AppTheme.Typography.monoCaption)
                 .foregroundStyle(.secondary)
             Slider(value: $options.imageQuality, in: 0.25...0.98, step: 0.05)
-                .frame(minWidth: 110, maxWidth: 140)
+                .frame(minWidth: 130, maxWidth: 170)
                 .disabled(dpiAndQualityDisabled)
                 .accessibilityLabel("Image compression quality")
                 .accessibilityValue("\(Int(options.imageQuality * 100)) percent")
@@ -80,14 +80,17 @@ struct PDFCompressOptionsView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             AppCard(title: "Compression Profile", icon: "arrow.down.right.and.arrow.up.left") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    Picker("Preset", selection: $options.profile) {
-                        ForEach(PDFCompressionProfile.allCases) { profile in
-                            Text(LocalizedStringKey(profile.rawValue)).tag(profile)
+                    compressionPickerRow("Preset") {
+                        Picker("Preset", selection: $options.profile) {
+                            ForEach(PDFCompressionProfile.allCases) { profile in
+                                Text(LocalizedStringKey(profile.rawValue)).tag(profile)
+                            }
                         }
-                    }
-                    .onChange(of: options.profile) { _, newProfile in
-                        if newProfile != .custom {
-                            options = PDFCompressionOptions.forProfile(newProfile)
+                        .labelsHidden()
+                        .onChange(of: options.profile) { _, newProfile in
+                            if newProfile != .custom {
+                                options = PDFCompressionOptions.forProfile(newProfile)
+                            }
                         }
                     }
 
@@ -97,12 +100,15 @@ struct PDFCompressOptionsView: View {
 
                     if options.profile == .custom || options.profile.isLossy {
                         AppDivider()
-                        Picker("Compression Strategy", selection: $options.strategy) {
-                            ForEach(PDFCompressionStrategy.allCases) { strat in
-                                Text(LocalizedStringKey(strat.rawValue)).tag(strat)
+                        compressionPickerRow("Compression Strategy") {
+                            Picker("Compression Strategy", selection: $options.strategy) {
+                                ForEach(PDFCompressionStrategy.allCases) { strat in
+                                    Text(LocalizedStringKey(strat.rawValue)).tag(strat)
+                                }
                             }
+                            .labelsHidden()
+                            .onChange(of: options.strategy) { _, _ in options.profile = .custom }
                         }
-                        .onChange(of: options.strategy) { _, _ in options.profile = .custom }
 
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: AppTheme.Spacing.lg) {
@@ -114,10 +120,12 @@ struct PDFCompressOptionsView: View {
                         }
 
                         Toggle("Strip document metadata & embedded XMP streams", isOn: $options.stripMetadata)
+                            .font(AppTheme.Typography.body)
                             .onChange(of: options.stripMetadata) { _, _ in options.profile = .custom }
 
                         if options.strategy == .rasterizePages {
                             Toggle("Convert rasterized pages to Grayscale", isOn: $options.grayscale)
+                                .font(AppTheme.Typography.body)
                                 .onChange(of: options.grayscale) { _, _ in options.profile = .custom }
                         }
                     }
@@ -188,6 +196,28 @@ struct PDFCompressOptionsView: View {
         .onDisappear {
             previewTask?.cancel()
             previewTask = nil
+        }
+    }
+
+    @ViewBuilder
+    private func compressionPickerRow<Control: View>(_ label: LocalizedStringKey, @ViewBuilder control: () -> Control) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                Text(label)
+                    .font(AppTheme.Typography.body)
+                    .frame(width: 148, alignment: .leading)
+                control()
+                    .frame(width: 300, alignment: .leading)
+                Spacer(minLength: 0)
+            }
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                Text(label)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                control()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 

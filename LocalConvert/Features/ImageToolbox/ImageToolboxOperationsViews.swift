@@ -109,7 +109,7 @@ struct ImageConvertCodecSectionView: View {
                             }
                         }
                         .labelsHidden()
-                        .frame(minWidth: 150, maxWidth: 240)
+                        .frame(minWidth: 150, maxWidth: AppTheme.Layout.settingsPickerWidth)
                     }
 
                     if !(targetFormat == .jxl && config.jxlLossless) && !(targetFormat == .webp && config.webpLossless) {
@@ -156,19 +156,33 @@ struct ImageConvertCodecSectionView: View {
                         if targetFormat == .jxl {
                             Toggle("Lossless JPEG XL Encoding (Modular, 0 pixel loss)", isOn: $config.jxlLossless)
 
-                            HStack(spacing: AppTheme.Spacing.md) {
-                                Text("Compression Effort (\(config.jxlEffort) / 9)")
-                                    .fixedSize(horizontal: true, vertical: false)
-                                Spacer()
-                                Slider(
-                                    value: Binding(
-                                        get: { Double(config.jxlEffort) },
-                                        set: { config.jxlEffort = Int($0.rounded()) }
-                                    ),
-                                    in: 1...9,
-                                    step: 1
-                                )
-                                .frame(minWidth: 120, maxWidth: 220)
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: AppTheme.Spacing.md) {
+                                    Text("Compression Effort (\(config.jxlEffort) / 9)")
+                                        .fixedSize(horizontal: true, vertical: false)
+                                    Spacer()
+                                    Slider(
+                                        value: Binding(
+                                            get: { Double(config.jxlEffort) },
+                                            set: { config.jxlEffort = Int($0.rounded()) }
+                                        ),
+                                        in: 1...9,
+                                        step: 1
+                                    )
+                                    .frame(minWidth: 120, maxWidth: AppTheme.Layout.settingsPickerWidth)
+                                }
+
+                                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                                    Text("Compression Effort (\(config.jxlEffort) / 9)")
+                                    Slider(
+                                        value: Binding(
+                                            get: { Double(config.jxlEffort) },
+                                            set: { config.jxlEffort = Int($0.rounded()) }
+                                        ),
+                                        in: 1...9,
+                                        step: 1
+                                    )
+                                }
                             }
 
                             ViewThatFits(in: .horizontal) {
@@ -457,29 +471,22 @@ struct ImageResizeSectionView: View {
 
             AppCard(title: "Single Output Scaling", icon: "arrow.up.left.and.arrow.down.right") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-                    HStack(spacing: AppTheme.Spacing.md) {
-                        Text("Resize Strategy")
-                            .fixedSize(horizontal: true, vertical: false)
-                        Spacer(minLength: AppTheme.Spacing.sm)
-                        Picker("Resize Strategy", selection: Binding(
-                            get: { config.resizeStrategy },
-                            set: { newStrategy in
-                                previewPresetID = nil
-                                config.resizeStrategy = newStrategy
-                                if config.resizeWidth == nil {
-                                    config.resizeWidth = effectiveInputDims.width
-                                }
-                                if config.resizeHeight == nil {
-                                    config.resizeHeight = effectiveInputDims.height
-                                }
-                            }
-                        )) {
-                            ForEach(ImageResizeStrategy.allCases) { strat in
-                                Text(LocalizedStringKey(strat.rawValue)).tag(strat)
-                            }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.md) {
+                            Text("Resize Strategy")
+                                .fixedSize(horizontal: true, vertical: false)
+                            Spacer(minLength: AppTheme.Spacing.sm)
+                            resizeStrategyPicker
+                                .frame(minWidth: 180, maxWidth: AppTheme.Layout.settingsPickerWidth)
                         }
-                        .labelsHidden()
-                        .frame(minWidth: 180, maxWidth: 240)
+
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            Text("Resize Strategy")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                            resizeStrategyPicker
+                                .frame(maxWidth: AppTheme.Layout.settingsPickerWidth)
+                        }
                     }
 
                     if config.resizeStrategy == .percentage {
@@ -541,16 +548,29 @@ struct ImageResizeSectionView: View {
                         }
                     }
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text("Post-Resize Sharpening")
-                            .fixedSize(horizontal: true, vertical: false)
-                        Spacer(minLength: AppTheme.Spacing.sm)
-                        Slider(value: $config.postResizeSharpen, in: 0...1, step: 0.05)
-                            .frame(minWidth: 120, maxWidth: 200)
-                        Text(String(format: "%.2f", config.postResizeSharpen))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(width: 38, alignment: .trailing)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            Text("Post-Resize Sharpening")
+                                .fixedSize(horizontal: true, vertical: false)
+                            Spacer(minLength: AppTheme.Spacing.sm)
+                            Slider(value: $config.postResizeSharpen, in: 0...1, step: 0.05)
+                                .frame(minWidth: 120, maxWidth: 200)
+                            Text(String(format: "%.2f", config.postResizeSharpen))
+                                .font(AppTheme.Typography.monoCaption)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 38, alignment: .trailing)
+                        }
+
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            HStack {
+                                Text("Post-Resize Sharpening")
+                                Spacer()
+                                Text(String(format: "%.2f", config.postResizeSharpen))
+                                    .font(AppTheme.Typography.monoCaption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Slider(value: $config.postResizeSharpen, in: 0...1, step: 0.05)
+                        }
                     }
                 }
             }
@@ -688,6 +708,27 @@ struct ImageResizeSectionView: View {
                 .frame(width: 84)
             }
         }
+    }
+
+    private var resizeStrategyPicker: some View {
+        Picker("Resize Strategy", selection: Binding(
+            get: { config.resizeStrategy },
+            set: { newStrategy in
+                previewPresetID = nil
+                config.resizeStrategy = newStrategy
+                if config.resizeWidth == nil {
+                    config.resizeWidth = effectiveInputDims.width
+                }
+                if config.resizeHeight == nil {
+                    config.resizeHeight = effectiveInputDims.height
+                }
+            }
+        )) {
+            ForEach(ImageResizeStrategy.allCases) { strat in
+                Text(LocalizedStringKey(strat.rawValue)).tag(strat)
+            }
+        }
+        .labelsHidden()
     }
 
     private var resamplingPicker: some View {
@@ -928,8 +969,9 @@ struct ImageCompressionSectionView: View {
                                         .font(AppTheme.Typography.rowSubtitle)
                                         .foregroundStyle(.secondary)
                                         .lineLimit(2)
+                                        .frame(minHeight: 28, alignment: .topLeading)
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                                 .padding(AppTheme.Spacing.cardInnerPadding)
                                 .background(selected ? AppTheme.Colors.accentTint : AppTheme.Colors.cardBackground)
                                 .overlay(
@@ -967,7 +1009,7 @@ struct ImageCompressionSectionView: View {
 
     @ViewBuilder
     private var qualityFineTuneRow: some View {
-        Text("Fine-Tune Quality: \(Int((config.quality * 100).rounded()))%")
+        Text("Fine-Tune Quality:")
             .fixedSize()
         Slider(value: Binding(
             get: { config.quality },
@@ -976,6 +1018,10 @@ struct ImageCompressionSectionView: View {
                 config.compressionProfile = .custom
             }
         ), in: 0.1...1.0, step: 0.01)
+        Text("\(Int((config.quality * 100).rounded()))%")
+            .font(AppTheme.Typography.monoCaption)
+            .foregroundStyle(.secondary)
+            .frame(width: 38, alignment: .trailing)
     }
 
     private var measureBytesButton: some View {
@@ -1054,11 +1100,12 @@ struct ImageWatermarkSectionView: View {
                             }
                         }
 
-                        HStack {
-                            Text("Font Size (% shortest edge): \(String(format: "%.1f%%", config.watermark.fontSizePercent))")
-                                .fixedSize()
-                            Slider(value: $config.watermark.fontSizePercent, in: 1.5...18.0)
-                        }
+                        watermarkSliderRow(
+                            title: String(localized: "Font Size (% shortest edge)"),
+                            valueText: String(format: "%.1f%%", config.watermark.fontSizePercent),
+                            value: $config.watermark.fontSizePercent,
+                            range: 1.5...18.0
+                        )
                     } else {
                         HStack {
                             Text(config.watermark.watermarkImagePath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "No logo image chosen")
@@ -1078,32 +1125,36 @@ struct ImageWatermarkSectionView: View {
                             .controlSize(.small)
                         }
 
-                        HStack {
-                            Text("Logo Width (% canvas): \(Int(config.watermark.scalePercent))%")
-                                .fixedSize()
-                            Slider(value: $config.watermark.scalePercent, in: 5...65)
-                        }
+                        watermarkSliderRow(
+                            title: String(localized: "Logo Width (% canvas)"),
+                            valueText: "\(Int(config.watermark.scalePercent))%",
+                            value: $config.watermark.scalePercent,
+                            range: 5...65
+                        )
                     }
 
-                    HStack {
-                        Text("Opacity: \(Int((config.watermark.opacity * 100).rounded()))%")
-                            .fixedSize()
-                        Slider(value: $config.watermark.opacity, in: 0.05...1.0)
-                    }
+                    watermarkSliderRow(
+                        title: String(localized: "Opacity"),
+                        valueText: "\(Int((config.watermark.opacity * 100).rounded()))%",
+                        value: $config.watermark.opacity,
+                        range: 0.05...1.0
+                    )
 
-                    HStack {
-                        Text("Rotation: \(Int(config.watermark.rotationDegrees.rounded()))°")
-                            .fixedSize()
-                        Slider(value: $config.watermark.rotationDegrees, in: -90...90)
-                    }
+                    watermarkSliderRow(
+                        title: String(localized: "Rotation"),
+                        valueText: "\(Int(config.watermark.rotationDegrees.rounded()))°",
+                        value: $config.watermark.rotationDegrees,
+                        range: -90...90
+                    )
 
                     Toggle("Tile Repeated Grid Across Image", isOn: $config.watermark.tiled)
                     if config.watermark.tiled {
-                        HStack {
-                            Text("Tile Spacing: \(String(format: "%.1fx", config.watermark.tileSpacingMultiplier))")
-                                .fixedSize()
-                            Slider(value: $config.watermark.tileSpacingMultiplier, in: 1.2...4.5)
-                        }
+                        watermarkSliderRow(
+                            title: String(localized: "Tile Spacing"),
+                            valueText: String(format: "%.1fx", config.watermark.tileSpacingMultiplier),
+                            value: $config.watermark.tileSpacingMultiplier,
+                            range: 1.2...4.5
+                        )
                     } else {
                         HStack(spacing: AppTheme.Spacing.lg) {
                             AnchorGridPicker(selection: $config.watermark.anchor, title: "Position Anchor")
@@ -1161,6 +1212,40 @@ struct ImageWatermarkSectionView: View {
             set: { config.watermark.textColor = CodableRGBAColor(swiftUIColor: $0) }
         ))
         .labelsHidden()
+    }
+
+    private func watermarkSliderRow(
+        title: String,
+        valueText: String,
+        value: Binding<Double>,
+        range: ClosedRange<Double>
+    ) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Text(title)
+                    .font(AppTheme.Typography.caption)
+                    .frame(width: 170, alignment: .leading)
+                Slider(value: value, in: range)
+                    .frame(minWidth: 120)
+                Text(valueText)
+                    .font(AppTheme.Typography.monoCaption)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 48, alignment: .trailing)
+            }
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                HStack {
+                    Text(title)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(valueText)
+                        .font(AppTheme.Typography.monoCaption)
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: value, in: range)
+            }
+        }
     }
 }
 

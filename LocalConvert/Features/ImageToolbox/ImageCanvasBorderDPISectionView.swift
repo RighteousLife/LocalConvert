@@ -288,14 +288,18 @@ struct ImageBorderFrameCardView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
             AppCard(title: "Border, Frame, Corners & Shadow", icon: "photo.artframe") {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-                HStack {
-                    Toggle("Enable Border / Frame on Export", isOn: $config.borderFrame.enabled)
-                        .fontWeight(.medium)
-                    Spacer()
-                    AppStatusBadge(
-                        text: config.borderFrame.enabled ? "\(finalDims.width) × \(finalDims.height) px" : "Disabled",
-                        tint: config.borderFrame.enabled ? AppTheme.Colors.accent : .secondary
-                    )
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Toggle("Enable Border / Frame on Export", isOn: $config.borderFrame.enabled)
+                            .fontWeight(.medium)
+                        Spacer()
+                        borderSizeBadge
+                    }
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        Toggle("Enable Border / Frame on Export", isOn: $config.borderFrame.enabled)
+                            .fontWeight(.medium)
+                        borderSizeBadge
+                    }
                 }
 
                 AppDivider()
@@ -330,28 +334,19 @@ struct ImageBorderFrameCardView: View {
 
                 AppDivider()
 
-                HStack(spacing: AppTheme.Spacing.md) {
-                    Picker("Fill Style", selection: $config.borderFrame.fillStyle) {
-                        ForEach(ImageBorderFillStyle.allCases) { s in
-                            Text(LocalizedStringKey(s.rawValue)).tag(s)
-                        }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.md) {
+                        borderFillStylePicker
+                            .frame(maxWidth: 240)
+                        borderColorPickers
+                        Spacer(minLength: 0)
                     }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 240)
-
-                    ColorPicker("Primary Color", selection: Binding(
-                        get: { config.borderFrame.primaryColor.swiftUIColor },
-                        set: { config.borderFrame.primaryColor = CodableRGBAColor(swiftUIColor: $0) }
-                    ))
-                    .labelsHidden()
-
-                    if config.borderFrame.fillStyle == .linearGradient {
-                        ColorPicker("Secondary Color", selection: Binding(
-                            get: { config.borderFrame.secondaryColor.swiftUIColor },
-                            set: { config.borderFrame.secondaryColor = CodableRGBAColor(swiftUIColor: $0) }
-                        ))
-                        .labelsHidden()
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        borderFillStylePicker
+                        HStack(spacing: AppTheme.Spacing.md) {
+                            borderColorPickers
+                            Spacer(minLength: 0)
+                        }
                     }
                 }
 
@@ -447,24 +442,32 @@ struct ImageBorderFrameCardView: View {
 
                 AppDivider()
 
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                    HStack {
-                        Text("Padding: \(Int(screenshotFrameConfig.paddingPercent.rounded()))%")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Text("Corner Radius: \(Int(screenshotFrameConfig.cornerRadius.rounded())) px")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: AppTheme.Spacing.md) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.md) {
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            Text("Padding: \(Int(screenshotFrameConfig.paddingPercent.rounded()))%")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
                             Slider(value: $screenshotFrameConfig.paddingPercent, in: 2...30, step: 1)
-                            Slider(value: $screenshotFrameConfig.cornerRadius, in: 0...32, step: 1)
                         }
                         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            Text("Corner Radius: \(Int(screenshotFrameConfig.cornerRadius.rounded())) px")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                            Slider(value: $screenshotFrameConfig.cornerRadius, in: 0...32, step: 1)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            Text("Padding: \(Int(screenshotFrameConfig.paddingPercent.rounded()))%")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
                             Slider(value: $screenshotFrameConfig.paddingPercent, in: 2...30, step: 1)
+                        }
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            Text("Corner Radius: \(Int(screenshotFrameConfig.cornerRadius.rounded())) px")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
                             Slider(value: $screenshotFrameConfig.cornerRadius, in: 0...32, step: 1)
                         }
                     }
@@ -518,6 +521,7 @@ struct ImageBorderFrameCardView: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
+            .frame(width: 155)
             .accessibilityIdentifier("imageToolbox.screenshotFrame.preset")
         }
     }
@@ -535,6 +539,41 @@ struct ImageBorderFrameCardView: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
+            .frame(width: 120)
+        }
+    }
+
+    private var borderSizeBadge: some View {
+        AppStatusBadge(
+            text: config.borderFrame.enabled ? "\(finalDims.width) × \(finalDims.height) px" : "Disabled",
+            tint: config.borderFrame.enabled ? AppTheme.Colors.accent : .secondary
+        )
+    }
+
+    private var borderFillStylePicker: some View {
+        Picker("Fill Style", selection: $config.borderFrame.fillStyle) {
+            ForEach(ImageBorderFillStyle.allCases) { s in
+                Text(LocalizedStringKey(s.rawValue)).tag(s)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+    }
+
+    @ViewBuilder
+    private var borderColorPickers: some View {
+        ColorPicker("Primary Color", selection: Binding(
+            get: { config.borderFrame.primaryColor.swiftUIColor },
+            set: { config.borderFrame.primaryColor = CodableRGBAColor(swiftUIColor: $0) }
+        ))
+        .labelsHidden()
+
+        if config.borderFrame.fillStyle == .linearGradient {
+            ColorPicker("Secondary Color", selection: Binding(
+                get: { config.borderFrame.secondaryColor.swiftUIColor },
+                set: { config.borderFrame.secondaryColor = CodableRGBAColor(swiftUIColor: $0) }
+            ))
+            .labelsHidden()
         }
     }
 

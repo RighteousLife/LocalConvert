@@ -249,7 +249,7 @@ struct PDFRedactionView: View {
                         }
                 )
             }
-            .frame(minHeight: 280)
+            .frame(minHeight: 240, maxHeight: 330)
         }
     }
 
@@ -293,6 +293,7 @@ struct PDFRedactionView: View {
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
+                        .fixedSize(horizontal: true, vertical: false)
                         .disabled(searchInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
 
@@ -349,33 +350,36 @@ struct PDFRedactionView: View {
                         )
                     )
                     .textFieldStyle(.roundedBorder)
-                    Toggle(
-                        "Scrub document metadata (author, title, creator, XMP)",
-                        isOn: redactionBinding(
-                            for: file.url,
-                            title: "Toggle Scrub Metadata",
-                            get: \.removeMetadata,
-                            set: { $0.removeMetadata = $1 }
+                    Group {
+                        Toggle(
+                            "Scrub document metadata (author, title, creator, XMP)",
+                            isOn: redactionBinding(
+                                for: file.url,
+                                title: "Toggle Scrub Metadata",
+                                get: \.removeMetadata,
+                                set: { $0.removeMetadata = $1 }
+                            )
                         )
-                    )
-                    Toggle(
-                        "Remove annotations & form values inside redacted regions",
-                        isOn: redactionBinding(
-                            for: file.url,
-                            title: "Toggle Clean Annotations",
-                            get: \.cleanAnnotations,
-                            set: { $0.cleanAnnotations = $1 }
+                        Toggle(
+                            "Remove annotations & form values inside redacted regions",
+                            isOn: redactionBinding(
+                                for: file.url,
+                                title: "Toggle Clean Annotations",
+                                get: \.cleanAnnotations,
+                                set: { $0.cleanAnnotations = $1 }
+                            )
                         )
-                    )
-                    Toggle(
-                        "Keep unrelated page text searchable",
-                        isOn: redactionBinding(
-                            for: file.url,
-                            title: "Toggle Preserve Searchability",
-                            get: \.preserveSearchability,
-                            set: { $0.preserveSearchability = $1 }
+                        Toggle(
+                            "Keep unrelated page text searchable",
+                            isOn: redactionBinding(
+                                for: file.url,
+                                title: "Toggle Preserve Searchability",
+                                get: \.preserveSearchability,
+                                set: { $0.preserveSearchability = $1 }
+                            )
                         )
-                    )
+                    }
+                    .font(AppTheme.Typography.body)
                 }
             }
 
@@ -401,6 +405,7 @@ struct PDFRedactionView: View {
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
+                    .fixedSize(horizontal: true, vertical: false)
                     .disabled(totalPendingRegionsCount == 0)
                 }
             }
@@ -408,8 +413,6 @@ struct PDFRedactionView: View {
             if let statusMessage {
                 AppInfoBanner(style: .info, message: statusMessage)
             }
-
-            Spacer()
         }
     }
 

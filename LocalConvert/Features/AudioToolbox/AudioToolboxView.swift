@@ -261,10 +261,17 @@ struct AudioToolboxView: View {
                 subtitle: LocalizedStringKey(selectedSection.summary),
                 metadataText: selectedSection == .spotifyCompatibility ? nil : audioMetadataText
             )
+            .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
 
             // File Selection Header Strip
             if selectedSection != .spotifyCompatibility {
                 fileSelectionStrip
+                    .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(AppTheme.Colors.subtleSurface)
+                    .overlay(alignment: .top) { AppDivider() }
+                    .overlay(alignment: .bottom) { AppDivider() }
             }
 
             // Scrollable Main Section View
@@ -312,13 +319,17 @@ struct AudioToolboxView: View {
                         SpotifyCompatibilityView()
                     }
                 }
-                .padding(AppTheme.Spacing.xl)
+                .padding(AppTheme.Spacing.lg)
+                .frame(minWidth: 0, maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
 
             // Bottom Action Bar
             if selectedSection != .spotifyCompatibility {
                 AppBottomActionBar {
                     bottomActionBar
+                        .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
             }
         }
@@ -726,8 +737,8 @@ struct AudioToolboxView: View {
                     AppDivider()
                     HStack {
                         Text("Crossfade Overlap")
-                            .font(AppTheme.Typography.rowSubtitle)
-                            .frame(width: 120, alignment: .leading)
+                            .font(AppTheme.Typography.rowTitle)
+                            .frame(width: 130, alignment: .leading)
                         Slider(value: configBinding.mergeCrossfadeSeconds, in: 0.0...5.0, step: 0.25)
                             .accessibilityLabel("Merge crossfade overlap")
                             .accessibilityValue(config.mergeCrossfadeSeconds > 0.05 ? String(format: "%.2f seconds", config.mergeCrossfadeSeconds) : "Off")
@@ -781,39 +792,56 @@ struct AudioToolboxView: View {
                     AppInfoBanner(style: .success, message: "Tags saved without re-encoding audio")
                 }
 
-                HStack {
-                    Spacer()
-                    Button("Revert") { metadataManager.revert() }
-                        .disabled(!metadataManager.isDirty || metadataManager.isSaving)
-                    Button("Save In-Place") {
-                        showingSaveInPlaceConfirmation = true
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Spacer()
+                        metadataSaveActionButtons(canWrite: caps.canWrite)
                     }
-                    .buttonStyle(.bordered)
-                    .disabled(!metadataManager.isDirty || metadataManager.isSaving || !caps.canWrite)
-                    .help("Overwrite tags in the original audio file (supports Undo)")
-                    .confirmationDialog(
-                        "Overwrite Original File?",
-                        isPresented: $showingSaveInPlaceConfirmation,
-                        titleVisibility: .visible
-                    ) {
-                        Button("Overwrite Original", role: .destructive) {
-                            Task { _ = await metadataManager.saveInPlace(context: .audioToolbox) }
+
+                    VStack(alignment: .trailing, spacing: AppTheme.Spacing.xs) {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            Spacer(minLength: 0)
+                            metadataSaveActionButtons(canWrite: caps.canWrite)
                         }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("This updates audio tags directly inside the original file on disk (Undo is supported). Choose \"Save Copy...\" to keep the original untouched.")
                     }
-                    Button("Save Copy...") {
-                        presentAudioMetadataSaveCopyPanel()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(!metadataManager.isDirty || metadataManager.isSaving || !caps.canWrite)
-                    .help("Save updated tags to a new audio file copy without modifying the original")
                 }
             }
         } else {
             AppInfoBanner(style: .info, message: "Select an audio track to edit embedded tags, lyrics, and cover art.")
         }
+    }
+
+    @ViewBuilder
+    private func metadataSaveActionButtons(canWrite: Bool) -> some View {
+        Button("Revert") { metadataManager.revert() }
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(!metadataManager.isDirty || metadataManager.isSaving)
+        Button("Save In-Place") {
+            showingSaveInPlaceConfirmation = true
+        }
+        .buttonStyle(.bordered)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(!metadataManager.isDirty || metadataManager.isSaving || !canWrite)
+        .help("Overwrite tags in the original audio file (supports Undo)")
+        .confirmationDialog(
+            "Overwrite Original File?",
+            isPresented: $showingSaveInPlaceConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Overwrite Original", role: .destructive) {
+                Task { _ = await metadataManager.saveInPlace(context: .audioToolbox) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This updates audio tags directly inside the original file on disk (Undo is supported). Choose \"Save Copy...\" to keep the original untouched.")
+        }
+        Button("Save Copy...") {
+            presentAudioMetadataSaveCopyPanel()
+        }
+        .buttonStyle(.borderedProminent)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(!metadataManager.isDirty || metadataManager.isSaving || !canWrite)
+        .help("Save updated tags to a new audio file copy without modifying the original")
     }
 
     private func presentAudioMetadataSaveCopyPanel() {
@@ -967,29 +995,47 @@ struct AudioToolboxView: View {
 
     @ViewBuilder
     private var silenceScopeAndDetectControls: some View {
-        HStack(spacing: AppTheme.Spacing.sm) {
-            Picker("Scope", selection: configBinding.silenceTrimScope) {
-                ForEach(AudioSilenceTrimScope.allCases) { scope in
-                    Text(LocalizedStringKey(scope.rawValue)).tag(scope)
+        let scopePicker = SettingsPopUpPicker(
+            selection: configBinding.silenceTrimScope,
+            options: AudioSilenceTrimScope.allCases.map {
+                SettingsPopUpOption(value: $0, title: String(localized: String.LocalizationValue($0.rawValue)))
+            },
+            width: AppTheme.Layout.settingsPickerWidth,
+            accessibilityLabel: String(localized: "Scope")
+        )
+
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                scopePicker
+                if let url = primaryURL {
+                    detectSilenceButton(for: url)
                 }
             }
-            .frame(minWidth: 150, maxWidth: 210)
-            if let url = primaryURL {
-                Button {
-                    runSilenceDetection(url: url)
-                } label: {
-                    if isDetectingSilence {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Label("Detect Silence", systemImage: "ear.badge.waveform")
-                            .lineLimit(1)
-                    }
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                scopePicker
+                if let url = primaryURL {
+                    detectSilenceButton(for: url)
                 }
-                .controlSize(.small)
-                .fixedSize(horizontal: true, vertical: false)
-                .disabled(isDetectingSilence)
             }
         }
+    }
+
+    @ViewBuilder
+    private func detectSilenceButton(for url: URL) -> some View {
+        Button {
+            runSilenceDetection(url: url)
+        } label: {
+            if isDetectingSilence {
+                ProgressView().controlSize(.small)
+            } else {
+                Label("Detect Silence", systemImage: "ear.badge.waveform")
+                    .lineLimit(1)
+            }
+        }
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(isDetectingSilence)
     }
 
     @ViewBuilder
@@ -1025,7 +1071,9 @@ struct AudioToolboxView: View {
     private var primaryButtonTitle: String {
         switch selectedSection {
         case .merge:
-            return String(localized: "Merge \(selectedFiles.count) Tracks")
+            return selectedFiles.count == 1
+                ? String(localized: "Merge 1 Track")
+                : String(localized: "Merge \(selectedFiles.count) Tracks")
         case .trim:
             if !config.segments.isEmpty {
                 return config.segments.count == 1

@@ -32,57 +32,26 @@ struct VideoSubtitlesSectionView: View {
 
             AppCard(title: "Offline Subtitle Generation", icon: "waveform.and.mic") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    if detailWidth >= 520 {
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text("Recognition Language")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                            Spacer(minLength: AppTheme.Spacing.xs)
-                            localePicker
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
-                            Text("Recognition Language")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                            localePicker
-                        }
+                    videoLabeledControl(title: "Recognition Language", wide: detailWidth >= 520) {
+                        localePicker
                     }
 
-                    HStack(spacing: AppTheme.Spacing.xs) {
-                        Button {
-                            generateOfflineSubtitles()
-                        } label: {
-                            Label("Generate Subtitles Offline", systemImage: "captions.bubble.fill")
-                                .lineLimit(1)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.xs) {
+                            generateSubtitlesButton
+                            importSubtitlesButton
+                            addCueButton
+                            Spacer(minLength: 0)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
-                        .disabled(store.primaryVideoURL == nil || store.isRunning)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .accessibilityIdentifier("videoToolbox.subtitles.generate")
 
-                        Button {
-                            importSubtitleFile()
-                        } label: {
-                            Label("Import .srt / .vtt...", systemImage: "square.and.arrow.down")
-                                .lineLimit(1)
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            generateSubtitlesButton
+                            HStack(spacing: AppTheme.Spacing.xs) {
+                                importSubtitlesButton
+                                addCueButton
+                                Spacer(minLength: 0)
+                            }
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .fixedSize(horizontal: true, vertical: false)
-
-                        Button {
-                            appendBlankCue()
-                        } label: {
-                            Label("Add Cue", systemImage: "plus")
-                                .lineLimit(1)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .fixedSize(horizontal: true, vertical: false)
-
-                        Spacer(minLength: 0)
                     }
                 }
             }
@@ -105,45 +74,19 @@ struct VideoSubtitlesSectionView: View {
 
             AppCard(title: "Subtitle Export", icon: "square.and.arrow.up") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    if detailWidth >= 520 {
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text("Export Mode")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                            Spacer(minLength: AppTheme.Spacing.xs)
-                            exportModePicker
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
-                            Text("Export Mode")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                            exportModePicker
-                        }
+                    videoLabeledControl(title: "Export Mode", wide: detailWidth >= 520) {
+                        exportModePicker
                     }
 
                     if store.subtitleExportMode == .burnIn {
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Picker("Position", selection: $store.subtitlePosition) {
-                                ForEach(VideoSubtitlePosition.allCases) { item in
-                                    Text(item.localizedTitle).tag(item)
-                                }
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: AppTheme.Spacing.sm) {
+                                burnInStylePickers
                             }
-                            .pickerStyle(.menu)
 
-                            Picker("Size", selection: $store.subtitleFontSize) {
-                                ForEach(VideoSubtitleFontSize.allCases) { item in
-                                    Text(item.localizedTitle).tag(item)
-                                }
+                            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                                burnInStylePickers
                             }
-                            .pickerStyle(.menu)
-
-                            Picker("Style", selection: $store.subtitleVisualStyle) {
-                                ForEach(VideoSubtitleVisualStyle.allCases) { item in
-                                    Text(item.localizedTitle).tag(item)
-                                }
-                            }
-                            .pickerStyle(.menu)
                         }
                     }
 
@@ -178,31 +121,106 @@ struct VideoSubtitlesSectionView: View {
     }
 
     @ViewBuilder
-    private var localePicker: some View {
-        Picker("Recognition Language", selection: $store.selectedLocaleID) {
-            if localeChoices.isEmpty {
-                Text(store.selectedLocaleID).tag(store.selectedLocaleID)
-            } else {
-                ForEach(localeChoices) { choice in
-                    Text(choice.supportsOnDeviceRecognition ? choice.displayName : "\(choice.displayName) — Offline Unavailable")
-                        .tag(choice.identifier)
-                }
-            }
+    private var generateSubtitlesButton: some View {
+        Button {
+            generateOfflineSubtitles()
+        } label: {
+            Label("Generate Subtitles Offline", systemImage: "captions.bubble.fill")
+                .lineLimit(1)
         }
-        .labelsHidden()
-        .pickerStyle(.menu)
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .disabled(store.primaryVideoURL == nil || store.isRunning)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityIdentifier("videoToolbox.subtitles.generate")
+    }
+
+    @ViewBuilder
+    private var importSubtitlesButton: some View {
+        Button {
+            importSubtitleFile()
+        } label: {
+            Label("Import .srt / .vtt...", systemImage: "square.and.arrow.down")
+                .lineLimit(1)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    @ViewBuilder
+    private var addCueButton: some View {
+        Button {
+            appendBlankCue()
+        } label: {
+            Label("Add Cue", systemImage: "plus")
+                .lineLimit(1)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    @ViewBuilder
+    private var burnInStylePickers: some View {
+        let pickerWidth = min(156, videoPickerWidth(for: detailWidth))
+        SettingsPopUpPicker(
+            selection: $store.subtitlePosition,
+            options: VideoSubtitlePosition.allCases.map {
+                SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+            },
+            width: pickerWidth,
+            accessibilityLabel: String(localized: "Position")
+        )
+        SettingsPopUpPicker(
+            selection: $store.subtitleFontSize,
+            options: VideoSubtitleFontSize.allCases.map {
+                SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+            },
+            width: pickerWidth,
+            accessibilityLabel: String(localized: "Size")
+        )
+        SettingsPopUpPicker(
+            selection: $store.subtitleVisualStyle,
+            options: VideoSubtitleVisualStyle.allCases.map {
+                SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+            },
+            width: pickerWidth,
+            accessibilityLabel: String(localized: "Style")
+        )
+    }
+
+    @ViewBuilder
+    private var localePicker: some View {
+        let options: [SettingsPopUpOption<String>] = localeChoices.isEmpty
+            ? [SettingsPopUpOption(value: store.selectedLocaleID, title: store.selectedLocaleID)]
+            : localeChoices.map { choice in
+                SettingsPopUpOption(
+                    value: choice.identifier,
+                    title: choice.supportsOnDeviceRecognition
+                        ? choice.displayName
+                        : "\(choice.displayName) — Offline Unavailable"
+                )
+            }
+        SettingsPopUpPicker(
+            selection: $store.selectedLocaleID,
+            options: options,
+            width: videoPickerWidth(for: detailWidth),
+            accessibilityLabel: String(localized: "Recognition Language")
+        )
     }
 
     @ViewBuilder
     private var exportModePicker: some View {
-        Picker("Export Mode", selection: $store.subtitleExportMode) {
-            ForEach(VideoSubtitleExportMode.allCases) { item in
-                Text(item.localizedTitle).tag(item)
-            }
-        }
-        .labelsHidden()
-        .pickerStyle(.menu)
-        .accessibilityIdentifier("videoToolbox.subtitles.exportMode")
+        SettingsPopUpPicker(
+            selection: $store.subtitleExportMode,
+            options: VideoSubtitleExportMode.allCases.map {
+                SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+            },
+            width: videoPickerWidth(for: detailWidth),
+            accessibilityLabel: String(localized: "Export Mode"),
+            accessibilityIdentifier: "videoToolbox.subtitles.exportMode"
+        )
     }
 
     @ViewBuilder

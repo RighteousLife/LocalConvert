@@ -20,13 +20,24 @@ struct PDFArchivalView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             AppCard(title: "Archival Conformance Profile", icon: "archivebox") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    Picker("Target Profile", selection: $selectedProfile) {
-                        ForEach(PDFAProfile.allCases) { profile in
-                            Text(Self.profilePickerLabel(for: profile))
-                                .tag(profile)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.md) {
+                            Text("Target Profile")
+                                .font(AppTheme.Typography.body)
+                                .frame(width: 110, alignment: .leading)
+                            targetProfilePicker
+                                .frame(width: 280, alignment: .leading)
+                            Spacer(minLength: 0)
+                        }
+
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                            Text("Target Profile")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                            targetProfilePicker
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
-                    .frame(maxWidth: 360)
 
                     Text("Standard: \(selectedProfile.isoStandard)")
                         .font(AppTheme.Typography.caption)
@@ -134,6 +145,16 @@ struct PDFArchivalView: View {
                 }
             }
         }
+    }
+
+    private var targetProfilePicker: some View {
+        Picker("Target Profile", selection: $selectedProfile) {
+            ForEach(PDFAProfile.allCases) { profile in
+                Text(Self.profilePickerLabel(for: profile))
+                    .tag(profile)
+            }
+        }
+        .labelsHidden()
     }
 
     private var convertPDFAButton: some View {

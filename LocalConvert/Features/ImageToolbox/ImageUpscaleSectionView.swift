@@ -179,29 +179,17 @@ struct ImageUpscaleSectionView: View {
                     }
 
                     if config.upscale.method != .coreMLSuperResolution {
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text("Detail Recovery / Crispness")
-                                .fixedSize()
-                            Spacer(minLength: AppTheme.Spacing.sm)
-                            Slider(value: $config.upscale.detailEnhancement, in: 0...1, step: 0.05)
-                                .frame(minWidth: 90, maxWidth: 210)
-                            Text("\(Int((config.upscale.detailEnhancement * 100).rounded()))%")
-                                .font(AppTheme.Typography.monoCaption)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 42, alignment: .trailing)
-                        }
+                        upscaleSliderRow(
+                            title: String(localized: "Detail Recovery / Crispness"),
+                            value: $config.upscale.detailEnhancement,
+                            valueText: "\(Int((config.upscale.detailEnhancement * 100).rounded()))%"
+                        )
 
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Text("Pre-Upscale Artifact Smoothing")
-                                .fixedSize()
-                            Spacer(minLength: AppTheme.Spacing.sm)
-                            Slider(value: $config.upscale.artifactReduction, in: 0...1, step: 0.05)
-                                .frame(minWidth: 90, maxWidth: 210)
-                            Text("\(Int((config.upscale.artifactReduction * 100).rounded()))%")
-                                .font(AppTheme.Typography.monoCaption)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 42, alignment: .trailing)
-                        }
+                        upscaleSliderRow(
+                            title: String(localized: "Pre-Upscale Artifact Smoothing"),
+                            value: $config.upscale.artifactReduction,
+                            valueText: "\(Int((config.upscale.artifactReduction * 100).rounded()))%"
+                        )
                     }
 
                     if config.resizeStrategy != .none {
@@ -513,6 +501,36 @@ struct ImageUpscaleSectionView: View {
         }
         .buttonStyle(.plain)
         .fixedSize()
+    }
+
+    private func upscaleSliderRow(
+        title: String,
+        value: Binding<Double>,
+        valueText: String
+    ) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Text(title)
+                    .fixedSize()
+                Spacer(minLength: AppTheme.Spacing.sm)
+                Slider(value: value, in: 0...1, step: 0.05)
+                    .frame(minWidth: 120, maxWidth: 210)
+                Text(valueText)
+                    .font(AppTheme.Typography.monoCaption)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 42, alignment: .trailing)
+            }
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                HStack {
+                    Text(title)
+                    Spacer()
+                    Text(valueText)
+                        .font(AppTheme.Typography.monoCaption)
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: value, in: 0...1, step: 0.05)
+            }
+        }
     }
 
     private func metricCell(label: String, value: String) -> some View {

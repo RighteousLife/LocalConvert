@@ -19,6 +19,7 @@ struct ContentView: View {
     @ObservedObject var updateCheckController: UpdateCheckSheetController
     @ObservedObject var onboardingController: OnboardingController
     let metadataManager: MetadataManager
+    @State private var columnVisibility: NavigationSplitViewVisibility
 
     init(
         undoCoordinator: UndoRedoCoordinator = .shared,
@@ -32,7 +33,8 @@ struct ContentView: View {
         textAndArchiveController: TextAndArchiveUtilityController = .shared,
         updateCheckController: UpdateCheckSheetController = .shared,
         onboardingController: OnboardingController = .shared,
-        metadataManager: MetadataManager = .shared
+        metadataManager: MetadataManager = .shared,
+        initialColumnVisibility: NavigationSplitViewVisibility = .all
     ) {
         self.undoCoordinator = undoCoordinator
         self.undoMenu = undoMenu
@@ -46,6 +48,7 @@ struct ContentView: View {
         self.updateCheckController = updateCheckController
         self.onboardingController = onboardingController
         self.metadataManager = metadataManager
+        self._columnVisibility = State(initialValue: initialColumnVisibility)
     }
 
     private var preferredColorScheme: ColorScheme {
@@ -60,7 +63,7 @@ struct ContentView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarView(
                 initialTab: appState.selectedTab,
                 undoCoordinator: undoCoordinator,
@@ -217,10 +220,11 @@ struct ContentView: View {
             Capsule()
                 .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
         )
+        .clipShape(Capsule())
         .shadow(color: Color.black.opacity(0.14), radius: 8, y: 3)
         .frame(maxWidth: 520)
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.bottom, AppTheme.Spacing.md)
+        .padding(.bottom, 58)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("content.feedbackToast")
     }

@@ -89,42 +89,40 @@ struct AudioCodecOptionsView: View {
             AppCard(title: "Encoding & Format Profile", icon: "waveform.path.ecg") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
                     // Output Format
-                    HStack {
-                        Text("Output Format")
-                            .frame(width: 130, alignment: .leading)
-                        Picker("", selection: $targetFormat) {
-                            ForEach(Self.writableAudioFormats, id: \.self) { fmt in
-                                Text("\(fmt.displayName) (.\(fmt.fileExtension))").tag(fmt)
-                            }
-                        }
-                        .labelsHidden()
+                    responsiveSettingRow("Output Format") {
+                        SettingsPopUpPicker(
+                            selection: $targetFormat,
+                            options: Self.writableAudioFormats.map {
+                                SettingsPopUpOption(value: $0, title: "\($0.displayName) (.\($0.fileExtension))")
+                            },
+                            accessibilityLabel: String(localized: "Output Format")
+                        )
                         .onChange(of: targetFormat) { _, newFormat in
                             sanitizeConfig(for: newFormat)
                         }
                     }
 
                     // Dynamic Codec Selection
-                    HStack {
-                        Text("Codec")
-                            .frame(width: 130, alignment: .leading)
-                        Picker("", selection: Binding(
-                            get: { activeCodec },
-                            set: { newCodec in
-                                if newCodec == .streamCopy {
-                                    config.preferStreamCopy = true
-                                    config.codec = .streamCopy
-                                } else {
-                                    config.preferStreamCopy = false
-                                    config.codec = newCodec
+                    responsiveSettingRow("Codec") {
+                        SettingsPopUpPicker(
+                            selection: Binding(
+                                get: { activeCodec },
+                                set: { newCodec in
+                                    if newCodec == .streamCopy {
+                                        config.preferStreamCopy = true
+                                        config.codec = .streamCopy
+                                    } else {
+                                        config.preferStreamCopy = false
+                                        config.codec = newCodec
+                                    }
+                                    sanitizeParamsForCodec(newCodec)
                                 }
-                                sanitizeParamsForCodec(newCodec)
-                            }
-                        )) {
-                            ForEach(supportedCodecs) { codec in
-                                Text(codec.displayName).tag(codec)
-                            }
-                        }
-                        .labelsHidden()
+                            ),
+                            options: supportedCodecs.map {
+                                SettingsPopUpOption(value: $0, title: $0.displayName)
+                            },
+                            accessibilityLabel: String(localized: "Codec")
+                        )
                     }
 
                     if let note = spec.note {
@@ -153,16 +151,15 @@ struct AudioCodecOptionsView: View {
                         // Rate Control: CBR / VBR
                         if spec.supportsCBR || spec.supportsVBR {
                             if spec.supportsCBR && spec.supportsVBR {
-                                HStack {
-                                    Text("Bitrate Mode")
-                                        .frame(width: 130, alignment: .leading)
+                                responsiveSettingRow("Bitrate Mode") {
                                     Picker("", selection: $config.bitrateMode) {
                                         ForEach(AudioBitrateMode.allCases) { mode in
                                             Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                                         }
                                     }
+                                    .labelsHidden()
                                     .pickerStyle(.segmented)
-                                    .frame(width: 180)
+                                    .frame(width: AppTheme.Layout.settingsPickerWidth)
                                 }
                             }
 
@@ -170,6 +167,7 @@ struct AudioCodecOptionsView: View {
                                 if let range = spec.vbrQualityRange {
                                     HStack {
                                         Text(spec.vbrLabel ?? "VBR Quality")
+                                            .font(AppTheme.Typography.rowTitle)
                                             .frame(width: 130, alignment: .leading)
                                         let currentQ = config.vbrQuality ?? ((range.lowerBound + range.upperBound) / 2)
                                         Slider(
@@ -182,8 +180,9 @@ struct AudioCodecOptionsView: View {
                                         )
                                         Text("\(currentQ)")
                                             .font(AppTheme.Typography.monoCaption)
-                                            .frame(width: 30, alignment: .trailing)
+                                            .frame(width: 36, alignment: .trailing)
                                     }
+                                    .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
                                 } else if !spec.bitrateOptionsKbps.isEmpty {
                                     bitratePickerRow
                                 }
@@ -196,6 +195,7 @@ struct AudioCodecOptionsView: View {
                         if spec.supportsCompressionLevel, let range = spec.compressionLevelRange {
                             HStack {
                                 Text("Compression Level")
+                                    .font(AppTheme.Typography.rowTitle)
                                     .frame(width: 130, alignment: .leading)
                                 let current = config.compressionLevel ?? 5
                                 Slider(
@@ -208,103 +208,105 @@ struct AudioCodecOptionsView: View {
                                 )
                                 Text("\(current)")
                                     .font(AppTheme.Typography.monoCaption)
-                                    .frame(width: 30, alignment: .trailing)
+                                    .frame(width: 36, alignment: .trailing)
                             }
+                            .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
                         }
 
                         // Sample Rate
                         if !spec.supportedSampleRates.isEmpty {
-                            HStack {
-                                Text("Sample Rate")
-                                    .frame(width: 130, alignment: .leading)
-                                Picker("", selection: $config.sampleRateHz) {
-                                    Text("Original (Auto)").tag(Int?.none)
-                                    ForEach(spec.supportedSampleRates, id: \.self) { rate in
-                                        let label = (rate % 1000 == 0) ? "\(rate / 1000) kHz" : String(format: "%.1f kHz", Double(rate) / 1000.0)
-                                        Text(label).tag(Int?.some(rate))
-                                    }
-                                }
-                                .labelsHidden()
+                            let sampleRateOptions: [SettingsPopUpOption<Int?>] = [
+                                SettingsPopUpOption(value: nil, title: String(localized: "Original (Auto)"))
+                            ] + spec.supportedSampleRates.map { rate in
+                                let label = (rate % 1000 == 0) ? "\(rate / 1000) kHz" : String(format: "%.1f kHz", Double(rate) / 1000.0)
+                                return SettingsPopUpOption(value: rate, title: label)
+                            }
+                            responsiveSettingRow("Sample Rate") {
+                                SettingsPopUpPicker(
+                                    selection: $config.sampleRateHz,
+                                    options: sampleRateOptions,
+                                    accessibilityLabel: String(localized: "Sample Rate")
+                                )
                             }
                         }
 
                         // Bit Depth
                         if let fixed = spec.fixedBitDepth {
-                            HStack {
-                                Text("Bit Depth")
-                                    .frame(width: 130, alignment: .leading)
+                            SettingsLabeledRow("Bit Depth") {
                                 Text("\(fixed)-bit (\(activeCodec.shortLabel))")
                                     .font(AppTheme.Typography.rowTitle)
                                     .foregroundStyle(.secondary)
                             }
                         } else if !spec.supportedBitDepths.isEmpty {
-                            HStack {
-                                Text("Bit Depth")
-                                    .frame(width: 130, alignment: .leading)
-                                Picker("", selection: $config.bitDepth) {
-                                    Text("Auto").tag(Int?.none)
-                                    ForEach(spec.supportedBitDepths, id: \.self) { bd in
-                                        Text("\(bd)-bit").tag(Int?.some(bd))
-                                    }
-                                }
-                                .labelsHidden()
+                            let bitDepthOptions: [SettingsPopUpOption<Int?>] = [
+                                SettingsPopUpOption(value: nil, title: String(localized: "Auto"))
+                            ] + spec.supportedBitDepths.map { bd in
+                                SettingsPopUpOption(value: bd, title: "\(bd)-bit")
+                            }
+                            responsiveSettingRow("Bit Depth") {
+                                SettingsPopUpPicker(
+                                    selection: $config.bitDepth,
+                                    options: bitDepthOptions,
+                                    accessibilityLabel: String(localized: "Bit Depth")
+                                )
                             }
                         }
 
                         // Channels
                         if !spec.supportedChannelCounts.isEmpty {
-                            HStack {
-                                Text("Channels")
-                                    .frame(width: 130, alignment: .leading)
-                                Picker("", selection: $config.channelMode) {
-                                    Text("Original").tag(AudioChannelMode.original)
-                                    if spec.supportedChannelCounts.contains(1) {
-                                        Text("Mono (1 ch)").tag(AudioChannelMode.mono)
-                                    }
-                                    if spec.supportedChannelCounts.contains(2) {
-                                        Text("Stereo (2 ch)").tag(AudioChannelMode.stereo)
-                                    }
-                                    if spec.supportedChannelCounts.contains(3) {
-                                        Text("Surround 2.1 (3 ch)").tag(AudioChannelMode.surround21)
-                                    }
-                                    if spec.supportedChannelCounts.contains(6) {
-                                        Text("Surround 5.1 (6 ch)").tag(AudioChannelMode.surround51)
-                                    }
-                                    if spec.supportedChannelCounts.contains(8) {
-                                        Text("Surround 7.1 (8 ch)").tag(AudioChannelMode.surround71)
-                                    }
+                            let channelOptions: [SettingsPopUpOption<AudioChannelMode>] = {
+                                var list = [SettingsPopUpOption(value: AudioChannelMode.original, title: String(localized: "Original"))]
+                                if spec.supportedChannelCounts.contains(1) {
+                                    list.append(SettingsPopUpOption(value: .mono, title: String(localized: "Mono (1 ch)")))
                                 }
-                                .labelsHidden()
+                                if spec.supportedChannelCounts.contains(2) {
+                                    list.append(SettingsPopUpOption(value: .stereo, title: String(localized: "Stereo (2 ch)")))
+                                }
+                                if spec.supportedChannelCounts.contains(3) {
+                                    list.append(SettingsPopUpOption(value: .surround21, title: String(localized: "Surround 2.1 (3 ch)")))
+                                }
+                                if spec.supportedChannelCounts.contains(6) {
+                                    list.append(SettingsPopUpOption(value: .surround51, title: String(localized: "Surround 5.1 (6 ch)")))
+                                }
+                                if spec.supportedChannelCounts.contains(8) {
+                                    list.append(SettingsPopUpOption(value: .surround71, title: String(localized: "Surround 7.1 (8 ch)")))
+                                }
+                                return list
+                            }()
+                            responsiveSettingRow("Channels") {
+                                SettingsPopUpPicker(
+                                    selection: $config.channelMode,
+                                    options: channelOptions,
+                                    accessibilityLabel: String(localized: "Channels")
+                                )
                             }
                         }
 
                         // Resampler & Dithering Precision
-                        HStack {
-                            Text("Resampler")
-                                .frame(width: 130, alignment: .leading)
-                            Picker("", selection: $config.resamplerEngine) {
-                                ForEach(AudioResamplerEngine.allCases) { engine in
-                                    Text(LocalizedStringKey(engine.rawValue)).tag(engine)
-                                }
-                            }
-                            .labelsHidden()
+                        responsiveSettingRow("Resampler") {
+                            SettingsPopUpPicker(
+                                selection: $config.resamplerEngine,
+                                options: AudioResamplerEngine.allCases.map {
+                                    SettingsPopUpOption(value: $0, title: String(localized: String.LocalizationValue($0.rawValue)))
+                                },
+                                accessibilityLabel: String(localized: "Resampler")
+                            )
                         }
 
                         if config.bitDepth == 16 || activeCodec == .pcmS16LE || activeCodec == .pcmS16BE || activeCodec == .flac {
-                            HStack {
-                                Text("Dithering (16-bit)")
-                                    .frame(width: 130, alignment: .leading)
-                                Picker("", selection: $config.ditherMethod) {
-                                    ForEach(AudioDitherMethod.allCases) { dither in
-                                        Text(LocalizedStringKey(dither.rawValue)).tag(dither)
-                                    }
-                                }
-                                .labelsHidden()
+                            responsiveSettingRow("Dithering (16-bit)") {
+                                SettingsPopUpPicker(
+                                    selection: $config.ditherMethod,
+                                    options: AudioDitherMethod.allCases.map {
+                                        SettingsPopUpOption(value: $0, title: String(localized: String.LocalizationValue($0.rawValue)))
+                                    },
+                                    accessibilityLabel: String(localized: "Dithering (16-bit)")
+                                )
                             }
                         }
                     }
 
-                    Toggle("Preserve Source Metadata Tags", isOn: $preserveMetadata)
+                    SettingsToggleRow("Preserve Source Metadata Tags", isOn: $preserveMetadata)
                 }
             }
 
@@ -389,7 +391,8 @@ struct AudioCodecOptionsView: View {
                                     Text(preset.shortSummary)
                                         .font(AppTheme.Typography.rowSubtitle)
                                         .foregroundStyle(.secondary)
-                                        .lineLimit(1)
+                                        .lineLimit(2)
+                                        .fixedSize(horizontal: false, vertical: true)
                                     if let duration = sourceInfo?.duration, duration > 0 {
                                         let estBytes = preset.estimatedOutputBytes(durationSeconds: duration)
                                         let estLabel = ByteCountFormatter.string(fromByteCount: estBytes, countStyle: .file)
@@ -398,7 +401,7 @@ struct AudioCodecOptionsView: View {
                                             .foregroundStyle(isSelected ? AppTheme.Colors.accent : .secondary)
                                     }
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 7)
                                 .background(
@@ -573,7 +576,7 @@ struct AudioCodecOptionsView: View {
                 action(targetBytes)
             }
         } label: {
-            Label("Reduce %", systemImage: "percent")
+            Label("Reduce %", systemImage: "arrow.down.forward.and.arrow.up.backward")
                 .font(AppTheme.Typography.rowSubtitle.weight(.semibold))
                 .lineLimit(1)
         }
@@ -643,17 +646,37 @@ struct AudioCodecOptionsView: View {
     }
 
     @ViewBuilder
-    private var bitratePickerRow: some View {
-        HStack {
-            Text("Bitrate")
-                .frame(width: 130, alignment: .leading)
-            Picker("", selection: $config.bitrateKbps) {
-                Text("Auto (\(spec.defaultBitrateKbps ?? 192) kbps)").tag(Int?.none)
-                ForEach(spec.bitrateOptionsKbps, id: \.self) { kbps in
-                    Text("\(kbps) kbps").tag(Int?.some(kbps))
-                }
+    private func responsiveSettingRow<Control: View>(
+        _ title: LocalizedStringKey,
+        @ViewBuilder control: @escaping () -> Control
+    ) -> some View {
+        ViewThatFits(in: .horizontal) {
+            SettingsLabeledRow(title) {
+                control()
             }
-            .labelsHidden()
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                Text(title)
+                    .font(AppTheme.Typography.rowTitle)
+                    .foregroundStyle(.primary)
+                control()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var bitratePickerRow: some View {
+        let bitrateOptions: [SettingsPopUpOption<Int?>] = [
+            SettingsPopUpOption(value: nil, title: String(localized: "Auto (\(spec.defaultBitrateKbps ?? 192) kbps)"))
+        ] + spec.bitrateOptionsKbps.map { kbps in
+            SettingsPopUpOption(value: kbps, title: "\(kbps) kbps")
+        }
+        responsiveSettingRow("Bitrate") {
+            SettingsPopUpPicker(
+                selection: $config.bitrateKbps,
+                options: bitrateOptions,
+                accessibilityLabel: String(localized: "Bitrate")
+            )
         }
     }
 

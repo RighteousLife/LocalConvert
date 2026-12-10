@@ -50,7 +50,7 @@ struct HistoryView: View {
         VStack(spacing: 0) {
             // Compact Top Header & Filter Bar
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
-                HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
+                HStack(alignment: .firstTextBaseline, spacing: AppTheme.Spacing.sm) {
                     Text(recordCountSummary)
                         .font(AppTheme.Typography.monoCaption)
                         .foregroundStyle(.secondary)
@@ -63,8 +63,8 @@ struct HistoryView: View {
                     Text("Persistent archive of completed, failed, and cancelled conversions across sessions.")
                         .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .help("Persistent archive of completed, failed, and cancelled conversions across sessions.")
                         .accessibilityIdentifier("history.surfaceDescription")
 
@@ -121,8 +121,10 @@ struct HistoryView: View {
                     .accessibilityIdentifier("history.ruleFilterChip")
                 }
             }
+            .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
             .padding(.horizontal, AppTheme.Spacing.lg)
             .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+            .frame(maxWidth: .infinity, alignment: .center)
             .background(AppTheme.Colors.subtleSurface)
             
             AppDivider()
@@ -133,15 +135,28 @@ struct HistoryView: View {
             } else if filteredItems.isEmpty {
                 filteredEmptyStateView
             } else {
-                List(filteredItems) { item in
-                    HistoryRowView(item: item)
-                        .listRowBackground(AppTheme.Colors.workspaceBackground)
-                        .listRowSeparatorTint(AppTheme.Colors.divider)
+                ScrollView {
+                    LazyVStack(spacing: AppTheme.Spacing.sm) {
+                        ForEach(filteredItems) { item in
+                            HistoryRowView(item: item)
+                                .padding(.horizontal, AppTheme.Spacing.md)
+                                .padding(.vertical, AppTheme.Spacing.sm)
+                                .background(AppTheme.Colors.cardBackground)
+                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
+                                        .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+                                )
+                        }
+                    }
+                    .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth)
+                    .padding(AppTheme.Spacing.lg)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 }
-                .listStyle(.inset)
                 .appWorkspaceSurface()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .navigationTitle("History")
         .onAppear {
             consumePendingNavigationFilters()

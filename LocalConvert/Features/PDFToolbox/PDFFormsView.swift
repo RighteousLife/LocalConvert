@@ -75,7 +75,9 @@ struct PDFFormsView: View {
                                             formFieldControl(for: field, fileURL: file.url)
                                         }
                                     }
-                                    AppDivider()
+                                    if field.id != draft.fields.last?.id {
+                                        AppDivider()
+                                    }
                                 }
                             }
                         }
@@ -98,6 +100,7 @@ struct PDFFormsView: View {
                                 }
                             )
                         )
+                        .font(AppTheme.Typography.body)
 
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: AppTheme.Spacing.md) {
@@ -161,9 +164,11 @@ struct PDFFormsView: View {
         case .checkbox:
             Toggle(field.boolValue ? "Checked" : "Unchecked", isOn: checkboxBinding(for: field, url: fileURL))
                 .disabled(field.isReadOnly)
+                .frame(maxWidth: 260, alignment: .leading)
         case .radio:
             Toggle(field.boolValue ? "Selected" : "Unselected", isOn: radioBinding(for: field, url: fileURL))
                 .disabled(field.isReadOnly)
+                .frame(maxWidth: 260, alignment: .leading)
         case .choice:
             if field.choices.isEmpty {
                 TextField("Selection", text: textFieldBinding(for: field, url: fileURL))
@@ -184,6 +189,7 @@ struct PDFFormsView: View {
             Text(field.stringValue.isEmpty ? "Non-editable widget" : field.stringValue)
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(.secondary)
+                .frame(maxWidth: 260, alignment: .leading)
         }
     }
 

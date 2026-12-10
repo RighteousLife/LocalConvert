@@ -173,8 +173,10 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
                 }
             }
         }
+        .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(AppTheme.Colors.subtleSurface)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("audioworkspace.tools.transcribe_card")

@@ -70,17 +70,30 @@ struct PDFOCRView: View {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: AppTheme.Spacing.md) {
-                            ocrLanguageRowFields
+                            recognitionLevelControl
+                            primaryLanguageControl(maxWidth: AppTheme.Layout.settingsPickerWidth)
+                            secondaryLanguageControl(maxWidth: AppTheme.Layout.settingsPickerWidth)
                         }
+
                         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                            ocrLanguageRowFields
+                            recognitionLevelControl
+                            HStack(spacing: AppTheme.Spacing.md) {
+                                primaryLanguageControl(maxWidth: .infinity)
+                                secondaryLanguageControl(maxWidth: .infinity)
+                            }
+                        }
+
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                            recognitionLevelControl
+                            primaryLanguageControl(maxWidth: .infinity)
+                            secondaryLanguageControl(maxWidth: .infinity)
                         }
                     }
 
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: AppTheme.Spacing.lg) {
                             ocrPageRangeField
-                                .frame(minWidth: 160, maxWidth: 210)
+                                .frame(minWidth: 150, maxWidth: 220)
                             ocrDPISlider
                         }
 
@@ -90,12 +103,15 @@ struct PDFOCRView: View {
                         }
                     }
 
-                    Toggle("Skip pages that already contain searchable text", isOn: ocrBinding(title: "Toggle Skip Searchable Pages", get: \.skipExistingTextPages, set: { $0.skipExistingTextPages = $1 }))
-                    Toggle("Use Vision language correction", isOn: ocrBinding(title: "Toggle OCR Language Correction", get: \.usesLanguageCorrection, set: { $0.usesLanguageCorrection = $1 }))
-                    Toggle("Auto-detect document languages (multi-script)", isOn: ocrBinding(title: "Toggle OCR Language Detection", get: \.automaticallyDetectsLanguage, set: { $0.automaticallyDetectsLanguage = $1 }))
-                    Toggle("Sort multi-column reading order (left column then right)", isOn: ocrBinding(title: "Toggle Multi-Column OCR", get: \.multiColumnReadingOrder, set: { $0.multiColumnReadingOrder = $1 }))
-                    Toggle("Auto-deskew tilted scanned pages", isOn: ocrBinding(title: "Toggle OCR Deskew", get: \.deskewPages, set: { $0.deskewPages = $1 }))
-                    Toggle("Also export extracted text as a separate .txt file", isOn: ocrBinding(title: "Toggle OCR Text Sidecar", get: \.exportExtractedTextSidecar, set: { $0.exportExtractedTextSidecar = $1 }))
+                    Group {
+                        Toggle("Skip pages that already contain searchable text", isOn: ocrBinding(title: "Toggle Skip Searchable Pages", get: \.skipExistingTextPages, set: { $0.skipExistingTextPages = $1 }))
+                        Toggle("Use Vision language correction", isOn: ocrBinding(title: "Toggle OCR Language Correction", get: \.usesLanguageCorrection, set: { $0.usesLanguageCorrection = $1 }))
+                        Toggle("Auto-detect document languages (multi-script)", isOn: ocrBinding(title: "Toggle OCR Language Detection", get: \.automaticallyDetectsLanguage, set: { $0.automaticallyDetectsLanguage = $1 }))
+                        Toggle("Sort multi-column reading order (left column then right)", isOn: ocrBinding(title: "Toggle Multi-Column OCR", get: \.multiColumnReadingOrder, set: { $0.multiColumnReadingOrder = $1 }))
+                        Toggle("Auto-deskew tilted scanned pages", isOn: ocrBinding(title: "Toggle OCR Deskew", get: \.deskewPages, set: { $0.deskewPages = $1 }))
+                        Toggle("Also export extracted text as a separate .txt file", isOn: ocrBinding(title: "Toggle OCR Text Sidecar", get: \.exportExtractedTextSidecar, set: { $0.exportExtractedTextSidecar = $1 }))
+                    }
+                    .font(AppTheme.Typography.body)
                 }
             }
 
@@ -181,8 +197,7 @@ struct PDFOCRView: View {
         .disabled(selectedFiles.isEmpty)
     }
 
-    @ViewBuilder
-    private var ocrLanguageRowFields: some View {
+    private var recognitionLevelControl: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
             Text("Recognition Level")
                 .font(AppTheme.Typography.caption)
@@ -194,9 +209,12 @@ struct PDFOCRView: View {
             }
             .labelsHidden()
             .pickerStyle(.segmented)
-            .frame(width: 180)
+            .frame(width: 170)
         }
+    }
 
+    @ViewBuilder
+    private func primaryLanguageControl(maxWidth: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
             Text("Primary Language")
                 .font(AppTheme.Typography.caption)
@@ -207,9 +225,12 @@ struct PDFOCRView: View {
                 }
             }
             .labelsHidden()
-            .frame(minWidth: 150, maxWidth: 230)
+            .frame(minWidth: 150, maxWidth: maxWidth, alignment: .leading)
         }
+    }
 
+    @ViewBuilder
+    private func secondaryLanguageControl(maxWidth: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
             Text("Secondary Language")
                 .font(AppTheme.Typography.caption)
@@ -221,7 +242,7 @@ struct PDFOCRView: View {
                 }
             }
             .labelsHidden()
-            .frame(minWidth: 140, maxWidth: 200)
+            .frame(minWidth: 140, maxWidth: maxWidth, alignment: .leading)
         }
     }
 

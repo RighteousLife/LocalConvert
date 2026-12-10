@@ -94,7 +94,9 @@ struct JobsCenterView: View {
                     JobRowView(job: job)
                 }
             }
+            .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth)
             .padding(AppTheme.Spacing.lg)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
     }
     
@@ -151,8 +153,10 @@ private struct JobsSleepCountdownBanner: View {
                     queue.cancelPendingSleepCountdown()
                 }
             )
+            .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth)
             .padding(.horizontal, AppTheme.Spacing.lg)
             .padding(.vertical, AppTheme.Spacing.xs)
+            .frame(maxWidth: .infinity, alignment: .center)
             .accessibilityIdentifier("jobs.sleepCountdown.cancel")
         }
     }

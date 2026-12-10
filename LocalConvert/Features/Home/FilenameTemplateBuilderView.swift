@@ -149,7 +149,7 @@ private struct FilenameTokenChipButton: View {
         Button(action: action) {
             Text(token.chipLabel)
                 .font(AppTheme.Typography.monoCaption)
-                .foregroundStyle(AppTheme.Colors.accent)
+                .foregroundStyle(.primary)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, AppTheme.Spacing.sm)

@@ -132,32 +132,31 @@ struct ImageMetadataPrivacyView: View {
 
             AppCard(title: "Selective Privacy Sanitizer & Non-Destructive Copy", icon: "hand.raised") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-                    Picker("Policy", selection: $config.metadataEdit.policy) {
-                        ForEach(ImageMetadataPrivacyPolicy.allCases) { policy in
-                            Text(LocalizedStringKey(policy.rawValue)).tag(policy)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.md) {
+                            Text("Policy")
+                                .fixedSize()
+                            Spacer(minLength: AppTheme.Spacing.sm)
+                            policyPicker
+                                .frame(width: AppTheme.Layout.settingsPickerWidth)
+                        }
+
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            Text("Policy")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                            policyPicker
                         }
                     }
-                    .pickerStyle(.menu)
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Button("1-Click Strip All Metadata") {
-                            config.metadataEdit.policy = .stripAll
-                            config.metadataEdit.stripGPS = true
-                            config.metadataEdit.stripCamera = true
-                            config.metadataEdit.stripRights = true
-                            config.metadataEdit.stripEXIF = true
-                            config.metadataEdit.stripIPTC = true
-                            config.metadataEdit.stripXMP = true
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            quickStripButtons
+                            Spacer(minLength: 0)
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-
-                        Button("1-Click Remove GPS Only") {
-                            config.metadataEdit.policy = .stripGPSOnly
-                            config.metadataEdit.stripGPS = true
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            quickStripButtons
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
                     }
 
                     if config.metadataEdit.policy == .preserveAll || config.metadataEdit.policy == .applyEditedMetadata {
@@ -236,6 +235,40 @@ struct ImageMetadataPrivacyView: View {
         }
     }
 
+    private var policyPicker: some View {
+        Picker("Policy", selection: $config.metadataEdit.policy) {
+            ForEach(ImageMetadataPrivacyPolicy.allCases) { policy in
+                Text(LocalizedStringKey(policy.rawValue)).tag(policy)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+    }
+
+    @ViewBuilder
+    private var quickStripButtons: some View {
+        Button("1-Click Strip All Metadata") {
+            config.metadataEdit.policy = .stripAll
+            config.metadataEdit.stripGPS = true
+            config.metadataEdit.stripCamera = true
+            config.metadataEdit.stripRights = true
+            config.metadataEdit.stripEXIF = true
+            config.metadataEdit.stripIPTC = true
+            config.metadataEdit.stripXMP = true
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+
+        Button("1-Click Remove GPS Only") {
+            config.metadataEdit.policy = .stripGPSOnly
+            config.metadataEdit.stripGPS = true
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
     @ViewBuilder
     private var privacySaveButtons: some View {
         Button("Save Privacy-Cleaned Copy...") {
@@ -248,6 +281,7 @@ struct ImageMetadataPrivacyView: View {
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
         .disabled(sourceURL == nil)
 
         Button("Apply In-Place to Source File", role: .destructive) {
@@ -255,6 +289,7 @@ struct ImageMetadataPrivacyView: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
         .disabled(sourceURL == nil)
     }
 

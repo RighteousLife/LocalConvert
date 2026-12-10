@@ -1389,10 +1389,17 @@ struct CommandPaletteView: View {
     @ObservedObject var controller: CommandPaletteController
     @ObservedObject private var presetManager = PresetManager.shared
     @ObservedObject private var pipelineManager = PipelineManager.shared
+    private let initialQuery: String
 
-    @State private var query: String = ""
+    @State private var query: String
     @State private var selectedItemID: String? = nil
     @FocusState private var isSearchFocused: Bool
+
+    init(controller: CommandPaletteController, initialQuery: String = "") {
+        self.controller = controller
+        self.initialQuery = initialQuery
+        self._query = State(initialValue: initialQuery)
+    }
 
     private var allItems: [CommandPaletteItem] {
         CommandPaletteCatalog.buildItems(
@@ -1432,7 +1439,7 @@ struct CommandPaletteView: View {
             controller.dismiss()
         }
         .onAppear {
-            query = ""
+            query = initialQuery
             selectedItemID = results.first?.id
             Task { @MainActor in
                 isSearchFocused = true
@@ -1561,6 +1568,7 @@ struct CommandPaletteView: View {
                         }
                     }
                     .padding(AppTheme.Spacing.sm)
+                    .padding(.bottom, AppTheme.Spacing.xs)
                 }
                 .frame(maxHeight: 300)
                 .accessibilityIdentifier("commandPalette.resultsList")

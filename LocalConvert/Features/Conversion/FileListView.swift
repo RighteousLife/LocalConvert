@@ -121,7 +121,11 @@ struct FileListView: View {
             HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
                 toolbarCountAndProgress
                 Spacer(minLength: AppTheme.Spacing.sm)
-                toolbarPreviewAndInspectControls
+                if hasPreviewOrInspectControls {
+                    toolbarPreviewAndInspectControls
+                    AppDivider()
+                        .frame(width: 1, height: 16)
+                }
                 toolbarActionControls
             }
 
@@ -129,7 +133,9 @@ struct FileListView: View {
                 HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
                     toolbarCountAndProgress
                     Spacer(minLength: AppTheme.Spacing.sm)
-                    toolbarPreviewAndInspectControls
+                    if hasPreviewOrInspectControls {
+                        toolbarPreviewAndInspectControls
+                    }
                 }
                 HStack(spacing: AppTheme.Spacing.xs + 2) {
                     Spacer(minLength: 0)
@@ -162,9 +168,13 @@ struct FileListView: View {
         }
     }
 
+    private var hasPreviewOrInspectControls: Bool {
+        toolbarComparisonItem != nil || selectedInspectableArchiveURL != nil || !resolvedQueueQuickLookItems.urls.isEmpty
+    }
+
     @ViewBuilder
     private var toolbarPreviewAndInspectControls: some View {
-        if toolbarComparisonItem != nil || selectedInspectableArchiveURL != nil || !resolvedQueueQuickLookItems.urls.isEmpty {
+        if hasPreviewOrInspectControls {
             HStack(spacing: AppTheme.Spacing.xs + 2) {
                 if let compareTarget = toolbarComparisonItem {
                     Button(action: {
@@ -209,9 +219,6 @@ struct FileListView: View {
                     .accessibilityIdentifier("filelist.quickLookButton")
                 }
             }
-
-            AppDivider()
-                .frame(width: 1, height: 16)
         }
     }
 
@@ -562,7 +569,7 @@ struct FileListView: View {
                 }
             }
             .labelsHidden()
-            .frame(minWidth: 150, maxWidth: 200)
+            .fixedSize(horizontal: true, vertical: false)
             .accessibilityLabel("Output destination selection")
         }
     }

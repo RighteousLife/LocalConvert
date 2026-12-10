@@ -72,7 +72,7 @@ struct ImageEffectsChainView: View {
     private var addEffectCard: some View {
         AppCard(title: "Add Effect or Filter", icon: "plus.circle") {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 135), spacing: AppTheme.Spacing.xs)], spacing: AppTheme.Spacing.xs) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: AppTheme.Spacing.xs)], spacing: AppTheme.Spacing.xs) {
                     ForEach(ImageEffectKind.allCases) { kind in
                         Button {
                             store.addEffect(kind, for: url)
@@ -119,64 +119,22 @@ struct ImageEffectsChainView: View {
             ForEach(Array(config.effectStack.enumerated()), id: \.element.id) { index, slot in
                 AppCard {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Toggle("", isOn: Binding(
-                                get: { slot.isEnabled },
-                                set: { _ in store.toggleEffect(id: slot.id, for: url) }
-                            ))
-                            .labelsHidden()
-                            .toggleStyle(.switch)
-                            .controlSize(.small)
-                            .accessibilityLabel(String(localized: "Enable \(String(localized: String.LocalizationValue(slot.kind.rawValue)))"))
-                            .accessibilityValue(slot.isEnabled ? Text("On") : Text("Off"))
-
-                            Image(systemName: slot.kind.systemImage)
-                                .foregroundStyle(slot.isEnabled ? AppTheme.Colors.accent : .secondary)
-
-                            Text("\(index + 1). \(String(localized: String.LocalizationValue(slot.kind.rawValue)))")
-                                .font(AppTheme.Typography.cardTitle)
-                                .foregroundStyle(slot.isEnabled ? .primary : .secondary)
-
-                            Spacer()
-
-                            Button {
-                                store.moveEffect(id: slot.id, offset: -1, for: url)
-                            } label: {
-                                Image(systemName: "arrow.up")
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: AppTheme.Spacing.sm) {
+                                effectSlotTitle(index: index, slot: slot)
+                                Spacer()
+                                effectSlotControls(index: index, slot: slot)
                             }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .disabled(index == 0)
-                            .help("Move Effect Up")
-                            .accessibilityLabel(String(localized: "Move \(String(localized: String.LocalizationValue(slot.kind.rawValue))) up"))
-
-                            Button {
-                                store.moveEffect(id: slot.id, offset: 1, for: url)
-                            } label: {
-                                Image(systemName: "arrow.down")
+                            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                                HStack(spacing: AppTheme.Spacing.sm) {
+                                    effectSlotTitle(index: index, slot: slot)
+                                    Spacer(minLength: 0)
+                                }
+                                HStack(spacing: AppTheme.Spacing.sm) {
+                                    Spacer(minLength: 0)
+                                    effectSlotControls(index: index, slot: slot)
+                                }
                             }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .disabled(index == config.effectStack.count - 1)
-                            .help("Move Effect Down")
-                            .accessibilityLabel(String(localized: "Move \(String(localized: String.LocalizationValue(slot.kind.rawValue))) down"))
-
-                            Button("Reset") {
-                                store.resetEffect(id: slot.id, for: url)
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .accessibilityLabel(String(localized: "Reset \(String(localized: String.LocalizationValue(slot.kind.rawValue)))"))
-
-                            Button {
-                                store.removeEffect(id: slot.id, for: url)
-                            } label: {
-                                Image(systemName: "trash")
-                                    .foregroundStyle(AppTheme.Colors.error)
-                            }
-                            .buttonStyle(.plain)
-                            .help("Remove Effect")
-                            .accessibilityLabel(String(localized: "Remove \(String(localized: String.LocalizationValue(slot.kind.rawValue)))"))
                         }
 
                         if slot.isEnabled {
@@ -187,6 +145,72 @@ struct ImageEffectsChainView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func effectSlotTitle(index: Int, slot: ImageEffectSlot) -> some View {
+        Toggle("", isOn: Binding(
+            get: { slot.isEnabled },
+            set: { _ in store.toggleEffect(id: slot.id, for: url) }
+        ))
+        .labelsHidden()
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .accessibilityLabel(String(localized: "Enable \(String(localized: String.LocalizationValue(slot.kind.rawValue)))"))
+        .accessibilityValue(slot.isEnabled ? Text("On") : Text("Off"))
+
+        Image(systemName: slot.kind.systemImage)
+            .foregroundStyle(slot.isEnabled ? AppTheme.Colors.accent : .secondary)
+
+        Text("\(index + 1). \(String(localized: String.LocalizationValue(slot.kind.rawValue)))")
+            .font(AppTheme.Typography.cardTitle)
+            .foregroundStyle(slot.isEnabled ? .primary : .secondary)
+            .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private func effectSlotControls(index: Int, slot: ImageEffectSlot) -> some View {
+        Button {
+            store.moveEffect(id: slot.id, offset: -1, for: url)
+        } label: {
+            Image(systemName: "arrow.up")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize()
+        .disabled(index == 0)
+        .help("Move Effect Up")
+        .accessibilityLabel(String(localized: "Move \(String(localized: String.LocalizationValue(slot.kind.rawValue))) up"))
+
+        Button {
+            store.moveEffect(id: slot.id, offset: 1, for: url)
+        } label: {
+            Image(systemName: "arrow.down")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize()
+        .disabled(index == config.effectStack.count - 1)
+        .help("Move Effect Down")
+        .accessibilityLabel(String(localized: "Move \(String(localized: String.LocalizationValue(slot.kind.rawValue))) down"))
+
+        Button("Reset") {
+            store.resetEffect(id: slot.id, for: url)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize()
+        .accessibilityLabel(String(localized: "Reset \(String(localized: String.LocalizationValue(slot.kind.rawValue)))"))
+
+        Button {
+            store.removeEffect(id: slot.id, for: url)
+        } label: {
+            Image(systemName: "trash")
+                .foregroundStyle(AppTheme.Colors.error)
+        }
+        .buttonStyle(.plain)
+        .help("Remove Effect")
+        .accessibilityLabel(String(localized: "Remove \(String(localized: String.LocalizationValue(slot.kind.rawValue)))"))
     }
 
     @ViewBuilder
@@ -339,19 +363,21 @@ struct ImageEffectsChainView: View {
     private var builtInPresetsCard: some View {
         AppCard(title: "Built-In Editing Looks", icon: "sparkles") {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-                HStack {
-                    Text("Look-only presets preserve your chosen Export Format, Crop, Resize & Metadata settings.")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Reset Look") {
-                        store.updateConfig(for: url, explicitType: .imageConfigEdit, explicitTitle: "Reset Look") { cfg in
-                            cfg.colorAdjustments.resetAll()
-                            cfg.effectStack.removeAll()
-                        }
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text("Look-only presets preserve your chosen Export Format, Crop, Resize & Metadata settings.")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        resetLookButton
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        Text("Look-only presets preserve your chosen Export Format, Crop, Resize & Metadata settings.")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                        resetLookButton
+                    }
                 }
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: AppTheme.Spacing.sm)], spacing: AppTheme.Spacing.sm) {
@@ -361,6 +387,18 @@ struct ImageEffectsChainView: View {
                 }
             }
         }
+    }
+
+    private var resetLookButton: some View {
+        Button("Reset Look") {
+            store.updateConfig(for: url, explicitType: .imageConfigEdit, explicitTitle: "Reset Look") { cfg in
+                cfg.colorAdjustments.resetAll()
+                cfg.effectStack.removeAll()
+            }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize()
     }
 
     private var userPresetsCard: some View {
@@ -555,15 +593,16 @@ struct ImageRAWDevelopView: View {
 
                 AppCard(title: "Native Camera RAW (CIRAWFilter) Develop", icon: "camera.aperture") {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                        HStack {
-                            Toggle("Use Core Image RAW Demosaicing", isOn: $config.rawDevelop.useRAWFilter)
-                            Spacer()
-                            Button("Reset RAW") {
-                                store.updateConfig(for: url, explicitType: .imageConfigEdit, explicitTitle: "Reset RAW Develop") {
-                                    $0.rawDevelop = ImageRAWDevelopConfig()
-                                }
+                        ViewThatFits(in: .horizontal) {
+                            HStack {
+                                Toggle("Use Core Image RAW Demosaicing", isOn: $config.rawDevelop.useRAWFilter)
+                                Spacer()
+                                resetRAWButton
                             }
-                            .controlSize(.small)
+                            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                                Toggle("Use Core Image RAW Demosaicing", isOn: $config.rawDevelop.useRAWFilter)
+                                resetRAWButton
+                            }
                         }
 
                         AppDivider()
@@ -614,15 +653,32 @@ struct ImageRAWDevelopView: View {
                         rawSlider("Color Noise Reduction", value: $config.rawDevelop.colorNoiseReduction, range: 0.0...1.0) { String(format: "%.0f%%", $0 * 100) }
                         rawSlider("RAW Sharpness", value: $config.rawDevelop.sharpnessAmount, range: 0.0...1.0) { String(format: "%.0f%%", $0 * 100) }
 
-                        HStack(spacing: AppTheme.Spacing.md) {
-                            Toggle("Gamut Mapping", isOn: $config.rawDevelop.gamutMappingEnabled)
-                            Toggle("Lens Correction (if supported)", isOn: $config.rawDevelop.lensCorrectionEnabled)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: AppTheme.Spacing.md) {
+                                Toggle("Gamut Mapping", isOn: $config.rawDevelop.gamutMappingEnabled)
+                                Toggle("Lens Correction (if supported)", isOn: $config.rawDevelop.lensCorrectionEnabled)
+                            }
+                            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                                Toggle("Gamut Mapping", isOn: $config.rawDevelop.gamutMappingEnabled)
+                                Toggle("Lens Correction (if supported)", isOn: $config.rawDevelop.lensCorrectionEnabled)
+                            }
                         }
                         .padding(.top, AppTheme.Spacing.xs)
                     }
                 }
             }
         }
+    }
+
+    private var resetRAWButton: some View {
+        Button("Reset RAW") {
+            store.updateConfig(for: url, explicitType: .imageConfigEdit, explicitTitle: "Reset RAW Develop") {
+                $0.rawDevelop = ImageRAWDevelopConfig()
+            }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize()
     }
 
     private func rawSlider(

@@ -39,13 +39,13 @@ enum AppTheme {
 
         static let accent = Color.accentColor
         static let accentTint = Color.accentColor.opacity(0.14)
-        static let success = Color.green
+        static let success = Color.adaptiveOpaque(dark: 0x32D74B, light: 0x157F35)
         static let successTint = Color.green.opacity(0.14)
-        static let warning = Color.orange
+        static let warning = Color.adaptiveOpaque(dark: 0xFF9F0A, light: 0xA84B00)
         static let warningTint = Color.orange.opacity(0.14)
-        static let error = Color.red
+        static let error = Color.adaptiveOpaque(dark: 0xFF453A, light: 0xC62828)
         static let errorTint = Color.red.opacity(0.14)
-        static let info = Color.blue
+        static let info = Color.adaptiveOpaque(dark: 0x0A84FF, light: 0x005EC4)
         static let infoTint = Color.blue.opacity(0.12)
         static let neutralTint = Color.adaptiveOpaque(dark: 0x32353A, light: 0xE6E9EE)
 
@@ -116,6 +116,9 @@ enum AppTheme {
         static let defaultWindowHeight: CGFloat = 740
 
         static let contentColumnMaxWidth: CGFloat = 740
+        static let settingsPickerWidth: CGFloat = 236
+        static let readableWorkspaceMaxWidth: CGFloat = 1040
+        static let readableDetailMaxWidth: CGFloat = 960
         static let cardRowMinHeight: CGFloat = 34
 
         static let emptyIconSize: CGFloat = 44
@@ -484,6 +487,114 @@ struct SettingsLabeledRow<Control: View>: View {
             control
         }
         .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
+    }
+}
+
+struct SettingsPopUpOption<SelectionValue: Hashable>: Equatable {
+    let value: SelectionValue
+    let title: String
+    let symbolName: String?
+
+    init(value: SelectionValue, title: String, symbolName: String? = nil) {
+        self.value = value
+        self.title = title
+        self.symbolName = symbolName
+    }
+}
+
+@MainActor
+struct SettingsPopUpPicker<SelectionValue: Hashable>: NSViewRepresentable {
+    @Binding var selection: SelectionValue
+    let options: [SettingsPopUpOption<SelectionValue>]
+    var width: CGFloat = AppTheme.Layout.settingsPickerWidth
+    let accessibilityLabel: String
+    var accessibilityIdentifier: String? = nil
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(selection: $selection, options: options)
+    }
+
+    func makeNSView(context: Context) -> NSPopUpButton {
+        let button = NSPopUpButton(frame: .zero, pullsDown: false)
+        button.bezelStyle = .rounded
+        button.controlSize = .regular
+        button.target = context.coordinator
+        button.action = #selector(Coordinator.handleSelectionChanged(_:))
+        button.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        if let cell = button.cell as? NSPopUpButtonCell {
+            cell.lineBreakMode = .byTruncatingTail
+        }
+        syncMenuAndSelection(on: button, coordinator: context.coordinator)
+        syncAccessibility(on: button)
+        return button
+    }
+
+    func updateNSView(_ nsView: NSPopUpButton, context: Context) {
+        context.coordinator.selection = $selection
+        context.coordinator.options = options
+        syncMenuAndSelection(on: nsView, coordinator: context.coordinator)
+        syncAccessibility(on: nsView)
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSPopUpButton, context: Context) -> CGSize? {
+        CGSize(width: width, height: max(24, nsView.intrinsicContentSize.height))
+    }
+
+    private func syncMenuAndSelection(on button: NSPopUpButton, coordinator: Coordinator) {
+        let signatures = options.map { MenuItemSignature(title: $0.title, symbolName: $0.symbolName) }
+        if signatures != coordinator.renderedSignatures {
+            button.removeAllItems()
+            for option in options {
+                button.addItem(withTitle: option.title)
+                if let symbolName = option.symbolName,
+                   let item = button.lastItem,
+                   let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: option.title) {
+                    image.isTemplate = true
+                    item.image = image
+                }
+            }
+            coordinator.renderedSignatures = signatures
+        }
+
+        if let selectedIndex = options.firstIndex(where: { $0.value == selection }) {
+            if button.indexOfSelectedItem != selectedIndex {
+                button.selectItem(at: selectedIndex)
+            }
+        } else if !options.isEmpty && button.indexOfSelectedItem != 0 {
+            button.selectItem(at: 0)
+        }
+    }
+
+    private func syncAccessibility(on button: NSPopUpButton) {
+        button.setAccessibilityLabel(accessibilityLabel)
+        button.setAccessibilityIdentifier(accessibilityIdentifier)
+    }
+
+    struct MenuItemSignature: Equatable {
+        let title: String
+        let symbolName: String?
+    }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var selection: Binding<SelectionValue>
+        var options: [SettingsPopUpOption<SelectionValue>]
+        var renderedSignatures: [MenuItemSignature] = []
+
+        init(selection: Binding<SelectionValue>, options: [SettingsPopUpOption<SelectionValue>]) {
+            self.selection = selection
+            self.options = options
+        }
+
+        @objc func handleSelectionChanged(_ sender: NSPopUpButton) {
+            let index = sender.indexOfSelectedItem
+            guard options.indices.contains(index) else { return }
+            let chosen = options[index].value
+            if selection.wrappedValue != chosen {
+                selection.wrappedValue = chosen
+            }
+        }
     }
 }
 
@@ -1396,6 +1507,9 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
             CATransaction.setDisableActions(true)
             if window.appearance?.name != targetAppearance?.name {
                 window.appearance = targetAppearance
+            }
+            if window.contentView?.appearance?.name != targetAppearance?.name {
+                window.contentView?.appearance = targetAppearance
             }
             if window.backgroundColor != .windowBackgroundColor {
                 window.backgroundColor = .windowBackgroundColor

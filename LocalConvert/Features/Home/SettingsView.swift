@@ -169,7 +169,7 @@ struct SettingsView: View {
                 VStack(spacing: 10) {
                     tabSegmentedPicker(controlSize: headerWidth >= 620 ? .regular : .small)
                     settingsSearchField
-                        .frame(maxWidth: 420)
+                        .frame(maxWidth: .infinity)
                 }
             }
         }
@@ -249,8 +249,8 @@ struct SettingsView: View {
                         .font(AppTheme.Typography.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, AppTheme.Spacing.md)
-                .padding(.vertical, AppTheme.Spacing.md)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 if matches.count <= 4 {
@@ -263,8 +263,8 @@ struct SettingsView: View {
                 }
             }
         }
-        .frame(maxWidth: 520)
-        .frame(maxHeight: 280)
+        .frame(width: headerWidth >= 752 ? 460 : nil)
+        .frame(maxWidth: headerWidth >= 752 ? 460 : .infinity, alignment: .leading)
         .background(AppTheme.Colors.cardBackground)
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
         .overlay {
@@ -272,9 +272,14 @@ struct SettingsView: View {
                 .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
         }
         .shadow(color: Color.black.opacity(0.16), radius: 12, x: 0, y: 6)
-        .padding(.top, AppTheme.Spacing.xs)
-        .padding(.horizontal, AppTheme.Spacing.lg)
         .accessibilityIdentifier("settings.searchResults")
+        .frame(
+            maxWidth: AppTheme.Layout.contentColumnMaxWidth,
+            alignment: headerWidth >= 752 ? .topTrailing : .top
+        )
+        .padding(.top, AppTheme.Spacing.sm)
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     @ViewBuilder
@@ -500,6 +505,8 @@ private struct GeneralSettingsSection: View {
         self.isHighlighted = isHighlighted
     }
 
+    @Environment(\.locale) private var locale
+
     @AppStorage("settings.appearanceMode", store: AppStoragePaths.userDefaults)
     private var appearanceModeRaw: String = AppearanceMode.system.rawValue
 
@@ -539,15 +546,14 @@ private struct GeneralSettingsSection: View {
             isHighlighted: isHighlighted
         ) {
             SettingsLabeledRow("Appearance Theme") {
-                Picker("Appearance Theme", selection: appearanceModeBinding) {
-                    ForEach(AppearanceMode.allCases, id: \.self) { mode in
-                        Text(LocalizedStringKey(mode.rawValue)).tag(mode)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Appearance Theme")
+                SettingsPopUpPicker(
+                    selection: appearanceModeBinding,
+                    options: AppearanceMode.allCases.map {
+                        SettingsPopUpOption(value: $0, title: AppLocalization.string($0.rawValue, locale: locale))
+                    },
+                    accessibilityLabel: AppLocalization.string("Appearance Theme", locale: locale)
+                )
+                .frame(width: AppTheme.Layout.settingsPickerWidth)
             }
 
             SettingsRowDivider()
@@ -692,6 +698,8 @@ private struct OutputFilesSettingsSection: View {
         self.isHighlighted = isHighlighted
     }
 
+    @Environment(\.locale) private var locale
+
     @AppStorage("settings.defaultOutputLocation", store: AppStoragePaths.userDefaults)
     private var defaultOutputLocationRaw: String = DefaultOutputLocation.sameFolder.rawValue
 
@@ -740,15 +748,14 @@ private struct OutputFilesSettingsSection: View {
             isHighlighted: isHighlighted
         ) {
             SettingsLabeledRow("Default Output Location") {
-                Picker("Default Output Location", selection: defaultOutputLocationBinding) {
-                    ForEach(DefaultOutputLocation.allCases, id: \.self) { loc in
-                        Text(LocalizedStringKey(loc.rawValue)).tag(loc)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Default Output Location")
+                SettingsPopUpPicker(
+                    selection: defaultOutputLocationBinding,
+                    options: DefaultOutputLocation.allCases.map {
+                        SettingsPopUpOption(value: $0, title: AppLocalization.string($0.rawValue, locale: locale))
+                    },
+                    accessibilityLabel: AppLocalization.string("Default Output Location", locale: locale)
+                )
+                .frame(width: AppTheme.Layout.settingsPickerWidth)
             }
 
             if defaultOutputLocationBinding.wrappedValue == .custom {
@@ -777,29 +784,27 @@ private struct OutputFilesSettingsSection: View {
             SettingsRowDivider()
 
             SettingsLabeledRow("Existing File Name Collision") {
-                Picker("Existing File Name Collision", selection: existingFileHandlingBinding) {
-                    ForEach(ExistingFileHandling.allCases, id: \.self) { handling in
-                        Text(LocalizedStringKey(handling.rawValue)).tag(handling)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Existing File Name Collision")
+                SettingsPopUpPicker(
+                    selection: existingFileHandlingBinding,
+                    options: ExistingFileHandling.allCases.map {
+                        SettingsPopUpOption(value: $0, title: AppLocalization.string($0.rawValue, locale: locale))
+                    },
+                    accessibilityLabel: AppLocalization.string("Existing File Name Collision", locale: locale)
+                )
+                .frame(width: AppTheme.Layout.settingsPickerWidth)
             }
 
             SettingsRowDivider()
 
             SettingsLabeledRow("After Conversion Action") {
-                Picker("After Conversion Action", selection: afterConversionActionBinding) {
-                    ForEach(AfterConversionAction.allCases, id: \.self) { action in
-                        Text(LocalizedStringKey(action.rawValue)).tag(action)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("After Conversion Action")
+                SettingsPopUpPicker(
+                    selection: afterConversionActionBinding,
+                    options: AfterConversionAction.allCases.map {
+                        SettingsPopUpOption(value: $0, title: AppLocalization.string($0.rawValue, locale: locale))
+                    },
+                    accessibilityLabel: AppLocalization.string("After Conversion Action", locale: locale)
+                )
+                .frame(width: AppTheme.Layout.settingsPickerWidth)
             }
 
             SettingsRowDivider()
@@ -887,7 +892,6 @@ private struct NotificationsSettingsSection: View {
                     isOn: $notifyOnConversionCompleted,
                     accessibilityLabel: String(localized: "Notify on single conversion success")
                 )
-                .padding(.leading, 12)
 
                 SettingsRowDivider()
 
@@ -896,7 +900,6 @@ private struct NotificationsSettingsSection: View {
                     isOn: $notifyOnConversionFailed,
                     accessibilityLabel: String(localized: "Notify on conversion failure")
                 )
-                .padding(.leading, 12)
 
                 SettingsRowDivider()
 
@@ -905,7 +908,6 @@ private struct NotificationsSettingsSection: View {
                     isOn: $notifyOnBatchCompleted,
                     accessibilityLabel: String(localized: "Notify on batch completion")
                 )
-                .padding(.leading, 12)
 
                 SettingsRowDivider()
 
@@ -914,7 +916,6 @@ private struct NotificationsSettingsSection: View {
                     isOn: $playCompletionSound,
                     accessibilityLabel: String(localized: "Play sound effect on completion")
                 )
-                .padding(.leading, 12)
             }
         }
     }
@@ -1004,6 +1005,8 @@ private struct PerformanceSettingsSection: View {
         self.isHighlighted = isHighlighted
     }
 
+    @Environment(\.locale) private var locale
+
     @AppStorage("settings.concurrentConversions", store: AppStoragePaths.userDefaults)
     private var concurrentConversionsRaw: String = ConcurrentConversionLimit.automatic.rawValue
 
@@ -1061,16 +1064,15 @@ private struct PerformanceSettingsSection: View {
             isHighlighted: isHighlighted
         ) {
             SettingsLabeledRow("Maximum Concurrent Conversions") {
-                Picker("Maximum Concurrent Conversions", selection: concurrentConversionsBinding) {
-                    ForEach(ConcurrentConversionLimit.cachedAvailableCases, id: \.self) { limit in
-                        Text(LocalizedStringKey(limit.rawValue)).tag(limit)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Maximum Concurrent Conversions")
-                .accessibilityIdentifier("settings.performance.maxWorkers")
+                SettingsPopUpPicker(
+                    selection: concurrentConversionsBinding,
+                    options: ConcurrentConversionLimit.cachedAvailableCases.map {
+                        SettingsPopUpOption(value: $0, title: AppLocalization.string($0.rawValue, locale: locale))
+                    },
+                    accessibilityLabel: AppLocalization.string("Maximum Concurrent Conversions", locale: locale),
+                    accessibilityIdentifier: "settings.performance.maxWorkers"
+                )
+                .frame(width: AppTheme.Layout.settingsPickerWidth)
             }
 
             SettingsRowDivider()
@@ -1086,17 +1088,18 @@ private struct PerformanceSettingsSection: View {
                 SettingsRowDivider()
 
                 SettingsLabeledRow("Battery Mode Worker Cap") {
-                    Picker("Battery Mode Worker Cap", selection: batteryMaxWorkersBinding) {
-                        Text("1 Worker").tag(1)
-                        Text("2 Workers").tag(2)
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .accessibilityLabel("Battery Mode Worker Cap")
-                    .accessibilityIdentifier("settings.performance.batteryWorkerCap")
+                    let bundle = AppLocalization.bundle(for: locale)
+                    SettingsPopUpPicker(
+                        selection: batteryMaxWorkersBinding,
+                        options: [
+                            SettingsPopUpOption(value: 1, title: String(localized: "1 Worker", bundle: bundle, locale: locale)),
+                            SettingsPopUpOption(value: 2, title: String(localized: "2 Workers", bundle: bundle, locale: locale))
+                        ],
+                        accessibilityLabel: AppLocalization.string("Battery Mode Worker Cap", locale: locale),
+                        accessibilityIdentifier: "settings.performance.batteryWorkerCap"
+                    )
+                    .frame(width: AppTheme.Layout.settingsPickerWidth)
                 }
-                .padding(.leading, 12)
             }
 
             SettingsRowDivider()
@@ -1116,16 +1119,15 @@ private struct PerformanceSettingsSection: View {
                     ? LocalizedStringKey("A 10-second cancellable countdown appears in Jobs before putting your Mac to sleep.")
                     : nil
             ) {
-                Picker("On Batch Completion", selection: batchCompletionActionBinding) {
-                    ForEach(BatchCompletionAction.allCases) { action in
-                        Text(LocalizedStringKey(action.rawValue)).tag(action)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("On Batch Completion")
-                .accessibilityIdentifier("settings.performance.batchCompletionAction")
+                SettingsPopUpPicker(
+                    selection: batchCompletionActionBinding,
+                    options: BatchCompletionAction.allCases.map {
+                        SettingsPopUpOption(value: $0, title: AppLocalization.string($0.rawValue, locale: locale))
+                    },
+                    accessibilityLabel: AppLocalization.string("On Batch Completion", locale: locale),
+                    accessibilityIdentifier: "settings.performance.batchCompletionAction"
+                )
+                .frame(width: AppTheme.Layout.settingsPickerWidth)
             }
         }
     }
@@ -1139,6 +1141,8 @@ private struct JobsHistorySettingsSection: View {
         self.sectionID = sectionID
         self.isHighlighted = isHighlighted
     }
+
+    @Environment(\.locale) private var locale
 
     @AppStorage("settings.jobsRetentionPolicy", store: AppStoragePaths.userDefaults)
     private var jobsRetentionPolicyRaw: String = JobsRetentionPolicy.twentyFourHours.rawValue
@@ -1186,29 +1190,27 @@ private struct JobsHistorySettingsSection: View {
             isHighlighted: isHighlighted
         ) {
             SettingsLabeledRow("Keep Completed Jobs") {
-                Picker("Keep Completed Jobs", selection: jobsRetentionBinding) {
-                    ForEach(JobsRetentionPolicy.allCases, id: \.self) { policy in
-                        Text(LocalizedStringKey(policy.rawValue)).tag(policy)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Keep Completed Jobs")
+                SettingsPopUpPicker(
+                    selection: jobsRetentionBinding,
+                    options: JobsRetentionPolicy.allCases.map {
+                        SettingsPopUpOption(value: $0, title: AppLocalization.string($0.rawValue, locale: locale))
+                    },
+                    accessibilityLabel: AppLocalization.string("Keep Completed Jobs", locale: locale)
+                )
+                .frame(width: AppTheme.Layout.settingsPickerWidth)
             }
 
             SettingsRowDivider()
 
             SettingsLabeledRow("Keep Failed Jobs") {
-                Picker("Keep Failed Jobs", selection: failedJobsRetentionBinding) {
-                    ForEach(FailedJobsRetentionPolicy.allCases, id: \.self) { policy in
-                        Text(LocalizedStringKey(policy.rawValue)).tag(policy)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Keep Failed Jobs")
+                SettingsPopUpPicker(
+                    selection: failedJobsRetentionBinding,
+                    options: FailedJobsRetentionPolicy.allCases.map {
+                        SettingsPopUpOption(value: $0, title: AppLocalization.string($0.rawValue, locale: locale))
+                    },
+                    accessibilityLabel: AppLocalization.string("Keep Failed Jobs", locale: locale)
+                )
+                .frame(width: AppTheme.Layout.settingsPickerWidth)
             }
 
             SettingsRowDivider()
@@ -1223,15 +1225,14 @@ private struct JobsHistorySettingsSection: View {
                 SettingsRowDivider()
 
                 SettingsLabeledRow("Auto-remove History Records") {
-                    Picker("Auto-remove History Records", selection: historyAutoRemoveBinding) {
-                        ForEach(HistoryAutoRemoveDuration.allCases, id: \.self) { duration in
-                            Text(LocalizedStringKey(duration.rawValue)).tag(duration)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .accessibilityLabel("Auto-remove History Records")
+                    SettingsPopUpPicker(
+                        selection: historyAutoRemoveBinding,
+                        options: HistoryAutoRemoveDuration.allCases.map {
+                            SettingsPopUpOption(value: $0, title: AppLocalization.string($0.rawValue, locale: locale))
+                        },
+                        accessibilityLabel: AppLocalization.string("Auto-remove History Records", locale: locale)
+                    )
+                    .frame(width: AppTheme.Layout.settingsPickerWidth)
                 }
 
                 if !historyManager.items.isEmpty {
@@ -1326,6 +1327,7 @@ private struct UndoEditingHistorySettingsSection: View {
     @AppStorage("settings.recoveryArtifactStorageLimitMB", store: AppStoragePaths.userDefaults)
     private var recoveryArtifactStorageLimitMBRaw: Int = EditingHistoryLimitDefaults.defaultRecoveryStorageLimitMB
 
+    @Environment(\.locale) private var locale
     @ObservedObject private var undoCoordinator = UndoRedoCoordinator.shared
     @State private var recoveryUsageBytes: Int64 = 0
 
@@ -1372,33 +1374,36 @@ private struct UndoEditingHistorySettingsSection: View {
             isHighlighted: isHighlighted
         ) {
             SettingsLabeledRow("Maximum Editing History Entries") {
-                Picker("Maximum Editing History Entries", selection: maxEntriesBinding) {
-                    ForEach(entryOptions, id: \.self) { count in
-                        Text(count == EditingHistoryLimitDefaults.defaultMaxEntries
-                            ? String(localized: "\(count) entries (Default)")
-                            : String(localized: "\(count) entries"))
-                            .tag(count)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Maximum Editing History Entries")
+                let bundle = AppLocalization.bundle(for: locale)
+                SettingsPopUpPicker(
+                    selection: maxEntriesBinding,
+                    options: entryOptions.map { count in
+                        SettingsPopUpOption(
+                            value: count,
+                            title: count == EditingHistoryLimitDefaults.defaultMaxEntries
+                                ? String(localized: "\(count) entries (Default)", bundle: bundle, locale: locale)
+                                : String(localized: "\(count) entries", bundle: bundle, locale: locale)
+                        )
+                    },
+                    accessibilityLabel: AppLocalization.string("Maximum Editing History Entries", locale: locale)
+                )
+                .frame(width: AppTheme.Layout.settingsPickerWidth)
             }
 
             SettingsRowDivider()
 
             SettingsLabeledRow("Recovery Artifact Storage Limit") {
-                Picker("Recovery Artifact Storage Limit", selection: storageLimitBinding) {
-                    ForEach(storageOptions, id: \.self) { mb in
-                        Text(Self.formattedStorageLabel(mb: mb))
-                            .tag(mb)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Recovery Artifact Storage Limit")
+                SettingsPopUpPicker(
+                    selection: storageLimitBinding,
+                    options: storageOptions.map { mb in
+                        SettingsPopUpOption(
+                            value: mb,
+                            title: Self.formattedStorageLabel(mb: mb, locale: locale)
+                        )
+                    },
+                    accessibilityLabel: AppLocalization.string("Recovery Artifact Storage Limit", locale: locale)
+                )
+                .frame(width: AppTheme.Layout.settingsPickerWidth)
             }
 
             SettingsRowDivider()
@@ -1459,16 +1464,17 @@ private struct UndoEditingHistorySettingsSection: View {
         }
     }
 
-    private static func formattedStorageLabel(mb: Int) -> String {
+    private static func formattedStorageLabel(mb: Int, locale: Locale = .current) -> String {
+        let bundle = AppLocalization.bundle(for: locale)
         if mb >= 1024 && mb % 1024 == 0 {
             let gb = mb / 1024
             return mb == EditingHistoryLimitDefaults.defaultRecoveryStorageLimitMB
-                ? String(localized: "\(gb) GB (Default)")
-                : String(localized: "\(gb) GB")
+                ? String(localized: "\(gb) GB (Default)", bundle: bundle, locale: locale)
+                : String(localized: "\(gb) GB", bundle: bundle, locale: locale)
         }
         return mb == EditingHistoryLimitDefaults.defaultRecoveryStorageLimitMB
-            ? String(localized: "\(mb) MB (Default)")
-            : String(localized: "\(mb) MB")
+            ? String(localized: "\(mb) MB (Default)", bundle: bundle, locale: locale)
+            : String(localized: "\(mb) MB", bundle: bundle, locale: locale)
     }
 }
 
@@ -1964,16 +1970,26 @@ private struct AboutSettingsSection: View {
 
             SettingsRowDivider()
 
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            ViewThatFits(in: .horizontal) {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     aboutCheckUpdatesButton
                     aboutGitHubButton
-                    Spacer(minLength: 0)
-                }
-                HStack(spacing: AppTheme.Spacing.sm) {
                     aboutLicensesButton
                     aboutFormatsButton
                     Spacer(minLength: 0)
+                }
+
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        aboutCheckUpdatesButton
+                        aboutGitHubButton
+                        Spacer(minLength: 0)
+                    }
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        aboutLicensesButton
+                        aboutFormatsButton
+                        Spacer(minLength: 0)
+                    }
                 }
             }
         }
@@ -2076,6 +2092,7 @@ private struct ResetDefaultsSettingsSection: View {
 // MARK: - Native Application Visibility Control
 
 struct ApplicationVisibilitySelector: View {
+    @Environment(\.locale) private var locale
     @Binding var selection: ApplicationVisibilityMode
 
     var body: some View {
@@ -2083,16 +2100,18 @@ struct ApplicationVisibilitySelector: View {
             LocalizedStringKey("Application Visibility"),
             subtitle: LocalizedStringKey(selection.shortDescription)
         ) {
-            Picker("Application Visibility", selection: $selection) {
-                ForEach(ApplicationVisibilityMode.allCases) { mode in
-                    Label(LocalizedStringKey(mode.displayName), systemImage: mode.systemImage)
-                        .tag(mode)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize(horizontal: true, vertical: false)
-            .accessibilityLabel("Application Visibility")
+            SettingsPopUpPicker(
+                selection: $selection,
+                options: ApplicationVisibilityMode.allCases.map { mode in
+                    SettingsPopUpOption(
+                        value: mode,
+                        title: AppLocalization.string(mode.displayName, locale: locale),
+                        symbolName: mode.systemImage
+                    )
+                },
+                accessibilityLabel: AppLocalization.string("Application Visibility", locale: locale)
+            )
+            .frame(width: AppTheme.Layout.settingsPickerWidth)
             .accessibilityValue(LocalizedStringKey(selection.displayName))
             .accessibilityHint(String(localized: "Current visibility: \(String(localized: String.LocalizationValue(selection.popoverSubtitle)))"))
         }

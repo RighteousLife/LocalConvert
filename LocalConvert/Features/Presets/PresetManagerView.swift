@@ -66,6 +66,10 @@ struct PresetManagerView: View {
             } else {
                 ensureVisibleSectionSelected()
             }
+            ensureValidSelectedPreset()
+        }
+        .onChange(of: presetManager.presets.map(\.id)) { _, _ in
+            ensureValidSelectedPreset()
         }
         .onChange(of: hiddenSubCategoriesJSON) { _, _ in
             ensureVisibleSectionSelected()
@@ -106,6 +110,13 @@ struct PresetManagerView: View {
         if !visible.contains(selectedSection), let first = visible.first {
             selectedSection = first
         }
+    }
+
+    private func ensureValidSelectedPreset() {
+        if let id = selectedPresetId, presetManager.presets.contains(where: { $0.id == id }) {
+            return
+        }
+        selectedPresetId = presetManager.presets.first?.id
     }
 
     private var sectionHeaderBar: some View {
@@ -162,7 +173,8 @@ struct PresetManagerView: View {
                 .frame(
                     minWidth: AppTheme.Layout.toolboxSidebarMin,
                     idealWidth: AppTheme.Layout.toolboxSidebarIdeal,
-                    maxWidth: AppTheme.Layout.toolboxSidebarMax
+                    maxWidth: AppTheme.Layout.toolboxSidebarMax,
+                    maxHeight: .infinity
                 )
                 .appSecondarySidebarSurface()
             
@@ -194,8 +206,13 @@ struct PresetManagerView: View {
                 if !builtInPresets.isEmpty {
                     Section("Built-in Presets") {
                         ForEach(builtInPresets) { preset in
-                            PresetRow(preset: preset, isSelected: selectedPresetId == preset.id)
+                            PresetRow(preset: preset, isSelected: selectedPreset?.id == preset.id)
                                 .tag(preset.id)
+                                .listRowBackground(
+                                    selectedPresetId == nil && selectedPreset?.id == preset.id
+                                        ? AppTheme.Colors.accentTint
+                                        : Color?.none
+                                )
                         }
                     }
                 }
@@ -208,8 +225,13 @@ struct PresetManagerView: View {
                             .padding(.vertical, 2)
                     } else {
                         ForEach(customPresets) { preset in
-                            PresetRow(preset: preset, isSelected: selectedPresetId == preset.id)
+                            PresetRow(preset: preset, isSelected: selectedPreset?.id == preset.id)
                                 .tag(preset.id)
+                                .listRowBackground(
+                                    selectedPresetId == nil && selectedPreset?.id == preset.id
+                                        ? AppTheme.Colors.accentTint
+                                        : Color?.none
+                                )
                                 .contextMenu {
                                     Button("Edit...") {
                                         presetToEdit = preset
@@ -228,6 +250,7 @@ struct PresetManagerView: View {
                 }
             }
             .listStyle(.sidebar)
+            .frame(minHeight: 0, maxHeight: .infinity)
             .appSecondarySidebarSurface()
             
             AppDivider()
@@ -289,37 +312,21 @@ struct PresetManagerView: View {
                     presetHeaderActions(preset)
                 }
 
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
-                    HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
-                        Text(preset.name)
-                            .font(AppTheme.Typography.pageTitle)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    presetHeaderTitleBlock(preset)
 
-                        AppStatusBadge(text: preset.targetFormat.displayName, tint: AppTheme.Colors.accent)
-
-                        if preset.isBuiltIn {
-                            AppStatusBadge(text: "Built-in", tint: .secondary)
-                        }
-
+                    HStack(spacing: AppTheme.Spacing.xs + 2) {
+                        presetPrimaryActionButtons(preset)
+                        presetSecondaryActionButtons(preset)
                         Spacer(minLength: 0)
                     }
-
-                    HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
-                        if let desc = preset.description, !desc.isEmpty {
-                            Text(desc)
-                                .font(AppTheme.Typography.rowTitle)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: AppTheme.Spacing.sm)
-                        presetHeaderActions(preset)
-                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
             .padding(.horizontal, AppTheme.Spacing.xl)
             .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+            .frame(maxWidth: .infinity, alignment: .center)
             .background(AppTheme.Colors.subtleSurface)
             
             AppDivider()
@@ -340,8 +347,10 @@ struct PresetManagerView: View {
                         applyFeedbackMessage = "Applied!"
                     } : nil
                 )
+                .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth)
                 .padding(.horizontal, AppTheme.Spacing.xl)
                 .padding(.top, AppTheme.Spacing.md)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
             
             ScrollView {
@@ -411,7 +420,9 @@ struct PresetManagerView: View {
                         }
                     }
                 }
+                .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth)
                 .padding(AppTheme.Spacing.xl)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -572,12 +583,13 @@ struct PresetRow: View {
             
             VStack(alignment: .leading, spacing: 1) {
                 Text(preset.name)
-                    .font(AppTheme.Typography.rowTitle)
+                    .font(isSelected ? AppTheme.Typography.rowTitleMedium : AppTheme.Typography.rowTitle)
                     .lineLimit(1)
                 
                 Text(preset.targetFormat.displayName)
                     .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(backgroundProminence == .increased ? Color.white.opacity(0.85) : .secondary)
+                    .lineLimit(1)
             }
         }
         .padding(.vertical, 2)

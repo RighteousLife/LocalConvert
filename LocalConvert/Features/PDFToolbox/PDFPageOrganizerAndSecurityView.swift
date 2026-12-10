@@ -102,14 +102,36 @@ struct PDFPageOrganizerAndSecurityView: View {
                     message: String(localized: "Select a single PDF above to organize pages, redact, sign, flatten, stamp, or lock/unlock.")
                 )
             } else if let file = activeFile {
-                Picker("", selection: $activeSection) {
-                    ForEach(PowerToolSection.allCases) { section in
-                        Text(LocalizedStringKey(section.rawValue)).tag(section)
+                ViewThatFits(in: .horizontal) {
+                    Picker("", selection: $activeSection) {
+                        ForEach(PowerToolSection.allCases) { section in
+                            Text(LocalizedStringKey(section.rawValue)).tag(section)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .accessibilityIdentifier("pdfPowerTools.sectionPicker")
+
+                    PDFFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                        ForEach(PowerToolSection.allCases) { section in
+                            let isSelected = activeSection == section
+                            Button {
+                                activeSection = section
+                            } label: {
+                                Text(LocalizedStringKey(section.rawValue))
+                                    .font(AppTheme.Typography.caption)
+                                    .lineLimit(1)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .tint(isSelected ? AppTheme.Colors.accent : .secondary)
+                            .fixedSize(horizontal: true, vertical: false)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("pdfPowerTools.sectionPicker")
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .accessibilityIdentifier("pdfPowerTools.sectionPicker")
 
                 if let errorMessage {
                     AppInfoBanner(style: .error, message: errorMessage)
@@ -159,51 +181,57 @@ struct PDFPageOrganizerAndSecurityView: View {
     @ViewBuilder
     private func organizerPanel(for file: DroppedFile) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: AppTheme.Spacing.xs) {
-                    Button { moveSelectedSpec(offset: -1) } label: {
-                        Label("Move Left", systemImage: "arrow.left")
-                    }
-                    .disabled(selectedSpecIDs.isEmpty || isProcessing)
-
-                    Button { moveSelectedSpec(offset: 1) } label: {
-                        Label("Move Right", systemImage: "arrow.right")
-                    }
-                    .disabled(selectedSpecIDs.isEmpty || isProcessing)
-
-                    Button { rotateSelectedSpecs(delta: 270) } label: {
-                        Label("Rotate 90° CCW", systemImage: "rotate.left")
-                    }
-                    .disabled(pageSpecs.isEmpty || isProcessing)
-
-                    Button { rotateSelectedSpecs(delta: 90) } label: {
-                        Label("Rotate 90° CW", systemImage: "rotate.right")
-                    }
-                    .disabled(pageSpecs.isEmpty || isProcessing)
-
-                    Button(role: .destructive) { deleteSelectedSpecs() } label: {
-                        Label("Delete", systemImage: "trash")
-                    }
-                    .disabled(selectedSpecIDs.isEmpty || selectedSpecIDs.count >= pageSpecs.count || isProcessing)
-
-                    Button {
-                        runExtractSelected(from: file)
-                    } label: {
-                        Label("Extract Selected", systemImage: "doc.badge.plus")
-                    }
-                    .disabled(selectedSpecIDs.isEmpty || isProcessing)
-
-                    Button {
-                        runSaveOrganized(from: file)
-                    } label: {
-                        Label("Save Organized PDF", systemImage: "square.and.arrow.down")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(pageSpecs.isEmpty || isProcessing)
+            PDFFlowLayout(horizontalSpacing: AppTheme.Spacing.xs, verticalSpacing: AppTheme.Spacing.xs) {
+                Button { moveSelectedSpec(offset: -1) } label: {
+                    Label("Move Left", systemImage: "arrow.left")
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(selectedSpecIDs.isEmpty || isProcessing)
+
+                Button { moveSelectedSpec(offset: 1) } label: {
+                    Label("Move Right", systemImage: "arrow.right")
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(selectedSpecIDs.isEmpty || isProcessing)
+
+                Button { rotateSelectedSpecs(delta: 270) } label: {
+                    Label("Rotate 90° CCW", systemImage: "rotate.left")
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(pageSpecs.isEmpty || isProcessing)
+
+                Button { rotateSelectedSpecs(delta: 90) } label: {
+                    Label("Rotate 90° CW", systemImage: "rotate.right")
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(pageSpecs.isEmpty || isProcessing)
+
+                Button(role: .destructive) { deleteSelectedSpecs() } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(selectedSpecIDs.isEmpty || selectedSpecIDs.count >= pageSpecs.count || isProcessing)
+
+                Button {
+                    runExtractSelected(from: file)
+                } label: {
+                    Label("Extract Selected", systemImage: "doc.badge.plus")
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(selectedSpecIDs.isEmpty || isProcessing)
+
+                Button {
+                    runSaveOrganized(from: file)
+                } label: {
+                    Label("Save Organized PDF", systemImage: "square.and.arrow.down")
+                }
+                .buttonStyle(.borderedProminent)
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(pageSpecs.isEmpty || isProcessing)
             }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             if pageSpecs.isEmpty {
                 AppCard(title: String(localized: "Pages"), icon: "square.grid.2x2") {
@@ -310,32 +338,22 @@ struct PDFPageOrganizerAndSecurityView: View {
     @ViewBuilder
     private func redactCanvasColumn(totalPages: Int, currentThumb: PDFPowerThumbnailItem?) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-            HStack {
-                Button {
-                    if redactPageIndex > 0 { redactPageIndex -= 1 }
-                } label: {
-                    Image(systemName: "chevron.left")
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    redactPageNavControls(totalPages: totalPages)
+                    Spacer(minLength: AppTheme.Spacing.sm)
+                    Text("Drag to mark solid redaction bars")
+                        .font(AppTheme.Typography.rowSubtitle)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(redactPageIndex <= 0)
 
-                Text("Page \(redactPageIndex + 1) / \(totalPages)")
-                    .font(AppTheme.Typography.monoCaption)
-
-                Button {
-                    if redactPageIndex + 1 < totalPages { redactPageIndex += 1 }
-                } label: {
-                    Image(systemName: "chevron.right")
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                    redactPageNavControls(totalPages: totalPages)
+                    Text("Drag to mark solid redaction bars")
+                        .font(AppTheme.Typography.rowSubtitle)
+                        .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(redactPageIndex + 1 >= totalPages)
-
-                Spacer()
-                Text("Drag to mark solid redaction bars")
-                    .font(AppTheme.Typography.rowSubtitle)
-                    .foregroundStyle(.secondary)
             }
 
             GeometryReader { geo in
@@ -416,6 +434,33 @@ struct PDFPageOrganizerAndSecurityView: View {
                 RoundedRectangle(cornerRadius: AppTheme.Radius.md)
                     .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
             )
+        }
+    }
+
+    @ViewBuilder
+    private func redactPageNavControls(totalPages: Int) -> some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            Button {
+                if redactPageIndex > 0 { redactPageIndex -= 1 }
+            } label: {
+                Image(systemName: "chevron.left")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(redactPageIndex <= 0)
+
+            Text("Page \(redactPageIndex + 1) / \(totalPages)")
+                .font(AppTheme.Typography.monoCaption)
+                .fixedSize(horizontal: true, vertical: false)
+
+            Button {
+                if redactPageIndex + 1 < totalPages { redactPageIndex += 1 }
+            } label: {
+                Image(systemName: "chevron.right")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(redactPageIndex + 1 >= totalPages)
         }
     }
 
@@ -1174,21 +1219,27 @@ struct PDFPageOrganizerAndSecurityView: View {
     private func stampAndFlattenPanel(for file: DroppedFile) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             AppCard(title: String(localized: "Flatten PDF Annotations & Forms"), icon: "square.stack.3d.down.right") {
-                HStack(spacing: AppTheme.Spacing.sm) {
-                    Text("Permanently bakes interactive annotations and AcroForm widgets into static page graphics.")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer()
-                    Button {
-                        runFlattenPDF(on: file)
-                    } label: {
-                        Label("Flatten PDF", systemImage: "square.stack.3d.down.right")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Text("Permanently bakes interactive annotations and AcroForm widgets into static page graphics.")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                        Spacer()
+                        flattenActionButton(for: file)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .disabled(isProcessing)
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        Text("Permanently bakes interactive annotations and AcroForm widgets into static page graphics.")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack {
+                            Spacer(minLength: 0)
+                            flattenActionButton(for: file)
+                        }
+                    }
                 }
             }
 
@@ -1200,50 +1251,37 @@ struct PDFPageOrganizerAndSecurityView: View {
                                 Text(LocalizedStringKey(pos.rawValue)).tag(pos)
                             }
                         }
-                        .frame(maxWidth: 170)
+                        .frame(width: 185)
 
                         Picker("Format", selection: $pageNumberFormat) {
                             ForEach(PDFPageNumberFormat.allCases) { fmt in
                                 Text(LocalizedStringKey(fmt.rawValue)).tag(fmt)
                             }
                         }
-                        .frame(maxWidth: 120)
+                        .frame(width: 160)
 
                         Spacer()
 
-                        Button {
-                            runAddPageNumbers(on: file)
-                        } label: {
-                            Label("Add Page Numbers", systemImage: "number")
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .disabled(isProcessing)
+                        addPageNumbersButton(for: file)
                     }
 
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                        HStack(spacing: AppTheme.Spacing.sm) {
-                            Picker("Position", selection: $pageNumberPosition) {
-                                ForEach(PDFPageNumberPosition.allCases) { pos in
-                                    Text(LocalizedStringKey(pos.rawValue)).tag(pos)
-                                }
-                            }
-                            Picker("Format", selection: $pageNumberFormat) {
-                                ForEach(PDFPageNumberFormat.allCases) { fmt in
-                                    Text(LocalizedStringKey(fmt.rawValue)).tag(fmt)
-                                }
+                        Picker("Position", selection: $pageNumberPosition) {
+                            ForEach(PDFPageNumberPosition.allCases) { pos in
+                                Text(LocalizedStringKey(pos.rawValue)).tag(pos)
                             }
                         }
-                        Button {
-                            runAddPageNumbers(on: file)
-                        } label: {
-                            Label("Add Page Numbers", systemImage: "number")
+                        .frame(maxWidth: AppTheme.Layout.settingsPickerWidth)
+                        Picker("Format", selection: $pageNumberFormat) {
+                            ForEach(PDFPageNumberFormat.allCases) { fmt in
+                                Text(LocalizedStringKey(fmt.rawValue)).tag(fmt)
+                            }
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .disabled(isProcessing)
+                        .frame(maxWidth: AppTheme.Layout.settingsPickerWidth)
+                        HStack {
+                            Spacer(minLength: 0)
+                            addPageNumbersButton(for: file)
+                        }
                     }
                 }
             }
@@ -1335,21 +1373,65 @@ struct PDFPageOrganizerAndSecurityView: View {
             }
 
             AppCard(title: String(localized: "Unlock / Decrypt PDF"), icon: "lock.open.fill") {
-                HStack(spacing: AppTheme.Spacing.md) {
-                    SecureField("Current PDF Password", text: $decryptPassword)
-                        .textFieldStyle(.roundedBorder)
-                    Button {
-                        runDecryptPDF(on: file)
-                    } label: {
-                        Label("Unlock to New PDF", systemImage: "lock.open.fill")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.md) {
+                        SecureField("Current PDF Password", text: $decryptPassword)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(maxWidth: 280)
+                        Spacer(minLength: AppTheme.Spacing.sm)
+                        unlockPDFButton(for: file)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .disabled(isProcessing)
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        SecureField("Current PDF Password", text: $decryptPassword)
+                            .textFieldStyle(.roundedBorder)
+                        HStack {
+                            Spacer(minLength: 0)
+                            unlockPDFButton(for: file)
+                        }
+                    }
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func flattenActionButton(for file: DroppedFile) -> some View {
+        Button {
+            runFlattenPDF(on: file)
+        } label: {
+            Label("Flatten PDF", systemImage: "square.stack.3d.down.right")
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(isProcessing)
+    }
+
+    @ViewBuilder
+    private func addPageNumbersButton(for file: DroppedFile) -> some View {
+        Button {
+            runAddPageNumbers(on: file)
+        } label: {
+            Label("Add Page Numbers", systemImage: "number")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(isProcessing)
+    }
+
+    @ViewBuilder
+    private func unlockPDFButton(for file: DroppedFile) -> some View {
+        Button {
+            runDecryptPDF(on: file)
+        } label: {
+            Label("Unlock to New PDF", systemImage: "lock.open.fill")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(isProcessing)
     }
 
     // MARK: - Organizer Mutations

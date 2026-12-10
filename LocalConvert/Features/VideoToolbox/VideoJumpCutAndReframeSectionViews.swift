@@ -23,38 +23,32 @@ struct VideoJumpCutSectionView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             AppCard(title: "Silence Detection & Jump-Cut", icon: "scissors") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text("Noise Threshold")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        Slider(value: $noiseThresholdDB, in: -55...(-15), step: 1)
-                        Text("\(Int(noiseThresholdDB.rounded())) dB")
-                            .font(AppTheme.Typography.monoCaption)
-                            .frame(minWidth: 58, alignment: .trailing)
-                    }
+                    videoSliderRow(
+                        title: "Noise Threshold",
+                        wide: detailWidth >= 520,
+                        value: $noiseThresholdDB,
+                        range: -55...(-15),
+                        step: 1,
+                        formatted: "\(Int(noiseThresholdDB.rounded())) dB"
+                    )
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text("Min Silence Duration")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        Slider(value: $minSilenceDurationSeconds, in: 0.2...3.0, step: 0.1)
-                        Text(String(format: "%.1f s", minSilenceDurationSeconds))
-                            .font(AppTheme.Typography.monoCaption)
-                            .frame(minWidth: 58, alignment: .trailing)
-                    }
+                    videoSliderRow(
+                        title: "Min Silence Duration",
+                        wide: detailWidth >= 520,
+                        value: $minSilenceDurationSeconds,
+                        range: 0.2...3.0,
+                        step: 0.1,
+                        formatted: String(format: "%.1f s", minSilenceDurationSeconds)
+                    )
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text("Padding Margin")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        Slider(value: $paddingMarginSeconds, in: 0.0...0.5, step: 0.05)
-                        Text(String(format: "%.2f s", paddingMarginSeconds))
-                            .font(AppTheme.Typography.monoCaption)
-                            .frame(minWidth: 58, alignment: .trailing)
-                    }
+                    videoSliderRow(
+                        title: "Padding Margin",
+                        wide: detailWidth >= 520,
+                        value: $paddingMarginSeconds,
+                        range: 0.0...0.5,
+                        step: 0.05,
+                        formatted: String(format: "%.2f s", paddingMarginSeconds)
+                    )
 
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Button {
@@ -208,31 +202,27 @@ struct VideoAutoReframeSectionView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             AppCard(title: "Vision Subject Tracking & Reframe", icon: "crop.rotate") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    labeledReframePicker(title: "Target Aspect Ratio", wide: detailWidth >= 520) {
+                    videoLabeledControl(title: "Target Aspect Ratio", wide: detailWidth >= 520) {
                         aspectRatioPicker
                     }
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text("Sampling Rate")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        Slider(value: $sampleFPS, in: 0.5...3.0, step: 0.25)
-                        Text(String(format: "%.2f fps", sampleFPS))
-                            .font(AppTheme.Typography.monoCaption)
-                            .frame(minWidth: 64, alignment: .trailing)
-                    }
+                    videoSliderRow(
+                        title: "Sampling Rate",
+                        wide: detailWidth >= 520,
+                        value: $sampleFPS,
+                        range: 0.5...3.0,
+                        step: 0.25,
+                        formatted: String(format: "%.2f fps", sampleFPS)
+                    )
 
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Text("Smoothing")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        Slider(value: $smoothingFrames, in: 1...9, step: 1)
-                        Text("\(Int(smoothingFrames.rounded())) frames")
-                            .font(AppTheme.Typography.monoCaption)
-                            .frame(minWidth: 64, alignment: .trailing)
-                    }
+                    videoSliderRow(
+                        title: "Smoothing",
+                        wide: detailWidth >= 520,
+                        value: $smoothingFrames,
+                        range: 1...9,
+                        step: 1,
+                        formatted: "\(Int(smoothingFrames.rounded())) frames"
+                    )
 
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Button {
@@ -306,14 +296,15 @@ struct VideoAutoReframeSectionView: View {
             .fixedSize(horizontal: true, vertical: false)
             .accessibilityIdentifier("videoToolbox.reframe.aspect")
         } else {
-            Picker("Target Aspect Ratio", selection: $aspectPreset) {
-                ForEach(VideoReframeAspectPreset.allCases) { preset in
-                    Text(preset.localizedTitle).tag(preset)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("videoToolbox.reframe.aspect")
+            SettingsPopUpPicker(
+                selection: $aspectPreset,
+                options: VideoReframeAspectPreset.allCases.map {
+                    SettingsPopUpOption(value: $0, title: $0.localizedTitle)
+                },
+                width: videoPickerWidth(for: detailWidth),
+                accessibilityLabel: String(localized: "Target Aspect Ratio"),
+                accessibilityIdentifier: "videoToolbox.reframe.aspect"
+            )
         }
     }
 
@@ -385,34 +376,6 @@ struct VideoAutoReframeSectionView: View {
                 precomputedTrajectory: cachedTrajectory,
                 progress: progress
             )
-        }
-    }
-}
-
-// MARK: - Responsive Form Helper
-
-@ViewBuilder
-private func labeledReframePicker<Content: View>(
-    title: LocalizedStringKey,
-    wide: Bool,
-    @ViewBuilder content: () -> Content
-) -> some View {
-    if wide {
-        HStack(spacing: AppTheme.Spacing.sm) {
-            Text(title)
-                .font(AppTheme.Typography.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Spacer(minLength: AppTheme.Spacing.xs)
-            content()
-        }
-    } else {
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
-            Text(title)
-                .font(AppTheme.Typography.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            content()
         }
     }
 }

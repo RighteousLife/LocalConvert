@@ -260,7 +260,9 @@ struct QuickQRGeneratorSheetView: View {
                 if isEmbeddedInWorkspace {
                     ScrollView {
                         twoColumnContent
+                            .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
                             .padding(AppTheme.Spacing.lg)
+                            .frame(maxWidth: .infinity, alignment: .center)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -275,16 +277,20 @@ struct QuickQRGeneratorSheetView: View {
                     message: errorMessage,
                     onDismiss: { self.errorMessage = nil }
                 )
+                .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableDetailMaxWidth : nil)
                 .padding(.horizontal, isEmbeddedInWorkspace ? AppTheme.Spacing.lg : AppTheme.Spacing.xl)
                 .padding(.bottom, AppTheme.Spacing.md)
+                .frame(maxWidth: .infinity, alignment: .center)
             } else if let statusBanner {
                 AppInfoBanner(
                     style: .success,
                     message: statusBanner,
                     onDismiss: { self.statusBanner = nil }
                 )
+                .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableDetailMaxWidth : nil)
                 .padding(.horizontal, isEmbeddedInWorkspace ? AppTheme.Spacing.lg : AppTheme.Spacing.xl)
                 .padding(.bottom, AppTheme.Spacing.md)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
 
             AppDivider()
@@ -347,8 +353,8 @@ struct QuickQRGeneratorSheetView: View {
                 Text("Generate crisp 100% offline QR codes for URLs, text, or Wi-Fi")
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: AppTheme.Spacing.sm)
@@ -363,8 +369,10 @@ struct QuickQRGeneratorSheetView: View {
                 .accessibilityIdentifier("quickQR.doneButton")
             }
         }
-        .padding(.horizontal, AppTheme.Spacing.xl)
+        .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableDetailMaxWidth : nil, alignment: .leading)
+        .padding(.horizontal, isEmbeddedInWorkspace ? AppTheme.Spacing.lg : AppTheme.Spacing.xl)
         .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -472,7 +480,6 @@ struct QuickQRGeneratorSheetView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(minWidth: 0, maxWidth: .infinity)
                 .accessibilityLabel("Export Resolution")
             }
 
@@ -549,8 +556,10 @@ struct QuickQRGeneratorSheetView: View {
             .disabled(activePayload.isEmpty)
             .accessibilityIdentifier("quickQR.savePNGButton")
         }
-        .padding(.horizontal, AppTheme.Spacing.xl)
+        .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableDetailMaxWidth : nil, alignment: .leading)
+        .padding(.horizontal, isEmbeddedInWorkspace ? AppTheme.Spacing.lg : AppTheme.Spacing.xl)
         .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(AppTheme.Colors.subtleSurface)
     }
 

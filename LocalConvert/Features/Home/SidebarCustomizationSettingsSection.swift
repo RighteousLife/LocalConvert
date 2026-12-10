@@ -127,7 +127,7 @@ struct SidebarCustomizationSettingsSection: View {
 
                 Text(profile.localizedCompactTitle)
                     .font(AppTheme.Typography.rowSubtitle.weight(isActive ? .semibold : .medium))
-                    .foregroundStyle(isActive ? AppTheme.Colors.accent : .primary)
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }

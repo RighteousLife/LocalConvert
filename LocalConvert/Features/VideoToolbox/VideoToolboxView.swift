@@ -81,6 +81,8 @@ struct VideoToolboxView: View {
                 ) {
                     headerActions
                 }
+                .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .center)
 
                 AppDivider()
 
@@ -109,7 +111,8 @@ struct VideoToolboxView: View {
                         activeSectionContent
                     }
                     .padding(AppTheme.Spacing.lg)
-                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    .frame(minWidth: 0, maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 }
             }
             .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
@@ -216,8 +219,10 @@ struct VideoToolboxView: View {
                 .accessibilityIdentifier("videoToolbox.outputFolder")
             }
         }
+        .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(AppTheme.Colors.subtleSurface)
     }
 

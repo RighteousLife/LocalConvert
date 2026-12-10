@@ -6604,6 +6604,22 @@
         }
       }
     },
+    "Appearance & Behavior": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance & Behavior"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünüm ve Davranış"
+          }
+        }
+      }
+    },
     "Appearance Theme": {
       "localizations": {
         "en": {
@@ -28727,6 +28743,22 @@
         }
       }
     },
+    "Hide both the Dock and Menu Bar icons (reopen via Finder or Spotlight)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide both the Dock and Menu Bar icons (reopen via Finder or Spotlight)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hem Dock hem Menü Çubuğu simgelerini gizle (Finder veya Spotlight ile yeniden aç)"
+          }
+        }
+      }
+    },
     "High": {
       "extractionState": "manual",
       "localizations": {
@@ -34909,6 +34941,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld Parçayı Birleştir"
+          }
+        }
+      }
+    },
+    "Merge 1 Track": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge 1 Track"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Parçayı Birleştir"
           }
         }
       }
@@ -57202,6 +57250,22 @@
         }
       }
     },
+    "Show LocalConvert in both the Dock and Menu Bar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show LocalConvert in both the Dock and Menu Bar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalConvert’i hem Dock’ta hem Menü Çubuğunda göster"
+          }
+        }
+      }
+    },
     "Show Output in Finder": {
       "extractionState": "manual",
       "localizations": {
@@ -57362,6 +57426,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Her iki konumda göster"
+          }
+        }
+      }
+    },
+    "Show in the Dock only and hide the Menu Bar icon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in the Dock only and hide the Menu Bar icon"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca Dock’ta göster ve Menü Çubuğu simgesini gizle"
+          }
+        }
+      }
+    },
+    "Show in the Menu Bar only and hide the Dock icon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in the Menu Bar only and hide the Dock icon"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca Menü Çubuğunda göster ve Dock simgesini gizle"
           }
         }
       }
@@ -62331,6 +62427,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Şablon ({name} {date} {counter})"
+          }
+        }
+      }
+    },
+    "Template Pattern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Template Pattern"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şablon Deseni"
           }
         }
       }
@@ -69348,38 +69460,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "⌘Z Geri Al · ⇧⌘Z Yinele · ⌥⌘Z Geçmiş"
-          }
-        }
-      }
-    },
-    "Appearance & Behavior": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Appearance & Behavior"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Görünüm ve Davranış"
-          }
-        }
-      }
-    },
-    "Template Pattern": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Template Pattern"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Şablon Deseni"
           }
         }
       }

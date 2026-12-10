@@ -319,6 +319,7 @@ struct FileOptionsView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
+                .frame(width: 170, alignment: .leading)
                 .accessibilityLabel(descriptor.title)
 
                 if let notice = options.unsupportedPresetNotice(for: outputFormat) {
@@ -366,6 +367,7 @@ struct FileOptionsView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
+                .frame(width: 170, alignment: .leading)
                 .accessibilityLabel(descriptor.title)
             }
             
@@ -394,6 +396,7 @@ struct FileOptionsView: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
+            .frame(width: 170, alignment: .leading)
             .accessibilityLabel(descriptor.title)
             
         case .dpiPreset(let dpis):
@@ -409,6 +412,7 @@ struct FileOptionsView: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
+            .frame(width: 170, alignment: .leading)
             .accessibilityLabel(descriptor.title)
             
         case .pdfOfficeMode(let modes):
@@ -424,6 +428,7 @@ struct FileOptionsView: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
+            .frame(width: 170, alignment: .leading)
             .accessibilityLabel(descriptor.title)
             
         case .toggle(let title, let defaultValue):
@@ -471,6 +476,7 @@ struct FileOptionsView: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
+            .frame(width: 170, alignment: .leading)
             .accessibilityLabel(descriptor.title)
         }
     }
