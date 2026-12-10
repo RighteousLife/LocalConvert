@@ -61,7 +61,7 @@ struct HistoryView: View {
                         .foregroundStyle(.tertiary)
 
                     Text("Persistent archive of completed, failed, and cancelled conversions across sessions.")
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -122,7 +122,7 @@ struct HistoryView: View {
                 }
             }
             .padding(.horizontal, AppTheme.Spacing.lg)
-            .padding(.vertical, AppTheme.Spacing.sm + 2)
+            .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
             .background(AppTheme.Colors.subtleSurface)
             
             AppDivider()
@@ -191,7 +191,7 @@ struct HistoryView: View {
 
             TextField("Search filename, format, preset, or source...", text: $searchText)
                 .textFieldStyle(.plain)
-                .font(AppTheme.Typography.body)
+                .font(AppTheme.Typography.rowTitle)
                 .lineLimit(1)
                 .accessibilityIdentifier("history.searchField")
 
@@ -404,8 +404,7 @@ struct HistoryRowView: View {
             // Details
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs + 1) {
                 Text(item.inputFilename)
-                    .font(AppTheme.Typography.body)
-                    .fontWeight(.medium)
+                    .font(AppTheme.Typography.rowTitleMedium)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 
@@ -455,7 +454,7 @@ struct HistoryRowView: View {
                         }
                     }
                 }
-                .font(.caption2)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
             }
             .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -538,7 +537,7 @@ struct HistoryRowView: View {
                             Image(systemName: "exclamationmark.triangle")
                                 .font(.caption2)
                             Text("File Missing")
-                                .font(.caption2)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .lineLimit(1)
                         }
                         .fixedSize(horizontal: true, vertical: false)
@@ -554,7 +553,7 @@ struct HistoryRowView: View {
                         appState.selectedTab = .convert
                     } label: {
                         Label("Repeat", systemImage: "arrow.clockwise")
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                     }
                     .controlSize(.small)
                     .buttonStyle(.bordered)
@@ -641,7 +640,7 @@ struct HistoryRowView: View {
             Text(localizedSourceBadgeText)
                 .lineLimit(1)
         }
-        .font(.caption2)
+        .font(AppTheme.Typography.rowSubtitle)
         .foregroundStyle(sourceTint)
         .fixedSize(horizontal: true, vertical: false)
         .help(item.source == .unknown ? String(localized: "Legacy history record created before source provenance was tracked.") : sourceDescription)
@@ -654,7 +653,7 @@ struct HistoryRowView: View {
     private var historyPresetAndDateMetadata: some View {
         if let preset = item.presetName {
             Text(preset)
-                .font(.caption2.weight(.medium))
+                .font(AppTheme.Typography.rowSubtitle.weight(.medium))
                 .foregroundStyle(AppTheme.Colors.accent)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)

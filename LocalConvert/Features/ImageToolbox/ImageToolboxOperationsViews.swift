@@ -142,7 +142,7 @@ struct ImageConvertCodecSectionView: View {
                             Image(systemName: "info.circle")
                                 .foregroundStyle(.secondary)
                             Text("Estimated Output Size: ~\(ByteCountFormatter.string(fromByteCount: est, countStyle: .file))")
-                                .font(.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -247,18 +247,18 @@ struct ImageConvertCodecSectionView: View {
                         }
 
                         if inputFormat == .jpg && targetFormat == .jxl {
-                            Divider()
+                            AppDivider()
                             Toggle(
                                 "Losslessly Transcode JPEG Bitstream (Bit-exact JPEG Reconstruction)",
                                 isOn: $config.jxlTranscodeJPEG
                             )
                             Text("Stores exact JPEG DCT coefficients inside the JPEG XL container (~16-24% smaller) without pixel recompression.")
-                                .font(.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                         }
 
                         if inputFormat == .jxl && targetFormat == .jpg {
-                            Divider()
+                            AppDivider()
                             Toggle(
                                 "Reconstruct Original Embedded JPEG Bitstream",
                                 isOn: $config.jxlReconstructJPEG
@@ -267,7 +267,7 @@ struct ImageConvertCodecSectionView: View {
                                 Text(info.isJPEGReconstructable
                                      ? "Source .jxl contains an embedded JPEG bitstream and will reconstruct byte-for-byte."
                                      : "Source .jxl does not contain a JPEG bitstream box; disabling fallback reconstruct uses pixel re-encode.")
-                                    .font(.caption)
+                                    .font(AppTheme.Typography.rowSubtitle)
                                     .foregroundStyle(info.isJPEGReconstructable ? .green : .orange)
                             }
                         }
@@ -923,20 +923,20 @@ struct ImageCompressionSectionView: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(LocalizedStringKey(profile.rawValue))
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(AppTheme.Typography.sectionHeader)
                                     Text(profileDescription(profile))
-                                        .font(.caption2)
+                                        .font(AppTheme.Typography.rowSubtitle)
                                         .foregroundStyle(.secondary)
                                         .lineLimit(2)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(AppTheme.Spacing.md)
+                                .padding(AppTheme.Spacing.cardInnerPadding)
                                 .background(selected ? AppTheme.Colors.accentTint : AppTheme.Colors.cardBackground)
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
-                                        .stroke(selected ? AppTheme.Colors.accent : Color.primary.opacity(0.08), lineWidth: 1)
+                                    RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
+                                        .stroke(selected ? AppTheme.Colors.accent : AppTheme.Colors.cardBorder, lineWidth: 1)
                                 )
-                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
+                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
                             }
                             .buttonStyle(.plain)
                         }
@@ -1307,7 +1307,7 @@ struct AnchorGridPicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
             VStack(spacing: 3) {
                 ForEach(0..<rows.count, id: \.self) { r in
@@ -1348,7 +1348,7 @@ struct TelemetryResultBanner: View {
                     telemetryStats
                 }
             }
-            .font(.caption.monospacedDigit())
+            .font(AppTheme.Typography.monoCaption)
 
             if let note = telemetry.note {
                 if telemetry.targetReached {

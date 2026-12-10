@@ -67,13 +67,13 @@ struct ScreenshotFramingSheetView: View {
 
                         ScrollView(.vertical) {
                             controlsPanel
-                                .padding(AppTheme.Spacing.md)
+                                .padding(AppTheme.Spacing.cardInnerPadding)
                         }
                         .frame(width: min(310, max(265, proxy.size.width * 0.39)))
                         .background(AppTheme.Colors.subtleSurface)
-                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
                         .overlay(
-                            RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                            RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
                                 .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                         )
                     }
@@ -85,11 +85,11 @@ struct ScreenshotFramingSheetView: View {
                                 .frame(minHeight: 240, maxHeight: 320)
 
                             controlsPanel
-                                .padding(AppTheme.Spacing.md)
+                                .padding(AppTheme.Spacing.cardInnerPadding)
                                 .background(AppTheme.Colors.subtleSurface)
-                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                                    RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
                                         .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                                 )
                         }
@@ -145,17 +145,17 @@ struct ScreenshotFramingSheetView: View {
             }
         }
         .padding(.horizontal, AppTheme.Spacing.md)
-        .padding(.vertical, AppTheme.Spacing.sm)
-        .background(AppTheme.Colors.surfaceBackground)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+        .background(AppTheme.Colors.subtleSurface)
     }
 
     private var headerTitleGroup: some View {
         HStack(spacing: AppTheme.Spacing.xs + 2) {
             Image(systemName: "sparkles.rectangle.stack")
-                .font(AppTheme.Typography.sectionTitle)
+                .font(AppTheme.Typography.pageTitle)
                 .foregroundStyle(AppTheme.Colors.accent)
             Text("Screenshot Framing Studio")
-                .font(AppTheme.Typography.sectionTitle)
+                .font(AppTheme.Typography.pageTitle)
                 .lineLimit(1)
             if sourceCGImage != nil {
                 AppStatusBadge(

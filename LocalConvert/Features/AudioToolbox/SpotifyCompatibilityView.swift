@@ -145,7 +145,7 @@ struct SpotifyCompatibilityView: View {
 
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Image(systemName: "arrow.down.doc")
-                            .font(.subheadline)
+                            .font(AppTheme.Typography.rowTitle)
                             .foregroundStyle(isDropTargeted ? AppTheme.Colors.accent : .secondary)
                         Text("Drag & drop audio tracks or folders here to inspect Spotify compatibility")
                             .font(AppTheme.Typography.caption)
@@ -471,7 +471,7 @@ struct SpotifyCompatibilityView: View {
             } label: {
                 Image(systemName: isChecked ? "checkmark.square.fill" : "square")
                     .foregroundStyle(isChecked ? AppTheme.Colors.accent : .secondary)
-                    .font(.body)
+                    .font(AppTheme.Typography.rowTitle)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isChecked ? "Deselect \(url.lastPathComponent)" : "Select \(url.lastPathComponent)")
@@ -960,12 +960,12 @@ struct SpotifyCompatibilityView: View {
     private func recommendedNextStepsBanner(for item: SpotifyAnalysisReportItem, steps: [SpotifyTrackNextStep]) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
             Text("Recommended Next Steps")
-                .font(.caption.weight(.semibold))
+                .font(AppTheme.Typography.rowSubtitle.weight(.semibold))
                 .foregroundStyle(.secondary)
 
             if steps.count == 1 && steps[0].action == .readOnlyDRM {
                 Label(steps[0].detail, systemImage: steps[0].systemImage)
-                    .font(.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
@@ -976,7 +976,7 @@ struct SpotifyCompatibilityView: View {
                                 performNextStep(step, for: item)
                             } label: {
                                 Label(step.title, systemImage: step.systemImage)
-                                    .font(.caption.weight(.medium))
+                                    .font(AppTheme.Typography.badgeLabel)
                                     .lineLimit(1)
                             }
                             .buttonStyle(.bordered)

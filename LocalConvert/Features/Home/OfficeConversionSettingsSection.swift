@@ -3,6 +3,9 @@ import SwiftUI
 /// Stutter-free Settings section configuring Office-to-PDF engine routing,
 /// spreadsheet PDF export width fitting, and automatic OCR for scanned PDF reverse conversions.
 struct OfficeConversionSettingsSection: View {
+    let sectionID: String?
+    let isHighlighted: Bool
+
     @AppStorage("settings.officePDFEnginePreference", store: AppStoragePaths.userDefaults)
     private var officePDFEnginePreferenceRaw: String = OfficePDFEnginePreference.enhancedLibreOffice.rawValue
 
@@ -13,6 +16,11 @@ struct OfficeConversionSettingsSection: View {
     private var autoOCRForReverseConversion: Bool = true
 
     @State private var installedAppsStatus: NativeOfficeAppsStatus? = nil
+
+    init(sectionID: String? = nil, isHighlighted: Bool = false) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
 
     private var enginePreferenceBinding: Binding<OfficePDFEnginePreference> {
         Binding(
@@ -26,38 +34,49 @@ struct OfficeConversionSettingsSection: View {
     }
 
     var body: some View {
-        Section("Office & Document Conversion") {
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+        SettingsSectionContainer(
+            title: "Office & Document Conversion",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
+            SettingsLabeledRow(
+                LocalizedStringKey("Office to PDF Engine"),
+                subtitle: LocalizedStringKey(enginePreferenceBinding.wrappedValue.localizedDescription)
+            ) {
                 Picker("Office to PDF Engine", selection: enginePreferenceBinding) {
                     ForEach(OfficePDFEnginePreference.allCases) { preference in
                         Text(preference.localizedTitle)
                             .tag(preference)
                     }
                 }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize(horizontal: true, vertical: false)
                 .accessibilityLabel("Office to PDF Engine")
                 .accessibilityIdentifier("settings.office.engine")
-
-                Text(enginePreferenceBinding.wrappedValue.localizedDescription)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
+
+            SettingsRowDivider()
 
             detectedNativeAppsRow
 
-            Toggle(
-                "Fit spreadsheet columns to page width on PDF export",
-                isOn: $fitSpreadsheetsToPageWidth
-            )
-            .accessibilityLabel("Fit spreadsheet columns to page width on PDF export")
-            .accessibilityIdentifier("settings.office.fitSpreadsheetsToWidth")
+            SettingsRowDivider()
 
-            Toggle(
-                "Automatically run Vision OCR when converting scanned PDFs",
-                isOn: $autoOCRForReverseConversion
+            SettingsToggleRow(
+                "Fit spreadsheet columns to page width on PDF export",
+                isOn: $fitSpreadsheetsToPageWidth,
+                accessibilityIdentifier: "settings.office.fitSpreadsheetsToWidth",
+                accessibilityLabel: String(localized: "Fit spreadsheet columns to page width on PDF export")
             )
-            .accessibilityLabel("Automatically run Vision OCR when converting scanned PDFs")
-            .accessibilityIdentifier("settings.pdf.autoOCRReverseConversion")
+
+            SettingsRowDivider()
+
+            SettingsToggleRow(
+                "Automatically run Vision OCR when converting scanned PDFs",
+                isOn: $autoOCRForReverseConversion,
+                accessibilityIdentifier: "settings.pdf.autoOCRReverseConversion",
+                accessibilityLabel: String(localized: "Automatically run Vision OCR when converting scanned PDFs")
+            )
         }
         .task {
             let detected = await Task.detached(priority: .utility) {
@@ -73,7 +92,7 @@ struct OfficeConversionSettingsSection: View {
 
         HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
             Text(statusSummary.caption)
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -84,6 +103,7 @@ struct OfficeConversionSettingsSection: View {
                 tint: statusSummary.badgeTint
             )
         }
+        .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("settings.office.detectedAppsStatus")
     }

@@ -102,7 +102,7 @@ struct PresetEditView: View {
             // Header
             HStack {
                 Text(originalPreset == nil ? "Create Preset" : "Edit Preset")
-                    .font(AppTheme.Typography.sectionTitle)
+                    .font(AppTheme.Typography.sectionHeader)
                 Spacer()
                 Button("Cancel") {
                     dismiss()
@@ -111,7 +111,8 @@ struct PresetEditView: View {
                 .controlSize(.small)
                 .keyboardShortcut(.cancelAction)
             }
-            .padding(AppTheme.Spacing.lg)
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
             
             Divider()
             
@@ -228,7 +229,7 @@ struct PresetEditView: View {
                     Section {
                         Text(error)
                             .foregroundStyle(AppTheme.Colors.error)
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                     }
                 }
             }

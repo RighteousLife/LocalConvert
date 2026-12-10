@@ -80,7 +80,7 @@ struct AudioWaveformView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
             HStack(spacing: 6) {
                 Text("Zoom:")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                 ForEach([CGFloat(1.0), CGFloat(2.0), CGFloat(4.0)], id: \.self) { z in
                     Button("\(Int(z))×") { zoomScale = z }
@@ -91,7 +91,7 @@ struct AudioWaveformView: View {
                 Spacer()
                 if zoomScale > 1.0 {
                     Text("Scroll horizontally to inspect zoomed waveform")
-                        .font(.caption2)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -209,15 +209,15 @@ struct AudioWaveformView: View {
 
             HStack {
                 Text("Start: \(Self.formatTime(trimStart))")
-                    .font(.caption.monospacedDigit())
+                    .font(AppTheme.Typography.monoCaption)
                     .foregroundStyle(.secondary)
                 Spacer()
                 Text("Selection: \(Self.formatTime(max(0, trimEnd - trimStart)))")
-                    .font(.caption.monospacedDigit())
+                    .font(AppTheme.Typography.monoCaption)
                     .fontWeight(.medium)
                 Spacer()
                 Text("Total: \(Self.formatTime(waveform.duration)) · End: \(Self.formatTime(trimEnd))")
-                    .font(.caption.monospacedDigit())
+                    .font(AppTheme.Typography.monoCaption)
                     .foregroundStyle(.secondary)
             }
         }

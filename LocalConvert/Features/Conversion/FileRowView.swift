@@ -27,8 +27,7 @@ struct FileRowView: View {
             // File Name, Source Format, and File Size
             VStack(alignment: .leading, spacing: 2) {
                 Text(currentFile.fileName)
-                    .font(.body)
-                    .fontWeight(.medium)
+                    .font(AppTheme.Typography.rowTitleMedium)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .help(currentFile.url.path)
@@ -46,12 +45,11 @@ struct FileRowView: View {
                     }
                     
                     Text("•")
-                        .font(.caption2)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.tertiary)
                     
                     Text(currentFile.formattedFileSize)
-                        .font(.caption2)
-                        .monospacedDigit()
+                        .font(AppTheme.Typography.monoCaption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
@@ -82,7 +80,7 @@ struct FileRowView: View {
                         Image(systemName: "folder")
                             .font(.system(size: 10, weight: .medium))
                         Text(relativeSubdir)
-                            .font(.caption2)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
@@ -114,8 +112,7 @@ struct FileRowView: View {
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                             Text(format.fileExtension.uppercased())
-                                .font(.caption)
-                                .fontWeight(.semibold)
+                                .font(AppTheme.Typography.badgeLabel)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -189,7 +186,7 @@ struct FileRowView: View {
                         }
                     } else {
                         Text("No conversions available")
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
@@ -211,8 +208,8 @@ struct FileRowView: View {
                 .accessibilityLabel("Remove \(currentFile.fileName)")
             }
         }
-        .padding(.horizontal, AppTheme.Spacing.md)
-        .padding(.vertical, AppTheme.Spacing.sm + 1)
+        .padding(.horizontal, AppTheme.Spacing.cardInnerPadding)
+        .padding(.vertical, AppTheme.Spacing.sm + 2)
         .background {
             AppTheme.Colors.cardBackground
             if isSelected {
@@ -221,9 +218,9 @@ struct FileRowView: View {
                 Color.primary.opacity(0.03)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
         .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
                 .strokeBorder(
                     isSelected
                         ? AppTheme.Colors.accent.opacity(0.65)
@@ -231,7 +228,7 @@ struct FileRowView: View {
                     lineWidth: isSelected ? 1.5 : 1
                 )
         )
-        .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+        .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
         .onHover { isHovered = $0 }
         .simultaneousGesture(
             TapGesture().onEnded {
@@ -315,7 +312,7 @@ struct FileRowView: View {
                 ProgressView()
                     .controlSize(.mini)
                 Text("Waiting")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
@@ -335,8 +332,7 @@ struct FileRowView: View {
                 }
                 
                 Text("Converting")
-                    .font(.caption2)
-                    .fontWeight(.medium)
+                    .font(AppTheme.Typography.badgeLabel)
                     .foregroundStyle(AppTheme.Colors.info)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
@@ -392,14 +388,13 @@ struct FileRowView: View {
         case .failed(let error):
             HStack(spacing: AppTheme.Spacing.xs) {
                 Label("Failed", systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption2)
-                    .fontWeight(.medium)
+                    .font(AppTheme.Typography.badgeLabel)
                     .foregroundStyle(AppTheme.Colors.error)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                 
                 Text(error.userFacingMessage)
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .truncationMode(.tail)
@@ -418,18 +413,18 @@ struct FileRowView: View {
                     .popover(isPresented: $showTechnicalDetails) {
                         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                             Text("Error Details")
-                                .font(AppTheme.Typography.sectionTitle)
+                                .font(AppTheme.Typography.sectionHeader)
                             Text(error.userFacingMessage)
-                                .font(AppTheme.Typography.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                                 .textSelection(.enabled)
                             if let details = error.technicalDetails, !details.isEmpty {
                                 AppDivider()
                                 Text("Technical Diagnostic Details")
-                                    .font(AppTheme.Typography.cardTitle)
+                                    .font(AppTheme.Typography.rowTitleMedium)
                                 ScrollView {
                                     Text(details)
-                                        .font(.system(.caption, design: .monospaced))
+                                        .font(AppTheme.Typography.rowSubtitle.monospaced())
                                         .textSelection(.enabled)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                 }
@@ -456,8 +451,7 @@ struct FileRowView: View {
     @ViewBuilder
     private func completedStatusLabel(for result: ConversionResult) -> some View {
         Label("Completed", systemImage: "checkmark.circle.fill")
-            .font(.caption2)
-            .fontWeight(.medium)
+            .font(AppTheme.Typography.badgeLabel)
             .foregroundStyle(AppTheme.Colors.success)
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
@@ -675,7 +669,7 @@ struct SizeSavingsBadge: View {
                     .font(.system(size: 9, weight: .semibold))
             }
             Text(summary.badgeText)
-                .font(AppTheme.Typography.badge.monospacedDigit())
+                .font(AppTheme.Typography.badgeLabel)
                 .lineLimit(1)
         }
         .fixedSize(horizontal: true, vertical: false)

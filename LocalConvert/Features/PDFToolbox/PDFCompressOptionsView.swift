@@ -96,7 +96,7 @@ struct PDFCompressOptionsView: View {
                         .foregroundStyle(.secondary)
 
                     if options.profile == .custom || options.profile.isLossy {
-                        Divider()
+                        AppDivider()
                         Picker("Compression Strategy", selection: $options.strategy) {
                             ForEach(PDFCompressionStrategy.allCases) { strat in
                                 Text(LocalizedStringKey(strat.rawValue)).tag(strat)
@@ -124,15 +124,14 @@ struct PDFCompressOptionsView: View {
                 }
             }
 
-            AppCard(padding: AppTheme.Spacing.sm) {
+            AppCard {
                 HStack(spacing: AppTheme.Spacing.xl) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Original Size")
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(.secondary)
                         Text(ByteCountFormatter.string(fromByteCount: totalOriginalBytes, countStyle: .file))
-                            .font(AppTheme.Typography.subheadline)
-                            .fontWeight(.semibold)
+                            .font(AppTheme.Typography.sectionHeader)
                             .monospacedDigit()
                     }
 
@@ -141,8 +140,7 @@ struct PDFCompressOptionsView: View {
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(.secondary)
                         Text(estimatedRangeText)
-                            .font(AppTheme.Typography.subheadline)
-                            .fontWeight(.semibold)
+                            .font(AppTheme.Typography.sectionHeader)
                             .monospacedDigit()
                     }
 

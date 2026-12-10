@@ -207,11 +207,11 @@ struct PDFAnnotationStudioView: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: AppTheme.Spacing.sm) {
                 pageNavControls
-                Divider().frame(height: 14)
+                AppDivider().frame(height: 14)
                 zoomSegmentedPicker
                 Spacer(minLength: AppTheme.Spacing.xs)
                 Text(toolHintText)
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -224,7 +224,7 @@ struct PDFAnnotationStudioView: View {
                     zoomSegmentedPicker
                 }
                 Text(toolHintText)
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -718,7 +718,7 @@ struct PDFAnnotationStudioView: View {
                     }
 
                     if let rec = selectedRecord {
-                        Divider()
+                        AppDivider()
 
                         Text(rec.kind == .freeText ? "Callout Text" : "Note / Comment")
                             .font(AppTheme.Typography.caption)
@@ -783,7 +783,7 @@ struct PDFAnnotationStudioView: View {
         let isSelected = rec.id == selectedAnnotationID
         HStack(spacing: 6) {
             Image(systemName: rec.kind.systemImage)
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(swatch)
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(String(localized: String.LocalizationValue(rec.kind.rawValue))) • p.\(rec.pageIndex + 1)")
@@ -791,7 +791,7 @@ struct PDFAnnotationStudioView: View {
                     .fontWeight(isSelected ? .semibold : .regular)
                 if !rec.contents.isEmpty {
                     Text(rec.contents)
-                        .font(.caption2)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }

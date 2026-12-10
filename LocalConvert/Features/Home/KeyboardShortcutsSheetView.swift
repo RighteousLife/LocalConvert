@@ -189,7 +189,7 @@ struct KeyboardShortcutsSheetView: View {
                     .fill(AppTheme.Colors.accentTint)
                     .frame(width: 32, height: 32)
                 Image(systemName: "keyboard")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(AppTheme.Typography.sectionHeader)
                     .foregroundStyle(AppTheme.Colors.accent)
             }
             .accessibilityHidden(true)
@@ -219,7 +219,7 @@ struct KeyboardShortcutsSheetView: View {
             }
         }
         .padding(.horizontal, AppTheme.Spacing.xl)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -284,7 +284,7 @@ struct KeyboardShortcutsSheetView: View {
                                     }
                                     HStack(spacing: AppTheme.Spacing.sm) {
                                         Text(LocalizedStringKey(entry.action))
-                                            .font(AppTheme.Typography.subheadline)
+                                            .font(AppTheme.Typography.rowTitle)
                                             .foregroundStyle(.primary)
                                             .lineLimit(1)
                                             .truncationMode(.tail)
@@ -310,9 +310,9 @@ struct KeyboardShortcutsSheetView: View {
                             .padding(.horizontal, AppTheme.Spacing.md)
                             .padding(.vertical, AppTheme.Spacing.xs)
                             .background(AppTheme.Colors.cardBackground)
-                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
                             .overlay(
-                                RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                                RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
                                     .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                             )
                         }

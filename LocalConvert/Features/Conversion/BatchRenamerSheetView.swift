@@ -125,7 +125,7 @@ struct BatchRenamerSheetView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Batch Rename Files")
-                    .font(AppTheme.Typography.sectionTitle)
+                    .font(AppTheme.Typography.sectionHeader)
                     .lineLimit(1)
 
                 Text(
@@ -133,7 +133,7 @@ struct BatchRenamerSheetView: View {
                         ? String(localized: "1 file in queue")
                         : String(localized: "\(appState.droppedFiles.count) files in queue")
                 )
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             }
@@ -160,7 +160,7 @@ struct BatchRenamerSheetView: View {
             .accessibilityIdentifier("batchRenamer.doneButton")
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
     }
 
     // MARK: - Rules Column
@@ -179,7 +179,7 @@ struct BatchRenamerSheetView: View {
                             .controlSize(.small)
 
                         Toggle("Case sensitive", isOn: $rules.isCaseSensitive)
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .toggleStyle(.checkbox)
                     }
                 }
@@ -199,13 +199,13 @@ struct BatchRenamerSheetView: View {
                 AppCard(title: String(localized: "Numbering & Date"), icon: "number", padding: AppTheme.Spacing.sm) {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                         Toggle("Add sequential numbering", isOn: $rules.includeNumbering)
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .toggleStyle(.checkbox)
 
                         if rules.includeNumbering {
                             HStack(spacing: AppTheme.Spacing.xs) {
                                 Text("Start:")
-                                    .font(AppTheme.Typography.caption)
+                                    .font(AppTheme.Typography.rowSubtitle)
                                     .foregroundStyle(.secondary)
                                 TextField("", value: $rules.startIndex, format: .number, prompt: Text(verbatim: "1"))
                                     .textFieldStyle(.roundedBorder)
@@ -213,12 +213,12 @@ struct BatchRenamerSheetView: View {
                                     .frame(width: 52)
                                 Spacer(minLength: 4)
                                 Stepper("Digits: \(rules.paddingDigits)", value: $rules.paddingDigits, in: 1...6)
-                                    .font(AppTheme.Typography.caption)
+                                    .font(AppTheme.Typography.rowSubtitle)
                             }
 
                             HStack(spacing: AppTheme.Spacing.xs) {
                                 Text("Separator:")
-                                    .font(AppTheme.Typography.caption)
+                                    .font(AppTheme.Typography.rowSubtitle)
                                     .foregroundStyle(.secondary)
                                 TextField("", text: $rules.numberingSeparator, prompt: Text(verbatim: "_"))
                                     .textFieldStyle(.roundedBorder)
@@ -248,7 +248,7 @@ struct BatchRenamerSheetView: View {
 
                             HStack(spacing: AppTheme.Spacing.xs) {
                                 Text("Format:")
-                                    .font(AppTheme.Typography.caption)
+                                    .font(AppTheme.Typography.rowSubtitle)
                                     .foregroundStyle(.secondary)
                                 TextField("", text: $rules.dateFormat, prompt: Text(verbatim: "yyyy-MM-dd"))
                                     .textFieldStyle(.roundedBorder)
@@ -268,7 +268,7 @@ struct BatchRenamerSheetView: View {
                         .controlSize(.small)
 
                         Toggle("Preserve file extension", isOn: $rules.preserveExtension)
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .toggleStyle(.checkbox)
                     }
                 }
@@ -283,7 +283,7 @@ struct BatchRenamerSheetView: View {
         VStack(spacing: 0) {
             HStack(spacing: AppTheme.Spacing.sm) {
                 Text("Before")
-                    .font(AppTheme.Typography.badge)
+                    .font(AppTheme.Typography.badgeLabel)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -293,12 +293,12 @@ struct BatchRenamerSheetView: View {
                     .accessibilityHidden(true)
 
                 Text("After")
-                    .font(AppTheme.Typography.badge)
+                    .font(AppTheme.Typography.badgeLabel)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text("Status")
-                    .font(AppTheme.Typography.badge)
+                    .font(AppTheme.Typography.badgeLabel)
                     .foregroundStyle(.secondary)
                     .frame(width: 78, alignment: .trailing)
             }
@@ -319,9 +319,9 @@ struct BatchRenamerSheetView: View {
             .background(AppTheme.Colors.cardBackground)
             .accessibilityIdentifier("batchRenamer.previewList")
         }
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
         .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
                 .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
         )
     }
@@ -329,7 +329,7 @@ struct BatchRenamerSheetView: View {
     private func previewRowView(_ row: BatchRenamePreviewRow) -> some View {
         HStack(spacing: AppTheme.Spacing.sm) {
             Text(row.beforeName)
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -342,7 +342,7 @@ struct BatchRenamerSheetView: View {
                 .accessibilityHidden(true)
 
             Text(row.afterName.isEmpty ? "—" : row.afterName)
-                .font(AppTheme.Typography.caption.weight(row.status == .ready ? .medium : .regular))
+                .font(row.status == .ready ? AppTheme.Typography.rowSubtitle.weight(.medium) : AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(afterColor(for: row.status))
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -390,7 +390,7 @@ struct BatchRenamerSheetView: View {
                     ? String(localized: "1 file will be renamed")
                     : String(localized: "\(readyCount) files will be renamed")
             )
-            .font(AppTheme.Typography.caption)
+            .font(AppTheme.Typography.rowSubtitle)
             .foregroundStyle(.secondary)
             .lineLimit(1)
 
@@ -419,7 +419,7 @@ struct BatchRenamerSheetView: View {
             .accessibilityIdentifier("batchRenamer.applyButton")
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
     }
 
     // MARK: - Actions

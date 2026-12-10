@@ -55,17 +55,24 @@ enum AppTheme {
     }
 
     enum Typography {
-        static let pageTitle: Font = .title3.weight(.semibold)
-        static let sectionTitle: Font = .headline
-        static let cardTitle: Font = .subheadline.weight(.semibold)
-        static let body: Font = .body
-        static let subheadline: Font = .subheadline
-        static let caption: Font = .caption
-        static let monoCaption: Font = .caption.monospacedDigit()
-        static let badge: Font = .caption2.weight(.semibold)
+        static let pageTitle: Font = .system(size: 20, weight: .semibold)
+        static let sectionHeader: Font = .system(size: 13, weight: .semibold)
+        static let settingsSectionHeader: Font = sectionHeader
+        static let sectionTitle: Font = sectionHeader
+        static let rowTitle: Font = .system(size: 13, weight: .regular)
+        static let rowTitleMedium: Font = .system(size: 13, weight: .medium)
+        static let cardTitle: Font = .system(size: 13, weight: .medium)
+        static let body: Font = rowTitle
+        static let subheadline: Font = rowTitle
+        static let rowSubtitle: Font = .system(size: 11, weight: .regular)
+        static let helperCaption: Font = rowSubtitle
+        static let caption: Font = rowSubtitle
+        static let monoCaption: Font = .system(size: 11, weight: .regular).monospacedDigit()
+        static let badgeLabel: Font = .system(size: 11, weight: .medium).monospacedDigit()
+        static let badge: Font = badgeLabel
         static let sidebarHeader: Font = .system(size: 11, weight: .semibold)
-        static let emptyTitle: Font = .title3.weight(.semibold)
-        static let emptySubtitle: Font = .subheadline
+        static let emptyTitle: Font = .system(size: 17, weight: .semibold)
+        static let emptySubtitle: Font = rowTitle
     }
 
     enum Spacing {
@@ -76,6 +83,13 @@ enum AppTheme {
         static let lg: CGFloat = 16
         static let xl: CGFloat = 20
         static let xxl: CGFloat = 24
+
+        // Canonical macOS Settings & Studio Rhythm
+        static let headerBarVerticalPadding: CGFloat = 12
+        static let scrollContentTopPadding: CGFloat = 20
+        static let sectionSpacing: CGFloat = 22
+        static let sectionHeaderToCardSpacing: CGFloat = 8
+        static let cardInnerPadding: CGFloat = 14
     }
 
     enum Radius {
@@ -84,6 +98,7 @@ enum AppTheme {
         static let md: CGFloat = 8
         static let lg: CGFloat = 10
         static let xl: CGFloat = 12
+        static let cardCornerRadius: CGFloat = 10
     }
 
     enum Layout {
@@ -99,6 +114,9 @@ enum AppTheme {
         static let minWindowHeight: CGFloat = 580
         static let defaultWindowWidth: CGFloat = 1080
         static let defaultWindowHeight: CGFloat = 740
+
+        static let contentColumnMaxWidth: CGFloat = 740
+        static let cardRowMinHeight: CGFloat = 34
 
         static let emptyIconSize: CGFloat = 44
         static let actionBarHorizontalPadding: CGFloat = 14
@@ -140,7 +158,7 @@ struct AppCard<Content: View>: View {
     init(
         title: LocalizedStringKey? = nil,
         icon: String? = nil,
-        padding: CGFloat = AppTheme.Spacing.md,
+        padding: CGFloat = AppTheme.Spacing.cardInnerPadding,
         @ViewBuilder content: () -> Content
     ) {
         self.titleText = title.map { Text($0) }
@@ -153,7 +171,7 @@ struct AppCard<Content: View>: View {
     init<S: StringProtocol>(
         title: S,
         icon: String? = nil,
-        padding: CGFloat = AppTheme.Spacing.md,
+        padding: CGFloat = AppTheme.Spacing.cardInnerPadding,
         @ViewBuilder content: () -> Content
     ) {
         self.titleText = Text(verbatim: String(title))
@@ -165,7 +183,7 @@ struct AppCard<Content: View>: View {
     init(
         verbatimTitle: String?,
         icon: String? = nil,
-        padding: CGFloat = AppTheme.Spacing.md,
+        padding: CGFloat = AppTheme.Spacing.cardInnerPadding,
         @ViewBuilder content: () -> Content
     ) {
         self.titleText = verbatimTitle.map { Text(verbatim: $0) }
@@ -180,11 +198,12 @@ struct AppCard<Content: View>: View {
                 HStack(spacing: AppTheme.Spacing.xs + 2) {
                     if let icon {
                         Image(systemName: icon)
-                            .font(AppTheme.Typography.cardTitle)
+                            .font(AppTheme.Typography.sectionHeader)
                             .foregroundStyle(AppTheme.Colors.accent)
                     }
                     titleText
-                        .font(AppTheme.Typography.cardTitle)
+                        .font(AppTheme.Typography.sectionHeader)
+                        .foregroundStyle(.primary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
@@ -197,11 +216,274 @@ struct AppCard<Content: View>: View {
         }
         .padding(padding)
         .background(AppTheme.Colors.cardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
         .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
                 .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
         )
+    }
+}
+
+struct AppSectionHeader: View {
+    private let titleText: Text
+
+    init(_ title: LocalizedStringKey) {
+        self.titleText = Text(title)
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(_ title: S) {
+        self.titleText = Text(verbatim: String(title))
+    }
+
+    var body: some View {
+        titleText
+            .font(AppTheme.Typography.sectionHeader)
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .padding(.leading, AppTheme.Spacing.xs)
+    }
+}
+
+struct SettingsSectionContainer<Content: View>: View {
+    private let titleText: Text?
+    private let sectionID: String?
+    private let isHighlighted: Bool
+    @ViewBuilder private let content: Content
+
+    init(
+        title: LocalizedStringKey? = nil,
+        sectionID: String? = nil,
+        isHighlighted: Bool = false,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.titleText = title.map { Text($0) }
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+        self.content = content()
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(
+        title: S,
+        sectionID: String? = nil,
+        isHighlighted: Bool = false,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.titleText = Text(verbatim: String(title))
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+        self.content = content()
+    }
+
+    init(
+        verbatimTitle: String?,
+        sectionID: String? = nil,
+        isHighlighted: Bool = false,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.titleText = verbatimTitle.map { Text(verbatim: $0) }
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.sectionHeaderToCardSpacing) {
+            if let titleText {
+                titleText
+                    .font(AppTheme.Typography.settingsSectionHeader)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .padding(.leading, AppTheme.Spacing.xs)
+            }
+
+            VStack(alignment: .leading, spacing: 0) {
+                content
+            }
+            .padding(AppTheme.Spacing.cardInnerPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(isHighlighted ? AppTheme.Colors.accentTint : AppTheme.Colors.cardBackground)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
+                    .strokeBorder(
+                        isHighlighted ? AppTheme.Colors.accent : AppTheme.Colors.cardBorder,
+                        lineWidth: isHighlighted ? 1.5 : 1
+                    )
+            )
+        }
+        .modifier(OptionalViewIDModifier(id: sectionID))
+    }
+}
+
+private struct OptionalViewIDModifier: ViewModifier {
+    let id: String?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let id {
+            content.id(id)
+        } else {
+            content
+        }
+    }
+}
+
+struct SettingsRowDivider: View {
+    var body: some View {
+        AppDivider()
+            .padding(.vertical, AppTheme.Spacing.sm)
+    }
+}
+
+struct SettingsToggleRow: View {
+    private let titleText: Text
+    private let subtitleText: Text?
+    @Binding private var isOn: Bool
+    private let accessibilityIdentifierValue: String?
+    private let accessibilityLabelText: String?
+    private let accessibilityHintText: String?
+
+    init(
+        _ title: LocalizedStringKey,
+        subtitle: LocalizedStringKey? = nil,
+        isOn: Binding<Bool>,
+        accessibilityIdentifier: String? = nil,
+        accessibilityLabel: String? = nil,
+        accessibilityHint: String? = nil
+    ) {
+        self.titleText = Text(title)
+        self.subtitleText = subtitle.map { Text($0) }
+        self._isOn = isOn
+        self.accessibilityIdentifierValue = accessibilityIdentifier
+        self.accessibilityLabelText = accessibilityLabel
+        self.accessibilityHintText = accessibilityHint
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(
+        _ title: S,
+        subtitle: String? = nil,
+        isOn: Binding<Bool>,
+        accessibilityIdentifier: String? = nil,
+        accessibilityLabel: String? = nil,
+        accessibilityHint: String? = nil
+    ) {
+        self.titleText = Text(verbatim: String(title))
+        self.subtitleText = subtitle.map { Text(verbatim: $0) }
+        self._isOn = isOn
+        self.accessibilityIdentifierValue = accessibilityIdentifier
+        self.accessibilityLabelText = accessibilityLabel
+        self.accessibilityHintText = accessibilityHint
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: AppTheme.Spacing.md) {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                titleText
+                    .font(AppTheme.Typography.rowTitle)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let subtitleText {
+                    subtitleText
+                        .font(AppTheme.Typography.rowSubtitle)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Spacer(minLength: AppTheme.Spacing.sm)
+
+            toggleControl
+        }
+        .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
+    }
+
+    @ViewBuilder
+    private var toggleControl: some View {
+        let base = Toggle(isOn: $isOn) {
+            titleText
+        }
+        .labelsHidden()
+        .toggleStyle(.switch)
+        .controlSize(.small)
+
+        if let accessibilityIdentifierValue {
+            if let accessibilityLabelText, let accessibilityHintText {
+                base
+                    .accessibilityLabel(accessibilityLabelText)
+                    .accessibilityHint(accessibilityHintText)
+                    .accessibilityIdentifier(accessibilityIdentifierValue)
+            } else if let accessibilityLabelText {
+                base
+                    .accessibilityLabel(accessibilityLabelText)
+                    .accessibilityIdentifier(accessibilityIdentifierValue)
+            } else {
+                base.accessibilityIdentifier(accessibilityIdentifierValue)
+            }
+        } else if let accessibilityLabelText, let accessibilityHintText {
+            base
+                .accessibilityLabel(accessibilityLabelText)
+                .accessibilityHint(accessibilityHintText)
+        } else if let accessibilityLabelText {
+            base.accessibilityLabel(accessibilityLabelText)
+        } else {
+            base
+        }
+    }
+}
+
+struct SettingsLabeledRow<Control: View>: View {
+    private let titleText: Text
+    private let subtitleText: Text?
+    @ViewBuilder private let control: Control
+
+    init(
+        _ title: LocalizedStringKey,
+        subtitle: LocalizedStringKey? = nil,
+        @ViewBuilder control: () -> Control
+    ) {
+        self.titleText = Text(title)
+        self.subtitleText = subtitle.map { Text($0) }
+        self.control = control()
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(
+        _ title: S,
+        subtitle: String? = nil,
+        @ViewBuilder control: () -> Control
+    ) {
+        self.titleText = Text(verbatim: String(title))
+        self.subtitleText = subtitle.map { Text(verbatim: $0) }
+        self.control = control()
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: AppTheme.Spacing.md) {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                titleText
+                    .font(AppTheme.Typography.rowTitle)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let subtitleText {
+                    subtitleText
+                        .font(AppTheme.Typography.rowSubtitle)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Spacer(minLength: AppTheme.Spacing.sm)
+
+            control
+        }
+        .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
     }
 }
 
@@ -594,12 +876,13 @@ struct AppToolboxSidebarRow<Trailing: View>: View {
     var body: some View {
         HStack(spacing: AppTheme.Spacing.sm) {
             Image(systemName: systemImage)
-                .font(.system(size: 13.5, weight: .medium))
+                .font(.system(size: 13, weight: .medium))
                 .imageScale(.medium)
                 .frame(width: 22, alignment: .center)
                 .foregroundStyle(backgroundProminence == .increased ? Color.white : AppTheme.Colors.accent)
 
             titleText
+                .font(isSelected ? AppTheme.Typography.rowTitleMedium : AppTheme.Typography.rowTitle)
                 .lineLimit(1)
                 .truncationMode(.tail)
 
@@ -813,8 +1096,7 @@ struct AppToolboxHeader<Accessory: View>: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, AppTheme.Spacing.xl)
-        .padding(.top, AppTheme.Spacing.md + 2)
-        .padding(.bottom, AppTheme.Spacing.sm + 2)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
     }
 }
 

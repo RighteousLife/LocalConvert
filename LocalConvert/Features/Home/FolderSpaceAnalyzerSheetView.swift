@@ -192,14 +192,14 @@ struct FolderSpaceAnalyzerSheetView: View {
                     .fill(AppTheme.Colors.accentTint)
                     .frame(width: 32, height: 32)
                 Image(systemName: "chart.pie.fill")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(AppTheme.Typography.sectionHeader)
                     .foregroundStyle(AppTheme.Colors.accent)
             }
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Folder Space Analyzer & Cleanup")
-                    .font(AppTheme.Typography.sectionTitle)
+                    .font(AppTheme.Typography.pageTitle)
                     .lineLimit(1)
 
                 Text("Find largest files, reclaimable space, move extras to Trash, or copy-organize by type")
@@ -221,7 +221,7 @@ struct FolderSpaceAnalyzerSheetView: View {
             }
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
     }
 
     private var controlsBar: some View {
@@ -326,7 +326,7 @@ struct FolderSpaceAnalyzerSheetView: View {
                 ProgressView()
                     .controlSize(.large)
                 Text("Calculating folder space and identifying cleanup candidates...")
-                    .font(AppTheme.Typography.subheadline)
+                    .font(AppTheme.Typography.rowTitle)
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -415,18 +415,18 @@ struct FolderSpaceAnalyzerSheetView: View {
     private var filterSearchControl: some View {
         HStack(spacing: 5) {
             Image(systemName: "magnifyingglass")
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
             TextField("Filter filename or path...", text: $searchQuery)
                 .textFieldStyle(.plain)
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .accessibilityIdentifier("folderAnalyzer.searchField")
             if !searchQuery.isEmpty {
                 Button {
                     searchQuery = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
@@ -471,7 +471,7 @@ struct FolderSpaceAnalyzerSheetView: View {
             }
         } label: {
             Label("Quick Select", systemImage: "checklist")
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .lineLimit(1)
         }
         .controlSize(.small)
@@ -482,10 +482,10 @@ struct FolderSpaceAnalyzerSheetView: View {
     private func kpiPill(title: String, value: String, tint: Color) -> some View {
         HStack(spacing: 5) {
             Text(title)
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(.caption.weight(.semibold).monospacedDigit())
+                .font(AppTheme.Typography.badgeLabel)
                 .foregroundStyle(tint)
         }
         .padding(.horizontal, 8)
@@ -517,14 +517,14 @@ struct FolderSpaceAnalyzerSheetView: View {
         if !searchQuery.isEmpty || categoryFilter != nil {
             HStack(spacing: AppTheme.Spacing.sm) {
                 Text(String(localized: "Showing \(filteredActiveEntries.count) of \(activeEntries.count)"))
-                    .font(.caption2.monospacedDigit())
+                    .font(AppTheme.Typography.monoCaption)
                     .foregroundStyle(.secondary)
                 Button("Clear Filters") {
                     searchQuery = ""
                     categoryFilter = nil
                 }
                 .buttonStyle(.borderless)
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .accessibilityIdentifier("folderAnalyzer.clearFiltersButton")
             }
         }
@@ -537,10 +537,10 @@ struct FolderSpaceAnalyzerSheetView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Label(item.category.localizedTitle, systemImage: item.category.systemImage)
-                                .font(AppTheme.Typography.subheadline.weight(.medium))
+                                .font(AppTheme.Typography.rowTitleMedium)
                             Spacer()
                             Text("\(item.fileCount) · \(ByteCountFormatter.string(fromByteCount: item.totalBytes, countStyle: .file)) (\(Int((item.shareOfTotal * 100).rounded()))%)")
-                                .font(.caption.monospacedDigit())
+                                .font(AppTheme.Typography.monoCaption)
                                 .foregroundStyle(.secondary)
                         }
                         GeometryReader { geo in
@@ -592,17 +592,17 @@ struct FolderSpaceAnalyzerSheetView: View {
                         .toggleStyle(.checkbox)
 
                         Image(systemName: entry.category.systemImage)
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                             .frame(width: 16)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.fileName)
-                                .font(AppTheme.Typography.subheadline)
+                                .font(AppTheme.Typography.rowTitle)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                             Text(entry.cleanupReason.map { "\(entry.relativePath) · \($0)" } ?? entry.relativePath)
-                                .font(.caption2)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(entry.isCleanupCandidate ? AppTheme.Colors.warning : .secondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
@@ -611,7 +611,7 @@ struct FolderSpaceAnalyzerSheetView: View {
                         Spacer(minLength: AppTheme.Spacing.xs)
 
                         Text(ByteCountFormatter.string(fromByteCount: entry.fileSize, countStyle: .file))
-                            .font(.caption.monospacedDigit())
+                            .font(AppTheme.Typography.monoCaption)
                             .foregroundStyle(.secondary)
 
                         Button {

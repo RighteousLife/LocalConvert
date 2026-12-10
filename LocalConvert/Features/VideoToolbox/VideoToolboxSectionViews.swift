@@ -101,7 +101,7 @@ struct VideoCompressSectionView: View {
                         }
                         if let est = estimatedBitrateText {
                             Text(est)
-                                .font(.caption2)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                         }
                     } else {

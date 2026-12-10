@@ -21,7 +21,7 @@ struct MetadataFieldView: View {
     var body: some View {
         HStack(alignment: .center, spacing: AppTheme.Spacing.md) {
             Text(descriptor.name)
-                .font(.callout)
+                .font(AppTheme.Typography.rowTitle)
                 .foregroundStyle(.secondary)
                 .frame(width: 140, alignment: .trailing)
             
@@ -44,7 +44,7 @@ struct MetadataFieldView: View {
                     }
             } else {
                 Text(value?.stringValue ?? "—")
-                    .font(.callout)
+                    .font(AppTheme.Typography.rowTitle)
                     .foregroundColor(value == nil ? .secondary : .primary)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)

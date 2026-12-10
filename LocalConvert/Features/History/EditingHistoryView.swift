@@ -141,7 +141,7 @@ struct EditingHistoryView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs + 1) {
             HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
                 Text("Editing History")
-                    .font(AppTheme.Typography.sectionTitle)
+                    .font(isEmbeddedInWorkspace ? AppTheme.Typography.pageTitle : AppTheme.Typography.sectionHeader)
                     .lineLimit(1)
 
                 Spacer(minLength: AppTheme.Spacing.sm)
@@ -185,14 +185,13 @@ struct EditingHistoryView: View {
             }
 
             Text("Reversible Undo/Redo editing operations stored separately from Conversion History.")
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.top, AppTheme.Spacing.sm + 2)
-        .padding(.bottom, AppTheme.Spacing.xs + 2)
+        .padding(.horizontal, isEmbeddedInWorkspace ? AppTheme.Spacing.xl : AppTheme.Spacing.lg)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editingHistory.surfaceDescription")
     }
@@ -434,11 +433,11 @@ struct EditingHistoryView: View {
     private func compactEmptyState(icon: String, title: String, subtitle: String) -> some View {
         ContentUnavailableView {
             Label(title, systemImage: icon)
-                .font(.headline)
+                .font(isEmbeddedInWorkspace ? AppTheme.Typography.emptyTitle : AppTheme.Typography.sectionHeader)
         } description: {
             VStack(spacing: 4) {
                 Text(subtitle)
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 360)
@@ -501,9 +500,9 @@ struct EditingHistoryView: View {
                 .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Initial State (Before Edits)")
-                    .font(AppTheme.Typography.cardTitle)
+                    .font(AppTheme.Typography.rowTitleMedium)
                 Text("Baseline state before recorded operations in \(context.displayName)")
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -521,21 +520,20 @@ struct EditingHistoryView: View {
             .accessibilityLabel("Jump to initial state")
             .accessibilityHint(helpText)
         }
-        .padding(.horizontal, AppTheme.Spacing.md)
-        .padding(.vertical, AppTheme.Spacing.sm)
-        .background(Color.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .padding(AppTheme.Spacing.cardInnerPadding)
+        .background(Color.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.07), lineWidth: 1)
         )
     }
 
     private func archivedBranchDisclosure(entries: [UndoHistoryEntry]) -> some View {
-        AppCard(padding: AppTheme.Spacing.sm + 2) {
+        AppCard {
             DisclosureGroup(isExpanded: $isArchivedExpanded) {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                     Text("Branched off, evicted, or irreversible records — preserved for inspection only and not auto-replayed.")
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                         .padding(.bottom, AppTheme.Spacing.xs)
 
@@ -549,7 +547,7 @@ struct EditingHistoryView: View {
                     Image(systemName: "archivebox")
                         .foregroundStyle(.secondary)
                     Text("Archived Branch History (\(entries.count))")
-                        .font(AppTheme.Typography.cardTitle)
+                        .font(AppTheme.Typography.rowTitleMedium)
                     Spacer()
                     AppStatusBadge(text: String(localized: "Read-Only"), tint: .secondary, style: .rounded)
                 }
@@ -577,7 +575,7 @@ struct EditingHistoryView: View {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
                     HStack(spacing: AppTheme.Spacing.xs) {
                         Text(entry.title)
-                            .font(AppTheme.Typography.cardTitle)
+                            .font(AppTheme.Typography.rowTitleMedium)
                             .foregroundStyle(isArchived ? .secondary : .primary)
 
                         if isCurrentHead {
@@ -611,13 +609,13 @@ struct EditingHistoryView: View {
 
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Label(entry.affectedSummary, systemImage: "doc")
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
 
                         Text("•")
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.tertiary)
 
                         Text(entry.timestamp.formatted(date: .abbreviated, time: .shortened))
@@ -630,7 +628,7 @@ struct EditingHistoryView: View {
                     if let reason = entry.irreversibilityReason ?? entry.archiveReason?.rawValue,
                        !entry.isReversible || isArchived {
                         Text(reason)
-                            .font(.caption2)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(entry.isReversible ? AnyShapeStyle(.secondary) : AnyShapeStyle(AppTheme.Colors.error))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -667,24 +665,23 @@ struct EditingHistoryView: View {
                 }
             }
         }
-        .padding(.horizontal, AppTheme.Spacing.md)
-        .padding(.vertical, AppTheme.Spacing.sm)
+        .padding(AppTheme.Spacing.cardInnerPadding)
         .background(
             isCurrentHead
                 ? Color.accentColor.opacity(0.07)
                 : Color.primary.opacity(isArchived ? 0.02 : 0.035),
-            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+            in: RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous)
         )
         .opacity(isUndone ? 0.72 : (isArchived ? 0.82 : 1.0))
         .overlay {
             if isUndone {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous)
                     .strokeBorder(
                         AppTheme.Colors.warning.opacity(0.65),
                         style: StrokeStyle(lineWidth: 1, dash: [4, 3])
                     )
             } else {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous)
                     .strokeBorder(
                         isCurrentHead ? AppTheme.Colors.accent.opacity(0.45) : Color.primary.opacity(0.07),
                         lineWidth: isCurrentHead ? 1.25 : 1

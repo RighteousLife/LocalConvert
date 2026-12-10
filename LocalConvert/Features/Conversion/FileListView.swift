@@ -138,7 +138,7 @@ struct FileListView: View {
             }
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
     }
 
     @ViewBuilder
@@ -149,7 +149,7 @@ struct FileListView: View {
                     ? String(localized: "1 file in queue")
                     : String(localized: "\(appState.droppedFiles.count) files in queue")
             )
-                .font(AppTheme.Typography.sectionTitle)
+                .font(AppTheme.Typography.sectionHeader)
                 .lineLimit(1)
                 .accessibilityIdentifier("filelist.countLabel")
             
@@ -298,7 +298,7 @@ struct FileListView: View {
     
     @ViewBuilder
     private var batchCompletionBanner: some View {
-        AppCard(padding: AppTheme.Spacing.sm) {
+        AppCard {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: AppTheme.Spacing.md) {
                     batchCompletionSummaryContent
@@ -349,8 +349,7 @@ struct FileListView: View {
 
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
                 Text(appState.failedJobCount == 0 ? String(localized: "Batch Conversion Complete") : String(localized: "Batch Finished with Issues"))
-                    .font(AppTheme.Typography.subheadline)
-                    .fontWeight(.medium)
+                    .font(AppTheme.Typography.rowTitleMedium)
                     .lineLimit(1)
                     .accessibilityIdentifier("filelist.batchBannerTitle")
 
@@ -483,15 +482,13 @@ struct FileListView: View {
             HStack {
                 let currentStep = min(appState.completedJobCount + 1, appState.totalJobCount)
                 Text("Converting \(currentStep) of \(appState.totalJobCount)")
-                    .font(AppTheme.Typography.caption)
-                    .fontWeight(.medium)
+                    .font(AppTheme.Typography.badgeLabel)
                     .foregroundStyle(.secondary)
                 
                 Spacer()
                 
                 Text("\(Int(appState.batchProgress * 100))%")
-                    .font(AppTheme.Typography.monoCaption)
-                    .fontWeight(.medium)
+                    .font(AppTheme.Typography.badgeLabel)
                     .foregroundStyle(.secondary)
             }
             
@@ -555,7 +552,7 @@ struct FileListView: View {
     private var outputPickerControl: some View {
         HStack(spacing: AppTheme.Spacing.sm) {
             Text("Output:")
-                .font(AppTheme.Typography.subheadline)
+                .font(AppTheme.Typography.rowTitle)
                 .foregroundStyle(.secondary)
                 .fixedSize()
 
@@ -591,7 +588,7 @@ struct FileListView: View {
     private var preserveFolderStructureToggle: some View {
         Toggle(isOn: $appState.preserveFolderStructure) {
             Text("Preserve Folder Structure")
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .lineLimit(1)
         }
         .toggleStyle(.checkbox)

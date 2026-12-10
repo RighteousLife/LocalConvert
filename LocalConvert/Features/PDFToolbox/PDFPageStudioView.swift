@@ -100,7 +100,7 @@ struct PDFPageStudioView: View {
                     )
                 }
 
-                Divider()
+                AppDivider()
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: AppTheme.Spacing.md) {
@@ -279,7 +279,7 @@ struct PDFPageStudioView: View {
                 }
                 .disabled(selectedPageIDs.isEmpty)
 
-                Divider().frame(height: 18)
+                AppDivider().frame(height: 18)
 
                 Button { rotateSelected(delta: 270, for: url) } label: {
                     Label("Rotate Left", systemImage: "rotate.left")
@@ -301,7 +301,7 @@ struct PDFPageStudioView: View {
                 }
                 .disabled(selectedPageIDs.isEmpty || selectedPageIDs.count >= draft.pages.count)
 
-                Divider().frame(height: 18)
+                AppDivider().frame(height: 18)
 
                 Button {
                     cropDraftRect = firstSelectedCrop(in: draft) ?? .fullPage
@@ -757,7 +757,7 @@ private struct PDFPageGridTile: View {
                 HStack(spacing: 3) {
                     if pageDescriptor.sourceURL != primaryURL.standardizedFileURL {
                         Text("+")
-                            .font(.caption2.bold())
+                            .font(AppTheme.Typography.badgeLabel)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
                             .background(Color.purple.opacity(0.85))
@@ -766,7 +766,7 @@ private struct PDFPageGridTile: View {
                     }
                     if pageDescriptor.rotationDeltaDegrees != 0 {
                         Text("\(pageDescriptor.rotationDeltaDegrees)°")
-                            .font(.caption2.bold())
+                            .font(AppTheme.Typography.badgeLabel)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
                             .background(Color.orange.opacity(0.85))
@@ -775,7 +775,7 @@ private struct PDFPageGridTile: View {
                     }
                     if pageDescriptor.normalizedCrop != nil {
                         Image(systemName: "crop")
-                            .font(.caption2)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .padding(3)
                             .background(Color.teal.opacity(0.85))
                             .foregroundStyle(.white)

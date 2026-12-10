@@ -35,7 +35,7 @@ struct AudioOutputDevicePicker: View {
                 .accessibilityIdentifier("audioworkspace.device_picker.refresh")
             }
 
-            Divider()
+            AppDivider()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
@@ -54,7 +54,7 @@ struct AudioOutputDevicePicker: View {
                     .accessibilityValue(deviceMonitor.selectedDeviceUID == nil ? String(localized: "Selected") : String(localized: "Not selected"))
 
                     if !deviceMonitor.availableDevices.isEmpty {
-                        Divider()
+                        AppDivider()
                             .padding(.vertical, 2)
                     }
 
@@ -81,7 +81,7 @@ struct AudioOutputDevicePicker: View {
             .frame(maxHeight: 220)
             .accessibilityIdentifier("audioworkspace.device_picker.list")
 
-            Divider()
+            AppDivider()
 
             Toggle("Auto-pause other audio transport", isOn: $localAutoPause)
                 .font(AppTheme.Typography.caption)
@@ -122,8 +122,7 @@ struct AudioOutputDevicePicker: View {
                     .frame(width: 16)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .font(AppTheme.Typography.subheadline)
-                        .fontWeight(isSelected ? .semibold : .regular)
+                        .font(isSelected ? AppTheme.Typography.rowTitleMedium : AppTheme.Typography.rowTitle)
                         .lineLimit(1)
                     Text(subtitle)
                         .font(AppTheme.Typography.caption)

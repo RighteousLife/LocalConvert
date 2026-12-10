@@ -332,7 +332,7 @@ struct PDFToolboxView: View {
 
                                         HStack(spacing: AppTheme.Spacing.xxs) {
                                             Button { moveUp(id: file.id) } label: {
-                                                Image(systemName: "chevron.up").font(.caption2)
+                                                Image(systemName: "chevron.up").font(AppTheme.Typography.rowSubtitle)
                                             }
                                             .buttonStyle(.bordered)
                                             .controlSize(.mini)
@@ -341,7 +341,7 @@ struct PDFToolboxView: View {
                                             .accessibilityLabel(String(localized: "Move \(file.fileName) up in merge order"))
 
                                             Button { moveDown(id: file.id) } label: {
-                                                Image(systemName: "chevron.down").font(.caption2)
+                                                Image(systemName: "chevron.down").font(AppTheme.Typography.rowSubtitle)
                                             }
                                             .buttonStyle(.bordered)
                                             .controlSize(.mini)

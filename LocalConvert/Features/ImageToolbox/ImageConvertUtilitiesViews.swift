@@ -50,7 +50,7 @@ struct ImageSmartFormatAdvisorView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
                                 Text("\(rec.format.displayName) (.\(rec.format.rawValue))")
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(AppTheme.Typography.sectionHeader)
                                 AppStatusBadge(text: rec.badgeText, tint: rec.prefersLossless ? AppTheme.Colors.success : AppTheme.Colors.accent)
                                 Spacer()
                                 Button(targetFormat == rec.format ? "Selected" : "Use Format") {
@@ -67,21 +67,21 @@ struct ImageSmartFormatAdvisorView: View {
                                 .foregroundStyle(.secondary)
                             if let warn = rec.matrixRouteWarning ?? rec.tradeOffWarning {
                                 Text("Note: \(warn)")
-                                    .font(.caption2)
+                                    .font(AppTheme.Typography.rowSubtitle)
                                     .foregroundStyle(AppTheme.Colors.warning)
                             }
                         }
-                        .padding(AppTheme.Spacing.md)
+                        .padding(AppTheme.Spacing.cardInnerPadding)
                         .background(AppTheme.Colors.subtleSurface)
-                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
                         .overlay(
-                            RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
-                                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
+                                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                         )
                     }
 
                     Text(report.estimationDisclaimer)
-                        .font(.caption2)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                 } else if sourceURL == nil {
                     Text("Load an image to analyze alpha, gamut, animation, and format trade-offs.")
@@ -383,7 +383,7 @@ struct ImageBatchRenameView: View {
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                             Image(systemName: "arrow.right")
-                                .font(.caption2)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                             Text(item.proposedFilename)
                                 .font(AppTheme.Typography.monoCaption.weight(.medium))
@@ -543,12 +543,12 @@ struct ImageDuplicateFinderView: View {
                 }
             }
         }
-        .padding(AppTheme.Spacing.md)
+        .padding(AppTheme.Spacing.cardInnerPadding)
         .background(AppTheme.Colors.subtleSurface)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
         .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
         )
     }
 

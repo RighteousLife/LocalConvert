@@ -59,7 +59,7 @@ struct AudioEffectsView: View {
                         }
                     }
 
-                    Divider()
+                    AppDivider()
 
                     HStack {
                         Text("Playback Speed")
@@ -68,14 +68,14 @@ struct AudioEffectsView: View {
                             .accessibilityLabel("Playback Speed")
                             .accessibilityValue(String(format: "%.2f times", config.speedMultiplier))
                         Text(String(format: "%.2f×", config.speedMultiplier))
-                            .font(.caption.monospacedDigit())
+                            .font(AppTheme.Typography.monoCaption)
                             .frame(width: 48, alignment: .trailing)
                     }
 
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 6) {
                             Text("Quick:")
-                                .font(.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: true, vertical: false)
                             ForEach([0.5, 0.75, 1.0, 1.25, 1.5, 2.0], id: \.self) { spd in
@@ -95,7 +95,7 @@ struct AudioEffectsView: View {
                         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                             HStack(spacing: 6) {
                                 Text("Quick:")
-                                    .font(.caption)
+                                    .font(AppTheme.Typography.rowSubtitle)
                                     .foregroundStyle(.secondary)
                                     .fixedSize(horizontal: true, vertical: false)
                                 ForEach([0.5, 0.75, 1.0, 1.25, 1.5, 2.0], id: \.self) { spd in
@@ -130,7 +130,7 @@ struct AudioEffectsView: View {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 8) {
                             Text("EQ Preset:")
-                                .font(.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: true, vertical: false)
                             Button("Flat") { config.activeEQPreset = .flat }
@@ -158,7 +158,7 @@ struct AudioEffectsView: View {
                         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                             HStack(spacing: 8) {
                                 Text("EQ Preset:")
-                                    .font(.caption)
+                                    .font(AppTheme.Typography.rowSubtitle)
                                     .foregroundStyle(.secondary)
                                     .fixedSize(horizontal: true, vertical: false)
                                 Spacer(minLength: 0)
@@ -190,16 +190,16 @@ struct AudioEffectsView: View {
                     ForEach($config.eqBands) { $band in
                         HStack {
                             Text(band.label)
-                                .font(.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .frame(width: 145, alignment: .leading)
                             Slider(value: $band.gainDB, in: -12...12, step: 0.5)
                             Text(String(format: "%+.1f dB", band.gainDB))
-                                .font(.caption.monospacedDigit())
+                                .font(AppTheme.Typography.monoCaption)
                                 .frame(width: 58, alignment: .trailing)
                         }
                     }
 
-                    Divider()
+                    AppDivider()
 
                     HStack(spacing: 16) {
                         Toggle("High-Pass Filter", isOn: Binding(
@@ -216,7 +216,7 @@ struct AudioEffectsView: View {
                                 step: 5
                             )
                             Text("\(Int(hp)) Hz")
-                                .font(.caption.monospacedDigit())
+                                .font(AppTheme.Typography.monoCaption)
                                 .frame(width: 56, alignment: .trailing)
                         }
                     }
@@ -236,7 +236,7 @@ struct AudioEffectsView: View {
                                 step: 250
                             )
                             Text("\(Int(lp)) Hz")
-                                .font(.caption.monospacedDigit())
+                                .font(AppTheme.Typography.monoCaption)
                                 .frame(width: 64, alignment: .trailing)
                         }
                     }
@@ -260,7 +260,7 @@ struct AudioEffectsView: View {
 
                     Toggle("De-Click / Impulse Removal", isOn: $config.declickEnabled)
 
-                    Divider()
+                    AppDivider()
 
                     // Dynamics
                     ViewThatFits(in: .horizontal) {
@@ -269,12 +269,12 @@ struct AudioEffectsView: View {
                                 .frame(width: 120, alignment: .leading)
                             if config.compressorEnabled {
                                 Text("Thresh \(Int(config.compressorThresholdDB)) dB")
-                                    .font(.caption.monospacedDigit())
+                                    .font(AppTheme.Typography.monoCaption)
                                     .lineLimit(1)
                                     .fixedSize(horizontal: true, vertical: false)
                                 Slider(value: $config.compressorThresholdDB, in: -40...(-4), step: 1)
                                 Text(String(format: "%.1f:1", config.compressorRatio))
-                                    .font(.caption.monospacedDigit())
+                                    .font(AppTheme.Typography.monoCaption)
                                     .lineLimit(1)
                                     .fixedSize(horizontal: true, vertical: false)
                                 Slider(value: $config.compressorRatio, in: 1.5...12.0, step: 0.5)
@@ -286,13 +286,13 @@ struct AudioEffectsView: View {
                             if config.compressorEnabled {
                                 HStack(spacing: 8) {
                                     Text("Thresh \(Int(config.compressorThresholdDB)) dB")
-                                        .font(.caption.monospacedDigit())
+                                        .font(AppTheme.Typography.monoCaption)
                                         .fixedSize(horizontal: true, vertical: false)
                                     Slider(value: $config.compressorThresholdDB, in: -40...(-4), step: 1)
                                 }
                                 HStack(spacing: 8) {
                                     Text("Ratio \(String(format: "%.1f:1", config.compressorRatio))")
-                                        .font(.caption.monospacedDigit())
+                                        .font(AppTheme.Typography.monoCaption)
                                         .fixedSize(horizontal: true, vertical: false)
                                     Slider(value: $config.compressorRatio, in: 1.5...12.0, step: 0.5)
                                 }
@@ -305,12 +305,12 @@ struct AudioEffectsView: View {
                             .frame(width: 120, alignment: .leading)
                         if config.limiterEnabled {
                             Text("Ceiling \(String(format: "%.1f dB", config.limiterCeilingDB))")
-                                .font(.caption.monospacedDigit())
+                                .font(AppTheme.Typography.monoCaption)
                             Slider(value: $config.limiterCeilingDB, in: -6.0...(-0.1), step: 0.1)
                         }
                     }
 
-                    Divider()
+                    AppDivider()
 
                     // Loudness Normalization
                     HStack {
@@ -341,36 +341,36 @@ struct AudioEffectsView: View {
                     if config.normalizationMode == .ebuR128 {
                         HStack {
                             Text("Target Loudness")
-                                .font(.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .frame(width: 120, alignment: .leading)
                             Slider(value: $config.targetLUFS, in: -24...(-9), step: 0.5)
                                 .accessibilityLabel("Target Loudness")
                                 .accessibilityValue(String(format: "%.1f LUFS", config.targetLUFS))
                             Text(String(format: "%.1f LUFS", config.targetLUFS))
-                                .font(.caption.monospacedDigit())
+                                .font(AppTheme.Typography.monoCaption)
                                 .frame(width: 72, alignment: .trailing)
                         }
                         HStack {
                             Text("True Peak Ceiling")
-                                .font(.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .frame(width: 120, alignment: .leading)
                             Slider(value: $config.targetTruePeakDB, in: -4...0, step: 0.5)
                                 .accessibilityLabel("True Peak Ceiling")
                                 .accessibilityValue(String(format: "%.1f decibels true peak", config.targetTruePeakDB))
                             Text(String(format: "%.1f dBTP", config.targetTruePeakDB))
-                                .font(.caption.monospacedDigit())
+                                .font(AppTheme.Typography.monoCaption)
                                 .frame(width: 72, alignment: .trailing)
                         }
                     } else if config.normalizationMode == .peak {
                         HStack {
                             Text("Target Peak")
-                                .font(.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .frame(width: 120, alignment: .leading)
                             Slider(value: $config.peakNormalizeTargetDB, in: -6...0, step: 0.5)
                                 .accessibilityLabel("Target Peak")
                                 .accessibilityValue(String(format: "%.1f dBFS", config.peakNormalizeTargetDB))
                             Text(String(format: "%.1f dBFS", config.peakNormalizeTargetDB))
-                                .font(.caption.monospacedDigit())
+                                .font(AppTheme.Typography.monoCaption)
                                 .frame(width: 72, alignment: .trailing)
                         }
                     }
@@ -401,15 +401,15 @@ struct AudioEffectsView: View {
                                     .foregroundStyle(actualMode == "dynamic" ? AppTheme.Colors.warning : AppTheme.Colors.success)
                             }
                         }
-                        .font(.caption.monospacedDigit())
+                        .font(AppTheme.Typography.monoCaption)
                         .foregroundStyle(.secondary)
                     } else if let loudnessError {
                         Text(loudnessError)
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.red)
                     }
 
-                    Divider()
+                    AppDivider()
 
                     // Stereo & Channel Tools
                     sliderRow(
@@ -494,7 +494,7 @@ struct AudioEffectsView: View {
                 .accessibilityLabel(title)
                 .accessibilityValue(formatted)
             Text(formatted)
-                .font(.caption.monospacedDigit())
+                .font(AppTheme.Typography.monoCaption)
                 .frame(width: 68, alignment: .trailing)
         }
     }

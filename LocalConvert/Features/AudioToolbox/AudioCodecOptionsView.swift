@@ -129,7 +129,7 @@ struct AudioCodecOptionsView: View {
 
                     if let note = spec.note {
                         Text(note)
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                     }
 
@@ -144,11 +144,11 @@ struct AudioCodecOptionsView: View {
                             Text(compatible
                                  ? "Source codec (\(sourceInfo?.primaryAudioStream?.codecName ?? "unknown")) can be stream-copied cleanly without re-encoding."
                                  : "Stream copy requires compatible container codec (\(sourceInfo?.primaryAudioStream?.codecName ?? "none") → .\(targetFormat.fileExtension)) and no active DSP filters.")
-                                .font(.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                         }
                     } else {
-                        Divider()
+                        AppDivider()
 
                         // Rate Control: CBR / VBR
                         if spec.supportsCBR || spec.supportsVBR {
@@ -181,7 +181,7 @@ struct AudioCodecOptionsView: View {
                                             step: 1
                                         )
                                         Text("\(currentQ)")
-                                            .font(.caption.monospacedDigit())
+                                            .font(AppTheme.Typography.monoCaption)
                                             .frame(width: 30, alignment: .trailing)
                                     }
                                 } else if !spec.bitrateOptionsKbps.isEmpty {
@@ -207,7 +207,7 @@ struct AudioCodecOptionsView: View {
                                     step: 1
                                 )
                                 Text("\(current)")
-                                    .font(.caption.monospacedDigit())
+                                    .font(AppTheme.Typography.monoCaption)
                                     .frame(width: 30, alignment: .trailing)
                             }
                         }
@@ -234,7 +234,7 @@ struct AudioCodecOptionsView: View {
                                 Text("Bit Depth")
                                     .frame(width: 130, alignment: .leading)
                                 Text("\(fixed)-bit (\(activeCodec.shortLabel))")
-                                    .font(.callout)
+                                    .font(AppTheme.Typography.rowTitle)
                                     .foregroundStyle(.secondary)
                             }
                         } else if !spec.supportedBitDepths.isEmpty {
@@ -331,7 +331,7 @@ struct AudioCodecOptionsView: View {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     Text("Shrink audio cleanly for messaging, voice notes, or podcasts without altering originals.")
-                        .font(.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
@@ -340,7 +340,7 @@ struct AudioCodecOptionsView: View {
                         if let est = estimatedEncodedBytes, est > 0 {
                             let estStr = ByteCountFormatter.string(fromByteCount: est, countStyle: .file)
                             Text("\(sourceStr) → ~\(estStr)")
-                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .font(AppTheme.Typography.badgeLabel)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 3)
                                 .background(
@@ -351,7 +351,7 @@ struct AudioCodecOptionsView: View {
                                 .lineLimit(1)
                         } else {
                             Text(sourceStr)
-                                .font(.caption.monospacedDigit())
+                                .font(AppTheme.Typography.monoCaption)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -361,7 +361,7 @@ struct AudioCodecOptionsView: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Quick Size Presets")
-                        .font(.caption.weight(.medium))
+                        .font(AppTheme.Typography.badgeLabel)
                         .foregroundStyle(.secondary)
 
                     LazyVGrid(
@@ -381,20 +381,20 @@ struct AudioCodecOptionsView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 5) {
                                         Image(systemName: preset.iconName)
-                                            .font(.caption.weight(.semibold))
+                                            .font(AppTheme.Typography.rowSubtitle.weight(.semibold))
                                         Text(preset.localizedTitle)
-                                            .font(.caption.weight(.semibold))
+                                            .font(AppTheme.Typography.rowSubtitle.weight(.semibold))
                                             .lineLimit(1)
                                     }
                                     Text(preset.shortSummary)
-                                        .font(.caption2)
+                                        .font(AppTheme.Typography.rowSubtitle)
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
                                     if let duration = sourceInfo?.duration, duration > 0 {
                                         let estBytes = preset.estimatedOutputBytes(durationSeconds: duration)
                                         let estLabel = ByteCountFormatter.string(fromByteCount: estBytes, countStyle: .file)
                                         Text("Est. ~\(estLabel)")
-                                            .font(.caption2.monospacedDigit())
+                                            .font(AppTheme.Typography.monoCaption)
                                             .foregroundStyle(isSelected ? AppTheme.Colors.accent : .secondary)
                                     }
                                 }
@@ -417,13 +417,12 @@ struct AudioCodecOptionsView: View {
                 }
 
                 if let onReduceToTargetBytes {
-                    Divider()
-                        .overlay(AppTheme.Colors.divider)
+                    AppDivider()
 
                     if let sourceBytes = primarySourceBytes, sourceBytes > 0 {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Reduce by Percentage (%)")
-                                .font(.caption.weight(.medium))
+                                .font(AppTheme.Typography.badgeLabel)
                                 .foregroundStyle(.secondary)
 
                             ViewThatFits(in: .horizontal) {
@@ -444,13 +443,12 @@ struct AudioCodecOptionsView: View {
                             }
                         }
 
-                        Divider()
-                            .overlay(AppTheme.Colors.divider)
+                        AppDivider()
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Reduce Now to Target File Size")
-                            .font(.caption.weight(.medium))
+                            .font(AppTheme.Typography.badgeLabel)
                             .foregroundStyle(.secondary)
 
                         ViewThatFits(in: .horizontal) {
@@ -483,15 +481,15 @@ struct AudioCodecOptionsView: View {
         let tint: Color = (g.kind == .alreadyCompressed) ? AppTheme.Colors.warning : AppTheme.Colors.success
         HStack(alignment: .top, spacing: AppTheme.Spacing.xs) {
             Image(systemName: g.kind == .alreadyCompressed ? "info.circle.fill" : "sparkles")
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(tint)
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
                 Text(g.headline)
-                    .font(.caption.weight(.semibold))
+                    .font(AppTheme.Typography.rowSubtitle.weight(.semibold))
                     .foregroundStyle(.primary)
                 Text(g.shareTip.map { "\(g.detail) \($0)" } ?? g.detail)
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -517,7 +515,7 @@ struct AudioCodecOptionsView: View {
                     action(computedBytes)
                 } label: {
                     Text(pct.localizedTitle)
-                        .font(.caption.weight(.medium))
+                        .font(AppTheme.Typography.badgeLabel)
                         .lineLimit(1)
                 }
                 .buttonStyle(.bordered)
@@ -540,7 +538,7 @@ struct AudioCodecOptionsView: View {
             .accessibilityIdentifier("audio.sizeReducer.customPercentField")
 
         Text("%")
-            .font(.caption)
+            .font(AppTheme.Typography.rowSubtitle)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: true, vertical: false)
 
@@ -553,18 +551,18 @@ struct AudioCodecOptionsView: View {
                     outputFormat: targetFormat
                 )
                 Text("(~\(sizeStr) · ~\(budget.bitrateKbps) kbps)")
-                    .font(.caption2.monospacedDigit())
+                    .font(AppTheme.Typography.monoCaption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: true, vertical: false)
             } else {
                 Text("(~\(sizeStr))")
-                    .font(.caption2.monospacedDigit())
+                    .font(AppTheme.Typography.monoCaption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: true, vertical: false)
             }
         } else if !customPercentInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             Text("5–95%")
-                .font(.caption2)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(AppTheme.Colors.warning)
                 .fixedSize(horizontal: true, vertical: false)
                 .accessibilityIdentifier("audio.sizeReducer.percentValidationHint")
@@ -576,7 +574,7 @@ struct AudioCodecOptionsView: View {
             }
         } label: {
             Label("Reduce %", systemImage: "percent")
-                .font(.caption.weight(.semibold))
+                .font(AppTheme.Typography.rowSubtitle.weight(.semibold))
                 .lineLimit(1)
         }
         .buttonStyle(.borderedProminent)
@@ -595,7 +593,7 @@ struct AudioCodecOptionsView: View {
                 onReduceToTargetBytes?(bytes)
             } label: {
                 Text("\(Int(mb)) MB")
-                    .font(.caption.weight(.medium))
+                    .font(AppTheme.Typography.badgeLabel)
                     .lineLimit(1)
             }
             .buttonStyle(.bordered)
@@ -616,14 +614,14 @@ struct AudioCodecOptionsView: View {
             .accessibilityIdentifier("audio.sizeReducer.customMBField")
 
         Text("MB")
-            .font(.caption)
+            .font(AppTheme.Typography.rowSubtitle)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: true, vertical: false)
 
         if parsedCustomTargetBytes == nil,
            !customTargetMBInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             Text("> 0 MB")
-                .font(.caption2)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(AppTheme.Colors.warning)
                 .fixedSize(horizontal: true, vertical: false)
         }
@@ -634,7 +632,7 @@ struct AudioCodecOptionsView: View {
             }
         } label: {
             Label("Reduce", systemImage: "arrow.down.circle.fill")
-                .font(.caption.weight(.semibold))
+                .font(AppTheme.Typography.rowSubtitle.weight(.semibold))
                 .lineLimit(1)
         }
         .buttonStyle(.borderedProminent)

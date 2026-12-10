@@ -75,8 +75,7 @@ struct PDFArchivalView: View {
                                     ? LocalizedStringKey("Passed checks for \(report.profile.rawValue)")
                                     : LocalizedStringKey("Failed \(report.failedRequirements.count) requirement(s) for \(report.profile.rawValue)")
                             )
-                                .font(AppTheme.Typography.subheadline)
-                                .fontWeight(.semibold)
+                                .font(AppTheme.Typography.sectionHeader)
                             Spacer()
                             AppStatusBadge(
                                 text: report.isCompliant ? "COMPLIANT" : "NON-COMPLIANT",
@@ -94,11 +93,11 @@ struct PDFArchivalView: View {
                                         .font(AppTheme.Typography.caption)
                                         .fontWeight(.medium)
                                     Text(check.detail)
-                                        .font(.caption2)
+                                        .font(AppTheme.Typography.rowSubtitle)
                                         .foregroundStyle(.secondary)
                                     if let obj = check.objectPath, !obj.isEmpty {
                                         Text("Object: \(obj)")
-                                            .font(.caption2)
+                                            .font(AppTheme.Typography.rowSubtitle)
                                             .foregroundStyle(.tertiary)
                                     }
                                 }

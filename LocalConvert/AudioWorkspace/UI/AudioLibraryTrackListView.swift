@@ -44,7 +44,7 @@ struct AudioLibraryTrackListView: View {
                 categoryFilterBar
             }
 
-            Divider()
+            AppDivider()
 
             mainContentArea
         }
@@ -160,7 +160,7 @@ struct AudioLibraryTrackListView: View {
             }
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
     }
 
     @ViewBuilder
@@ -583,7 +583,7 @@ struct AudioLibraryTrackListView: View {
                 HStack(spacing: AppTheme.Spacing.xs) {
                     if isCurrent {
                         Image(systemName: "speaker.wave.2.fill")
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(AppTheme.Colors.accent)
                             .accessibilityLabel("Currently playing")
                     }

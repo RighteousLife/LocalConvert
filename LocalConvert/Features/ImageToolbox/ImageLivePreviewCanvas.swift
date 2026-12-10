@@ -359,7 +359,7 @@ struct ImageLivePreviewCanvas: View {
                                 }
                                 .overlay {
                                     Image(systemName: "arrow.left.and.right")
-                                        .font(.caption2.bold())
+                                        .font(AppTheme.Typography.badgeLabel)
                                         .foregroundStyle(.white)
                                 }
                                 .gesture(
@@ -577,7 +577,7 @@ struct ImageLivePreviewCanvas: View {
 
     private func labelBadge(_ text: String) -> some View {
         Text(text)
-            .font(.caption2.weight(.semibold))
+            .font(AppTheme.Typography.badgeLabel)
             .padding(.horizontal, AppTheme.Spacing.sm)
             .padding(.vertical, AppTheme.Spacing.xs)
             .background(AppTheme.Colors.cardBackground)

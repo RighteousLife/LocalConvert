@@ -259,7 +259,7 @@ struct PDFPageOrganizerAndSecurityView: View {
 
                 if spec.rotationDeltaDegrees != 0 {
                     Text("\(spec.rotationDeltaDegrees)°")
-                        .font(.caption2.bold())
+                        .font(AppTheme.Typography.badgeLabel)
                         .padding(.horizontal, 4)
                         .padding(.vertical, 1)
                         .background(AppTheme.Colors.warning)
@@ -334,7 +334,7 @@ struct PDFPageOrganizerAndSecurityView: View {
 
                 Spacer()
                 Text("Drag to mark solid redaction bars")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
             }
 
@@ -424,7 +424,7 @@ struct PDFPageOrganizerAndSecurityView: View {
         AppCard(title: String(localized: "True Destructive Redaction"), icon: "eye.slash.fill") {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                 Text("Redacted pages are rasterized with solid bars so underlying text cannot be recovered.")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
 
                 TextField("Terms to purge (comma-separated)", text: $redactSearchTermsInput)
@@ -523,7 +523,7 @@ struct PDFPageOrganizerAndSecurityView: View {
                 Spacer(minLength: 4)
 
                 Text("Drag to place • Corner to resize")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -556,14 +556,14 @@ struct PDFPageOrganizerAndSecurityView: View {
                                     ProgressView()
                                         .controlSize(.small)
                                     Text("Loading page preview...")
-                                        .font(.caption2)
+                                        .font(AppTheme.Typography.rowSubtitle)
                                         .foregroundStyle(.secondary)
                                 } else {
                                     Image(systemName: "doc.richtext")
                                         .font(.title3)
                                         .foregroundStyle(.secondary)
                                     Text("Unlock or load the PDF to inspect page thumbnails.")
-                                        .font(.caption2)
+                                        .font(AppTheme.Typography.rowSubtitle)
                                         .foregroundStyle(.secondary)
                                         .multilineTextAlignment(.center)
                                         .padding(.horizontal, 12)
@@ -649,7 +649,7 @@ struct PDFPageOrganizerAndSecurityView: View {
                     let allStrokes = signatureStrokes + (activeSignatureStroke.isEmpty ? [] : [activeSignatureStroke])
                     if allStrokes.isEmpty {
                         Text("Signature")
-                            .font(.caption2.weight(.medium))
+                            .font(AppTheme.Typography.badgeLabel)
                             .foregroundStyle(AppTheme.Colors.accent.opacity(0.85))
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
@@ -679,7 +679,7 @@ struct PDFPageOrganizerAndSecurityView: View {
                             .frame(width: boxW, height: boxH)
                     } else {
                         Text("Image Signature")
-                            .font(.caption2.weight(.medium))
+                            .font(AppTheme.Typography.badgeLabel)
                             .foregroundStyle(AppTheme.Colors.accent.opacity(0.85))
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -846,7 +846,7 @@ struct PDFPageOrganizerAndSecurityView: View {
                 .overlay(alignment: .bottomLeading) {
                     if signatureStrokes.isEmpty && activeSignatureStroke.isEmpty {
                         Text("Sign here using trackpad or mouse")
-                            .font(.caption2)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(Color.black.opacity(0.45))
                             .padding(6)
                             .allowsHitTesting(false)
@@ -929,7 +929,7 @@ struct PDFPageOrganizerAndSecurityView: View {
                             .font(.title3)
                             .foregroundStyle(.secondary)
                         Text("PNG, HEIC, TIFF, JPEG, WebP")
-                            .font(.caption2)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -943,7 +943,7 @@ struct PDFPageOrganizerAndSecurityView: View {
 
             if let filename = importedSignatureFilename {
                 Text(filename)
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)

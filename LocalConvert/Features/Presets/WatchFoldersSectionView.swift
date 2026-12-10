@@ -274,7 +274,7 @@ struct WatchFoldersSectionView: View {
             }
         }
         .padding(.horizontal, AppTheme.Spacing.xl)
-        .padding(.vertical, AppTheme.Spacing.sm + 2)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -425,12 +425,12 @@ struct WatchFoldersSectionView: View {
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: AppTheme.Spacing.md) {
             Text(label)
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .frame(width: 120, alignment: .leading)
 
             Text(value)
-                .font(AppTheme.Typography.body)
+                .font(AppTheme.Typography.rowTitle)
                 .textSelection(.enabled)
                 .lineLimit(2)
 
@@ -449,7 +449,7 @@ struct WatchFoldersSectionView: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
                         Text("Tracks file detection, write stability checks, and queueing for this rule. Conversion outcomes are saved separately in Conversion History.")
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("watchfolders.activityDescription")
@@ -461,7 +461,7 @@ struct WatchFoldersSectionView: View {
 
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
                         Text("Tracks file detection, write stability checks, and queueing for this rule. Conversion outcomes are saved separately in Conversion History.")
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("watchfolders.activityDescription")
@@ -475,7 +475,7 @@ struct WatchFoldersSectionView: View {
 
                 if records.isEmpty {
                     Text("No files detected for this rule yet. Drop a supported file into '\(rule.inputDirectoryURL.lastPathComponent)' or click Scan Now.")
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, AppTheme.Spacing.sm)
                 } else {
@@ -599,14 +599,14 @@ private struct WatchFolderRuleRow: View {
     var body: some View {
         HStack(spacing: AppTheme.Spacing.sm) {
             Image(systemName: "folder.badge.gearshape")
-                .font(.system(size: 13.5, weight: .medium))
+                .font(AppTheme.Typography.rowTitleMedium)
                 .frame(width: 22, alignment: .center)
                 .foregroundStyle(backgroundProminence == .increased ? Color.white : effectiveTint)
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(rule.name)
-                        .font(.body)
+                        .font(AppTheme.Typography.rowTitle)
                         .lineLimit(1)
 
                     Spacer(minLength: 4)
@@ -618,7 +618,7 @@ private struct WatchFolderRuleRow: View {
                 }
 
                 Text("\(rule.inputDirectoryURL.lastPathComponent) · \(presetName)")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(backgroundProminence == .increased ? Color.white.opacity(0.85) : .secondary)
                     .lineLimit(1)
             }
@@ -652,7 +652,7 @@ private struct WatchFolderActivityRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     Text(record.fileName)
-                        .font(AppTheme.Typography.body)
+                        .font(AppTheme.Typography.rowTitle)
                         .lineLimit(1)
                         .truncationMode(.middle)
 
@@ -661,12 +661,12 @@ private struct WatchFolderActivityRow: View {
 
                 if let reason = record.reason, !reason.isEmpty {
                     Text(reason)
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 } else if !record.outputPaths.isEmpty {
                     Text("Output: \(record.outputPaths.map { URL(fileURLWithPath: $0).lastPathComponent }.joined(separator: ", "))")
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -676,7 +676,7 @@ private struct WatchFolderActivityRow: View {
             Spacer(minLength: 8)
 
             Text(record.updatedAt.formatted(date: .omitted, time: .shortened))
-                .font(.caption2)
+                .font(AppTheme.Typography.monoCaption)
                 .foregroundStyle(.tertiary)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
@@ -851,7 +851,8 @@ struct WatchFolderEditSheetView: View {
                     .font(AppTheme.Typography.pageTitle)
                 Spacer()
             }
-            .padding(AppTheme.Spacing.lg)
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
 
             AppDivider()
 
@@ -979,7 +980,8 @@ struct WatchFolderEditSheetView: View {
                 .disabled(inputDirectoryPath.isEmpty || !validationResult.isValid)
                 .accessibilityIdentifier("watchfolders.sheet.save")
             }
-            .padding(AppTheme.Spacing.lg)
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
             .background(AppTheme.Colors.subtleSurface)
         }
         .frame(minWidth: 500, idealWidth: 560, maxWidth: 640, minHeight: 420, idealHeight: 490, maxHeight: 540)

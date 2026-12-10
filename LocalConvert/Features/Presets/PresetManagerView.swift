@@ -146,7 +146,7 @@ struct PresetManagerView: View {
             }
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.sm)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .background(AppTheme.Colors.subtleSurface)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
             if abs(headerWidth - w) > 1 {
@@ -203,7 +203,7 @@ struct PresetManagerView: View {
                 Section("My Presets") {
                     if customPresets.isEmpty {
                         Text("No custom presets")
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                             .padding(.vertical, 2)
                     } else {
@@ -308,7 +308,7 @@ struct PresetManagerView: View {
                     HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
                         if let desc = preset.description, !desc.isEmpty {
                             Text(desc)
-                                .font(.subheadline)
+                                .font(AppTheme.Typography.rowTitle)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(2)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -319,7 +319,7 @@ struct PresetManagerView: View {
                 }
             }
             .padding(.horizontal, AppTheme.Spacing.xl)
-            .padding(.vertical, AppTheme.Spacing.sm + 2)
+            .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
             .background(AppTheme.Colors.subtleSurface)
             
             AppDivider()
@@ -435,7 +435,7 @@ struct PresetManagerView: View {
 
             if let desc = preset.description, !desc.isEmpty {
                 Text(desc)
-                    .font(.subheadline)
+                    .font(AppTheme.Typography.rowTitle)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -526,7 +526,7 @@ struct PresetManagerView: View {
     private func inspectorRow(title: String, value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
-                .font(.body)
+                .font(AppTheme.Typography.rowTitle)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
@@ -534,8 +534,7 @@ struct PresetManagerView: View {
             Spacer(minLength: 20)
             
             Text(value)
-                .font(.body)
-                .fontWeight(.regular)
+                .font(AppTheme.Typography.rowTitle)
                 .foregroundStyle(.primary)
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
@@ -567,17 +566,17 @@ struct PresetRow: View {
     var body: some View {
         HStack(spacing: AppTheme.Spacing.sm) {
             Image(systemName: iconName(for: preset.targetFormat.category))
-                .font(.system(size: 13.5, weight: .medium))
+                .font(AppTheme.Typography.rowTitleMedium)
                 .frame(width: 22, alignment: .center)
                 .foregroundStyle(backgroundProminence == .increased ? Color.white : AppTheme.Colors.accent)
             
             VStack(alignment: .leading, spacing: 1) {
                 Text(preset.name)
-                    .font(.body)
+                    .font(AppTheme.Typography.rowTitle)
                     .lineLimit(1)
                 
                 Text(preset.targetFormat.displayName)
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(backgroundProminence == .increased ? Color.white.opacity(0.85) : .secondary)
             }
         }

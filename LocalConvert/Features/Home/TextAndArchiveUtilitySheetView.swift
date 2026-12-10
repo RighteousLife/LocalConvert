@@ -1159,7 +1159,7 @@ struct TextAndArchiveUtilitySheetView: View {
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -1180,14 +1180,14 @@ struct TextAndArchiveUtilitySheetView: View {
                     .fill(AppTheme.Colors.accentTint)
                     .frame(width: 30, height: 30)
                 Image(systemName: controller.selectedMode.systemImage)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(AppTheme.Typography.sectionHeader)
                     .foregroundStyle(AppTheme.Colors.accent)
             }
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
                 Text("Archive & Text Utilities")
-                    .font(AppTheme.Typography.sectionTitle)
+                    .font(AppTheme.Typography.pageTitle)
                     .lineLimit(1)
                 Text("Inspect archives, create encrypted ZIPs, format text, or export URLs to PDF")
                     .font(AppTheme.Typography.caption)
@@ -1360,7 +1360,7 @@ struct TextAndArchiveUtilitySheetView: View {
 
                             if entry.isEncrypted {
                                 Image(systemName: "lock.fill")
-                                    .font(.caption)
+                                    .font(AppTheme.Typography.rowSubtitle)
                                     .foregroundStyle(AppTheme.Colors.warning)
                             }
 
@@ -1537,7 +1537,7 @@ struct TextAndArchiveUtilitySheetView: View {
                         }
                     } else {
                         Text("Creates a standard macOS/Windows-compatible Shareable ZIP without altering original files.")
-                            .font(.caption2)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                     }
                 }

@@ -384,7 +384,7 @@ struct AudioToolboxView: View {
                         HStack(spacing: 8) {
                             ProgressView().controlSize(.small)
                             Text("Extracting real PCM waveform...")
-                                .font(.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity, minHeight: 88)
@@ -399,7 +399,7 @@ struct AudioToolboxView: View {
                         )
                     } else if let err = waveformError {
                         Text(err)
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.red)
                     }
 
@@ -407,7 +407,7 @@ struct AudioToolboxView: View {
                     let numericFields = HStack(spacing: 12) {
                         HStack(spacing: 6) {
                             Text("Start (s):")
-                                .font(.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .fixedSize(horizontal: true, vertical: false)
                             TextField("0.0", value: trimStartBinding, format: .number.precision(.fractionLength(2)))
                                 .textFieldStyle(.roundedBorder)
@@ -415,7 +415,7 @@ struct AudioToolboxView: View {
                         }
                         HStack(spacing: 6) {
                             Text("End (s):")
-                                .font(.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .fixedSize(horizontal: true, vertical: false)
                             TextField("0.0", value: trimEndBinding, format: .number.precision(.fractionLength(2)))
                                 .textFieldStyle(.roundedBorder)
@@ -493,7 +493,7 @@ struct AudioToolboxView: View {
 
                     if config.segments.isEmpty {
                         Text("When no segments are listed, single-range trim (Start → End) applies. Add multiple segments above to export separate clips.")
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(configBinding.segments) { $seg in
@@ -503,19 +503,19 @@ struct AudioToolboxView: View {
                                         .textFieldStyle(.roundedBorder)
                                         .frame(minWidth: 80, maxWidth: 110)
                                     Text("Start:")
-                                        .font(.caption)
+                                        .font(AppTheme.Typography.rowSubtitle)
                                         .fixedSize(horizontal: true, vertical: false)
                                     TextField("0.0", value: $seg.startTime, format: .number.precision(.fractionLength(2)))
                                         .textFieldStyle(.roundedBorder)
                                         .frame(width: 66)
                                     Text("End:")
-                                        .font(.caption)
+                                        .font(AppTheme.Typography.rowSubtitle)
                                         .fixedSize(horizontal: true, vertical: false)
                                     TextField("0.0", value: $seg.endTime, format: .number.precision(.fractionLength(2)))
                                         .textFieldStyle(.roundedBorder)
                                         .frame(width: 66)
                                     Text("(\(String(format: "%.2fs", seg.duration)))")
-                                        .font(.caption.monospacedDigit())
+                                        .font(AppTheme.Typography.monoCaption)
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
                                         .fixedSize(horizontal: true, vertical: false)
@@ -540,7 +540,7 @@ struct AudioToolboxView: View {
                                             .textFieldStyle(.roundedBorder)
                                             .frame(minWidth: 100, maxWidth: 180)
                                         Text("(\(String(format: "%.2fs", seg.duration)))")
-                                            .font(.caption.monospacedDigit())
+                                            .font(AppTheme.Typography.monoCaption)
                                             .foregroundStyle(.secondary)
                                             .lineLimit(1)
                                             .fixedSize(horizontal: true, vertical: false)
@@ -560,13 +560,13 @@ struct AudioToolboxView: View {
                                     }
                                     HStack(spacing: 8) {
                                         Text("Start:")
-                                            .font(.caption)
+                                            .font(AppTheme.Typography.rowSubtitle)
                                             .fixedSize(horizontal: true, vertical: false)
                                         TextField("0.0", value: $seg.startTime, format: .number.precision(.fractionLength(2)))
                                             .textFieldStyle(.roundedBorder)
                                             .frame(width: 72)
                                         Text("End:")
-                                            .font(.caption)
+                                            .font(AppTheme.Typography.rowSubtitle)
                                             .fixedSize(horizontal: true, vertical: false)
                                         TextField("0.0", value: $seg.endTime, format: .number.precision(.fractionLength(2)))
                                             .textFieldStyle(.roundedBorder)
@@ -629,7 +629,7 @@ struct AudioToolboxView: View {
             ) {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                     Text("Export speech from selected audio offline as SubRip (.srt), Plain Text (.txt), or Markdown (.md). Originals remain untouched.")
-                        .font(.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -723,16 +723,16 @@ struct AudioToolboxView: View {
                         .padding(.vertical, 2)
                     }
 
-                    Divider()
+                    AppDivider()
                     HStack {
                         Text("Crossfade Overlap")
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .frame(width: 120, alignment: .leading)
                         Slider(value: configBinding.mergeCrossfadeSeconds, in: 0.0...5.0, step: 0.25)
                             .accessibilityLabel("Merge crossfade overlap")
                             .accessibilityValue(config.mergeCrossfadeSeconds > 0.05 ? String(format: "%.2f seconds", config.mergeCrossfadeSeconds) : "Off")
                         Text(config.mergeCrossfadeSeconds > 0.05 ? String(format: "%.2fs (qsin)", config.mergeCrossfadeSeconds) : "Off (Gapless)")
-                            .font(.caption.monospacedDigit())
+                            .font(AppTheme.Typography.monoCaption)
                             .frame(width: 90, alignment: .trailing)
                     }
                 }
@@ -858,7 +858,7 @@ struct AudioToolboxView: View {
     private var saveAudioPresetPopoverContent: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Save Audio Toolbox Preset")
-                .font(.headline)
+                .font(AppTheme.Typography.sectionHeader)
             TextField("Preset Name", text: $presetName)
                 .textFieldStyle(.roundedBorder)
             TextField("Description (optional)", text: $presetDescription)
@@ -884,7 +884,7 @@ struct AudioToolboxView: View {
                 .disabled(presetName.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
-        .padding(14)
+        .padding(AppTheme.Spacing.cardInnerPadding)
         .frame(width: 280)
     }
 
@@ -996,13 +996,13 @@ struct AudioToolboxView: View {
     private var silenceThresholdSlider: some View {
         HStack {
             Text("Threshold:")
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .fixedSize(horizontal: true, vertical: false)
             Slider(value: configBinding.silenceThresholdDB, in: -70...(-15), step: 1)
                 .accessibilityLabel("Silence threshold")
                 .accessibilityValue("\(Int(config.silenceThresholdDB)) decibels")
             Text("\(Int(config.silenceThresholdDB)) dB")
-                .font(.caption.monospacedDigit())
+                .font(AppTheme.Typography.monoCaption)
                 .frame(width: 52, alignment: .trailing)
         }
     }
@@ -1011,13 +1011,13 @@ struct AudioToolboxView: View {
     private var silenceMinDurationSlider: some View {
         HStack {
             Text("Min Duration:")
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .fixedSize(horizontal: true, vertical: false)
             Slider(value: configBinding.silenceMinDurationSeconds, in: 0.1...5.0, step: 0.1)
                 .accessibilityLabel("Minimum silence duration")
                 .accessibilityValue(String(format: "%.1f seconds", config.silenceMinDurationSeconds))
             Text(String(format: "%.1fs", config.silenceMinDurationSeconds))
-                .font(.caption.monospacedDigit())
+                .font(AppTheme.Typography.monoCaption)
                 .frame(width: 44, alignment: .trailing)
         }
     }

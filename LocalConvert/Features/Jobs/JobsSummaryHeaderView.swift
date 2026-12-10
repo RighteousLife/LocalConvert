@@ -69,7 +69,7 @@ struct JobsSummaryHeaderView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .background(AppTheme.Colors.subtleSurface)
         .alert("Clear Completed Jobs", isPresented: $showingClearCompletedAlert) {
             Button("Cancel", role: .cancel) { }
@@ -99,7 +99,7 @@ struct JobsSummaryHeaderView: View {
 
             Text("·")
                 .foregroundStyle(.tertiary)
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
 
             summaryItem(
                 title: "Completed",
@@ -109,7 +109,7 @@ struct JobsSummaryHeaderView: View {
 
             Text("·")
                 .foregroundStyle(.tertiary)
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
 
             summaryItem(
                 title: "Failed",
@@ -124,7 +124,7 @@ struct JobsSummaryHeaderView: View {
     private var historyScopeNoteAndLink: some View {
         HStack(spacing: AppTheme.Spacing.sm) {
             Text("Live execution queue and recent session jobs. Persistent records live in Conversion History.")
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -235,13 +235,11 @@ struct JobsSummaryHeaderView: View {
     private func summaryItem(title: LocalizedStringKey, count: Int, color: Color) -> some View {
         HStack(spacing: AppTheme.Spacing.xs) {
             Text(title)
-                .font(AppTheme.Typography.subheadline)
+                .font(AppTheme.Typography.rowTitle)
                 .foregroundStyle(.secondary)
             
             Text("\(count)")
-                .font(AppTheme.Typography.subheadline)
-                .fontWeight(.semibold)
-                .monospacedDigit()
+                .font(AppTheme.Typography.sectionHeader.monospacedDigit())
                 .foregroundStyle(color)
         }
     }

@@ -126,7 +126,7 @@ struct MetadataView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, AppTheme.Spacing.xl)
-        .padding(.vertical, AppTheme.Spacing.sm)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -209,7 +209,7 @@ struct MetadataView: View {
                 }
             }
             .padding(.horizontal, AppTheme.Spacing.xl)
-            .padding(.vertical, AppTheme.Spacing.sm + 2)
+            .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
             .background(AppTheme.Colors.subtleSurface)
             .alert("Discard Unsaved Metadata Changes?", isPresented: $showDiscardAlert) {
                 Button("Cancel", role: .cancel) {}
@@ -308,13 +308,13 @@ struct MetadataView: View {
     private var metadataStatusFeedback: some View {
         if let err = metadataManager.errorMessage {
             Label(err, systemImage: "xmark.octagon.fill")
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(AppTheme.Colors.error)
                 .lineLimit(1)
                 .truncationMode(.tail)
         } else if metadataManager.showSuccessToast {
             Label("Metadata saved successfully", systemImage: "checkmark.circle.fill")
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(AppTheme.Colors.success)
                 .lineLimit(1)
         }
@@ -391,7 +391,7 @@ struct MetadataView: View {
 
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
                 Text(metadataManager.activeURL?.lastPathComponent ?? "Document")
-                    .font(AppTheme.Typography.sectionTitle)
+                    .font(AppTheme.Typography.sectionHeader)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .accessibilityIdentifier("metadata.activeFilename")
@@ -400,7 +400,7 @@ struct MetadataView: View {
                     AppStatusBadge(text: doc.format.displayName, tint: .secondary, style: .rounded)
 
                     Text(LocalizedStringKey(caps.writeStrategy.rawValue))
-                        .font(.caption2)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -470,12 +470,12 @@ struct MetadataView: View {
                     ProgressView()
                         .controlSize(.small)
                     Text("Calculating SHA-256 and MD5 checksums...")
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                 }
             } else if let checksumError {
                 Text(checksumError)
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(AppTheme.Colors.error)
             } else if let fileChecksums {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
@@ -493,7 +493,7 @@ struct MetadataView: View {
                 }
             } else {
                 Text("Select a file to compute offline cryptographic checksums.")
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
             }
         }
@@ -504,12 +504,12 @@ struct MetadataView: View {
         let isCopied = (copiedChecksumLabel == label)
         HStack(spacing: AppTheme.Spacing.sm) {
             Text(label)
-                .font(AppTheme.Typography.caption.weight(.semibold))
+                .font(AppTheme.Typography.rowSubtitle.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .frame(width: 58, alignment: .leading)
 
             Text(digest)
-                .font(.system(.caption, design: .monospaced))
+                .font(AppTheme.Typography.rowSubtitle.monospaced())
                 .textSelection(.enabled)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -521,7 +521,7 @@ struct MetadataView: View {
                 copyChecksum(digest, label: label)
             } label: {
                 Label(isCopied ? String(localized: "Copied") : String(localized: "Copy"), systemImage: isCopied ? "checkmark" : "doc.on.doc")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
             }
             .buttonStyle(.bordered)
             .controlSize(.mini)

@@ -311,14 +311,14 @@ struct ReduceFileSizeSheetView: View {
             }
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .background(AppTheme.Colors.subtleSurface)
     }
 
     private var headerTitleGroup: some View {
         HStack(spacing: AppTheme.Spacing.sm) {
             Image(systemName: "arrow.down.right.and.arrow.up.left")
-                .font(.title3.weight(.semibold))
+                .font(AppTheme.Typography.pageTitle)
                 .foregroundStyle(AppTheme.Colors.accent)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -414,7 +414,7 @@ struct ReduceFileSizeSheetView: View {
             }
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -456,7 +456,7 @@ struct ReduceFileSizeSheetView: View {
 
     private var emptyStateContent: some View {
         VStack(spacing: AppTheme.Spacing.md) {
-            AppCard(padding: AppTheme.Spacing.xl) {
+            AppCard {
                 VStack(spacing: AppTheme.Spacing.sm + 2) {
                     Image(systemName: isDropTargeted ? "arrow.down.doc.fill" : "arrow.down.right.and.arrow.up.left")
                         .font(.system(size: 30, weight: .light))
@@ -516,7 +516,7 @@ struct ReduceFileSizeSheetView: View {
                             .frame(width: 16)
 
                         Text(candidate.filename)
-                            .font(AppTheme.Typography.subheadline)
+                            .font(AppTheme.Typography.rowTitle)
                             .lineLimit(1)
                             .truncationMode(.middle)
 
@@ -744,7 +744,7 @@ struct ReduceFileSizeSheetView: View {
 
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(preset.localizedTitle)
-                                    .font(AppTheme.Typography.subheadline.weight(.medium))
+                                    .font(AppTheme.Typography.rowTitleMedium)
                                     .foregroundStyle(.primary)
                                 Text(preset.shortSummary)
                                     .font(AppTheme.Typography.caption)
@@ -815,7 +815,7 @@ struct ReduceFileSizeSheetView: View {
                     let savings = SizeSavingsFormatter.format(inputBytes: res.originalBytes, outputBytes: res.finalBytes)
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Text(res.outputURL.lastPathComponent)
-                            .font(AppTheme.Typography.subheadline)
+                            .font(AppTheme.Typography.rowTitle)
                             .lineLimit(1)
                             .truncationMode(.middle)
 
@@ -834,7 +834,7 @@ struct ReduceFileSizeSheetView: View {
                     let savings = SizeSavingsFormatter.format(inputBytes: totalCandidateBytes, outputBytes: zipBytes)
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Text(zipOutputURL.lastPathComponent)
-                            .font(AppTheme.Typography.subheadline)
+                            .font(AppTheme.Typography.rowTitle)
                             .lineLimit(1)
                             .truncationMode(.middle)
 

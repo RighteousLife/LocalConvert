@@ -96,7 +96,7 @@ struct ImageMetadataPrivacyView: View {
                             let willStrip = diff.removedEntries.contains(where: { $0.id == entry.id })
                             HStack(spacing: AppTheme.Spacing.sm) {
                                 Text(LocalizedStringKey(entry.category.rawValue))
-                                    .font(.caption2.weight(.medium))
+                                    .font(AppTheme.Typography.badgeLabel)
                                     .foregroundStyle(.secondary)
                                     .frame(width: 78, alignment: .leading)
                                     .lineLimit(1)
@@ -168,51 +168,51 @@ struct ImageMetadataPrivacyView: View {
                             Toggle("Strip XMP Packet", isOn: $config.metadataEdit.stripXMP)
                             Toggle("Strip Software Tag", isOn: $config.metadataEdit.stripSoftware)
                         }
-                        .font(.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                     }
 
                     if config.metadataEdit.policy == .applyEditedMetadata {
-                        Divider()
+                        AppDivider()
                         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
                             GridRow {
-                                Text("Title").font(.caption).foregroundStyle(.secondary)
+                                Text("Title").font(AppTheme.Typography.rowSubtitle).foregroundStyle(.secondary)
                                 TextField("Image Title", text: optionalBinding(\.title))
                                     .textFieldStyle(.roundedBorder)
                             }
                             GridRow {
-                                Text("Author / Artist").font(.caption).foregroundStyle(.secondary)
+                                Text("Author / Artist").font(AppTheme.Typography.rowSubtitle).foregroundStyle(.secondary)
                                 TextField("Author", text: optionalBinding(\.author))
                                     .textFieldStyle(.roundedBorder)
                             }
                             GridRow {
-                                Text("Copyright").font(.caption).foregroundStyle(.secondary)
+                                Text("Copyright").font(AppTheme.Typography.rowSubtitle).foregroundStyle(.secondary)
                                 TextField("© Copyright", text: optionalBinding(\.copyright))
                                     .textFieldStyle(.roundedBorder)
                             }
                             GridRow {
-                                Text("Description").font(.caption).foregroundStyle(.secondary)
+                                Text("Description").font(AppTheme.Typography.rowSubtitle).foregroundStyle(.secondary)
                                 TextField("Caption / Description", text: optionalBinding(\.description))
                                     .textFieldStyle(.roundedBorder)
                             }
                             GridRow {
-                                Text("Keywords").font(.caption).foregroundStyle(.secondary)
+                                Text("Keywords").font(AppTheme.Typography.rowSubtitle).foregroundStyle(.secondary)
                                 TextField("tag1, tag2", text: optionalBinding(\.keywordsCSV))
                                     .textFieldStyle(.roundedBorder)
                             }
                             GridRow {
-                                Text("Camera Make").font(.caption).foregroundStyle(.secondary)
+                                Text("Camera Make").font(AppTheme.Typography.rowSubtitle).foregroundStyle(.secondary)
                                 TextField("Make", text: optionalBinding(\.cameraMake))
                                     .textFieldStyle(.roundedBorder)
                             }
                             GridRow {
-                                Text("Camera Model").font(.caption).foregroundStyle(.secondary)
+                                Text("Camera Model").font(AppTheme.Typography.rowSubtitle).foregroundStyle(.secondary)
                                 TextField("Model", text: optionalBinding(\.cameraModel))
                                     .textFieldStyle(.roundedBorder)
                             }
                         }
                     }
 
-                    Divider()
+                    AppDivider()
 
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: AppTheme.Spacing.sm) {
@@ -281,8 +281,8 @@ struct ImageMetadataPrivacyView: View {
 
     private func metaFact(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.caption2).foregroundStyle(.secondary)
-            Text(value).font(.caption.weight(.medium)).lineLimit(1)
+            Text(label).font(AppTheme.Typography.rowSubtitle).foregroundStyle(.secondary)
+            Text(value).font(AppTheme.Typography.badgeLabel).lineLimit(1)
         }
     }
 
@@ -293,7 +293,7 @@ struct ImageMetadataPrivacyView: View {
                 .fill(active ? activeColor : Color.secondary.opacity(0.4))
                 .frame(width: 6, height: 6)
             Text(label)
-                .font(.caption2.weight(.medium))
+                .font(AppTheme.Typography.badgeLabel)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)

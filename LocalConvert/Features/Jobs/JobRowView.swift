@@ -34,8 +34,7 @@ struct JobRowView: View {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs + 1) {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     Text(job.sourceFilename)
-                        .font(AppTheme.Typography.body)
-                        .fontWeight(.medium)
+                        .font(AppTheme.Typography.rowTitleMedium)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     
@@ -53,7 +52,7 @@ struct JobRowView: View {
                             Image(systemName: "bolt.fill")
                                 .font(.caption2)
                             Text(presetName)
-                                .font(AppTheme.Typography.badge)
+                                .font(AppTheme.Typography.badgeLabel)
                         }
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
@@ -79,8 +78,7 @@ struct JobRowView: View {
                     // Duration or Timestamp
                     if let duration = duration {
                         Text(String(format: "%.1fs", duration))
-                            .font(.caption2)
-                            .monospacedDigit()
+                            .font(AppTheme.Typography.monoCaption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: true, vertical: false)
                     }
@@ -97,9 +95,7 @@ struct JobRowView: View {
                                 .accessibilityValue("\(Int(fraction * 100)) percent")
 
                             Text("\(Int(fraction * 100))%")
-                                .font(.caption2)
-                                .fontWeight(.medium)
-                                .monospacedDigit()
+                                .font(AppTheme.Typography.badgeLabel)
                                 .foregroundStyle(.secondary)
                         } else {
                             ProgressView()
@@ -112,8 +108,7 @@ struct JobRowView: View {
                     
                     if case .completed = status {
                         Text("Completed")
-                            .font(AppTheme.Typography.caption)
-                            .fontWeight(.medium)
+                            .font(AppTheme.Typography.rowSubtitle.weight(.medium))
                             .foregroundStyle(AppTheme.Colors.success)
                             .fixedSize(horizontal: true, vertical: false)
                         
@@ -121,19 +116,18 @@ struct JobRowView: View {
                            let outURL = result?.outputURL,
                            FileManager.default.fileExists(atPath: outURL.path) {
                             Text("•")
-                                .font(.caption2)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.tertiary)
                             
                             Text("\(outURL.lastPathComponent) · \(sizeComp.formattedOutput) · \(sizeComp.formattedSummary)")
-                                .font(.caption2)
-                                .monospacedDigit()
+                                .font(AppTheme.Typography.monoCaption)
                                 .foregroundStyle(sizeComp.savedBytes > 0 ? AppTheme.Colors.success : .secondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }
                     } else {
                         Text(status.progressMessage ?? status.displayTitle)
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(statusColor)
                             .lineLimit(1)
                     }
@@ -293,7 +287,7 @@ struct JobRowView: View {
                         .accessibilityIdentifier("job.outputQuickActions")
                     } else {
                         Text("Output file is no longer available.")
-                            .font(.caption2)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -452,7 +446,7 @@ struct ErrorDetailsSheet: View {
                     .font(.title2)
                     .foregroundStyle(AppTheme.Colors.error)
                 Text(ErrorDetailsFormatter.title(for: error))
-                    .font(AppTheme.Typography.sectionTitle)
+                    .font(AppTheme.Typography.sectionHeader)
                 Spacer()
                 Button("Done") {
                     isPresented = false
@@ -464,9 +458,9 @@ struct ErrorDetailsSheet: View {
             
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 Text("File: \(job.sourceFilename)")
-                    .font(AppTheme.Typography.subheadline.weight(.medium))
+                    .font(AppTheme.Typography.rowTitleMedium)
                 Text(ErrorDetailsFormatter.sanitize(error.userFacingMessage))
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -485,7 +479,7 @@ struct ErrorDetailsSheet: View {
                         outputFormat: job.outputFormat.displayName,
                         error: error
                     ))
-                    .font(.system(.caption, design: .monospaced))
+                    .font(AppTheme.Typography.rowSubtitle.monospaced())
                     .textSelection(.enabled)
                     .padding(AppTheme.Spacing.sm)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -499,7 +493,7 @@ struct ErrorDetailsSheet: View {
                 .frame(maxHeight: 140)
                 .padding(.top, AppTheme.Spacing.xs)
             }
-            .font(AppTheme.Typography.caption.weight(.medium))
+            .font(AppTheme.Typography.rowSubtitle.weight(.medium))
             
             HStack {
                 Button("Copy Error Details") {

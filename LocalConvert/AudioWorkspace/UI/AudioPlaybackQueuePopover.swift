@@ -34,7 +34,7 @@ struct AudioPlaybackQueuePopover: View {
             .padding(AppTheme.Spacing.md)
 
             if showSavePlaylistPrompt, let coordinator {
-                Divider()
+                AppDivider()
                 HStack(spacing: AppTheme.Spacing.xs) {
                     TextField("Playlist Name", text: $playlistNameDraft)
                         .textFieldStyle(.roundedBorder)
@@ -56,7 +56,7 @@ struct AudioPlaybackQueuePopover: View {
                 .padding(.vertical, AppTheme.Spacing.xs)
             }
 
-            Divider()
+            AppDivider()
 
             if playback.queueRecords.isEmpty {
                 AppEmptyStateView(
@@ -71,13 +71,12 @@ struct AudioPlaybackQueuePopover: View {
                         let isCurrent = playback.queueManager.queue.currentIndex == index
                         HStack(spacing: AppTheme.Spacing.sm) {
                             Image(systemName: isCurrent ? "speaker.wave.2.fill" : "line.3.horizontal")
-                                .font(.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(isCurrent ? AppTheme.Colors.accent : .secondary)
 
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(record.metadata.title ?? record.asset.displayFilename)
-                                    .font(AppTheme.Typography.subheadline)
-                                    .fontWeight(isCurrent ? .semibold : .regular)
+                                    .font(isCurrent ? AppTheme.Typography.rowTitleMedium : AppTheme.Typography.rowTitle)
                                     .lineLimit(1)
                                 Text(record.metadata.artist ?? "Unknown Artist")
                                     .font(AppTheme.Typography.caption)
@@ -91,7 +90,7 @@ struct AudioPlaybackQueuePopover: View {
                                 Task { await playback.removeQueueEntry(at: index) }
                             } label: {
                                 Image(systemName: "xmark")
-                                    .font(.caption2)
+                                    .font(AppTheme.Typography.rowSubtitle)
                                     .foregroundStyle(.secondary)
                             }
                             .buttonStyle(.plain)

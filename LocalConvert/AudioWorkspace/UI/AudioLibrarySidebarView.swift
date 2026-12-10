@@ -123,7 +123,7 @@ struct AudioLibrarySidebarView: View {
                                 Task { await store.rescanFolder(id: folder.id) }
                             } label: {
                                 Image(systemName: "arrow.clockwise")
-                                    .font(.caption2)
+                                    .font(AppTheme.Typography.rowSubtitle)
                                     .foregroundStyle(.secondary)
                             }
                             .buttonStyle(.plain)
@@ -155,7 +155,7 @@ struct AudioLibrarySidebarView: View {
                 handleDrop(providers, intoPlaylistID: nil)
             }
 
-            Divider()
+            AppDivider()
 
             HStack(spacing: AppTheme.Spacing.sm) {
                 Button {

@@ -334,7 +334,7 @@ struct QuickQRGeneratorSheetView: View {
                     .fill(AppTheme.Colors.accentTint)
                     .frame(width: 32, height: 32)
                 Image(systemName: "qrcode")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(AppTheme.Typography.sectionHeader)
                     .foregroundStyle(AppTheme.Colors.accent)
             }
             .accessibilityHidden(true)
@@ -364,7 +364,7 @@ struct QuickQRGeneratorSheetView: View {
             }
         }
         .padding(.horizontal, AppTheme.Spacing.xl)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -483,10 +483,10 @@ struct QuickQRGeneratorSheetView: View {
     private var previewColumn: some View {
         VStack(spacing: AppTheme.Spacing.sm) {
             ZStack {
-                RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
                     .fill(Color.white)
                     .overlay(
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
                             .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                     )
 
@@ -550,7 +550,7 @@ struct QuickQRGeneratorSheetView: View {
             .accessibilityIdentifier("quickQR.savePNGButton")
         }
         .padding(.horizontal, AppTheme.Spacing.xl)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .background(AppTheme.Colors.subtleSurface)
     }
 

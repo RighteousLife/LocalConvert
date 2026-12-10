@@ -26,7 +26,7 @@ struct AudioLibraryInspectorView: View {
             }
             .padding(AppTheme.Spacing.md)
 
-            Divider()
+            AppDivider()
 
             if let record {
                 ScrollView {
@@ -132,11 +132,11 @@ struct AudioLibraryInspectorView: View {
             specRow("File Size", sizeText)
             specRow("Availability", asset.status.rawValue.capitalized)
         }
-        .padding(AppTheme.Spacing.md)
-        .background(AppTheme.Colors.cardBackground, in: RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
+        .padding(AppTheme.Spacing.cardInnerPadding)
+        .background(AppTheme.Colors.cardBackground, in: RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
         .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
         )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("audioworkspace.inspector.tech_specs")

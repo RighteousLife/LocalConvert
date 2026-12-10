@@ -44,7 +44,7 @@ struct ArtworkEditorView: View {
                             .font(.title2)
                             .foregroundStyle(.secondary)
                         Text("No Cover")
-                            .font(.caption2)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                     }
                     .accessibilityLabel("No artwork image set")
@@ -66,18 +66,17 @@ struct ArtworkEditorView: View {
             if isWritable {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Album Artwork")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
+                        .font(AppTheme.Typography.rowTitleMedium)
                     
                     Text("Drop an image or choose a file (JPEG, PNG, HEIC).")
-                        .font(.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                     
                     if let art = artwork {
                         let sizeStr = ByteCountFormatter.string(fromByteCount: Int64(art.data.count), countStyle: .file)
                         let dimStr = art.image.map { " · \(Int($0.size.width))×\(Int($0.size.height))" } ?? ""
                         Text("\(art.mimeType)\(dimStr) · \(sizeStr)")
-                            .font(.caption2)
+                            .font(AppTheme.Typography.monoCaption)
                             .foregroundStyle(.secondary)
                     }
                     

@@ -65,7 +65,7 @@ struct LibraryMissingRelinkSheet: View {
             }
 
             if !scannedCandidates.isEmpty {
-                Divider()
+                AppDivider()
                 Text("Detected Folder Matches (\(scannedCandidates.count))")
                     .font(AppTheme.Typography.cardTitle)
                 ScrollView {

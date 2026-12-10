@@ -1707,7 +1707,7 @@ struct ContextualSmartBarView: View {
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.Colors.accent)
             Text(localizedCategory)
-                .font(AppTheme.Typography.badge)
+                .font(AppTheme.Typography.badgeLabel)
                 .foregroundStyle(AppTheme.Colors.accent)
                 .lineLimit(1)
         }
@@ -1738,7 +1738,7 @@ struct ContextualSmartBarView: View {
                 }
             } label: {
                 Label(action.title, systemImage: action.systemImage)
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .lineLimit(1)
             }
             .controlSize(.small)
@@ -1761,7 +1761,7 @@ struct ContextualSmartBarView: View {
                 }
             } label: {
                 Label(action.title, systemImage: action.systemImage)
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .lineLimit(1)
             }
             .controlSize(.small)
@@ -1791,7 +1791,7 @@ struct ContextualSmartBarView: View {
                     stitchCoordinator.isStitching ? String(localized: "Stitching...") : action.title,
                     systemImage: action.systemImage
                 )
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .lineLimit(1)
             }
             .controlSize(.small)
@@ -1831,7 +1831,7 @@ struct ContextualSmartBarView: View {
                     targetSizeCoordinator.isCompressing ? String(localized: "Compressing...") : action.title,
                     systemImage: action.systemImage
                 )
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .lineLimit(1)
             }
             .controlSize(.small)
@@ -1848,18 +1848,18 @@ struct ContextualSmartBarView: View {
 
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                     Text("Custom Target File Size")
-                        .font(AppTheme.Typography.cardTitle)
+                        .font(AppTheme.Typography.rowTitleMedium)
                     HStack(spacing: AppTheme.Spacing.xs) {
                         TextField("e.g. 8", text: $customTargetMBInput)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 90)
                         Text("MB")
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                     }
                     if !trimmedMB.isEmpty && !isValidMB {
                         Text("> 0 MB")
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(AppTheme.Colors.warning)
                     }
                     HStack {
@@ -1915,7 +1915,7 @@ struct ContextualSmartBarView: View {
                 }
             } label: {
                 Label(action.title, systemImage: action.systemImage)
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .lineLimit(1)
             }
             .controlSize(.small)
@@ -1940,7 +1940,7 @@ struct ContextualSmartBarView: View {
                     transcriptionCoordinator.isTranscribing ? String(localized: "Transcribing...") : action.title,
                     systemImage: action.systemImage
                 )
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .lineLimit(1)
             }
             .controlSize(.small)
@@ -1974,7 +1974,7 @@ struct ContextualSmartBarView: View {
                     sharePackageCoordinator.isPackaging ? String(localized: "Packaging...") : action.title,
                     systemImage: action.systemImage
                 )
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .lineLimit(1)
             }
             .controlSize(.small)
@@ -1987,7 +1987,7 @@ struct ContextualSmartBarView: View {
                 let hasMismatch = !packageConfirmPassword.isEmpty && packagePassword != packageConfirmPassword
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                     Text("Encrypted Shareable ZIP")
-                        .font(AppTheme.Typography.cardTitle)
+                        .font(AppTheme.Typography.rowTitleMedium)
                     TextField("Archive Name", text: $packageArchiveName)
                         .textFieldStyle(.roundedBorder)
                     SecureField("Password", text: $packagePassword)
@@ -1996,7 +1996,7 @@ struct ContextualSmartBarView: View {
                         .textFieldStyle(.roundedBorder)
                     if hasMismatch {
                         Text("Passwords do not match.")
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(AppTheme.Colors.error)
                     }
                     HStack {
@@ -2056,7 +2056,7 @@ struct ContextualSmartBarView: View {
                         : action.title,
                     systemImage: action.systemImage
                 )
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .lineLimit(1)
                 .truncationMode(.tail)
             }
@@ -2073,7 +2073,7 @@ struct ContextualSmartBarView: View {
                     trigger(action.id)
                 } label: {
                     Label(action.title, systemImage: action.systemImage)
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .lineLimit(1)
                 }
                 .controlSize(.small)
@@ -2099,7 +2099,7 @@ struct ContextualSmartBarView: View {
                             : (isBusyCompressing ? String(localized: "Compressing...") : action.title),
                         systemImage: action.systemImage
                     )
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .lineLimit(1)
                 }
                 .controlSize(.small)

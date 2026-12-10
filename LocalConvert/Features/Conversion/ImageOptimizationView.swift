@@ -42,15 +42,14 @@ struct ImageOptimizationSectionView: View {
                 Image(systemName: "photo.badge.checkmark")
                     .foregroundStyle(.tint)
                 Text("Image Optimization & Transform")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
+                    .font(AppTheme.Typography.sectionHeader)
                 Spacer()
                 if options.hasImageOptimization {
                     Button("Reset") {
                         resetToDefaults()
                     }
                     .buttonStyle(.borderless)
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .accessibilityLabel("Reset image optimization settings")
                 }
@@ -59,7 +58,7 @@ struct ImageOptimizationSectionView: View {
             // 1. Optimization Mode
             VStack(alignment: .leading, spacing: 4) {
                 Text("Optimization Mode")
-                    .font(.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                 
                 Picker("", selection: Binding(
@@ -81,7 +80,7 @@ struct ImageOptimizationSectionView: View {
             if options.imageOptimizationMode == .targetFileSize {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Target File Size (Maximum)")
-                        .font(.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                     
                     HStack(spacing: 8) {
@@ -103,7 +102,7 @@ struct ImageOptimizationSectionView: View {
                             }
                         
                         Text("KB")
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                         
                         Spacer()
@@ -127,7 +126,7 @@ struct ImageOptimizationSectionView: View {
                                 .font(.caption2)
                                 .foregroundStyle(.orange)
                             Text("Target size could not be reached without exceeding the minimum quality.")
-                                .font(.caption2)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                         }
                         .padding(.top, 2)
@@ -137,17 +136,17 @@ struct ImageOptimizationSectionView: View {
                                 .font(.caption2)
                                 .foregroundStyle(.blue)
                             Text("Target size cannot be reached with lossless compression.")
-                                .font(.caption2)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                         }
                         .padding(.top, 2)
                     }
                 }
-                .padding(AppTheme.Spacing.sm)
+                .padding(AppTheme.Spacing.cardInnerPadding)
                 .background(AppTheme.Colors.subtleSurface)
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
                 .overlay(
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
                         .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                 )
             }
@@ -157,13 +156,11 @@ struct ImageOptimizationSectionView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("Quality")
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                         Spacer()
                         Text("\(Int((options.imageQuality ?? 0.85) * 100))%")
-                            .font(.caption)
-                            .fontWeight(.medium)
-                            .monospacedDigit()
+                            .font(AppTheme.Typography.badgeLabel)
                     }
                     
                     Slider(
@@ -189,9 +186,9 @@ struct ImageOptimizationSectionView: View {
                 )) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Lossless WebP")
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                         Text("Encode without quality loss (larger file)")
-                            .font(.caption2)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -207,8 +204,7 @@ struct ImageOptimizationSectionView: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     Text("Resize")
-                        .font(.caption)
-                        .fontWeight(.medium)
+                        .font(AppTheme.Typography.rowSubtitle.weight(.medium))
                     Spacer()
                 }
                 
@@ -235,8 +231,7 @@ struct ImageOptimizationSectionView: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     Text("Crop")
-                        .font(.caption)
-                        .fontWeight(.medium)
+                        .font(AppTheme.Typography.rowSubtitle.weight(.medium))
                     Spacer()
                 }
                 
@@ -272,9 +267,9 @@ struct ImageOptimizationSectionView: View {
             )) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Preserve Metadata")
-                        .font(.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                     Text("Keep EXIF, color profile, and camera info")
-                        .font(.caption2)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -306,7 +301,7 @@ struct ImageOptimizationSectionView: View {
                         options.resizeWidth = Int(val.trimmingCharacters(in: .whitespaces))
                     }
                 Text("pixels")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
             }
             
@@ -321,7 +316,7 @@ struct ImageOptimizationSectionView: View {
                         options.resizeHeight = Int(val.trimmingCharacters(in: .whitespaces))
                     }
                 Text("pixels")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
             }
             
@@ -347,11 +342,11 @@ struct ImageOptimizationSectionView: View {
                             options.resizeHeight = Int(val.trimmingCharacters(in: .whitespaces))
                         }
                     Text("px")
-                        .font(.caption2)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                 }
                 Toggle("Preserve Aspect Ratio", isOn: $options.preserveAspectRatio)
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .accessibilityLabel("Preserve Aspect Ratio")
             }
             
@@ -368,7 +363,7 @@ struct ImageOptimizationSectionView: View {
                         }
                     }
                 Text("% of original")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
             }
         }
@@ -386,7 +381,7 @@ struct ImageOptimizationSectionView: View {
             }
         }) {
             Text(label)
-                .font(AppTheme.Typography.badge)
+                .font(AppTheme.Typography.badgeLabel)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, AppTheme.Spacing.xs + 2)

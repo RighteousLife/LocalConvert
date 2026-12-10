@@ -51,7 +51,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
         VStack(spacing: 0) {
             workspaceHeaderBar
 
-            Divider()
+            AppDivider()
 
             Group {
                 switch localMode {
@@ -100,7 +100,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
                 case .audioTools:
                     VStack(spacing: 0) {
                         audioToolsTranscribeCard
-                        Divider()
+                        AppDivider()
                         audioToolsContent()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -109,7 +109,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            Divider()
+            AppDivider()
 
             AudioPlayerBarView(
                 coordinator: coordinator,
@@ -156,7 +156,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
     }
 
     private var audioToolsTranscribeCard: some View {
-        AppCard(padding: AppTheme.Spacing.sm + 2) {
+        AppCard {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: AppTheme.Spacing.md) {
                     transcribeCardDescription
@@ -658,7 +658,7 @@ private struct OfflineTranscriptionSheetView: View {
     var body: some View {
         VStack(spacing: 0) {
             headerBar
-            Divider()
+            AppDivider()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
@@ -689,7 +689,7 @@ private struct OfflineTranscriptionSheetView: View {
                 .padding(AppTheme.Spacing.lg)
             }
 
-            Divider()
+            AppDivider()
             footerBar
         }
         .frame(minWidth: 500, idealWidth: 560, minHeight: 420, idealHeight: 500)
@@ -706,11 +706,11 @@ private struct OfflineTranscriptionSheetView: View {
     private var headerBar: some View {
         HStack(spacing: AppTheme.Spacing.sm) {
             Image(systemName: "captions.bubble")
-                .font(AppTheme.Typography.sectionTitle)
+                .font(AppTheme.Typography.pageTitle)
                 .foregroundStyle(AppTheme.Colors.accent)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Offline Speech-to-Text & Subtitles")
-                    .font(AppTheme.Typography.sectionTitle)
+                    .font(AppTheme.Typography.pageTitle)
                     .lineLimit(1)
                 Text("Transcribe audio or video tracks to .srt subtitles or .txt plain text")
                     .font(AppTheme.Typography.caption)
@@ -728,7 +728,7 @@ private struct OfflineTranscriptionSheetView: View {
             .accessibilityIdentifier("audioworkspace.transcribe.close")
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .background(AppTheme.Colors.cardBackground)
     }
 
@@ -747,7 +747,7 @@ private struct OfflineTranscriptionSheetView: View {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     if let url = model.selectedInputURL {
                         Text(url.lastPathComponent)
-                            .font(AppTheme.Typography.subheadline.weight(.medium))
+                            .font(AppTheme.Typography.rowTitleMedium)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     } else {

@@ -656,7 +656,7 @@ struct ImageToolboxView: View {
         .popover(isPresented: $showingSavePresetPopover) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Save Image Toolbox Preset")
-                    .font(.headline)
+                    .font(AppTheme.Typography.sectionHeader)
                 TextField("Preset Name", text: $presetNameInput)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 260)

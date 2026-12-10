@@ -104,7 +104,7 @@ struct ImageComparisonView: View {
                             }
 
                             Text(qr.butteraugliNote)
-                                .font(.caption2)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -140,7 +140,7 @@ struct ImageComparisonView: View {
     private func metricBox(label: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(AppTheme.Typography.caption).foregroundStyle(.secondary)
-            Text(value).font(AppTheme.Typography.subheadline.weight(.semibold).monospacedDigit())
+            Text(value).font(AppTheme.Typography.sectionHeader.monospacedDigit())
         }
     }
 }

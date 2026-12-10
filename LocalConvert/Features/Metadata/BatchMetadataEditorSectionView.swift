@@ -125,7 +125,7 @@ struct BatchMetadataEditorSectionView: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Text("Supports JPEG, PNG, HEIC, TIFF, and WebP.")
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -135,7 +135,7 @@ struct BatchMetadataEditorSectionView: View {
 
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                         Text("Supports JPEG, PNG, HEIC, TIFF, and WebP.")
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                         fileActionButtons
                     }
@@ -147,7 +147,7 @@ struct BatchMetadataEditorSectionView: View {
                             .font(.title2)
                             .foregroundStyle(isDropTargeted ? AppTheme.Colors.accent : .secondary)
                         Text("Drop multiple images here or click Add Images...")
-                            .font(AppTheme.Typography.subheadline)
+                            .font(AppTheme.Typography.rowTitle)
                             .foregroundStyle(isDropTargeted ? AppTheme.Colors.accent : .primary)
                             .multilineTextAlignment(.center)
                     }
@@ -169,7 +169,7 @@ struct BatchMetadataEditorSectionView: View {
                             ProgressView()
                                 .controlSize(.small)
                             Text("Inspecting EXIF dates and tags...")
-                                .font(AppTheme.Typography.caption)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                         }
                         .padding(.vertical, AppTheme.Spacing.xs)
@@ -240,7 +240,7 @@ struct BatchMetadataEditorSectionView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: AppTheme.Spacing.xs) {
                     Text(preview.url.lastPathComponent)
-                        .font(AppTheme.Typography.subheadline.weight(.medium))
+                        .font(AppTheme.Typography.rowTitleMedium)
                         .lineLimit(1)
                         .truncationMode(.middle)
 
@@ -251,7 +251,7 @@ struct BatchMetadataEditorSectionView: View {
 
                 HStack(spacing: AppTheme.Spacing.sm) {
                     Text(datePreviewText(for: preview))
-                        .font(.system(.caption2, design: .monospaced))
+                        .font(AppTheme.Typography.rowSubtitle.monospaced())
                         .foregroundStyle(
                             (!dateShift.isZero && preview.originalDate != nil)
                                 ? AppTheme.Colors.accent
@@ -262,7 +262,7 @@ struct BatchMetadataEditorSectionView: View {
 
                     if let existingSummary = authorCopyrightSummary(for: preview) {
                         Text(existingSummary)
-                            .font(.caption2)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -346,7 +346,7 @@ struct BatchMetadataEditorSectionView: View {
                 }
 
                 Text("Shifts existing EXIF DateTimeOriginal, DateTimeDigitized, and TIFF DateTime tags (positive = forward, negative = backward).")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -371,7 +371,7 @@ struct BatchMetadataEditorSectionView: View {
     ) -> some View {
         HStack(spacing: AppTheme.Spacing.xs) {
             Text(title)
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: true, vertical: false)
 
@@ -429,11 +429,11 @@ struct BatchMetadataEditorSectionView: View {
                 AppDivider()
 
                 Toggle("Strip GPS Location", isOn: $stripGPS)
-                    .font(AppTheme.Typography.subheadline)
+                    .font(AppTheme.Typography.rowTitle)
                     .accessibilityIdentifier("metadata.batch.stripGPS")
 
                 Text("Blank fields leave each file's existing tags unchanged. Original source files are never modified.")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -448,7 +448,7 @@ struct BatchMetadataEditorSectionView: View {
     ) -> some View {
         HStack(alignment: .center, spacing: AppTheme.Spacing.md) {
             Text(label)
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .frame(width: 96, alignment: .trailing)
 
@@ -469,18 +469,18 @@ struct BatchMetadataEditorSectionView: View {
                 ProgressView()
                     .controlSize(.small)
                 Text("Writing updated copies...")
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
             }
         } else if urls.isEmpty {
             Text("Add images to edit tags or shift EXIF timestamps.")
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
         } else if supportedCount == 0 {
             Text("No supported images (JPEG, PNG, HEIC, TIFF, WebP) in batch.")
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(AppTheme.Colors.warning)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -490,7 +490,7 @@ struct BatchMetadataEditorSectionView: View {
                     ? String(localized: "1 supported image ready")
                     : String(localized: "\(supportedCount) supported images ready")
             )
-            .font(AppTheme.Typography.caption)
+            .font(AppTheme.Typography.rowSubtitle)
             .foregroundStyle(.secondary)
             .lineLimit(1)
             .truncationMode(.tail)

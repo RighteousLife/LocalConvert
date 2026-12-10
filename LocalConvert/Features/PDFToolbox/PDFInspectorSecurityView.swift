@@ -146,7 +146,7 @@ struct PDFInspectorSecurityView: View {
                                 tint: font.isEmbedded ? AppTheme.Colors.success : AppTheme.Colors.warning
                             )
                         }
-                        Divider()
+                        AppDivider()
                     }
                 }
             }
@@ -191,7 +191,7 @@ struct PDFInspectorSecurityView: View {
                                 }
                                 Spacer()
                             }
-                            Divider()
+                            AppDivider()
                         }
                     }
                 }
@@ -205,13 +205,12 @@ struct PDFInspectorSecurityView: View {
                 AppCard(title: "Current Security Inspection", icon: "shield.checkerboard") {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
                         Text("Status: \(r.encryptionCipherSummary)")
-                            .font(AppTheme.Typography.subheadline)
-                            .fontWeight(.medium)
+                            .font(AppTheme.Typography.rowTitleMedium)
                         Text("Printing: \(r.allowsHighQualityPrinting ? "High-DPI" : (r.allowsPrinting ? "Low-DPI Only" : "Restricted")) • Copying: \(r.allowsCopying ? "Allowed" : "Restricted") • Editing: \(r.allowsDocumentChanges ? "Allowed" : "Restricted")")
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(.secondary)
                         Text("Linearized: \(r.isLinearized ? "Yes" : "No") • Structure Tree: \(r.hasStructureTree ? "Tagged" : "Untagged") • Embedded Files: \(r.embeddedFileNames.count) • JS Triggers: \(r.hasJavaScriptActions ? "Detected" : "None")")
-                            .font(.caption2)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -221,7 +220,7 @@ struct PDFInspectorSecurityView: View {
                         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                             ForEach(r.digitalSignatures) { sig in
                                 signatureRow(sig)
-                                Divider()
+                                AppDivider()
                             }
                         }
                     }
@@ -276,7 +275,7 @@ struct PDFInspectorSecurityView: View {
                             .font(AppTheme.Typography.caption)
 
                             Text("Disclaimer: PDF permission flags are honored by standard viewers, but cannot mathematically prevent all third-party extraction once opened.")
-                                .font(.caption2)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                         } else {
                             Text("Removes encryption using the current unlock password above (requires owner password if restrictions were set).")
@@ -335,11 +334,10 @@ struct PDFInspectorSecurityView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(sig.fieldName)
-                    .font(AppTheme.Typography.subheadline)
-                    .fontWeight(.semibold)
+                    .font(AppTheme.Typography.sectionHeader)
                 if let p = sig.pageNumber {
                     Text("Page \(p)")
-                        .font(.caption2)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -361,19 +359,19 @@ struct PDFInspectorSecurityView: View {
                 : String(localized: "Unparsed / Unsigned")
             let digestPart = String(localized: String.LocalizationValue(sig.cryptoStatus.rawValue))
             Text("1. Parsing: \(parsingPart)  •  2. Digest: \(digestPart)")
-                .font(.caption2)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
             Text("3. Certificate & Chain: \(sig.trustChainStatus)\(sig.isCertificateExpired == true ? " (Expired)" : "")  •  4. Revocation: \(sig.revocationStatus)")
-                .font(.caption2)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
             if !sig.certificateSubjects.isEmpty {
                 Text("CMS Certificate(s): \(sig.certificateSubjects.joined(separator: ", "))")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
             }
             if !metaDetails.isEmpty {
                 Text(metaDetails)
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
             }
         }
@@ -383,10 +381,10 @@ struct PDFInspectorSecurityView: View {
     private func infoRow(_ label: String, _ value: String) -> some View {
         GridRow {
             Text(label)
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .textSelection(.enabled)
         }
     }

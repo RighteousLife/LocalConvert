@@ -55,7 +55,7 @@ struct PDFFormsView: View {
                             Text(inspection.hasAcroForm
                                  ? "AcroForm dictionary present, but no editable widget fields were found."
                                  : "No AcroForm fields found in this PDF document.")
-                                .font(AppTheme.Typography.subheadline)
+                                .font(AppTheme.Typography.rowTitle)
                                 .foregroundStyle(.secondary)
                         }
                     } else {
@@ -75,7 +75,7 @@ struct PDFFormsView: View {
                                             formFieldControl(for: field, fileURL: file.url)
                                         }
                                     }
-                                    Divider()
+                                    AppDivider()
                                 }
                             }
                         }
@@ -141,12 +141,11 @@ struct PDFFormsView: View {
     private func formFieldLabel(_ field: PDFFormFieldItem) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(field.fieldName)
-                .font(AppTheme.Typography.subheadline)
-                .fontWeight(.medium)
+                .font(AppTheme.Typography.rowTitleMedium)
             let kindLabel = String(localized: String.LocalizationValue(field.kind.rawValue))
             let readOnlySuffix = field.isReadOnly ? String(localized: " • Read-Only") : ""
             Text("Page \(field.pageIndex + 1) • \(kindLabel)\(readOnlySuffix)")
-                .font(.caption2)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
         }
     }

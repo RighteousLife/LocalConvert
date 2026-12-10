@@ -87,12 +87,12 @@ struct PDFRedactionView: View {
                     }
                 }
 
-                Divider()
+                AppDivider()
 
                 ViewThatFits(in: .horizontal) {
                     HStack {
                         Label("Permanent content removal writes to a new file and verifies zero residual matches.", systemImage: "shield.lefthalf.filled")
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                         Spacer()
                         Button {
@@ -108,7 +108,7 @@ struct PDFRedactionView: View {
                     }
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                         Label("Permanent content removal writes to a new file and verifies zero residual matches.", systemImage: "shield.lefthalf.filled")
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                         HStack {
                             Spacer()
@@ -146,14 +146,14 @@ struct PDFRedactionView: View {
                     redactionPageStepper
                     Spacer()
                     Text("Drag on page to draw redaction box")
-                        .font(.caption2)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                 }
 
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
                     redactionPageStepper
                     Text("Drag on page to draw redaction box")
-                        .font(.caption2)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -266,8 +266,7 @@ struct PDFRedactionView: View {
             .disabled(currentPageIndex <= 0)
 
             Text("Page \(currentPageIndex + 1) of \(max(1, totalPages))")
-                .font(.caption)
-                .monospacedDigit()
+                .font(AppTheme.Typography.monoCaption)
 
             Button {
                 if currentPageIndex + 1 < totalPages { currentPageIndex += 1; loadCurrentPage() }
@@ -313,7 +312,7 @@ struct PDFRedactionView: View {
                                             }
                                         } label: {
                                             Image(systemName: "xmark.circle.fill")
-                                                .font(.caption2)
+                                                .font(AppTheme.Typography.rowSubtitle)
                                         }
                                         .buttonStyle(.plain)
                                     }
@@ -381,7 +380,7 @@ struct PDFRedactionView: View {
             }
 
             Text("Preview shows highlighted regions only; permanent sanitization scrubs pixels, text streams, bookmarks, metadata, and matching widget values into a new PDF.")
-                .font(.caption2)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
 
             AppCard(title: "Pending Redactions (\(totalPendingRegionsCount))", icon: "rectangle.dashed") {

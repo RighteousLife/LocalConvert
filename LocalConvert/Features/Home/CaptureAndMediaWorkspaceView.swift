@@ -16,7 +16,7 @@ struct CaptureAndMediaWorkspaceView: View {
     var body: some View {
         VStack(spacing: 0) {
             headerBar
-            Divider()
+            AppDivider()
 
             ScrollView {
                 LazyVGrid(columns: columns, alignment: .leading, spacing: AppTheme.Spacing.md) {
@@ -44,7 +44,7 @@ struct CaptureAndMediaWorkspaceView: View {
     private var headerBar: some View {
         HStack(spacing: AppTheme.Spacing.md) {
             Image(systemName: "camera.viewfinder")
-                .font(.system(size: 16, weight: .semibold))
+                .font(AppTheme.Typography.sectionHeader)
                 .foregroundStyle(AppTheme.Colors.accent)
                 .frame(width: 28, height: 28)
                 .background(AppTheme.Colors.accentTint, in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
@@ -52,7 +52,7 @@ struct CaptureAndMediaWorkspaceView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Capture & Media")
-                    .font(AppTheme.Typography.sectionTitle)
+                    .font(AppTheme.Typography.pageTitle)
                     .lineLimit(1)
 
                 Text("Open Media Viewer, capture screen to markup or OCR, or record a voice memo — 100% offline.")
@@ -65,7 +65,7 @@ struct CaptureAndMediaWorkspaceView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -92,7 +92,7 @@ struct CaptureAndMediaWorkspaceView: View {
         }
         .overlay {
             if isDropTargeted {
-                RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
                     .strokeBorder(AppTheme.Colors.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
             }
         }
@@ -203,7 +203,7 @@ struct CaptureAndMediaWorkspaceView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
             HStack(spacing: AppTheme.Spacing.sm) {
                 Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(AppTheme.Typography.sectionHeader)
                     .foregroundStyle(iconTint)
                     .frame(width: 24, height: 24)
                     .background(iconTint.opacity(0.14), in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
@@ -224,10 +224,10 @@ struct CaptureAndMediaWorkspaceView: View {
             footer()
         }
         .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
-        .padding(AppTheme.Spacing.md)
-        .background(AppTheme.Colors.cardBackground, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+        .padding(AppTheme.Spacing.cardInnerPadding)
+        .background(AppTheme.Colors.cardBackground, in: RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius, style: .continuous)
                 .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
         )
     }

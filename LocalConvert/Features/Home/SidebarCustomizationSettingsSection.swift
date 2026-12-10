@@ -4,6 +4,8 @@ import SwiftUI
 /// customize studio sub-category visibility, reset to the default order, and reopen the onboarding welcome guide.
 struct SidebarCustomizationSettingsSection: View {
     @Binding var configuration: SidebarConfiguration
+    var sectionID: String? = nil
+    var isHighlighted: Bool = false
     var onReset: () -> Void
     var onShowWelcomeGuide: () -> Void
 
@@ -13,11 +15,15 @@ struct SidebarCustomizationSettingsSection: View {
     init(
         configuration: Binding<SidebarConfiguration>,
         initialExpandedTabs: Set<AppNavigationTab> = [],
+        sectionID: String? = nil,
+        isHighlighted: Bool = false,
         onReset: @escaping () -> Void = {},
         onShowWelcomeGuide: @escaping () -> Void = {}
     ) {
         self._configuration = configuration
         self._expandedTabs = State(initialValue: initialExpandedTabs)
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
         self.onReset = onReset
         self.onShowWelcomeGuide = onShowWelcomeGuide
     }
@@ -26,22 +32,35 @@ struct SidebarCustomizationSettingsSection: View {
         let snapshot = configuration
         let orderedTabs = snapshot.orderedTabs
 
-        Section("Sidebar & Navigation") {
+        SettingsSectionContainer(
+            title: "Sidebar & Navigation",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
             workspaceProfilesStrip(snapshot: snapshot)
 
             Text("Reorder sidebar destinations or hide tools you rarely use. Hidden tools stay accessible via ⌘K Command Palette.")
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, AppTheme.Spacing.sm)
+                .padding(.bottom, AppTheme.Spacing.xs)
 
-            ForEach(Array(orderedTabs.enumerated()), id: \.element.id) { index, tab in
-                sidebarRowGroup(
-                    for: tab,
-                    at: index,
-                    totalCount: orderedTabs.count,
-                    snapshot: snapshot
-                )
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(orderedTabs.enumerated()), id: \.element.id) { index, tab in
+                    if index > 0 {
+                        SettingsRowDivider()
+                    }
+                    sidebarRowGroup(
+                        for: tab,
+                        at: index,
+                        totalCount: orderedTabs.count,
+                        snapshot: snapshot
+                    )
+                }
             }
+
+            SettingsRowDivider()
 
             HStack(spacing: AppTheme.Spacing.sm) {
                 footerButtons(snapshot: snapshot)
@@ -58,7 +77,7 @@ struct SidebarCustomizationSettingsSection: View {
 
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
             Text("Workspace Profiles")
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
 
             if availableWidth >= 560 {
@@ -107,7 +126,7 @@ struct SidebarCustomizationSettingsSection: View {
                     .foregroundStyle(isActive ? AppTheme.Colors.accent : .secondary)
 
                 Text(profile.localizedCompactTitle)
-                    .font(AppTheme.Typography.caption.weight(isActive ? .semibold : .medium))
+                    .font(AppTheme.Typography.rowSubtitle.weight(isActive ? .semibold : .medium))
                     .foregroundStyle(isActive ? AppTheme.Colors.accent : .primary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -209,7 +228,7 @@ struct SidebarCustomizationSettingsSection: View {
                 .frame(width: 18, alignment: .center)
 
             Text(tab.localizedTitle)
-                .font(AppTheme.Typography.body)
+                .font(AppTheme.Typography.rowTitle)
                 .lineLimit(1)
                 .truncationMode(.tail)
 
@@ -217,7 +236,7 @@ struct SidebarCustomizationSettingsSection: View {
                 let visibleCount = snapshot.visibleSubCategoryCount(for: tab)
                 let subTotalCount = SidebarConfiguration.totalSubCategoryCount(for: tab)
                 Text(verbatim: "\(visibleCount)/\(subTotalCount)")
-                    .font(AppTheme.Typography.badge.monospacedDigit())
+                    .font(AppTheme.Typography.badgeLabel)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
@@ -292,7 +311,7 @@ struct SidebarCustomizationSettingsSection: View {
                 .accessibilityIdentifier("settings.sidebar.moveDown.\(tab.rawValue)")
             }
         }
-        .frame(minHeight: 36)
+        .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
     }
 
     @ViewBuilder
@@ -336,7 +355,7 @@ private struct SubCategoryTrayView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
             HStack(spacing: AppTheme.Spacing.sm) {
                 Text("\(visibleCount) of \(totalCount) tools visible")
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -428,7 +447,7 @@ private struct SubCategoryTrayView: View {
                 .frame(width: 16, alignment: .center)
 
             Text(subCategory.localizedTitle)
-                .font(AppTheme.Typography.subheadline)
+                .font(AppTheme.Typography.rowTitle)
                 .lineLimit(1)
                 .truncationMode(.tail)
 

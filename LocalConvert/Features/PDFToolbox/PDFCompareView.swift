@@ -113,7 +113,7 @@ struct PDFCompareView: View {
                                         .font(AppTheme.Typography.caption)
                                         .fontWeight(.semibold)
                                     Text(LocalizedStringKey(pd.status.rawValue))
-                                        .font(.caption2)
+                                        .font(AppTheme.Typography.rowSubtitle)
                                         .lineLimit(1)
                                 }
                                 .padding(.horizontal, AppTheme.Spacing.sm)
@@ -159,7 +159,7 @@ struct PDFCompareView: View {
                 ? "checkmark.circle.fill"
                 : "exclamationmark.triangle.fill"
         )
-        .font(AppTheme.Typography.subheadline)
+        .font(AppTheme.Typography.rowTitle)
         .foregroundStyle(
             report.modifiedPagesCount + report.addedPagesCount + report.removedPagesCount == 0
                 ? AppTheme.Colors.success
@@ -207,10 +207,9 @@ struct PDFCompareView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         if !diff.annotationChanges.isEmpty {
-                            Divider()
+                            AppDivider()
                             Text("Annotation Changes")
-                                .font(.caption2)
-                                .fontWeight(.semibold)
+                                .font(AppTheme.Typography.rowSubtitle.weight(.semibold))
                             ForEach(diff.annotationChanges, id: \.self) { item in
                                 Text(item)
                                     .font(.system(.caption2, design: .monospaced))
@@ -218,10 +217,9 @@ struct PDFCompareView: View {
                             }
                         }
                         if !diff.formFieldChanges.isEmpty {
-                            Divider()
+                            AppDivider()
                             Text("Form Field Changes")
-                                .font(.caption2)
-                                .fontWeight(.semibold)
+                                .font(AppTheme.Typography.rowSubtitle.weight(.semibold))
                             ForEach(diff.formFieldChanges, id: \.self) { item in
                                 Text(item)
                                     .font(.system(.caption2, design: .monospaced))
@@ -230,7 +228,7 @@ struct PDFCompareView: View {
                         }
                         if diff.leftImageCount != diff.rightImageCount {
                             Text("Embedded Image XObjects: \(diff.leftImageCount) → \(diff.rightImageCount)")
-                                .font(.caption2)
+                                .font(AppTheme.Typography.rowSubtitle)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -245,12 +243,11 @@ struct PDFCompareView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(title)
-                    .font(.caption)
-                    .fontWeight(.semibold)
+                    .font(AppTheme.Typography.rowSubtitle.weight(.semibold))
                 Spacer()
                 if let dims {
                     Text("\(Int(dims.width))×\(Int(dims.height))pt\(rot.map { $0 != 0 ? " \($0)°" : "" } ?? "")")
-                        .font(.caption2)
+                        .font(AppTheme.Typography.monoCaption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -266,7 +263,7 @@ struct PDFCompareView: View {
                     )
             } else {
                 Text("(No Page)")
-                    .font(.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.tertiary)
                     .frame(width: 140, height: 140)
                     .background(Color.secondary.opacity(0.06))

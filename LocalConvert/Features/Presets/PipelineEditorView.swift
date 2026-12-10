@@ -112,7 +112,7 @@ struct PipelinesWorkspaceView: View {
                 Section("My Pipelines") {
                     if custom.isEmpty {
                         Text("No custom pipelines yet")
-                            .font(.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(custom) { pipe in
@@ -167,14 +167,14 @@ struct PipelinesWorkspaceView: View {
     private func pipelineRow(_ pipe: AutomationPipeline) -> some View {
         HStack(spacing: AppTheme.Spacing.xs) {
             Image(systemName: "point.3.connected.trianglepath.dotted")
-                .font(.system(size: 13, weight: .medium))
+                .font(AppTheme.Typography.rowTitleMedium)
                 .foregroundStyle(AppTheme.Colors.accent)
                 .frame(width: 20)
 
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
                     Text(pipe.name)
-                        .font(.body)
+                        .font(AppTheme.Typography.rowTitle)
                         .lineLimit(1)
                     if pipe.isPinnedForQuickActions {
                         Image(systemName: "pin.fill")
@@ -183,7 +183,7 @@ struct PipelinesWorkspaceView: View {
                     }
                 }
                 Text("\(pipe.enabledSteps.count) step(s)")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
             }
         }
@@ -331,7 +331,7 @@ private struct PipelineDetailEditorView: View {
                             HStack(spacing: AppTheme.Spacing.sm) {
                                 ProgressView().controlSize(.small)
                                 Text(runningProgressText.isEmpty ? String(localized: "Running pipeline...") : runningProgressText)
-                                    .font(AppTheme.Typography.caption)
+                                    .font(AppTheme.Typography.rowSubtitle)
                                 Spacer(minLength: 0)
                                 Button("Cancel", action: onCancelRun)
                                     .buttonStyle(.bordered)
@@ -356,7 +356,7 @@ private struct PipelineDetailEditorView: View {
                         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
                             if draft.steps.isEmpty {
                                 Text("Add at least one step below to build this workflow.")
-                                    .font(AppTheme.Typography.caption)
+                                    .font(AppTheme.Typography.rowSubtitle)
                                     .foregroundStyle(.secondary)
                             } else {
                                 ForEach(Array(draft.steps.enumerated()), id: \.element.id) { index, _ in
@@ -417,7 +417,7 @@ private struct PipelineDetailEditorView: View {
             }
         }
         .padding(.horizontal, AppTheme.Spacing.xl)
-        .padding(.vertical, AppTheme.Spacing.sm + 2)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
         .background(AppTheme.Colors.subtleSurface)
     }
 
@@ -517,7 +517,7 @@ private struct PipelineDetailEditorView: View {
                     .foregroundStyle(AppTheme.Colors.accent)
 
                 Text("\(index + 1). \(String(localized: String.LocalizationValue(kind.rawValue)))")
-                    .font(AppTheme.Typography.subheadline.weight(.medium))
+                    .font(AppTheme.Typography.rowTitleMedium)
 
                 Spacer(minLength: 0)
 
@@ -562,14 +562,14 @@ private struct PipelineDetailEditorView: View {
         switch step.wrappedValue.kind {
         case .stripMetadata:
             Text("Removes EXIF, GPS location, camera hardware, and XMP/IPTC tags cleanly.")
-                .font(AppTheme.Typography.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
 
         case .resizeImage:
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     Text("Max Width (px):")
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                     TextField("1920", value: Binding(
                         get: { step.wrappedValue.maxWidth ?? 1920 },
                         set: { step.wrappedValue.maxWidth = max(16, $0) }
@@ -578,12 +578,12 @@ private struct PipelineDetailEditorView: View {
                     .frame(width: 80)
 
                     Toggle("Preserve Aspect Ratio", isOn: step.preserveAspectRatio)
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                 }
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                     HStack {
                         Text("Max Width (px):")
-                            .font(AppTheme.Typography.caption)
+                            .font(AppTheme.Typography.rowSubtitle)
                         TextField("1920", value: Binding(
                             get: { step.wrappedValue.maxWidth ?? 1920 },
                             set: { step.wrappedValue.maxWidth = max(16, $0) }
@@ -592,7 +592,7 @@ private struct PipelineDetailEditorView: View {
                         .frame(width: 80)
                     }
                     Toggle("Preserve Aspect Ratio", isOn: step.preserveAspectRatio)
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                 }
             }
 
@@ -605,7 +605,7 @@ private struct PipelineDetailEditorView: View {
                 }
                 .frame(maxWidth: 200)
                 Toggle("Crop to Subject", isOn: step.cropToSubjectBounds)
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
             }
 
         case .convertFormat:
@@ -662,14 +662,14 @@ private struct PipelineDetailEditorView: View {
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 64)
                     Text("MB")
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                 }
             }
 
         case .renameOutput:
             HStack(spacing: AppTheme.Spacing.sm) {
                 Text("Filename Template:")
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .fixedSize()
                 TextField("{name}_optimized", text: step.filenameTemplate)
                     .textFieldStyle(.roundedBorder)

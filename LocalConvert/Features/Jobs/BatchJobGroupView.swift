@@ -58,7 +58,7 @@ struct BatchJobGroupView: View {
     private var progress: Double { batch.progressFraction(manager: manager) }
     
     var body: some View {
-        AppCard(padding: AppTheme.Spacing.sm) {
+        AppCard {
             DisclosureGroup(isExpanded: $isExpanded) {
                 VStack(spacing: AppTheme.Spacing.xs) {
                     ForEach(batch.jobs) { job in
@@ -69,26 +69,26 @@ struct BatchJobGroupView: View {
             } label: {
                 HStack(spacing: AppTheme.Spacing.sm + 2) {
                     Image(systemName: "square.stack.3d.up.fill")
-                        .font(AppTheme.Typography.cardTitle)
+                        .font(AppTheme.Typography.rowTitleMedium)
                         .foregroundStyle(AppTheme.Colors.accent)
                     
                     Text("Batch — \(batch.totalCount) files")
-                        .font(AppTheme.Typography.cardTitle)
+                        .font(AppTheme.Typography.rowTitleMedium)
                     
                     HStack(spacing: AppTheme.Spacing.xs + 2) {
                         if completed > 0 {
                             Label("\(completed)", systemImage: "checkmark.circle.fill")
-                                .font(AppTheme.Typography.caption)
+                                .font(AppTheme.Typography.badgeLabel)
                                 .foregroundStyle(AppTheme.Colors.success)
                         }
                         if failed > 0 {
                             Label("\(failed)", systemImage: "exclamationmark.triangle.fill")
-                                .font(AppTheme.Typography.caption)
+                                .font(AppTheme.Typography.badgeLabel)
                                 .foregroundStyle(AppTheme.Colors.error)
                         }
                         if running > 0 {
                             Label("\(running)", systemImage: "arrow.triangle.2.circlepath")
-                                .font(AppTheme.Typography.caption)
+                                .font(AppTheme.Typography.badgeLabel)
                                 .foregroundStyle(AppTheme.Colors.accent)
                         }
                     }
@@ -97,9 +97,7 @@ struct BatchJobGroupView: View {
                     
                     if batch.isAllCompleted(manager: manager), let summary = manager.batchSummary(for: batch.id) {
                         Text(summary.displayString)
-                            .font(AppTheme.Typography.caption)
-                            .fontWeight(.medium)
-                            .monospacedDigit()
+                            .font(AppTheme.Typography.badgeLabel)
                             .foregroundStyle(summary.savedBytes > 0 ? AppTheme.Colors.success : .secondary)
                     } else {
                         ProgressView(value: progress, total: 1.0)
@@ -107,8 +105,7 @@ struct BatchJobGroupView: View {
                             .frame(width: 80)
                         
                         Text("\(Int(progress * 100))%")
-                            .font(AppTheme.Typography.monoCaption)
-                            .fontWeight(.medium)
+                            .font(AppTheme.Typography.badgeLabel)
                             .foregroundStyle(.secondary)
                     }
                 }

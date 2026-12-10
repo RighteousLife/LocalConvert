@@ -195,7 +195,7 @@ struct ImageColorPaletteExtractorCardView: View {
                                             .lineLimit(1)
 
                                         Text(sw.hsl)
-                                            .font(.caption2.monospaced())
+                                            .font(AppTheme.Typography.rowSubtitle.monospaced())
                                             .foregroundStyle(.tertiary)
                                             .lineLimit(1)
                                     }

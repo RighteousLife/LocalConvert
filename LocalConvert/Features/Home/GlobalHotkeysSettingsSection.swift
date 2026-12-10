@@ -3,6 +3,9 @@ import AppKit
 
 /// Settings section for configuring system-wide Carbon global hotkeys without Accessibility permissions.
 struct GlobalHotkeysSettingsSection: View {
+    let sectionID: String?
+    let isHighlighted: Bool
+
     @ObservedObject private var appSettings = AppSettings.shared
     @ObservedObject private var hotkeyManager = GlobalHotkeyManager.shared
 
@@ -12,21 +15,29 @@ struct GlobalHotkeysSettingsSection: View {
     @State private var validationMessage: String? = nil
     @State private var isErrorBanner: Bool = false
 
+    init(sectionID: String? = nil, isHighlighted: Bool = false) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
+
     var body: some View {
         let bindings = appSettings.globalHotkeyBindings
 
-        Section("Global Hotkeys") {
+        SettingsSectionContainer(
+            title: "Global Hotkeys",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                 Text("Trigger clipboard actions or toggle the Floating Drop Shelf from any app.")
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 VStack(spacing: 0) {
                     ForEach(Array(GlobalHotkeyAction.allCases.enumerated()), id: \.element.id) { index, action in
                         if index > 0 {
-                            Divider()
-                                .overlay(AppTheme.Colors.divider)
+                            SettingsRowDivider()
                         }
                         hotkeyRow(for: action, binding: bindings[action])
                     }
@@ -52,7 +63,7 @@ struct GlobalHotkeysSettingsSection: View {
                 }
 
                 Text("System-wide hotkeys work via Carbon without Accessibility permissions.")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -71,7 +82,7 @@ struct GlobalHotkeysSettingsSection: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: AppTheme.Spacing.md) {
                 Text(action.localizedTitle)
-                    .font(AppTheme.Typography.subheadline)
+                    .font(AppTheme.Typography.rowTitle)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -82,7 +93,7 @@ struct GlobalHotkeysSettingsSection: View {
 
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 Text(action.localizedTitle)
-                    .font(AppTheme.Typography.subheadline)
+                    .font(AppTheme.Typography.rowTitle)
                     .fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: AppTheme.Spacing.xs) {
@@ -91,7 +102,7 @@ struct GlobalHotkeysSettingsSection: View {
                 }
             }
         }
-        .padding(.vertical, AppTheme.Spacing.xs + 2)
+        .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
     }
 
     @ViewBuilder

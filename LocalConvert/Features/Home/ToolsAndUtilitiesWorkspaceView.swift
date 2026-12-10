@@ -83,7 +83,7 @@ struct ToolsAndUtilitiesWorkspaceView: View {
     var body: some View {
         VStack(spacing: 0) {
             toolSwitchBar
-            Divider()
+            AppDivider()
 
             Group {
                 switch activeTool {

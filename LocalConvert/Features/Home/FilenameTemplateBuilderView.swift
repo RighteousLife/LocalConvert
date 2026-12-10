@@ -32,8 +32,8 @@ struct FilenameTemplateBuilderView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
             HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
-                Text("Filename Template")
-                    .font(AppTheme.Typography.cardTitle)
+                Text("Template Pattern")
+                    .font(AppTheme.Typography.rowTitle)
                     .lineLimit(1)
 
                 Spacer(minLength: AppTheme.Spacing.xs)
@@ -59,7 +59,7 @@ struct FilenameTemplateBuilderView: View {
 
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 Text("Insert Token")
-                    .font(AppTheme.Typography.caption.weight(.medium))
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
 
                 let allTokens = FilenameTemplateToken.allCases
@@ -97,7 +97,7 @@ struct FilenameTemplateBuilderView: View {
                         .foregroundStyle(AppTheme.Colors.accent)
 
                     Text("Live Preview")
-                        .font(AppTheme.Typography.caption.weight(.medium))
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
 
@@ -122,16 +122,16 @@ struct FilenameTemplateBuilderView: View {
                     .accessibilityLabel("Live filename preview: \(livePreviewFilename)")
                     .accessibilityIdentifier("settings.filenameTemplate.preview")
             }
-            .padding(AppTheme.Spacing.md)
+            .padding(AppTheme.Spacing.cardInnerPadding)
             .background(AppTheme.Colors.elevatedSurface)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
             .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.lg)
-                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
+                    .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
             )
 
             Text("Path separators (/ and :) are sanitized automatically and filenames are clamped to 240 UTF-8 bytes.")
-                .font(.caption2)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

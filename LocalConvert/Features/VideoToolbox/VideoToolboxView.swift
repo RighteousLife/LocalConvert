@@ -171,8 +171,7 @@ struct VideoToolboxView: View {
 
                 if let primary = store.primaryVideoURL {
                     Text(primary.lastPathComponent)
-                        .font(AppTheme.Typography.subheadline)
-                        .fontWeight(.medium)
+                        .font(AppTheme.Typography.rowTitleMedium)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 } else {
@@ -255,8 +254,7 @@ struct VideoToolboxView: View {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(AppTheme.Colors.success)
                     Text("\(result.summary) (\(sizeText))")
-                        .font(AppTheme.Typography.subheadline)
-                        .fontWeight(.medium)
+                        .font(AppTheme.Typography.rowTitleMedium)
                         .lineLimit(2)
                     Spacer(minLength: 0)
                 }

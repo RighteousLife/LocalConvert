@@ -69351,6 +69351,38 @@
           }
         }
       }
+    },
+    "Appearance & Behavior": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance & Behavior"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünüm ve Davranış"
+          }
+        }
+      }
+    },
+    "Template Pattern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Template Pattern"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şablon Deseni"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

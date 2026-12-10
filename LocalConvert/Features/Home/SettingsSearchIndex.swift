@@ -78,7 +78,8 @@ enum SettingsSearchIndex {
             subtitleKey: "Appearance Theme",
             systemImage: "gearshape",
             keywords: [
-                "general", "genel", "appearance", "tema", "theme", "dark", "light",
+                "general", "genel", "appearance", "appearance & behavior", "behavior",
+                "görünüm ve davranış", "davranış", "tema", "theme", "dark", "light",
                 "dock", "menu bar", "visibility", "drop shelf", "bırakma rafı",
                 "audio", "ses", "window", "pencere"
             ]
@@ -91,7 +92,8 @@ enum SettingsSearchIndex {
             subtitleKey: "General",
             systemImage: "paintbrush",
             keywords: [
-                "appearance", "theme", "tema", "görünüm", "dark mode", "light mode",
+                "appearance", "appearance & behavior", "behavior", "görünüm ve davranış",
+                "davranış", "theme", "tema", "görünüm", "dark mode", "light mode",
                 "system", "koyu", "açık"
             ]
         ),

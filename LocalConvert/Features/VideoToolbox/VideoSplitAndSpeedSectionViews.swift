@@ -121,7 +121,7 @@ struct VideoSplitSectionView: View {
                     }
 
                     Toggle("Frame-accurate re-encode (slower)", isOn: $frameAccurateReencode)
-                        .font(AppTheme.Typography.subheadline)
+                        .font(AppTheme.Typography.rowTitle)
                         .accessibilityIdentifier("videoToolbox.split.reencode")
 
                     Text(
@@ -257,7 +257,7 @@ struct VideoSpeedSectionView: View {
                     }
 
                     Toggle("Mute audio track", isOn: $muteAudio)
-                        .font(AppTheme.Typography.subheadline)
+                        .font(AppTheme.Typography.rowTitle)
                         .accessibilityIdentifier("videoToolbox.speed.mute")
 
                     if let estimatedDurationMessage {

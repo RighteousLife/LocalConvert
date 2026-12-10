@@ -157,14 +157,14 @@ struct DuplicateFinderSheetView: View {
                     .fill(AppTheme.Colors.accentTint)
                     .frame(width: 32, height: 32)
                 Image(systemName: "doc.on.doc")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(AppTheme.Typography.sectionHeader)
                     .foregroundStyle(AppTheme.Colors.accent)
             }
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Duplicate File Finder")
-                    .font(AppTheme.Typography.sectionTitle)
+                    .font(AppTheme.Typography.pageTitle)
                     .lineLimit(1)
 
                 Text("Find exact byte-identical files using SHA-256 and move duplicates safely to Trash")
@@ -186,7 +186,7 @@ struct DuplicateFinderSheetView: View {
             }
         }
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.md)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
     }
 
     // MARK: - Controls Bar
@@ -307,7 +307,7 @@ struct DuplicateFinderSheetView: View {
                 ProgressView()
                     .controlSize(.large)
                 Text("Scanning files and computing SHA-256 hashes...")
-                    .font(AppTheme.Typography.subheadline)
+                    .font(AppTheme.Typography.rowTitle)
                     .foregroundStyle(.secondary)
                 if let progress = scanProgress, progress.candidateFilesToHash > 0 {
                     Text(String(localized: "Hashed \(progress.hashedFiles) of \(progress.candidateFilesToHash) candidate files"))
@@ -399,7 +399,7 @@ struct DuplicateFinderSheetView: View {
         let reclaimText = ByteCountFormatter.string(fromByteCount: group.reclaimableBytes, countStyle: .file)
         let shortHash = String(group.sha256Hex.prefix(12))
 
-        return AppCard(padding: AppTheme.Spacing.sm) {
+        return AppCard {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     AppStatusBadge(
@@ -457,7 +457,7 @@ struct DuplicateFinderSheetView: View {
                     .truncationMode(.middle)
 
                 Text(entry.url.deletingLastPathComponent().path)
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
                     .truncationMode(.head)
@@ -472,7 +472,7 @@ struct DuplicateFinderSheetView: View {
             }
 
             Text(entry.modificationDate, style: .date)
-                .font(.caption2)
+                .font(AppTheme.Typography.monoCaption)
                 .foregroundStyle(.secondary)
 
             Button {

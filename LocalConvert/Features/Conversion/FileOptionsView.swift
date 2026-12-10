@@ -43,9 +43,9 @@ struct FileOptionsView: View {
             HStack {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
                     Text("Conversion Options")
-                        .font(AppTheme.Typography.sectionTitle)
+                        .font(AppTheme.Typography.sectionHeader)
                     Text(fileName)
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -53,7 +53,7 @@ struct FileOptionsView: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, AppTheme.Spacing.xl)
-            .padding(.vertical, AppTheme.Spacing.md + 2)
+            .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
             
             AppDivider()
             
@@ -76,8 +76,7 @@ struct FileOptionsView: View {
                         if inputFormat?.category == .video {
                             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
                                 Text("Video Trim")
-                                    .font(AppTheme.Typography.subheadline)
-                                    .fontWeight(.medium)
+                                    .font(AppTheme.Typography.rowTitleMedium)
 
                                 if let trim = options.videoTrim {
                                     Text("\(trim.displaySummary) · \(trim.mode.shortLabel)")
@@ -85,7 +84,7 @@ struct FileOptionsView: View {
                                         .foregroundStyle(AppTheme.Colors.accent)
                                 } else {
                                     Text("Full video duration (no trim active)")
-                                        .font(.caption2)
+                                        .font(AppTheme.Typography.rowSubtitle)
                                         .foregroundStyle(.secondary)
                                 }
 
@@ -133,8 +132,7 @@ struct FileOptionsView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
             HStack {
                 Text("Quick Target File Size")
-                    .font(AppTheme.Typography.subheadline)
-                    .fontWeight(.medium)
+                    .font(AppTheme.Typography.rowTitleMedium)
                 Spacer()
                 if let activeBytes = options.effectiveTargetFileSizeBytes {
                     Text(ByteCountFormatter.string(fromByteCount: activeBytes, countStyle: .file))
@@ -151,7 +149,7 @@ struct FileOptionsView: View {
                         }
                     }
                     .buttonStyle(.borderless)
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                 }
             }
@@ -174,7 +172,7 @@ struct FileOptionsView: View {
             if let sizeBytes = fileSizeBytes, sizeBytes > 0 {
                 HStack(spacing: AppTheme.Spacing.xs) {
                     Text("By %:")
-                        .font(.caption2)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                     ForEach(TargetSizePercentagePreset.allCases) { pct in
                         if let targetBytes = TargetSizeCompressionCoordinator.targetBytes(
@@ -203,7 +201,7 @@ struct FileOptionsView: View {
                     .accessibilityIdentifier("fileoptions.targetSize.customInput")
 
                 Text("MB")
-                    .font(.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
 
                 Button("Apply") {
@@ -226,7 +224,7 @@ struct FileOptionsView: View {
                 fileSizeBytes: fileSizeBytes
             )
             Text(guidance.shareTip.map { "\(guidance.headline): \($0)" } ?? guidance.detail)
-                .font(.caption2)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -261,11 +259,10 @@ struct FileOptionsView: View {
     private func descriptorRow(for descriptor: ConversionOptionDescriptor) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
             Text(descriptor.title)
-                .font(AppTheme.Typography.subheadline)
-                .fontWeight(.medium)
+                .font(AppTheme.Typography.rowTitleMedium)
 
             Text(descriptor.description)
-                .font(.caption2)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
 
             renderControl(for: descriptor)
@@ -330,7 +327,7 @@ struct FileOptionsView: View {
                             .font(.caption2)
                             .foregroundStyle(AppTheme.Colors.info)
                         Text(notice)
-                            .font(.caption2)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }

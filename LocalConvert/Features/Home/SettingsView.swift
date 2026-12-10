@@ -69,7 +69,7 @@ struct SettingsView: View {
     @State private var searchQuery: String
     @State private var pendingScrollSectionID: SettingsSectionID? = nil
     @State private var highlightedSectionID: SettingsSectionID? = nil
-    @State private var headerWidth: CGFloat = 640
+    @State private var headerWidth: CGFloat = 580
     @State private var showingLicensesSheet = false
     @State private var showingFormatsSheet = false
 
@@ -158,25 +158,25 @@ struct SettingsView: View {
     @ViewBuilder
     private var pinnedHeaderBar: some View {
         Group {
-            if headerWidth >= 740 {
+            if headerWidth >= 752 {
                 HStack(spacing: AppTheme.Spacing.md) {
-                    tabSegmentedPicker
-                    Spacer(minLength: 0)
+                    tabSegmentedPicker(controlSize: .regular)
+                    Spacer(minLength: AppTheme.Spacing.md)
                     settingsSearchField
                         .frame(width: 210)
                 }
-                .frame(maxWidth: .infinity)
             } else {
-                VStack(spacing: AppTheme.Spacing.xs + 2) {
-                    tabSegmentedPicker
+                VStack(spacing: 10) {
+                    tabSegmentedPicker(controlSize: headerWidth >= 620 ? .regular : .small)
                     settingsSearchField
                         .frame(maxWidth: 420)
                 }
-                .frame(maxWidth: .infinity)
             }
         }
+        .frame(maxWidth: AppTheme.Layout.contentColumnMaxWidth)
         .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.sm + 2)
+        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
+        .frame(maxWidth: .infinity)
         .background(AppTheme.Colors.subtleSurface)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
             if abs(headerWidth - newWidth) > 1 {
@@ -185,7 +185,7 @@ struct SettingsView: View {
         }
     }
 
-    private var tabSegmentedPicker: some View {
+    private func tabSegmentedPicker(controlSize: ControlSize) -> some View {
         Picker("Settings", selection: selectedTabBinding) {
             ForEach(SettingsTabSelection.allCases) { tab in
                 Text(tab.localizedTitle(locale: locale))
@@ -195,7 +195,7 @@ struct SettingsView: View {
         }
         .labelsHidden()
         .pickerStyle(.segmented)
-        .controlSize(.small)
+        .controlSize(controlSize)
         .accessibilityIdentifier("settings.tabPicker")
     }
 
@@ -332,12 +332,16 @@ struct SettingsView: View {
     @ViewBuilder
     private func settingsTabForm(for tab: SettingsTabSelection) -> some View {
         ScrollViewReader { proxy in
-            Form {
-                tabFormContent(for: tab)
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.sectionSpacing) {
+                    tabFormContent(for: tab)
+                }
+                .frame(maxWidth: AppTheme.Layout.contentColumnMaxWidth, alignment: .leading)
+                .padding(.top, AppTheme.Spacing.scrollContentTopPadding)
+                .padding(.bottom, AppTheme.Spacing.xxl)
+                .padding(.horizontal, AppTheme.Spacing.lg)
+                .frame(maxWidth: .infinity, alignment: .top)
             }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .frame(minWidth: 420, maxWidth: 780, maxHeight: .infinity, alignment: .topLeading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .onAppear {
                 scrollIfNeeded(for: tab, proxy: proxy)
@@ -355,82 +359,92 @@ struct SettingsView: View {
     private func tabFormContent(for tab: SettingsTabSelection) -> some View {
         switch tab {
         case .general:
-            settingsSection(.general) {
-                GeneralSettingsSection()
-            }
-            settingsSection(.sidebar) {
-                SidebarSettingsContainer()
-            }
-            settingsSection(.updates) {
-                UpdatesSettingsSection()
-            }
-            settingsSection(.about) {
-                AboutSettingsSection(
-                    showingLicensesSheet: $showingLicensesSheet,
-                    showingFormatsSheet: $showingFormatsSheet
-                )
-            }
+            GeneralSettingsSection(
+                sectionID: SettingsSectionID.general.rawValue,
+                isHighlighted: highlightedSectionID == .general
+            )
+            SidebarSettingsContainer(
+                sectionID: SettingsSectionID.sidebar.rawValue,
+                isHighlighted: highlightedSectionID == .sidebar
+            )
+            UpdatesSettingsSection(
+                sectionID: SettingsSectionID.updates.rawValue,
+                isHighlighted: highlightedSectionID == .updates
+            )
+            AboutSettingsSection(
+                showingLicensesSheet: $showingLicensesSheet,
+                showingFormatsSheet: $showingFormatsSheet,
+                sectionID: SettingsSectionID.about.rawValue,
+                isHighlighted: highlightedSectionID == .about
+            )
 
         case .output:
-            settingsSection(.outputFiles) {
-                OutputFilesSettingsSection()
+            OutputFilesSettingsSection(
+                sectionID: SettingsSectionID.outputFiles.rawValue,
+                isHighlighted: highlightedSectionID == .outputFiles
+            )
+            SettingsSectionContainer(
+                title: "Output Filename Template",
+                sectionID: SettingsSectionID.filenameTemplate.rawValue,
+                isHighlighted: highlightedSectionID == .filenameTemplate
+            ) {
+                FilenameTemplateBuilderView()
             }
-            settingsSection(.filenameTemplate) {
-                Section("Output Filename Template") {
-                    FilenameTemplateBuilderView()
-                }
-            }
-            settingsSection(.conversionDefaults) {
-                ConversionDefaultsSettingsSection()
-            }
-            settingsSection(.officeConversion) {
-                OfficeConversionSettingsSection()
-            }
+            ConversionDefaultsSettingsSection(
+                sectionID: SettingsSectionID.conversionDefaults.rawValue,
+                isHighlighted: highlightedSectionID == .conversionDefaults
+            )
+            OfficeConversionSettingsSection(
+                sectionID: SettingsSectionID.officeConversion.rawValue,
+                isHighlighted: highlightedSectionID == .officeConversion
+            )
 
         case .automation:
-            settingsSection(.notifications) {
-                NotificationsSettingsSection()
-            }
-            settingsSection(.jobsHistory) {
-                JobsHistorySettingsSection()
-            }
-            settingsSection(.appleShortcuts) {
-                AppleShortcutsSettingsSection()
-            }
+            NotificationsSettingsSection(
+                sectionID: SettingsSectionID.notifications.rawValue,
+                isHighlighted: highlightedSectionID == .notifications
+            )
+            JobsHistorySettingsSection(
+                sectionID: SettingsSectionID.jobsHistory.rawValue,
+                isHighlighted: highlightedSectionID == .jobsHistory
+            )
+            AppleShortcutsSettingsSection(
+                sectionID: SettingsSectionID.appleShortcuts.rawValue,
+                isHighlighted: highlightedSectionID == .appleShortcuts
+            )
 
         case .shortcuts:
-            settingsSection(.globalHotkeys) {
-                GlobalHotkeysSettingsSection()
-            }
-            KeyboardShortcutsSettingsSection(isHighlighted: highlightedSectionID == .keyboardShortcuts)
+            GlobalHotkeysSettingsSection(
+                sectionID: SettingsSectionID.globalHotkeys.rawValue,
+                isHighlighted: highlightedSectionID == .globalHotkeys
+            )
+            KeyboardShortcutsSettingsSection(
+                sectionID: SettingsSectionID.keyboardShortcuts.rawValue,
+                isHighlighted: highlightedSectionID == .keyboardShortcuts
+            )
 
         case .advanced:
-            settingsSection(.performance) {
-                PerformanceSettingsSection()
-            }
-            settingsSection(.undoEditingHistory) {
-                UndoEditingHistorySettingsSection()
-            }
-            settingsSection(.terminalCLI) {
-                TerminalCLISettingsSection()
-            }
-            settingsSection(.privacyDiagnostics) {
-                PrivacyDiagnosticsSettingsSection()
-            }
-            settingsSection(.resetDefaults) {
-                ResetDefaultsSettingsSection()
-            }
+            PerformanceSettingsSection(
+                sectionID: SettingsSectionID.performance.rawValue,
+                isHighlighted: highlightedSectionID == .performance
+            )
+            UndoEditingHistorySettingsSection(
+                sectionID: SettingsSectionID.undoEditingHistory.rawValue,
+                isHighlighted: highlightedSectionID == .undoEditingHistory
+            )
+            TerminalCLISettingsSection(
+                sectionID: SettingsSectionID.terminalCLI.rawValue,
+                isHighlighted: highlightedSectionID == .terminalCLI
+            )
+            PrivacyDiagnosticsSettingsSection(
+                sectionID: SettingsSectionID.privacyDiagnostics.rawValue,
+                isHighlighted: highlightedSectionID == .privacyDiagnostics
+            )
+            ResetDefaultsSettingsSection(
+                sectionID: SettingsSectionID.resetDefaults.rawValue,
+                isHighlighted: highlightedSectionID == .resetDefaults
+            )
         }
-    }
-
-    @ViewBuilder
-    private func settingsSection<Content: View>(
-        _ sectionID: SettingsSectionID,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        content()
-            .id(sectionID.rawValue)
-            .listRowBackground(highlightedSectionID == sectionID ? AppTheme.Colors.accentTint : nil)
     }
 
     private func selectSearchResult(_ entry: SettingsSearchEntry) {
@@ -478,6 +492,14 @@ struct SettingsView: View {
 // MARK: - Modular Settings Sections
 
 private struct GeneralSettingsSection: View {
+    let sectionID: String
+    let isHighlighted: Bool
+
+    init(sectionID: String, isHighlighted: Bool) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
+
     @AppStorage("settings.appearanceMode", store: AppStoragePaths.userDefaults)
     private var appearanceModeRaw: String = AppearanceMode.system.rawValue
 
@@ -511,13 +533,24 @@ private struct GeneralSettingsSection: View {
     }
 
     var body: some View {
-        Section("General") {
-            Picker("Appearance Theme", selection: appearanceModeBinding) {
-                ForEach(AppearanceMode.allCases, id: \.self) { mode in
-                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+        SettingsSectionContainer(
+            title: "Appearance & Behavior",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
+            SettingsLabeledRow("Appearance Theme") {
+                Picker("Appearance Theme", selection: appearanceModeBinding) {
+                    ForEach(AppearanceMode.allCases, id: \.self) { mode in
+                        Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+                    }
                 }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("Appearance Theme")
             }
-            .accessibilityLabel("Appearance Theme")
+
+            SettingsRowDivider()
 
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 ApplicationVisibilitySelector(selection: visibilityModeBinding)
@@ -534,10 +567,17 @@ private struct GeneralSettingsSection: View {
                 }
             }
 
-            Toggle("Keep app running when all windows are closed", isOn: $keepAppOpenAfterConversion)
-                .accessibilityLabel("Keep app running when windows closed")
+            SettingsRowDivider()
 
-            Toggle(
+            SettingsToggleRow(
+                "Keep app running when all windows are closed",
+                isOn: $keepAppOpenAfterConversion,
+                accessibilityLabel: String(localized: "Keep app running when windows closed")
+            )
+
+            SettingsRowDivider()
+
+            SettingsToggleRow(
                 "Show Floating Drop Shelf",
                 isOn: Binding(
                     get: { dropShelfEnabled },
@@ -548,13 +588,15 @@ private struct GeneralSettingsSection: View {
                             DropShelfPanelController.shared.syncVisibility(enabled: newValue, appState: appState)
                         }
                     }
-                )
+                ),
+                accessibilityIdentifier: "settings.dropShelf.enabled",
+                accessibilityLabel: String(localized: "Show Floating Drop Shelf"),
+                accessibilityHint: String(localized: "Shows an always-on-top drop shelf for pinned presets and automation pipelines")
             )
-            .accessibilityLabel("Show Floating Drop Shelf")
-            .accessibilityHint("Shows an always-on-top drop shelf for pinned presets and automation pipelines")
-            .accessibilityIdentifier("settings.dropShelf.enabled")
 
-            Toggle(
+            SettingsRowDivider()
+
+            SettingsToggleRow(
                 "Automatically pause other audio transport when playback starts",
                 isOn: Binding(
                     get: { audioAutoPauseArbitration },
@@ -562,16 +604,24 @@ private struct GeneralSettingsSection: View {
                         audioAutoPauseArbitration = $0
                         AppSettings.shared.audioAutoPauseArbitration = $0
                     }
-                )
+                ),
+                accessibilityIdentifier: "audioworkspace.settings.auto_pause_toggle",
+                accessibilityLabel: String(localized: "Automatically pause other audio transport when playback starts"),
+                accessibilityHint: String(localized: "Pauses the Audio Library Player when Audio Editor plays, and vice versa, without losing queue or edit state")
             )
-            .accessibilityLabel("Automatically pause other audio transport when playback starts")
-            .accessibilityHint("Pauses the Audio Library Player when Audio Editor plays, and vice versa, without losing queue or edit state")
-            .accessibilityIdentifier("audioworkspace.settings.auto_pause_toggle")
         }
     }
 }
 
 private struct SidebarSettingsContainer: View {
+    let sectionID: String
+    let isHighlighted: Bool
+
+    init(sectionID: String, isHighlighted: Bool) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
+
     @AppStorage("settings.hiddenSidebarTabIDsJSON", store: AppStoragePaths.userDefaults)
     private var hiddenSidebarTabIDsJSON: String = "[]"
 
@@ -610,6 +660,8 @@ private struct SidebarSettingsContainer: View {
     var body: some View {
         SidebarCustomizationSettingsSection(
             configuration: configurationBinding,
+            sectionID: sectionID,
+            isHighlighted: isHighlighted,
             onReset: {
                 let reset = SidebarConfiguration()
                 cachedConfiguration = reset
@@ -632,6 +684,14 @@ private struct SidebarSettingsContainer: View {
 }
 
 private struct OutputFilesSettingsSection: View {
+    let sectionID: String
+    let isHighlighted: Bool
+
+    init(sectionID: String, isHighlighted: Bool) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
+
     @AppStorage("settings.defaultOutputLocation", store: AppStoragePaths.userDefaults)
     private var defaultOutputLocationRaw: String = DefaultOutputLocation.sameFolder.rawValue
 
@@ -674,25 +734,34 @@ private struct OutputFilesSettingsSection: View {
     }
 
     var body: some View {
-        Section("Output & Files") {
-            Picker("Default Output Location", selection: defaultOutputLocationBinding) {
-                ForEach(DefaultOutputLocation.allCases, id: \.self) { loc in
-                    Text(LocalizedStringKey(loc.rawValue)).tag(loc)
+        SettingsSectionContainer(
+            title: "Output & Files",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
+            SettingsLabeledRow("Default Output Location") {
+                Picker("Default Output Location", selection: defaultOutputLocationBinding) {
+                    ForEach(DefaultOutputLocation.allCases, id: \.self) { loc in
+                        Text(LocalizedStringKey(loc.rawValue)).tag(loc)
+                    }
                 }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("Default Output Location")
             }
-            .accessibilityLabel("Default Output Location")
 
             if defaultOutputLocationBinding.wrappedValue == .custom {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(customOutputDirectoryPath.isEmpty ? String(localized: "No custom folder selected") : customOutputDirectoryPath)
-                            .font(.caption)
-                            .foregroundStyle(customOutputDirectoryPath.isEmpty ? .secondary : .primary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
+                SettingsRowDivider()
 
-                    Spacer()
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    Text(customOutputDirectoryPath.isEmpty ? String(localized: "No custom folder selected") : customOutputDirectoryPath)
+                        .font(AppTheme.Typography.rowSubtitle)
+                        .foregroundStyle(customOutputDirectoryPath.isEmpty ? .secondary : .primary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+
+                    Spacer(minLength: AppTheme.Spacing.sm)
 
                     Button("Choose Folder...") {
                         chooseCustomFolder()
@@ -702,23 +771,40 @@ private struct OutputFilesSettingsSection: View {
                     .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel("Choose custom output folder")
                 }
+                .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
             }
 
-            Picker("Existing File Name Collision", selection: existingFileHandlingBinding) {
-                ForEach(ExistingFileHandling.allCases, id: \.self) { handling in
-                    Text(LocalizedStringKey(handling.rawValue)).tag(handling)
+            SettingsRowDivider()
+
+            SettingsLabeledRow("Existing File Name Collision") {
+                Picker("Existing File Name Collision", selection: existingFileHandlingBinding) {
+                    ForEach(ExistingFileHandling.allCases, id: \.self) { handling in
+                        Text(LocalizedStringKey(handling.rawValue)).tag(handling)
+                    }
                 }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("Existing File Name Collision")
             }
-            .accessibilityLabel("Existing File Name Collision")
 
-            Picker("After Conversion Action", selection: afterConversionActionBinding) {
-                ForEach(AfterConversionAction.allCases, id: \.self) { action in
-                    Text(LocalizedStringKey(action.rawValue)).tag(action)
+            SettingsRowDivider()
+
+            SettingsLabeledRow("After Conversion Action") {
+                Picker("After Conversion Action", selection: afterConversionActionBinding) {
+                    ForEach(AfterConversionAction.allCases, id: \.self) { action in
+                        Text(LocalizedStringKey(action.rawValue)).tag(action)
+                    }
                 }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("After Conversion Action")
             }
-            .accessibilityLabel("After Conversion Action")
 
-            Toggle(
+            SettingsRowDivider()
+
+            SettingsToggleRow(
                 "Preserve folder structure when importing folders",
                 isOn: Binding(
                     get: { preserveFolderStructure },
@@ -727,9 +813,9 @@ private struct OutputFilesSettingsSection: View {
                         AppSettings.shared.preserveFolderStructure = newValue
                         AppState.shared?.preserveFolderStructure = newValue
                     }
-                )
+                ),
+                accessibilityIdentifier: "settings.output.preserveFolderStructure"
             )
-            .accessibilityIdentifier("settings.output.preserveFolderStructure")
         }
     }
 
@@ -753,6 +839,14 @@ private struct OutputFilesSettingsSection: View {
 }
 
 private struct NotificationsSettingsSection: View {
+    let sectionID: String
+    let isHighlighted: Bool
+
+    init(sectionID: String, isHighlighted: Bool) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
+
     @AppStorage("settings.showCompletionNotification", store: AppStoragePaths.userDefaults)
     private var showCompletionNotification: Bool = true
 
@@ -769,37 +863,72 @@ private struct NotificationsSettingsSection: View {
     private var playCompletionSound: Bool = false
 
     var body: some View {
-        Section("Notifications") {
-            Toggle("Show system notifications on completion", isOn: $showCompletionNotification)
-                .accessibilityLabel("Show system notifications on completion")
-                .onChange(of: showCompletionNotification) { _, newValue in
-                    if newValue {
-                        AppNotificationManager.shared.requestAuthorizationIfNeeded()
-                    }
+        SettingsSectionContainer(
+            title: "Notifications",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
+            SettingsToggleRow(
+                "Show system notifications on completion",
+                isOn: $showCompletionNotification,
+                accessibilityLabel: String(localized: "Show system notifications on completion")
+            )
+            .onChange(of: showCompletionNotification) { _, newValue in
+                if newValue {
+                    AppNotificationManager.shared.requestAuthorizationIfNeeded()
                 }
+            }
 
             if showCompletionNotification {
-                Toggle("Notify on single conversion success", isOn: $notifyOnConversionCompleted)
-                    .padding(.leading, 12)
-                    .accessibilityLabel("Notify on single conversion success")
+                SettingsRowDivider()
 
-                Toggle("Notify on conversion failure", isOn: $notifyOnConversionFailed)
-                    .padding(.leading, 12)
-                    .accessibilityLabel("Notify on conversion failure")
+                SettingsToggleRow(
+                    "Notify on single conversion success",
+                    isOn: $notifyOnConversionCompleted,
+                    accessibilityLabel: String(localized: "Notify on single conversion success")
+                )
+                .padding(.leading, 12)
 
-                Toggle("Notify on batch completion", isOn: $notifyOnBatchCompleted)
-                    .padding(.leading, 12)
-                    .accessibilityLabel("Notify on batch completion")
+                SettingsRowDivider()
 
-                Toggle("Play sound effect on completion", isOn: $playCompletionSound)
-                    .padding(.leading, 12)
-                    .accessibilityLabel("Play sound effect on completion")
+                SettingsToggleRow(
+                    "Notify on conversion failure",
+                    isOn: $notifyOnConversionFailed,
+                    accessibilityLabel: String(localized: "Notify on conversion failure")
+                )
+                .padding(.leading, 12)
+
+                SettingsRowDivider()
+
+                SettingsToggleRow(
+                    "Notify on batch completion",
+                    isOn: $notifyOnBatchCompleted,
+                    accessibilityLabel: String(localized: "Notify on batch completion")
+                )
+                .padding(.leading, 12)
+
+                SettingsRowDivider()
+
+                SettingsToggleRow(
+                    "Play sound effect on completion",
+                    isOn: $playCompletionSound,
+                    accessibilityLabel: String(localized: "Play sound effect on completion")
+                )
+                .padding(.leading, 12)
             }
         }
     }
 }
 
 private struct ConversionDefaultsSettingsSection: View {
+    let sectionID: String
+    let isHighlighted: Bool
+
+    init(sectionID: String, isHighlighted: Bool) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
+
     @AppStorage("settings.defaultImageQuality", store: AppStoragePaths.userDefaults)
     private var defaultImageQuality: Double = 0.90
 
@@ -813,46 +942,68 @@ private struct ConversionDefaultsSettingsSection: View {
     private var rememberLastUsedOptions: Bool = true
 
     var body: some View {
-        Section("Conversion Defaults") {
-            VStack(alignment: .leading, spacing: 6) {
-                let qualityPercent = Int((defaultImageQuality * 100).rounded())
-                LabeledContent("Default Image Quality") {
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Slider(value: $defaultImageQuality, in: 0.1...1.0, step: 0.05)
-                            .frame(minWidth: 140, maxWidth: 220)
-                            .accessibilityLabel("Default Image Quality")
-                            .accessibilityValue("\(qualityPercent) percent")
+        SettingsSectionContainer(
+            title: "Conversion Defaults",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
+            let qualityPercent = Int((defaultImageQuality * 100).rounded())
+            SettingsLabeledRow(
+                "Default Image Quality",
+                subtitle: "Applied when exporting JPEG, WebP, and lossy image formats."
+            ) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    Slider(value: $defaultImageQuality, in: 0.1...1.0, step: 0.05)
+                        .frame(minWidth: 140, maxWidth: 220)
+                        .accessibilityLabel("Default Image Quality")
+                        .accessibilityValue("\(qualityPercent) percent")
 
-                        Text("\(qualityPercent)%")
-                            .font(AppTheme.Typography.monoCaption)
-                            .foregroundStyle(.secondary)
-                            .frame(width: 40, alignment: .trailing)
-                    }
+                    Text("\(qualityPercent)%")
+                        .font(AppTheme.Typography.monoCaption)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 40, alignment: .trailing)
                 }
-
-                Text("Applied when exporting JPEG, WebP, and lossy image formats.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
             }
 
-            Toggle("Preserve metadata by default (GPS, EXIF, Camera info)", isOn: $preserveMetadataByDefault)
-                .accessibilityLabel("Preserve metadata by default")
+            SettingsRowDivider()
 
-            LabeledContent("Default PDF Rasterization DPI") {
+            SettingsToggleRow(
+                "Preserve metadata by default (GPS, EXIF, Camera info)",
+                isOn: $preserveMetadataByDefault,
+                accessibilityLabel: String(localized: "Preserve metadata by default")
+            )
+
+            SettingsRowDivider()
+
+            SettingsLabeledRow("Default PDF Rasterization DPI") {
                 TextField("DPI", value: $defaultPDFDPI, format: .number)
                     .textFieldStyle(.roundedBorder)
+                    .font(AppTheme.Typography.rowTitle)
                     .frame(width: 84)
                     .multilineTextAlignment(.trailing)
                     .accessibilityLabel("Default PDF Rasterization DPI")
             }
 
-            Toggle("Remember last used options for formats", isOn: $rememberLastUsedOptions)
-                .accessibilityLabel("Remember last used options for formats")
+            SettingsRowDivider()
+
+            SettingsToggleRow(
+                "Remember last used options for formats",
+                isOn: $rememberLastUsedOptions,
+                accessibilityLabel: String(localized: "Remember last used options for formats")
+            )
         }
     }
 }
 
 private struct PerformanceSettingsSection: View {
+    let sectionID: String
+    let isHighlighted: Bool
+
+    init(sectionID: String, isHighlighted: Bool) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
+
     @AppStorage("settings.concurrentConversions", store: AppStoragePaths.userDefaults)
     private var concurrentConversionsRaw: String = ConcurrentConversionLimit.automatic.rawValue
 
@@ -904,52 +1055,91 @@ private struct PerformanceSettingsSection: View {
     }
 
     var body: some View {
-        Section("Performance & Energy") {
-            Picker("Maximum Concurrent Conversions", selection: concurrentConversionsBinding) {
-                ForEach(ConcurrentConversionLimit.cachedAvailableCases, id: \.self) { limit in
-                    Text(LocalizedStringKey(limit.rawValue)).tag(limit)
+        SettingsSectionContainer(
+            title: "Performance & Energy",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
+            SettingsLabeledRow("Maximum Concurrent Conversions") {
+                Picker("Maximum Concurrent Conversions", selection: concurrentConversionsBinding) {
+                    ForEach(ConcurrentConversionLimit.cachedAvailableCases, id: \.self) { limit in
+                        Text(LocalizedStringKey(limit.rawValue)).tag(limit)
+                    }
                 }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("Maximum Concurrent Conversions")
+                .accessibilityIdentifier("settings.performance.maxWorkers")
             }
-            .accessibilityLabel("Maximum Concurrent Conversions")
-            .accessibilityIdentifier("settings.performance.maxWorkers")
 
-            Toggle("Reduce concurrency on Battery or Low Power Mode", isOn: reduceOnBatteryBinding)
-                .accessibilityLabel("Reduce concurrency on Battery or Low Power Mode")
-                .accessibilityIdentifier("settings.performance.batteryThrottle")
+            SettingsRowDivider()
+
+            SettingsToggleRow(
+                "Reduce concurrency on Battery or Low Power Mode",
+                isOn: reduceOnBatteryBinding,
+                accessibilityIdentifier: "settings.performance.batteryThrottle",
+                accessibilityLabel: String(localized: "Reduce concurrency on Battery or Low Power Mode")
+            )
 
             if reduceConcurrencyOnBatteryOrLowPower {
-                Picker("Battery Mode Worker Cap", selection: batteryMaxWorkersBinding) {
-                    Text("1 Worker").tag(1)
-                    Text("2 Workers").tag(2)
+                SettingsRowDivider()
+
+                SettingsLabeledRow("Battery Mode Worker Cap") {
+                    Picker("Battery Mode Worker Cap", selection: batteryMaxWorkersBinding) {
+                        Text("1 Worker").tag(1)
+                        Text("2 Workers").tag(2)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityLabel("Battery Mode Worker Cap")
+                    .accessibilityIdentifier("settings.performance.batteryWorkerCap")
                 }
                 .padding(.leading, 12)
-                .accessibilityLabel("Battery Mode Worker Cap")
-                .accessibilityIdentifier("settings.performance.batteryWorkerCap")
             }
 
-            Toggle("Prevent Mac from sleeping while converting", isOn: preventSleepBinding)
-                .accessibilityLabel("Prevent Mac from sleeping while converting")
-                .accessibilityIdentifier("settings.performance.preventSleep")
+            SettingsRowDivider()
 
-            Picker("On Batch Completion", selection: batchCompletionActionBinding) {
-                ForEach(BatchCompletionAction.allCases) { action in
-                    Text(LocalizedStringKey(action.rawValue)).tag(action)
+            SettingsToggleRow(
+                "Prevent Mac from sleeping while converting",
+                isOn: preventSleepBinding,
+                accessibilityIdentifier: "settings.performance.preventSleep",
+                accessibilityLabel: String(localized: "Prevent Mac from sleeping while converting")
+            )
+
+            SettingsRowDivider()
+
+            SettingsLabeledRow(
+                LocalizedStringKey("On Batch Completion"),
+                subtitle: batchCompletionActionBinding.wrappedValue == .putMacToSleep
+                    ? LocalizedStringKey("A 10-second cancellable countdown appears in Jobs before putting your Mac to sleep.")
+                    : nil
+            ) {
+                Picker("On Batch Completion", selection: batchCompletionActionBinding) {
+                    ForEach(BatchCompletionAction.allCases) { action in
+                        Text(LocalizedStringKey(action.rawValue)).tag(action)
+                    }
                 }
-            }
-            .accessibilityLabel("On Batch Completion")
-            .accessibilityIdentifier("settings.performance.batchCompletionAction")
-
-            if batchCompletionActionBinding.wrappedValue == .putMacToSleep {
-                Text("A 10-second cancellable countdown appears in Jobs before putting your Mac to sleep.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("On Batch Completion")
+                .accessibilityIdentifier("settings.performance.batchCompletionAction")
             }
         }
     }
 }
 
 private struct JobsHistorySettingsSection: View {
+    let sectionID: String
+    let isHighlighted: Bool
+
+    init(sectionID: String, isHighlighted: Bool) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
+
     @AppStorage("settings.jobsRetentionPolicy", store: AppStoragePaths.userDefaults)
     private var jobsRetentionPolicyRaw: String = JobsRetentionPolicy.twentyFourHours.rawValue
 
@@ -990,53 +1180,88 @@ private struct JobsHistorySettingsSection: View {
     }
 
     var body: some View {
-        Section("Jobs & History") {
-            Picker("Keep Completed Jobs", selection: jobsRetentionBinding) {
-                ForEach(JobsRetentionPolicy.allCases, id: \.self) { policy in
-                    Text(LocalizedStringKey(policy.rawValue)).tag(policy)
+        SettingsSectionContainer(
+            title: "Jobs & History",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
+            SettingsLabeledRow("Keep Completed Jobs") {
+                Picker("Keep Completed Jobs", selection: jobsRetentionBinding) {
+                    ForEach(JobsRetentionPolicy.allCases, id: \.self) { policy in
+                        Text(LocalizedStringKey(policy.rawValue)).tag(policy)
+                    }
                 }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("Keep Completed Jobs")
             }
-            .accessibilityLabel("Keep Completed Jobs")
 
-            Picker("Keep Failed Jobs", selection: failedJobsRetentionBinding) {
-                ForEach(FailedJobsRetentionPolicy.allCases, id: \.self) { policy in
-                    Text(LocalizedStringKey(policy.rawValue)).tag(policy)
+            SettingsRowDivider()
+
+            SettingsLabeledRow("Keep Failed Jobs") {
+                Picker("Keep Failed Jobs", selection: failedJobsRetentionBinding) {
+                    ForEach(FailedJobsRetentionPolicy.allCases, id: \.self) { policy in
+                        Text(LocalizedStringKey(policy.rawValue)).tag(policy)
+                    }
                 }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("Keep Failed Jobs")
             }
-            .accessibilityLabel("Keep Failed Jobs")
 
-            Toggle("Save conversion history", isOn: $saveConversionHistory)
-                .accessibilityLabel("Save conversion history")
+            SettingsRowDivider()
+
+            SettingsToggleRow(
+                "Save conversion history",
+                isOn: $saveConversionHistory,
+                accessibilityLabel: String(localized: "Save conversion history")
+            )
 
             if saveConversionHistory {
-                Picker("Auto-remove History Records", selection: historyAutoRemoveBinding) {
-                    ForEach(HistoryAutoRemoveDuration.allCases, id: \.self) { duration in
-                        Text(LocalizedStringKey(duration.rawValue)).tag(duration)
+                SettingsRowDivider()
+
+                SettingsLabeledRow("Auto-remove History Records") {
+                    Picker("Auto-remove History Records", selection: historyAutoRemoveBinding) {
+                        ForEach(HistoryAutoRemoveDuration.allCases, id: \.self) { duration in
+                            Text(LocalizedStringKey(duration.rawValue)).tag(duration)
+                        }
                     }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityLabel("Auto-remove History Records")
                 }
-                .accessibilityLabel("Auto-remove History Records")
 
                 if !historyManager.items.isEmpty {
-                    Button(role: .destructive) {
-                        if historyManager.items.count > 1 {
-                            showingClearHistoryAlert = true
-                        } else {
-                            historyManager.clearHistory()
+                    SettingsRowDivider()
+
+                    HStack {
+                        Button(role: .destructive) {
+                            if historyManager.items.count > 1 {
+                                showingClearHistoryAlert = true
+                            } else {
+                                historyManager.clearHistory()
+                            }
+                        } label: {
+                            Text("Clear Conversion History")
                         }
-                    } label: {
-                        Text("Clear Conversion History")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .accessibilityLabel("Clear Conversion History")
-                    .alert("Clear History", isPresented: $showingClearHistoryAlert) {
-                        Button("Cancel", role: .cancel) { }
-                        Button("Clear All", role: .destructive) {
-                            historyManager.clearHistory()
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .accessibilityLabel("Clear Conversion History")
+                        .alert("Clear History", isPresented: $showingClearHistoryAlert) {
+                            Button("Cancel", role: .cancel) { }
+                            Button("Clear All", role: .destructive) {
+                                historyManager.clearHistory()
+                            }
+                        } message: {
+                            Text("Remove all \(historyManager.items.count) conversion records from history?")
                         }
-                    } message: {
-                        Text("Remove all \(historyManager.items.count) conversion records from history?")
+
+                        Spacer(minLength: 0)
                     }
+                    .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
                 }
             }
         }
@@ -1044,16 +1269,25 @@ private struct JobsHistorySettingsSection: View {
 }
 
 private struct AppleShortcutsSettingsSection: View {
+    let sectionID: String
+    let isHighlighted: Bool
+
     var body: some View {
-        Section("Apple Shortcuts") {
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+        SettingsSectionContainer(
+            title: "Apple Shortcuts",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
                 Text("Available Native Actions")
-                    .font(AppTheme.Typography.subheadline.weight(.medium))
+                    .font(AppTheme.Typography.rowTitle)
                 Text("Convert File, Reduce File Size, Compress PDF, Remove Image Background, Run Automation Pipeline, Run Saved Preset, and Generate Subtitles Offline.")
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            SettingsRowDivider()
 
             HStack {
                 Button {
@@ -1072,11 +1306,20 @@ private struct AppleShortcutsSettingsSection: View {
 
                 Spacer(minLength: 0)
             }
+            .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
         }
     }
 }
 
 private struct UndoEditingHistorySettingsSection: View {
+    let sectionID: String
+    let isHighlighted: Bool
+
+    init(sectionID: String, isHighlighted: Bool) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
+
     @AppStorage("settings.editingHistoryMaxEntries", store: AppStoragePaths.userDefaults)
     private var editingHistoryMaxEntriesRaw: Int = EditingHistoryLimitDefaults.defaultMaxEntries
 
@@ -1123,54 +1366,76 @@ private struct UndoEditingHistorySettingsSection: View {
     }
 
     var body: some View {
-        Section("Undo & Editing History") {
-            Picker("Maximum Editing History Entries", selection: maxEntriesBinding) {
-                ForEach(entryOptions, id: \.self) { count in
-                    Text(count == EditingHistoryLimitDefaults.defaultMaxEntries
-                        ? String(localized: "\(count) entries (Default)")
-                        : String(localized: "\(count) entries"))
-                        .tag(count)
-                }
-            }
-            .accessibilityLabel("Maximum Editing History Entries")
-
-            Picker("Recovery Artifact Storage Limit", selection: storageLimitBinding) {
-                ForEach(storageOptions, id: \.self) { mb in
-                    Text(Self.formattedStorageLabel(mb: mb))
-                        .tag(mb)
-                }
-            }
-            .accessibilityLabel("Recovery Artifact Storage Limit")
-
-            HStack(spacing: AppTheme.Spacing.sm) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Recovery Storage Usage")
-                        .font(AppTheme.Typography.body)
-                    let usageFormatted = Self.cachedByteFormatter.string(fromByteCount: recoveryUsageBytes)
-                    let limitFormatted = Self.formattedStorageLabel(mb: storageLimitBinding.wrappedValue)
-                    Text("\(usageFormatted) of \(limitFormatted)")
-                        .font(AppTheme.Typography.monoCaption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-
-                Button("Prune Unused Recovery Data") {
-                    Task {
-                        await undoCoordinator.pruneUnusedRecoveryArtifacts()
-                        recoveryUsageBytes = await undoCoordinator.currentRecoveryUsageBytes()
+        SettingsSectionContainer(
+            title: "Undo & Editing History",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
+            SettingsLabeledRow("Maximum Editing History Entries") {
+                Picker("Maximum Editing History Entries", selection: maxEntriesBinding) {
+                    ForEach(entryOptions, id: \.self) { count in
+                        Text(count == EditingHistoryLimitDefaults.defaultMaxEntries
+                            ? String(localized: "\(count) entries (Default)")
+                            : String(localized: "\(count) entries"))
+                            .tag(count)
                     }
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .labelsHidden()
+                .pickerStyle(.menu)
                 .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Prune Unused Recovery Data")
-                .accessibilityHint("Removes orphaned or archived recovery files while protecting active undo and redo entries.")
+                .accessibilityLabel("Maximum Editing History Entries")
             }
 
-            Text("Active undo and redo operations remain protected from automatic cleanup until replaced or evicted.")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+            SettingsRowDivider()
+
+            SettingsLabeledRow("Recovery Artifact Storage Limit") {
+                Picker("Recovery Artifact Storage Limit", selection: storageLimitBinding) {
+                    ForEach(storageOptions, id: \.self) { mb in
+                        Text(Self.formattedStorageLabel(mb: mb))
+                            .tag(mb)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("Recovery Artifact Storage Limit")
+            }
+
+            SettingsRowDivider()
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                        Text("Recovery Storage Usage")
+                            .font(AppTheme.Typography.rowTitle)
+                        let usageFormatted = Self.cachedByteFormatter.string(fromByteCount: recoveryUsageBytes)
+                        let limitFormatted = Self.formattedStorageLabel(mb: storageLimitBinding.wrappedValue)
+                        Text("\(usageFormatted) of \(limitFormatted)")
+                            .font(AppTheme.Typography.monoCaption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Spacer(minLength: AppTheme.Spacing.sm)
+
+                    Button("Prune Unused Recovery Data") {
+                        Task {
+                            await undoCoordinator.pruneUnusedRecoveryArtifacts()
+                            recoveryUsageBytes = await undoCoordinator.currentRecoveryUsageBytes()
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityLabel("Prune Unused Recovery Data")
+                    .accessibilityHint("Removes orphaned or archived recovery files while protecting active undo and redo entries.")
+                }
+                .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
+
+                Text("Active undo and redo operations remain protected from automatic cleanup until replaced or evicted.")
+                    .font(AppTheme.Typography.rowSubtitle)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .task {
             recoveryUsageBytes = await undoCoordinator.currentRecoveryUsageBytes()
@@ -1208,14 +1473,28 @@ private struct UndoEditingHistorySettingsSection: View {
 }
 
 private struct UpdatesSettingsSection: View {
+    let sectionID: String
+    let isHighlighted: Bool
+
+    init(sectionID: String, isHighlighted: Bool) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
+
     @ObservedObject private var updateService = UpdateCheckService.shared
 
     var body: some View {
-        Section("Software Updates") {
+        SettingsSectionContainer(
+            title: "Software Updates",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
             Text("LocalConvert never checks for updates automatically in the background. A single network request to GitHub Releases is made only when you click Check for Updates.")
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            SettingsRowDivider()
 
             HStack(spacing: AppTheme.Spacing.sm) {
                 Button {
@@ -1234,15 +1513,17 @@ private struct UpdatesSettingsSection: View {
                     ProgressView()
                         .controlSize(.small)
                     Text("Checking GitHub releases...")
-                        .font(.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                 }
 
                 Spacer(minLength: 0)
             }
+            .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
 
             if let error = updateService.lastError {
                 AppInfoBanner(style: .error, message: error)
+                    .padding(.top, AppTheme.Spacing.sm)
             } else if let result = updateService.lastResult {
                 if result.isUpdateAvailable {
                     AppInfoBanner(
@@ -1253,11 +1534,13 @@ private struct UpdatesSettingsSection: View {
                             { NSWorkspace.shared.open(url) }
                         }
                     )
+                    .padding(.top, AppTheme.Spacing.sm)
                 } else {
                     AppInfoBanner(
                         style: .success,
                         message: String(localized: "You are up to date (v\(result.currentVersion)).")
                     )
+                    .padding(.top, AppTheme.Spacing.sm)
                 }
             }
         }
@@ -1265,19 +1548,31 @@ private struct UpdatesSettingsSection: View {
 }
 
 private struct TerminalCLISettingsSection: View {
+    let sectionID: String
+    let isHighlighted: Bool
+
+    init(sectionID: String, isHighlighted: Bool) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
+
     @State private var cliStatus: CLIBridgeInstallStatus? = nil
     @State private var systemLinkStatus: CLISystemLinkStatus? = nil
     @State private var feedbackMessage: String? = nil
     @State private var errorMessage: String? = nil
 
     var body: some View {
-        Section("Terminal CLI Helper") {
+        SettingsSectionContainer(
+            title: "Terminal CLI Helper",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
             HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
                     Text("Install ~/.local/bin/localconvert launcher")
-                        .font(AppTheme.Typography.body)
+                        .font(AppTheme.Typography.rowTitle)
                     Text("Run headless commands (`localconvert convert ...`, `pipeline`, `remove-bg`, `subtitles`) or open files from Terminal.")
-                        .font(.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1290,23 +1585,27 @@ private struct TerminalCLISettingsSection: View {
                     tint: installed ? AppTheme.Colors.success : .secondary
                 )
             }
+            .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
 
             HStack(spacing: AppTheme.Spacing.sm) {
                 cliActionButtons
                 Spacer(minLength: 0)
             }
+            .padding(.top, AppTheme.Spacing.sm)
 
             if let systemLink = systemLinkStatus {
+                SettingsRowDivider()
+
                 HStack(alignment: .center, spacing: AppTheme.Spacing.sm) {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
                         Text("Optional system symlink (/usr/local/bin/localconvert)")
-                            .font(.caption.weight(.medium))
+                            .font(AppTheme.Typography.rowTitle)
                         Text(systemLink.isLinked
                              ? String(localized: "Linked at /usr/local/bin/localconvert")
                              : (systemLink.isDirectoryWritable
                                 ? String(localized: "Link for system-wide Terminal access without editing PATH.")
                                 : String(localized: "Admin permissions may be required. Or run: \(systemLink.manualCommand)")))
-                            .font(.caption2)
+                            .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1335,19 +1634,23 @@ private struct TerminalCLISettingsSection: View {
                         .accessibilityLabel("Copy manual link command")
                     }
                 }
+                .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
             }
 
             if let status = cliStatus, status.isInstalled && !status.isBinDirectoryInPATH && !(systemLinkStatus?.isLinked ?? false) {
                 Text("Add ~/.local/bin to your shell PATH if `localconvert` is not found in Terminal.")
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, AppTheme.Spacing.sm)
             }
 
             if let errorMessage {
                 AppInfoBanner(style: .error, message: errorMessage, onDismiss: { self.errorMessage = nil })
+                    .padding(.top, AppTheme.Spacing.sm)
             } else if let feedbackMessage {
                 AppInfoBanner(style: .success, message: feedbackMessage, onDismiss: { self.feedbackMessage = nil })
+                    .padding(.top, AppTheme.Spacing.sm)
             }
         }
         .task {
@@ -1417,6 +1720,14 @@ private struct TerminalCLISettingsSection: View {
 }
 
 private struct PrivacyDiagnosticsSettingsSection: View {
+    let sectionID: String
+    let isHighlighted: Bool
+
+    init(sectionID: String, isHighlighted: Bool) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
+
     @AppStorage("settings.verboseLogging", store: AppStoragePaths.userDefaults)
     private var verboseLogging: Bool = false
     @ObservedObject private var navigationCoordinator = SettingsNavigationCoordinator.shared
@@ -1425,24 +1736,38 @@ private struct PrivacyDiagnosticsSettingsSection: View {
     @State private var exportErrorMessage: String? = nil
 
     var body: some View {
-        Section("Privacy & Diagnostics") {
+        SettingsSectionContainer(
+            title: "Privacy & Diagnostics",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
             Text("All file conversions run 100% locally and offline on your Mac with zero background telemetry. Optional user-triggered tools (Update Check and URL-to-PDF) connect to the network only when you explicitly invoke them.")
-                .font(.caption)
+                .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Toggle("Enable Verbose Diagnostic Logging", isOn: $verboseLogging)
-                .accessibilityLabel("Enable Verbose Diagnostic Logging")
+            SettingsRowDivider()
 
-            HStack(spacing: AppTheme.Spacing.sm) {
-                diagnosticsActionButtons
-                Spacer(minLength: 0)
+            SettingsToggleRow(
+                "Enable Verbose Diagnostic Logging",
+                isOn: $verboseLogging,
+                accessibilityLabel: String(localized: "Enable Verbose Diagnostic Logging")
+            )
+
+            SettingsRowDivider()
+
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    diagnosticsActionButtons
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
+
+                Text("Exported diagnostic bundles automatically redact /Users/<username> paths, credentials, and GPS tags into a local .zip file.")
+                    .font(AppTheme.Typography.rowSubtitle)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-
-            Text("Exported diagnostic bundles automatically redact /Users/<username> paths, credentials, and GPS tags into a local .zip file.")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
 
             if navigationCoordinator.diagnosticsExportPromptRequested {
                 AppInfoBanner(
@@ -1450,6 +1775,7 @@ private struct PrivacyDiagnosticsSettingsSection: View {
                     message: String(localized: "Click Export Redacted Diagnostics... above to save a sanitized .zip bundle."),
                     onDismiss: { navigationCoordinator.diagnosticsExportPromptRequested = false }
                 )
+                .padding(.top, AppTheme.Spacing.sm)
             }
 
             if let exportErrorMessage {
@@ -1458,6 +1784,7 @@ private struct PrivacyDiagnosticsSettingsSection: View {
                     message: exportErrorMessage,
                     onDismiss: { self.exportErrorMessage = nil }
                 )
+                .padding(.top, AppTheme.Spacing.sm)
             } else if let exportSuccessURL {
                 AppInfoBanner(
                     style: .success,
@@ -1468,6 +1795,7 @@ private struct PrivacyDiagnosticsSettingsSection: View {
                     },
                     onDismiss: { self.exportSuccessURL = nil }
                 )
+                .padding(.top, AppTheme.Spacing.sm)
             }
         }
     }
@@ -1536,26 +1864,40 @@ private struct PrivacyDiagnosticsSettingsSection: View {
 }
 
 private struct KeyboardShortcutsSettingsSection: View {
-    private static let cachedGroups = KeyboardShortcutsCatalog.groupedEntries()
+    let sectionID: String
     var isHighlighted: Bool = false
 
+    private static let cachedGroups = KeyboardShortcutsCatalog.groupedEntries()
+
     var body: some View {
-        ForEach(Array(Self.cachedGroups.enumerated()), id: \.element.category) { groupIndex, group in
-            Section(LocalizedStringKey(group.category)) {
-                VStack(spacing: 0) {
+        SettingsSectionContainer(
+            title: "Keyboard Shortcuts",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
+            ForEach(Array(Self.cachedGroups.enumerated()), id: \.element.category) { groupIndex, group in
+                if groupIndex > 0 {
+                    SettingsRowDivider()
+                }
+
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(LocalizedStringKey(group.category))
+                        .font(AppTheme.Typography.rowTitleMedium)
+                        .foregroundStyle(.secondary)
+                        .padding(.bottom, AppTheme.Spacing.xs)
+
                     ForEach(Array(group.entries.enumerated()), id: \.element.id) { index, shortcut in
                         if index > 0 {
-                            Divider()
-                                .overlay(AppTheme.Colors.divider)
+                            SettingsRowDivider()
                         }
                         HStack(spacing: AppTheme.Spacing.md) {
                             Text(LocalizedStringKey(shortcut.action))
-                                .font(AppTheme.Typography.subheadline)
+                                .font(AppTheme.Typography.rowTitle)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                             Spacer(minLength: AppTheme.Spacing.sm)
                             Text(verbatim: shortcut.shortcut)
-                                .font(AppTheme.Typography.badge.monospaced())
+                                .font(AppTheme.Typography.badgeLabel.monospaced())
                                 .padding(.horizontal, AppTheme.Spacing.xs + 3)
                                 .padding(.vertical, 3)
                                 .background(AppTheme.Colors.neutralTint)
@@ -1566,12 +1908,11 @@ private struct KeyboardShortcutsSettingsSection: View {
                                 )
                                 .fixedSize(horizontal: true, vertical: false)
                         }
-                        .padding(.vertical, AppTheme.Spacing.xs + 2)
+                        .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
                     }
                 }
+                .id("keyboardShortcuts.\(group.category)")
             }
-            .listRowBackground(isHighlighted ? AppTheme.Colors.accentTint : nil)
-            .id(groupIndex == 0 ? SettingsSectionID.keyboardShortcuts.rawValue : "keyboardShortcuts.\(group.category)")
         }
     }
 }
@@ -1579,6 +1920,8 @@ private struct KeyboardShortcutsSettingsSection: View {
 private struct AboutSettingsSection: View {
     @Binding var showingLicensesSheet: Bool
     @Binding var showingFormatsSheet: Bool
+    let sectionID: String
+    let isHighlighted: Bool
 
     private static let cachedAppIcon: NSImage = {
         NSImage(named: "AppIcon")
@@ -1593,7 +1936,11 @@ private struct AboutSettingsSection: View {
     }()
 
     var body: some View {
-        Section("About") {
+        SettingsSectionContainer(
+            title: "About",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
             HStack(spacing: AppTheme.Spacing.md + 2) {
                 Image(nsImage: Self.cachedAppIcon)
                     .resizable()
@@ -1602,18 +1949,20 @@ private struct AboutSettingsSection: View {
 
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
                     Text("LocalConvert")
-                        .font(AppTheme.Typography.sectionTitle)
+                        .font(AppTheme.Typography.sectionHeader)
 
                     Text("Native macOS File Converter")
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
 
                     Text(Self.versionLine)
-                        .font(.caption2)
+                        .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.tertiary)
                 }
             }
             .padding(.vertical, AppTheme.Spacing.xs)
+
+            SettingsRowDivider()
 
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 HStack(spacing: AppTheme.Spacing.sm) {
@@ -1683,24 +2032,43 @@ private struct AboutSettingsSection: View {
 }
 
 private struct ResetDefaultsSettingsSection: View {
+    let sectionID: String
+    let isHighlighted: Bool
+
+    init(sectionID: String, isHighlighted: Bool) {
+        self.sectionID = sectionID
+        self.isHighlighted = isHighlighted
+    }
+
     @State private var showingResetAlert = false
 
     var body: some View {
-        Section {
-            Button(role: .destructive) {
-                showingResetAlert = true
-            } label: {
-                Text("Reset All Settings to Defaults")
-            }
-            .accessibilityLabel("Reset All Settings to Defaults")
-            .alert("Reset Settings", isPresented: $showingResetAlert) {
-                Button("Cancel", role: .cancel) { }
-                Button("Reset", role: .destructive) {
-                    AppSettings.shared.resetToDefaults()
+        SettingsSectionContainer(
+            title: "Reset Settings",
+            sectionID: sectionID,
+            isHighlighted: isHighlighted
+        ) {
+            HStack {
+                Button(role: .destructive) {
+                    showingResetAlert = true
+                } label: {
+                    Text("Reset All Settings to Defaults")
                 }
-            } message: {
-                Text("Are you sure you want to reset all settings to their default values? This cannot be undone.")
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel("Reset All Settings to Defaults")
+                .alert("Reset Settings", isPresented: $showingResetAlert) {
+                    Button("Cancel", role: .cancel) { }
+                    Button("Reset", role: .destructive) {
+                        AppSettings.shared.resetToDefaults()
+                    }
+                } message: {
+                    Text("Are you sure you want to reset all settings to their default values? This cannot be undone.")
+                }
+
+                Spacer(minLength: 0)
             }
+            .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
         }
     }
 }
@@ -1711,21 +2079,22 @@ struct ApplicationVisibilitySelector: View {
     @Binding var selection: ApplicationVisibilityMode
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+        SettingsLabeledRow(
+            LocalizedStringKey("Application Visibility"),
+            subtitle: LocalizedStringKey(selection.shortDescription)
+        ) {
             Picker("Application Visibility", selection: $selection) {
                 ForEach(ApplicationVisibilityMode.allCases) { mode in
                     Label(LocalizedStringKey(mode.displayName), systemImage: mode.systemImage)
                         .tag(mode)
                 }
             }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize(horizontal: true, vertical: false)
             .accessibilityLabel("Application Visibility")
             .accessibilityValue(LocalizedStringKey(selection.displayName))
             .accessibilityHint(String(localized: "Current visibility: \(String(localized: String.LocalizationValue(selection.popoverSubtitle)))"))
-
-            Text(LocalizedStringKey(selection.shortDescription))
-                .font(AppTheme.Typography.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

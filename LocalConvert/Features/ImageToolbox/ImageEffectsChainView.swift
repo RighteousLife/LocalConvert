@@ -447,7 +447,7 @@ struct ImageEffectsChainView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
             HStack {
                 Text(preset.name)
-                    .font(.subheadline.weight(.semibold))
+                    .font(AppTheme.Typography.sectionHeader)
                     .lineLimit(1)
                 Spacer()
                 if preset.isBuiltIn {
@@ -459,7 +459,7 @@ struct ImageEffectsChainView: View {
 
             if let desc = preset.description, !desc.isEmpty {
                 Text(desc)
-                    .font(.caption2)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
@@ -508,10 +508,10 @@ struct ImageEffectsChainView: View {
                 }
             }
         }
-        .padding(AppTheme.Spacing.md)
+        .padding(AppTheme.Spacing.cardInnerPadding)
         .background(AppTheme.Colors.subtleSurface)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))
-        .overlay(RoundedRectangle(cornerRadius: AppTheme.Radius.lg).strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius))
+        .overlay(RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius).strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1))
     }
 
     private func batchReportBanner(_ report: ImageBatchPresetReport) -> some View {
