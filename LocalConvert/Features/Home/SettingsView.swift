@@ -7,10 +7,17 @@ final class SettingsNavigationCoordinator: ObservableObject {
     static let shared = SettingsNavigationCoordinator()
 
     @Published var requestedTab: SettingsTabSelection? = nil
+    @Published var requestedSectionID: SettingsSectionID? = nil
     @Published var diagnosticsExportPromptRequested: Bool = false
+
+    func navigate(to tab: SettingsTabSelection, sectionID: SettingsSectionID? = nil) {
+        requestedTab = tab
+        requestedSectionID = sectionID
+    }
 
     func openAdvancedDiagnostics() {
         requestedTab = .advanced
+        requestedSectionID = .privacyDiagnostics
         diagnosticsExportPromptRequested = true
     }
 
@@ -19,9 +26,15 @@ final class SettingsNavigationCoordinator: ObservableObject {
         requestedTab = nil
         return tab
     }
+
+    func consumeRequestedSectionID() -> SettingsSectionID? {
+        let section = requestedSectionID
+        requestedSectionID = nil
+        return section
+    }
 }
 
-enum SettingsTabSelection: String, CaseIterable, Hashable, Identifiable {
+enum SettingsTabSelection: String, CaseIterable, Hashable, Identifiable, Sendable {
     case general = "General"
     case output = "Output"
     case automation = "Automation"
@@ -31,13 +44,11 @@ enum SettingsTabSelection: String, CaseIterable, Hashable, Identifiable {
     var id: Self { self }
 
     var localizedTitle: String {
-        switch self {
-        case .general: return String(localized: "General")
-        case .output: return String(localized: "Output")
-        case .automation: return String(localized: "Automation")
-        case .shortcuts: return String(localized: "Shortcuts")
-        case .advanced: return String(localized: "Advanced")
-        }
+        localizedTitle(locale: .current)
+    }
+
+    func localizedTitle(locale: Locale) -> String {
+        AppLocalization.string(rawValue, locale: locale)
     }
 
     var systemImage: String {
@@ -53,117 +64,86 @@ enum SettingsTabSelection: String, CaseIterable, Hashable, Identifiable {
 
 struct SettingsView: View {
     @ObservedObject private var navigationCoordinator = SettingsNavigationCoordinator.shared
-    @State private var selectedTab: SettingsTabSelection = .general
+    @Environment(\.locale) private var locale
+    @State private var tabMountState: SettingsTabMountState
+    @State private var searchQuery: String
+    @State private var pendingScrollSectionID: SettingsSectionID? = nil
+    @State private var highlightedSectionID: SettingsSectionID? = nil
+    @State private var headerWidth: CGFloat = 640
     @State private var showingLicensesSheet = false
     @State private var showingFormatsSheet = false
 
+    init(initialTab: SettingsTabSelection = .general, initialSearchQuery: String = "") {
+        _tabMountState = State(initialValue: SettingsTabMountState(initialTab: initialTab))
+        _searchQuery = State(initialValue: initialSearchQuery)
+    }
+
+    private var selectedTabBinding: Binding<SettingsTabSelection> {
+        Binding(
+            get: { tabMountState.selectedTab },
+            set: { newTab in
+                var transaction = Transaction()
+                transaction.animation = nil
+                withTransaction(transaction) {
+                    tabMountState.select(newTab)
+                    highlightedSectionID = nil
+                }
+            }
+        )
+    }
+
+    private var trimmedSearchQuery: String {
+        searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var searchResults: [SettingsSearchEntry] {
+        SettingsSearchIndex.search(trimmedSearchQuery, locale: locale)
+    }
+
     var body: some View {
-        TabView(selection: $selectedTab) {
-            Group {
-                if selectedTab == .general {
-                    settingsTabForm {
-                        GeneralSettingsSection()
-                        SidebarSettingsContainer()
-                        UpdatesSettingsSection()
-                        AboutSettingsSection(
-                            showingLicensesSheet: $showingLicensesSheet,
-                            showingFormatsSheet: $showingFormatsSheet
-                        )
-                    }
-                } else {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .tabItem {
-                Label(SettingsTabSelection.general.localizedTitle, systemImage: SettingsTabSelection.general.systemImage)
-            }
-            .tag(SettingsTabSelection.general)
+        VStack(spacing: 0) {
+            pinnedHeaderBar
+            AppDivider()
 
-            Group {
-                if selectedTab == .output {
-                    settingsTabForm {
-                        OutputFilesSettingsSection()
-                        Section("Output Filename Template") {
-                            FilenameTemplateBuilderView()
-                        }
-                        ConversionDefaultsSettingsSection()
-                        OfficeConversionSettingsSection()
+            ZStack {
+                ForEach(SettingsTabSelection.allCases) { tab in
+                    if tabMountState.isMounted(tab) {
+                        let isSelected = (tabMountState.selectedTab == tab)
+                        settingsTabForm(for: tab)
+                            .opacity(isSelected ? 1 : 0)
+                            .allowsHitTesting(isSelected)
+                            .accessibilityHidden(!isSelected)
+                            .zIndex(isSelected ? 1 : 0)
                     }
-                } else {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .tabItem {
-                Label(SettingsTabSelection.output.localizedTitle, systemImage: SettingsTabSelection.output.systemImage)
-            }
-            .tag(SettingsTabSelection.output)
-
-            Group {
-                if selectedTab == .automation {
-                    settingsTabForm {
-                        NotificationsSettingsSection()
-                        JobsHistorySettingsSection()
-                        AppleShortcutsSettingsSection()
-                    }
-                } else {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .transaction { $0.animation = nil }
+            .accessibilityIdentifier("settings.tabView")
+            .overlay(alignment: .top) {
+                if !trimmedSearchQuery.isEmpty {
+                    searchResultsOverlay
                 }
             }
-            .tabItem {
-                Label(SettingsTabSelection.automation.localizedTitle, systemImage: SettingsTabSelection.automation.systemImage)
-            }
-            .tag(SettingsTabSelection.automation)
-
-            Group {
-                if selectedTab == .shortcuts {
-                    settingsTabForm {
-                        GlobalHotkeysSettingsSection()
-                        KeyboardShortcutsSettingsSection()
-                    }
-                } else {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .tabItem {
-                Label(SettingsTabSelection.shortcuts.localizedTitle, systemImage: SettingsTabSelection.shortcuts.systemImage)
-            }
-            .tag(SettingsTabSelection.shortcuts)
-
-            Group {
-                if selectedTab == .advanced {
-                    settingsTabForm {
-                        PerformanceSettingsSection()
-                        UndoEditingHistorySettingsSection()
-                        TerminalCLISettingsSection()
-                        PrivacyDiagnosticsSettingsSection()
-                        ResetDefaultsSettingsSection()
-                    }
-                } else {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .tabItem {
-                Label(SettingsTabSelection.advanced.localizedTitle, systemImage: SettingsTabSelection.advanced.systemImage)
-            }
-            .tag(SettingsTabSelection.advanced)
         }
-        .transaction { $0.animation = nil }
-        .accessibilityIdentifier("settings.tabView")
-        .padding(.top, AppTheme.Spacing.md)
-        .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.bottom, AppTheme.Spacing.lg)
         .frame(minWidth: 460, maxWidth: .infinity, minHeight: 420, maxHeight: .infinity, alignment: .top)
         .appWorkspaceSurface()
         .navigationTitle("Settings")
         .task {
-            if let pending = navigationCoordinator.consumeRequestedTab() {
-                selectedTab = pending
-            }
+            syncNavigationRequest()
         }
         .onChange(of: navigationCoordinator.requestedTab) { _, _ in
-            if let pending = navigationCoordinator.consumeRequestedTab() {
-                selectedTab = pending
-            }
+            syncNavigationRequest()
+        }
+        .onChange(of: navigationCoordinator.requestedSectionID) { _, _ in
+            syncNavigationRequest()
+        }
+        .task(id: highlightedSectionID) {
+            guard let activeHighlight = highlightedSectionID else { return }
+            try? await Task.sleep(for: .seconds(1.8))
+            guard !Task.isCancelled, highlightedSectionID == activeHighlight else { return }
+            highlightedSectionID = nil
         }
         .sheet(isPresented: $showingLicensesSheet) {
             LicensesSheetView(isPresented: $showingLicensesSheet)
@@ -176,14 +156,322 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private func settingsTabForm<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        Form {
-            content()
+    private var pinnedHeaderBar: some View {
+        Group {
+            if headerWidth >= 740 {
+                HStack(spacing: AppTheme.Spacing.md) {
+                    tabSegmentedPicker
+                    Spacer(minLength: 0)
+                    settingsSearchField
+                        .frame(width: 210)
+                }
+                .frame(maxWidth: .infinity)
+            } else {
+                VStack(spacing: AppTheme.Spacing.xs + 2) {
+                    tabSegmentedPicker
+                    settingsSearchField
+                        .frame(maxWidth: 420)
+                }
+                .frame(maxWidth: .infinity)
+            }
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .frame(minWidth: 420, maxWidth: 680, maxHeight: .infinity, alignment: .topLeading)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.vertical, AppTheme.Spacing.sm + 2)
+        .background(AppTheme.Colors.subtleSurface)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(headerWidth - newWidth) > 1 {
+                headerWidth = newWidth
+            }
+        }
+    }
+
+    private var tabSegmentedPicker: some View {
+        Picker("Settings", selection: selectedTabBinding) {
+            ForEach(SettingsTabSelection.allCases) { tab in
+                Text(tab.localizedTitle(locale: locale))
+                    .tag(tab)
+                    .accessibilityIdentifier("settings.tab.\(tab.rawValue.lowercased())")
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .controlSize(.small)
+        .accessibilityIdentifier("settings.tabPicker")
+    }
+
+    private var settingsSearchField: some View {
+        HStack(spacing: AppTheme.Spacing.xs + 2) {
+            Image(systemName: "magnifyingglass")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            TextField("Search settings...", text: $searchQuery)
+                .textFieldStyle(.plain)
+                .font(AppTheme.Typography.subheadline)
+                .accessibilityIdentifier("settings.searchField")
+
+            if !searchQuery.isEmpty {
+                Button {
+                    searchQuery = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear settings search")
+                .accessibilityIdentifier("settings.searchClear")
+            }
+        }
+        .padding(.horizontal, AppTheme.Spacing.sm)
+        .padding(.vertical, AppTheme.Spacing.xs + 1)
+        .background(AppTheme.Colors.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+        .overlay {
+            RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+        }
+        .onExitCommand {
+            searchQuery = ""
+        }
+    }
+
+    @ViewBuilder
+    private var searchResultsOverlay: some View {
+        let matches = searchResults
+
+        VStack(alignment: .leading, spacing: 0) {
+            if matches.isEmpty {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+                    Text("No matching settings found")
+                        .font(AppTheme.Typography.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, AppTheme.Spacing.md)
+                .padding(.vertical, AppTheme.Spacing.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                if matches.count <= 4 {
+                    searchResultsRows(matches)
+                } else {
+                    ScrollView {
+                        searchResultsRows(matches)
+                    }
+                    .frame(maxHeight: 280)
+                }
+            }
+        }
+        .frame(maxWidth: 520)
+        .frame(maxHeight: 280)
+        .background(AppTheme.Colors.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+        .overlay {
+            RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+        }
+        .shadow(color: Color.black.opacity(0.16), radius: 12, x: 0, y: 6)
+        .padding(.top, AppTheme.Spacing.xs)
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .accessibilityIdentifier("settings.searchResults")
+    }
+
+    @ViewBuilder
+    private func searchResultsRows(_ matches: [SettingsSearchEntry]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(matches.enumerated()), id: \.element.id) { index, entry in
+                if index > 0 {
+                    Divider()
+                        .overlay(AppTheme.Colors.divider)
+                }
+                Button {
+                    selectSearchResult(entry)
+                } label: {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Image(systemName: entry.systemImage)
+                            .font(AppTheme.Typography.subheadline)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 20, alignment: .center)
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.localizedTitle(locale: locale))
+                                .font(AppTheme.Typography.subheadline.weight(.medium))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+
+                            Text(entry.localizedSubtitle(locale: locale))
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+
+                        Spacer(minLength: AppTheme.Spacing.sm)
+
+                        Text(entry.tab.localizedTitle(locale: locale))
+                            .font(AppTheme.Typography.badge)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, AppTheme.Spacing.xs + 2)
+                            .padding(.vertical, 2)
+                            .background(AppTheme.Colors.neutralTint)
+                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .padding(.horizontal, AppTheme.Spacing.md)
+                    .padding(.vertical, AppTheme.Spacing.sm)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("settings.searchResult.\(entry.id)")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func settingsTabForm(for tab: SettingsTabSelection) -> some View {
+        ScrollViewReader { proxy in
+            Form {
+                tabFormContent(for: tab)
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .frame(minWidth: 420, maxWidth: 780, maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .onAppear {
+                scrollIfNeeded(for: tab, proxy: proxy)
+            }
+            .onChange(of: pendingScrollSectionID) { _, _ in
+                scrollIfNeeded(for: tab, proxy: proxy)
+            }
+            .onChange(of: tabMountState.selectedTab) { _, _ in
+                scrollIfNeeded(for: tab, proxy: proxy)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func tabFormContent(for tab: SettingsTabSelection) -> some View {
+        switch tab {
+        case .general:
+            settingsSection(.general) {
+                GeneralSettingsSection()
+            }
+            settingsSection(.sidebar) {
+                SidebarSettingsContainer()
+            }
+            settingsSection(.updates) {
+                UpdatesSettingsSection()
+            }
+            settingsSection(.about) {
+                AboutSettingsSection(
+                    showingLicensesSheet: $showingLicensesSheet,
+                    showingFormatsSheet: $showingFormatsSheet
+                )
+            }
+
+        case .output:
+            settingsSection(.outputFiles) {
+                OutputFilesSettingsSection()
+            }
+            settingsSection(.filenameTemplate) {
+                Section("Output Filename Template") {
+                    FilenameTemplateBuilderView()
+                }
+            }
+            settingsSection(.conversionDefaults) {
+                ConversionDefaultsSettingsSection()
+            }
+            settingsSection(.officeConversion) {
+                OfficeConversionSettingsSection()
+            }
+
+        case .automation:
+            settingsSection(.notifications) {
+                NotificationsSettingsSection()
+            }
+            settingsSection(.jobsHistory) {
+                JobsHistorySettingsSection()
+            }
+            settingsSection(.appleShortcuts) {
+                AppleShortcutsSettingsSection()
+            }
+
+        case .shortcuts:
+            settingsSection(.globalHotkeys) {
+                GlobalHotkeysSettingsSection()
+            }
+            KeyboardShortcutsSettingsSection(isHighlighted: highlightedSectionID == .keyboardShortcuts)
+
+        case .advanced:
+            settingsSection(.performance) {
+                PerformanceSettingsSection()
+            }
+            settingsSection(.undoEditingHistory) {
+                UndoEditingHistorySettingsSection()
+            }
+            settingsSection(.terminalCLI) {
+                TerminalCLISettingsSection()
+            }
+            settingsSection(.privacyDiagnostics) {
+                PrivacyDiagnosticsSettingsSection()
+            }
+            settingsSection(.resetDefaults) {
+                ResetDefaultsSettingsSection()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func settingsSection<Content: View>(
+        _ sectionID: SettingsSectionID,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        content()
+            .id(sectionID.rawValue)
+            .listRowBackground(highlightedSectionID == sectionID ? AppTheme.Colors.accentTint : nil)
+    }
+
+    private func selectSearchResult(_ entry: SettingsSearchEntry) {
+        var transaction = Transaction()
+        transaction.animation = nil
+        withTransaction(transaction) {
+            tabMountState.select(entry.tab)
+            pendingScrollSectionID = entry.sectionID
+            highlightedSectionID = entry.sectionID
+            searchQuery = ""
+        }
+    }
+
+    private func syncNavigationRequest() {
+        let targetTab = navigationCoordinator.consumeRequestedTab()
+        let targetSection = navigationCoordinator.consumeRequestedSectionID()
+        guard targetTab != nil || targetSection != nil else { return }
+
+        var transaction = Transaction()
+        transaction.animation = nil
+        withTransaction(transaction) {
+            if let targetTab {
+                tabMountState.select(targetTab)
+            }
+            if let targetSection {
+                pendingScrollSectionID = targetSection
+                highlightedSectionID = targetSection
+            }
+        }
+    }
+
+    private func scrollIfNeeded(for tab: SettingsTabSelection, proxy: ScrollViewProxy) {
+        guard tabMountState.selectedTab == tab, let target = pendingScrollSectionID else { return }
+        pendingScrollSectionID = nil
+        DispatchQueue.main.async {
+            var transaction = Transaction()
+            transaction.animation = nil
+            withTransaction(transaction) {
+                proxy.scrollTo(target.rawValue, anchor: .top)
+            }
+        }
     }
 }
 
@@ -1248,12 +1536,11 @@ private struct PrivacyDiagnosticsSettingsSection: View {
 }
 
 private struct KeyboardShortcutsSettingsSection: View {
-    private var groups: [(category: String, entries: [AppShortcutEntry])] {
-        KeyboardShortcutsCatalog.groupedEntries()
-    }
+    private static let cachedGroups = KeyboardShortcutsCatalog.groupedEntries()
+    var isHighlighted: Bool = false
 
     var body: some View {
-        ForEach(groups, id: \.category) { group in
+        ForEach(Array(Self.cachedGroups.enumerated()), id: \.element.category) { groupIndex, group in
             Section(LocalizedStringKey(group.category)) {
                 VStack(spacing: 0) {
                     ForEach(Array(group.entries.enumerated()), id: \.element.id) { index, shortcut in
@@ -1283,6 +1570,8 @@ private struct KeyboardShortcutsSettingsSection: View {
                     }
                 }
             }
+            .listRowBackground(isHighlighted ? AppTheme.Colors.accentTint : nil)
+            .id(groupIndex == 0 ? SettingsSectionID.keyboardShortcuts.rawValue : "keyboardShortcuts.\(group.category)")
         }
     }
 }

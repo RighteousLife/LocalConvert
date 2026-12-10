@@ -23,6 +23,14 @@ struct SidebarConfiguration: Codable, Equatable, Sendable {
     static let defaultOrder: [String] = AppNavigationTab.sidebarTabs.map(\.rawValue)
     static let defaultTabOrderIDs: [String] = defaultOrder
     static let defaultConfiguration = SidebarConfiguration()
+    static let multiSectionStudioTabs: [AppNavigationTab] = [
+        .pdfToolbox,
+        .imageToolbox,
+        .videoToolbox,
+        .audioWorkspace,
+        .utilities,
+        .presets
+    ]
 
     private static let validTabIDs: Set<String> = Set(defaultOrder)
     private static let primaryTabSet: Set<AppNavigationTab> = Set(AppNavigationTab.primarySidebarTabs)
@@ -101,6 +109,53 @@ struct SidebarConfiguration: Codable, Equatable, Sendable {
         default:
             return []
         }
+    }
+
+    static func essentialSubCategoryIDs(for tab: AppNavigationTab) -> [String] {
+        switch tab {
+        case .pdfToolbox:
+            return ["pageStudio", "merge", "splitRanges", "extract", "pdfToImages", "imagesToPDF", "ocr", "compress"]
+        case .imageToolbox:
+            return [
+                ImageToolboxSection.convert.rawValue,
+                ImageToolboxSection.adjustments.rawValue,
+                ImageToolboxSection.crop.rawValue,
+                ImageToolboxSection.resize.rawValue,
+                ImageToolboxSection.compression.rawValue,
+                ImageToolboxSection.backgroundRemoval.rawValue
+            ]
+        case .videoToolbox:
+            return [
+                VideoToolboxSection.compress.rawValue,
+                VideoToolboxSection.merge.rawValue,
+                VideoToolboxSection.gifWebP.rawValue,
+                VideoToolboxSection.audioTrack.rawValue,
+                VideoToolboxSection.subtitles.rawValue
+            ]
+        case .audioWorkspace:
+            return [
+                AudioToolboxSection.convert.rawValue,
+                AudioToolboxSection.trim.rawValue,
+                AudioToolboxSection.effects.rawValue
+            ]
+        case .utilities:
+            return [
+                UtilityWorkspaceTool.folderCleanup.rawValue,
+                UtilityWorkspaceTool.duplicates.rawValue,
+                UtilityWorkspaceTool.archiveAndText.rawValue
+            ]
+        case .presets:
+            return [
+                PresetsWorkspaceSection.presets.rawValue,
+                PresetsWorkspaceSection.watchFolders.rawValue
+            ]
+        default:
+            return []
+        }
+    }
+
+    static func totalSubCategoryCount(for tab: AppNavigationTab) -> Int {
+        subCategories(for: tab).count
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -223,6 +278,25 @@ struct SidebarConfiguration: Codable, Equatable, Sendable {
         visibleSubCategories(for: tab).map(\.id)
     }
 
+    func visibleSubCategoryCount(for tab: AppNavigationTab) -> Int {
+        visibleSubCategories(for: tab).count
+    }
+
+    func areAllSubCategoriesVisible(for tab: AppNavigationTab) -> Bool {
+        visibleSubCategoryCount(for: tab) == Self.totalSubCategoryCount(for: tab)
+    }
+
+    func isUsingEssentialSubCategories(for tab: AppNavigationTab) -> Bool {
+        let allIDs = Set(Self.subCategories(for: tab).map(\.id))
+        let essentialIDs = Set(Self.essentialSubCategoryIDs(for: tab)).intersection(allIDs)
+        guard !allIDs.isEmpty, !essentialIDs.isEmpty else { return false }
+        return Set(visibleSubCategoryIDs(for: tab)) == essentialIDs
+    }
+
+    func matchesProfile(_ profile: OnboardingWorkflowProfile) -> Bool {
+        Set(visibleTabs) == profile.visibleTabs
+    }
+
     func firstVisibleSubCategoryID(for tab: AppNavigationTab) -> String? {
         visibleSubCategories(for: tab).first?.id
     }
@@ -268,6 +342,22 @@ struct SidebarConfiguration: Codable, Equatable, Sendable {
             guard canHideSubCategory(subID, in: tab) else { return }
             hidden.insert(subID)
         }
+        if hidden.isEmpty {
+            hiddenSubCategoryIDs.removeValue(forKey: tab.rawValue)
+        } else {
+            hiddenSubCategoryIDs[tab.rawValue] = hidden
+        }
+    }
+
+    mutating func showAllSubCategories(for tab: AppNavigationTab) {
+        hiddenSubCategoryIDs.removeValue(forKey: tab.rawValue)
+    }
+
+    mutating func applyEssentialSubCategories(for tab: AppNavigationTab) {
+        let allIDs = Set(Self.subCategories(for: tab).map(\.id))
+        guard !allIDs.isEmpty else { return }
+        let essentialIDs = Set(Self.essentialSubCategoryIDs(for: tab))
+        let hidden = allIDs.subtracting(essentialIDs)
         if hidden.isEmpty {
             hiddenSubCategoryIDs.removeValue(forKey: tab.rawValue)
         } else {
@@ -407,6 +497,19 @@ enum OnboardingWorkflowProfile: String, CaseIterable, Identifiable, Sendable {
 
     var localizedTitle: String {
         String(localized: String.LocalizationValue(rawValue))
+    }
+
+    var localizedCompactTitle: String {
+        switch self {
+        case .fullStudio:
+            return String(localized: "All Tools")
+        case .imagesAndPDF:
+            return String(localized: "Images & PDF")
+        case .videoAndAudio:
+            return String(localized: "Video & Audio")
+        case .lightweightConverter:
+            return String(localized: "Lightweight")
+        }
     }
 
     var localizedSubtitle: String {

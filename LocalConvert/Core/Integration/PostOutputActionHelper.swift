@@ -11,6 +11,45 @@ enum PostOutputEditDestination: String, Equatable, Sendable {
     case convertQueue
 }
 
+enum PostOutputStudioDestination: String, Equatable, Sendable {
+    case pdfToolbox
+    case imageToolbox
+    case videoToolbox
+
+    var localizedActionTitle: String {
+        switch self {
+        case .pdfToolbox:
+            return String(localized: "Open in PDF Toolbox")
+        case .imageToolbox:
+            return String(localized: "Open in Image Toolbox")
+        case .videoToolbox:
+            return String(localized: "Open in Video Toolbox")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .pdfToolbox:
+            return "doc.viewfinder"
+        case .imageToolbox:
+            return "photo.stack"
+        case .videoToolbox:
+            return "film.stack"
+        }
+    }
+
+    var accessibilityIdentifier: String {
+        switch self {
+        case .pdfToolbox:
+            return "output.action.openInPDFToolbox"
+        case .imageToolbox:
+            return "output.action.openInImageToolbox"
+        case .videoToolbox:
+            return "output.action.openInVideoToolbox"
+        }
+    }
+}
+
 // MARK: - Shared Post-Output Quick Action Helper (LC-001 Safe)
 
 enum PostOutputActionHelper {
@@ -31,6 +70,44 @@ enum PostOutputActionHelper {
         }
     }
 
+    static func studioDestination(for url: URL) -> PostOutputStudioDestination? {
+        guard let fmt = FileDetector.detectFormat(url: url) ?? FileFormat.from(extension: url.pathExtension) else {
+            return nil
+        }
+        if fmt == .pdf {
+            return .pdfToolbox
+        }
+        switch fmt.category {
+        case .image:
+            return .imageToolbox
+        case .video:
+            return .videoToolbox
+        case .document, .audio, .subtitle, .archive:
+            return nil
+        }
+    }
+
+    @MainActor
+    @discardableResult
+    static func openInStudio(_ url: URL, appState: AppState) -> PostOutputStudioDestination? {
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            appState.dropFeedbackText = String(localized: "Output file is no longer available.")
+            return nil
+        }
+        guard let destination = studioDestination(for: url) else {
+            return nil
+        }
+        switch destination {
+        case .pdfToolbox:
+            appState.openPDFToolbox(fileURL: url)
+        case .imageToolbox:
+            appState.openImageToolbox(imageURL: url)
+        case .videoToolbox:
+            appState.openVideoToolbox(videoURL: url)
+        }
+        return destination
+    }
+
     @MainActor
     static func revealInFinder(_ url: URL) {
         NSWorkspace.shared.activateFileViewerSelecting([url])
@@ -44,10 +121,18 @@ enum PostOutputActionHelper {
     }
 
     @MainActor
-    static func copyFileToPasteboard(_ url: URL, appState: AppState? = nil) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.writeObjects([url as NSURL])
-        appState?.dropFeedbackText = String(localized: "Copied file \"\(url.lastPathComponent)\" to clipboard")
+    @discardableResult
+    static func copyFileToPasteboard(_ url: URL, appState: AppState? = nil, pasteboard: NSPasteboard = .general) -> Bool {
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            appState?.dropFeedbackText = String(localized: "Output file is no longer available.")
+            return false
+        }
+        pasteboard.clearContents()
+        let wrote = pasteboard.writeObjects([url as NSURL])
+        if wrote {
+            appState?.dropFeedbackText = String(localized: "Copied file \"\(url.lastPathComponent)\" to clipboard")
+        }
+        return wrote
     }
 
     @MainActor
@@ -128,11 +213,23 @@ struct PostOutputQuickActionsMenuItems: View {
     var includeCopyPath: Bool = false
 
     var body: some View {
+        if let studio = PostOutputActionHelper.studioDestination(for: url) {
+            Button {
+                PostOutputActionHelper.openInStudio(url, appState: appState)
+            } label: {
+                Label(studio.localizedActionTitle, systemImage: studio.systemImage)
+            }
+            .accessibilityIdentifier(studio.accessibilityIdentifier)
+
+            Divider()
+        }
+
         Button {
             PostOutputActionHelper.copyFileToPasteboard(url, appState: appState)
         } label: {
-            Label("Copy File (Paste to Share)", systemImage: "doc.on.clipboard")
+            Label("Copy File to Clipboard", systemImage: "doc.on.clipboard")
         }
+        .accessibilityIdentifier("output.action.copyFile")
 
         if includeCopyPath {
             Button {

@@ -503,6 +503,21 @@ struct HistoryRowView: View {
                         .help("Copy output path")
                         .accessibilityLabel("Copy output path")
 
+                        if let studio = PostOutputActionHelper.studioDestination(for: outputURL) {
+                            Button {
+                                PostOutputActionHelper.openInStudio(outputURL, appState: appState)
+                            } label: {
+                                Image(systemName: studio.systemImage)
+                                    .font(AppTheme.Typography.subheadline)
+                                    .frame(width: 24, height: 24)
+                                    .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
+                            }
+                            .buttonStyle(.borderless)
+                            .help(studio.localizedActionTitle)
+                            .accessibilityLabel(studio.localizedActionTitle)
+                            .accessibilityIdentifier("history.openInStudio")
+                        }
+
                         Menu {
                             PostOutputQuickActionsMenuItems(url: outputURL, appState: appState)
                         } label: {

@@ -826,6 +826,20 @@ final class AppState: ObservableObject {
         selectedTab = .audioWorkspace
     }
 
+    /// Navigates directly to PDF Toolbox and optionally activates a specific operation or ensures a PDF/image URL is queued.
+    public func openPDFToolbox(operation: String? = nil, fileURL: URL? = nil) {
+        if let fileURL, FileManager.default.fileExists(atPath: fileURL.path) {
+            let std = fileURL.standardizedFileURL
+            if !droppedFiles.contains(where: { $0.url.standardizedFileURL == std }) {
+                addFiles(urls: [fileURL])
+            }
+        }
+        if let operation {
+            pdfToolboxStore.selectedOperation = operation
+        }
+        selectedTab = .pdfToolbox
+    }
+
     /// Navigates directly to Image Toolbox and optionally activates a specific section or ensures an image URL is queued.
     public func openImageToolbox(section: ImageToolboxSection? = nil, imageURL: URL? = nil) {
         if let imageURL {

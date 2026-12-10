@@ -7,14 +7,17 @@ struct SidebarCustomizationSettingsSection: View {
     var onReset: () -> Void
     var onShowWelcomeGuide: () -> Void
 
-    @State private var expandedTabs: Set<AppNavigationTab> = []
+    @State private var expandedTabs: Set<AppNavigationTab>
+    @State private var availableWidth: CGFloat = 560
 
     init(
         configuration: Binding<SidebarConfiguration>,
+        initialExpandedTabs: Set<AppNavigationTab> = [],
         onReset: @escaping () -> Void = {},
         onShowWelcomeGuide: @escaping () -> Void = {}
     ) {
         self._configuration = configuration
+        self._expandedTabs = State(initialValue: initialExpandedTabs)
         self.onReset = onReset
         self.onShowWelcomeGuide = onShowWelcomeGuide
     }
@@ -24,6 +27,8 @@ struct SidebarCustomizationSettingsSection: View {
         let orderedTabs = snapshot.orderedTabs
 
         Section("Sidebar & Navigation") {
+            workspaceProfilesStrip(snapshot: snapshot)
+
             Text("Reorder sidebar destinations or hide tools you rarely use. Hidden tools stay accessible via ⌘K Command Palette.")
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(.secondary)
@@ -43,6 +48,87 @@ struct SidebarCustomizationSettingsSection: View {
                 Spacer(minLength: 0)
             }
         }
+    }
+
+    // MARK: - Workspace Profiles Strip
+
+    @ViewBuilder
+    private func workspaceProfilesStrip(snapshot: SidebarConfiguration) -> some View {
+        let profiles = OnboardingWorkflowProfile.allCases
+
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            Text("Workspace Profiles")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+
+            if availableWidth >= 560 {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    ForEach(profiles) { profile in
+                        profileButton(for: profile, snapshot: snapshot)
+                    }
+                }
+            } else {
+                VStack(spacing: AppTheme.Spacing.sm) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        profileButton(for: profiles[0], snapshot: snapshot)
+                        profileButton(for: profiles[1], snapshot: snapshot)
+                    }
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        profileButton(for: profiles[2], snapshot: snapshot)
+                        profileButton(for: profiles[3], snapshot: snapshot)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(availableWidth - newWidth) > 1 {
+                availableWidth = newWidth
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func profileButton(
+        for profile: OnboardingWorkflowProfile,
+        snapshot: SidebarConfiguration
+    ) -> some View {
+        let isActive = snapshot.matchesProfile(profile)
+
+        Button {
+            configuration = SidebarConfiguration.applying(
+                profile: profile,
+                currentOrder: configuration.orderedTabIDs
+            )
+        } label: {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                Image(systemName: profile.systemImage)
+                    .font(.caption)
+                    .foregroundStyle(isActive ? AppTheme.Colors.accent : .secondary)
+
+                Text(profile.localizedCompactTitle)
+                    .font(AppTheme.Typography.caption.weight(isActive ? .semibold : .medium))
+                    .foregroundStyle(isActive ? AppTheme.Colors.accent : .primary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .padding(.horizontal, AppTheme.Spacing.sm)
+            .frame(maxWidth: .infinity, minHeight: 30)
+            .background(isActive ? AppTheme.Colors.accentTint : AppTheme.Colors.elevatedSurface)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                    .strokeBorder(
+                        isActive ? AppTheme.Colors.accent : AppTheme.Colors.cardBorder,
+                        lineWidth: 1
+                    )
+            )
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(profile.localizedCompactTitle))
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+        .accessibilityIdentifier("settings.sidebar.profile.\(profile.rawValue)")
     }
 
     // MARK: - Rows & Controls
@@ -69,13 +155,11 @@ struct SidebarCustomizationSettingsSection: View {
             )
 
             if isExpanded {
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
-                    ForEach(subCategories) { subCategory in
-                        subCategoryRow(for: subCategory, in: tab, snapshot: snapshot)
-                    }
-                }
-                .padding(.leading, 26)
-                .padding(.top, AppTheme.Spacing.xxs)
+                SubCategoryTrayView(
+                    tab: tab,
+                    subCategories: subCategories,
+                    configuration: $configuration
+                )
             }
         }
     }
@@ -128,6 +212,21 @@ struct SidebarCustomizationSettingsSection: View {
                 .font(AppTheme.Typography.body)
                 .lineLimit(1)
                 .truncationMode(.tail)
+
+            if hasSubCategories {
+                let visibleCount = snapshot.visibleSubCategoryCount(for: tab)
+                let subTotalCount = SidebarConfiguration.totalSubCategoryCount(for: tab)
+                Text(verbatim: "\(visibleCount)/\(subTotalCount)")
+                    .font(AppTheme.Typography.badge.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(AppTheme.Colors.neutralTint)
+                    .clipShape(Capsule())
+                    .accessibilityIdentifier("settings.sidebar.count.\(tab.rawValue)")
+            }
 
             Spacer(minLength: AppTheme.Spacing.xs)
 
@@ -193,12 +292,130 @@ struct SidebarCustomizationSettingsSection: View {
                 .accessibilityIdentifier("settings.sidebar.moveDown.\(tab.rawValue)")
             }
         }
+        .frame(minHeight: 36)
+    }
+
+    @ViewBuilder
+    private func footerButtons(snapshot: SidebarConfiguration) -> some View {
+        Button("Reset to Default Order") {
+            configuration = SidebarConfiguration()
+            onReset()
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(snapshot.isDefault)
+        .accessibilityIdentifier("settings.sidebar.resetButton")
+
+        Button("Show Welcome Guide...") {
+            onShowWelcomeGuide()
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityIdentifier("settings.sidebar.showOnboardingButton")
+    }
+}
+
+// MARK: - Sub-Category Tray
+
+private struct SubCategoryTrayView: View {
+    let tab: AppNavigationTab
+    let subCategories: [StudioSubCategoryDescriptor]
+    @Binding var configuration: SidebarConfiguration
+
+    @State private var trayWidth: CGFloat = 560
+
+    var body: some View {
+        let snapshot = configuration
+        let visibleCount = snapshot.visibleSubCategoryCount(for: tab)
+        let totalCount = subCategories.count
+
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Text("\(visibleCount) of \(totalCount) tools visible")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+
+                Spacer(minLength: AppTheme.Spacing.xs)
+
+                Button("Show All") {
+                    var updated = configuration
+                    updated.showAllSubCategories(for: tab)
+                    configuration = updated
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(snapshot.areAllSubCategoriesVisible(for: tab))
+                .accessibilityIdentifier("settings.sidebar.showAll.\(tab.rawValue)")
+
+                Button("Essentials Only") {
+                    var updated = configuration
+                    updated.applyEssentialSubCategories(for: tab)
+                    configuration = updated
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(snapshot.isUsingEssentialSubCategories(for: tab))
+                .accessibilityIdentifier("settings.sidebar.essentials.\(tab.rawValue)")
+            }
+
+            AppDivider()
+
+            if trayWidth >= 640 {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                    ForEach(Array(stride(from: 0, to: subCategories.count, by: 2)), id: \.self) { startIndex in
+                        HStack(spacing: AppTheme.Spacing.md) {
+                            subCategoryRow(for: subCategories[startIndex], snapshot: snapshot)
+                                .frame(maxWidth: .infinity)
+
+                            if startIndex + 1 < subCategories.count {
+                                subCategoryRow(for: subCategories[startIndex + 1], snapshot: snapshot)
+                                    .frame(maxWidth: .infinity)
+                            } else {
+                                Color.clear
+                                    .frame(maxWidth: .infinity, minHeight: 30)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                    ForEach(subCategories) { subCategory in
+                        subCategoryRow(for: subCategory, snapshot: snapshot)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+            if abs(trayWidth - newWidth) > 1 {
+                trayWidth = newWidth
+            }
+        }
+        .padding(AppTheme.Spacing.md)
+        .background(AppTheme.Colors.elevatedSurface)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("settings.sidebar.tray.\(tab.rawValue)")
     }
 
     @ViewBuilder
     private func subCategoryRow(
         for subCategory: StudioSubCategoryDescriptor,
-        in tab: AppNavigationTab,
         snapshot: SidebarConfiguration
     ) -> some View {
         let isVisible = snapshot.isSubCategoryVisible(subCategory.id, in: tab)
@@ -228,7 +445,7 @@ struct SidebarCustomizationSettingsSection: View {
                 }
                 .labelsHidden()
                 .toggleStyle(.switch)
-                .controlSize(.mini)
+                .controlSize(.small)
                 .disabled(true)
                 .accessibilityIdentifier("settings.sidebar.subcategory.\(tab.rawValue).\(subCategory.id)")
             } else {
@@ -246,34 +463,14 @@ struct SidebarCustomizationSettingsSection: View {
                 }
                 .labelsHidden()
                 .toggleStyle(.switch)
-                .controlSize(.mini)
+                .controlSize(.small)
                 .accessibilityLabel(Text(subCategory.localizedTitle))
                 .accessibilityIdentifier("settings.sidebar.subcategory.\(tab.rawValue).\(subCategory.id)")
             }
         }
-        .padding(.vertical, 1)
-    }
-
-    @ViewBuilder
-    private func footerButtons(snapshot: SidebarConfiguration) -> some View {
-        Button("Reset to Default Order") {
-            configuration = SidebarConfiguration()
-            onReset()
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .lineLimit(1)
-        .fixedSize(horizontal: true, vertical: false)
-        .disabled(snapshot.isDefault)
-        .accessibilityIdentifier("settings.sidebar.resetButton")
-
-        Button("Show Welcome Guide...") {
-            onShowWelcomeGuide()
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .lineLimit(1)
-        .fixedSize(horizontal: true, vertical: false)
-        .accessibilityIdentifier("settings.sidebar.showOnboardingButton")
+        .padding(.horizontal, AppTheme.Spacing.xs + 2)
+        .frame(minHeight: 30)
+        .background(AppTheme.Colors.cardBackground.opacity(0.65))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
     }
 }
