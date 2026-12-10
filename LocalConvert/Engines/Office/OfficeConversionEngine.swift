@@ -1,7 +1,5 @@
 import Foundation
 import PDFKit
-import ImageIO
-import UniformTypeIdentifiers
 import os.log
 
 // MARK: - Office Engine Provider Protocol
@@ -277,65 +275,155 @@ class BaseLibreOfficeProvider: OfficeEngineProvider, @unchecked Sendable {
         
         // Determine if this is a PDF input requiring special handling
         let isPDFInput = input.pathExtension.lowercased() == "pdf"
-        
-        if isPDFInput {
-            return try await convertPDF(
-                input: input,
-                to: outputFormat,
-                outputDirectory: outputDirectory,
-                options: options,
-                progress: progress,
-                sofficePath: sofficePath,
-                tempRoot: tempRoot,
-                tempOut: tempOut,
-                tempProfile: tempProfile
-            )
+
+        var extractedFontsDir: URL? = nil
+        if !isPDFInput {
+            let docFontsDir = tempRoot.appendingPathComponent("doc-fonts", isDirectory: true)
+            if let extracted = try? await OOXMLEmbeddedFontExtractor.extractEmbeddedFonts(from: input, into: docFontsDir),
+               extracted.extractedCount > 0 {
+                extractedFontsDir = extracted.fontDirectoryURL
+            }
         }
-        
-        // Non-PDF: standard Office/Document conversion via LibreOffice
-        let libreOfficeFormat = libreOfficeFormatName(for: outputFormat)
-        let inputExt = input.pathExtension.lowercased()
-        
-        var args: [String] = [
-            Self.userInstallationArgument(for: tempProfile),
-            "--headless",
-            "--norestore",
-            "--nolockcheck"
-        ]
-        // HTML requires Writer import filter to unlock DOCX/DOC/RTF/EPUB/MD exports
-        if (inputExt == "html" || inputExt == "htm" || inputExt == "xhtml"),
-           [FileFormat.docx, .doc, .dotx, .rtf, .epub, .md, .txt].contains(outputFormat) {
-            args.append("--infilter=HTML (StarWriter)")
-        }
-        args += [
-            "--convert-to", libreOfficeFormat,
-            "--outdir", tempOut.path,
-            input.path
-        ]
-        
-        progress(.determinate(0.3, message: "Converting document with LibreOffice..."))
-        
-        _ = try await executeProcessWithWatchdog(
-            executablePath: sofficePath,
-            arguments: args
+        let fontEnv = try? OfficeFontConfigBuilder.prepareJobEnvironment(
+            in: tempRoot,
+            profileDirectory: tempProfile,
+            sofficePath: sofficePath,
+            extractedFontDirectory: extractedFontsDir
         )
-        
+        let envOverrides = fontEnv?.environmentOverrides ?? [:]
+
+        if isPDFInput {
+            let autoOCRScannedPDFs = AppStoragePaths.userDefaults.object(
+                forKey: "settings.pdfAutoOCRForReverseConversion"
+            ) as? Bool ?? true
+
+            return try await withoutActuallyEscaping(progress) { escapingProgress in
+                try await PDFToDocumentEngine.convertPDF(
+                    input: input,
+                    to: outputFormat,
+                    outputDirectory: outputDirectory,
+                    options: options,
+                    progress: escapingProgress,
+                    sofficePath: sofficePath,
+                    tempRoot: tempRoot,
+                    tempOut: tempOut,
+                    tempProfile: tempProfile,
+                    fontEnvironmentOverrides: envOverrides,
+                    autoOCRScannedPDFs: autoOCRScannedPDFs,
+                    libreOfficeFormatName: { Self.libreOfficeFormatName(for: $0) },
+                    runLibreOfficeWithEnv: { [self] arguments, environmentOverrides in
+                        try await self.runLibreOffice(
+                            sofficePath: sofficePath,
+                            arguments: arguments,
+                            environmentOverrides: environmentOverrides
+                        )
+                    },
+                    validateGeneratedDocument: { [self] url, format in
+                        try await self.validateGeneratedDocument(at: url, format: format)
+                    }
+                )
+            }
+        }
+
+        // Non-PDF: forward / cross-office conversion via LibreOffice
+        let inputExt = input.pathExtension.lowercased()
+        let detectedInputFormat = FileFormat.from(extension: inputExt) ?? .docx
+
+        var conversionInput = input
+        var inFilterArgument: String? = nil
+
+        if detectedInputFormat == .epub {
+            progress(.determinate(0.18, message: "Extracting EPUB content for conversion..."))
+            conversionInput = try await OfficeForwardExportSupport.stageEPUBAsHTML(from: input, in: tempRoot)
+            inFilterArgument = "--infilter=HTML (StarWriter)"
+        } else if detectedInputFormat == .xlsx,
+                  outputFormat == .pdf,
+                  (AppStoragePaths.userDefaults.object(forKey: "settings.officeFitSpreadsheetsToPageWidth") as? Bool ?? true) {
+            if let stagedFit = try? await OfficeForwardExportSupport.stageXLSXWithFitColumnsToPageWidth(from: input, in: tempRoot) {
+                conversionInput = stagedFit
+            }
+        }
+
+        // HTML requires Writer import filter to unlock ODT/DOCX/DOC/DOTX/RTF/EPUB/MD/TXT exports
+        if (inputExt == "html" || inputExt == "htm" || inputExt == "xhtml"),
+           [FileFormat.odt, .docx, .doc, .dotx, .rtf, .epub, .md, .txt].contains(outputFormat) {
+            inFilterArgument = "--infilter=HTML (StarWriter)"
+        }
+
+        let convertToArg = OfficeForwardExportSupport.libreOfficeConvertToArgument(
+            for: outputFormat,
+            inputFormat: detectedInputFormat
+        )
+
+        func makeLibreOfficeArguments(convertTo: String) -> [String] {
+            var args: [String] = [
+                Self.userInstallationArgument(for: tempProfile),
+                "--headless",
+                "--norestore",
+                "--nolockcheck"
+            ]
+            if let inFilterArgument {
+                args.append(inFilterArgument)
+            }
+            args += [
+                "--convert-to", convertTo,
+                "--outdir", tempOut.path,
+                conversionInput.path
+            ]
+            return args
+        }
+
+        progress(.determinate(0.3, message: "Converting document with LibreOffice..."))
+
+        do {
+            _ = try await executeProcessWithWatchdog(
+                executablePath: sofficePath,
+                arguments: makeLibreOfficeArguments(convertTo: convertToArg),
+                environmentOverrides: envOverrides
+            )
+        } catch let error as ConversionError where outputFormat == .pdf && convertToArg != "pdf" {
+            if case .engineExecutionFailed(_, let underlying) = error,
+               underlying?.contains("Watchdog timeout exceeded") != true {
+                try Task.checkCancellation()
+                logger.warning("LibreOffice PDF filter export failed for \(input.lastPathComponent, privacy: .public); retrying once with plain pdf fallback.")
+                _ = try await executeProcessWithWatchdog(
+                    executablePath: sofficePath,
+                    arguments: makeLibreOfficeArguments(convertTo: "pdf"),
+                    environmentOverrides: envOverrides
+                )
+            } else {
+                throw error
+            }
+        }
+
         progress(.determinate(0.8, message: "Verifying output document..."))
-        
-        let baseName = input.deletingPathExtension().lastPathComponent
+
+        let conversionBaseName = conversionInput.deletingPathExtension().lastPathComponent
         let outputExt = outputFormat.fileExtension
-        let generatedTempURL = tempOut.appendingPathComponent("\(baseName).\(outputExt)")
-        
-        guard FileManager.default.fileExists(atPath: generatedTempURL.path) else {
+        let primaryTempURL = tempOut.appendingPathComponent("\(conversionBaseName).\(outputExt)")
+        let generatedTempURL: URL
+        if FileManager.default.fileExists(atPath: primaryTempURL.path) {
+            generatedTempURL = primaryTempURL
+        } else if outputFormat == .tsv {
+            // LibreOffice Calc exports TSV via CSV filter and emits a .csv filename
+            let csvFallbackURL = tempOut.appendingPathComponent("\(conversionBaseName).csv")
+            guard FileManager.default.fileExists(atPath: csvFallbackURL.path) else {
+                throw ConversionError.engineExecutionFailed(
+                    "Conversion finished, but output file was not created by LibreOffice.",
+                    underlyingError: nil
+                )
+            }
+            generatedTempURL = csvFallbackURL
+        } else {
             throw ConversionError.engineExecutionFailed(
                 "Conversion finished, but output file was not created by LibreOffice.",
                 underlyingError: nil
             )
         }
-        
+
         // Validate generated output integrity before overwriting or finalizing the destination
         try await validateGeneratedDocument(at: generatedTempURL, format: outputFormat)
-        
+
         let finalOutput = try ConversionManager.finalizeOutputFile(
             from: generatedTempURL,
             for: input,
@@ -343,293 +431,11 @@ class BaseLibreOfficeProvider: OfficeEngineProvider, @unchecked Sendable {
             in: outputDirectory,
             options: options
         )
-        
+
         progress(.determinate(1.0, message: "Complete"))
         logger.info("Office conversion succeeded: \(input.lastPathComponent) -> \(finalOutput.lastPathComponent)")
-        
+
         return finalOutput
-    }
-    
-    /// Handles PDF → Office conversions using appropriate LibreOffice import filters
-    private func convertPDF(
-        input: URL,
-        to outputFormat: FileFormat,
-        outputDirectory: URL,
-        options: ConversionOptions = .default,
-        progress: @Sendable (ConversionProgress) -> Void,
-        sofficePath: String,
-        tempRoot: URL,
-        tempOut: URL,
-        tempProfile: URL
-    ) async throws -> URL {
-        // Validate PDF document before process execution
-        guard let pdfDoc = PDFDocument(url: input) else {
-            throw ConversionError.invalidInput("The PDF file could not be opened. It may be corrupted or invalid.")
-        }
-        
-        let wasEncryptedOrLocked = pdfDoc.isLocked || pdfDoc.isEncrypted
-        if pdfDoc.isLocked {
-            if let pwd = options.customOptions["pdf_password"], !pwd.isEmpty {
-                guard pdfDoc.unlock(withPassword: pwd) else {
-                    throw ConversionError.invalidInput("Incorrect password for protected PDF document.")
-                }
-            } else {
-                throw ConversionError.invalidInput("The PDF file is password-protected. Please unlock or decrypt the document before converting.")
-            }
-        } else if wasEncryptedOrLocked, let pwd = options.customOptions["pdf_password"], !pwd.isEmpty {
-            _ = pdfDoc.unlock(withPassword: pwd)
-        }
-        
-        guard pdfDoc.pageCount > 0 else {
-            throw ConversionError.invalidInput("The PDF file does not contain any pages.")
-        }
-        
-        let baseName = input.deletingPathExtension().lastPathComponent
-        let effectivePDFMode = options.effectivePDFOfficeMode
-        var unlockedCleanupDir: URL?
-        defer {
-            if let unlockedCleanupDir {
-                try? FileManager.default.removeItem(at: unlockedCleanupDir)
-            }
-        }
-        
-        switch outputFormat {
-        case .docx:
-            if effectivePDFMode == .visual {
-                progress(.determinate(0.25, message: "Rendering PDF pages for visual Word layout..."))
-                let visualHTML = try renderPDFAsVisualHTML(
-                    pdfDoc: pdfDoc,
-                    baseName: baseName,
-                    dpi: options.effectivePDFDPI,
-                    in: tempRoot
-                )
-                progress(.determinate(0.55, message: "Packaging Word document..."))
-                try await runLibreOffice(
-                    sofficePath: sofficePath,
-                    arguments: [
-                        Self.userInstallationArgument(for: tempProfile),
-                        "--headless",
-                        "--convert-to", "docx:MS Word 2007 XML",
-                        "--outdir", tempOut.path,
-                        visualHTML.path
-                    ]
-                )
-            } else {
-                // PDF → DOCX (.automatic / .editable): Editable flow via writer_pdf_import filter
-                let preparedSource = try Self.prepareUnlockedPDFForLibreOffice(
-                    input: input,
-                    pdfDoc: pdfDoc,
-                    wasEncrypted: wasEncryptedOrLocked,
-                    baseName: baseName,
-                    in: tempRoot
-                )
-                unlockedCleanupDir = preparedSource.cleanupDirectory
-                progress(.determinate(0.3, message: "Converting PDF to editable Word document..."))
-                try await runLibreOffice(
-                    sofficePath: sofficePath,
-                    arguments: [
-                        Self.userInstallationArgument(for: tempProfile),
-                        "--headless",
-                        "--infilter=writer_pdf_import",
-                        "--convert-to", "docx",
-                        "--outdir", tempOut.path,
-                        preparedSource.sourceURL.path
-                    ]
-                )
-            }
-            
-        case .pptx:
-            let pptxSourcePDF: URL
-            if effectivePDFMode == .visual {
-                progress(.determinate(0.25, message: "Rasterizing PDF pages for visual slide fidelity..."))
-                pptxSourcePDF = try renderPDFAsRasterizedPDF(
-                    pdfDoc: pdfDoc,
-                    baseName: baseName,
-                    dpi: options.effectivePDFDPI,
-                    in: tempRoot
-                )
-            } else {
-                let preparedSource = try Self.prepareUnlockedPDFForLibreOffice(
-                    input: input,
-                    pdfDoc: pdfDoc,
-                    wasEncrypted: wasEncryptedOrLocked,
-                    baseName: baseName,
-                    in: tempRoot
-                )
-                unlockedCleanupDir = preparedSource.cleanupDirectory
-                pptxSourcePDF = preparedSource.sourceURL
-            }
-            // PDF → PPTX: Use impress_pdf_import filter
-            progress(.determinate(0.45, message: "Converting PDF to PowerPoint presentation..."))
-            try await runLibreOffice(
-                sofficePath: sofficePath,
-                arguments: [
-                    Self.userInstallationArgument(for: tempProfile),
-                    "--headless",
-                    "--infilter=impress_pdf_import",
-                    "--convert-to", "pptx",
-                    "--outdir", tempOut.path,
-                    pptxSourcePDF.path
-                ]
-            )
-            
-        case .xlsx:
-            // PDF → XLSX: Extract tabular data/text structure to CSV, then convert via LibreOffice Calc
-            progress(.determinate(0.2, message: "Extracting tabular data from PDF..."))
-            let csvContent = try extractCSV(from: input, options: options)
-            let tempCSV = tempRoot.appendingPathComponent("\(baseName).csv")
-            try csvContent.write(to: tempCSV, atomically: true, encoding: .utf8)
-            
-            progress(.determinate(0.5, message: "Converting to Excel spreadsheet..."))
-            try await runLibreOffice(
-                sofficePath: sofficePath,
-                arguments: [
-                    Self.userInstallationArgument(for: tempProfile),
-                    "--headless",
-                    "--convert-to", "xlsx",
-                    "--outdir", tempOut.path,
-                    tempCSV.path
-                ]
-            )
-            
-        default:
-            throw ConversionError.unsupportedConversion(from: .pdf, to: outputFormat)
-        }
-        
-        progress(.determinate(0.8, message: "Verifying output document..."))
-        
-        // Find the generated output
-        let outputExt = outputFormat.fileExtension
-        let generatedTempURL = tempOut.appendingPathComponent("\(baseName).\(outputExt)")
-        
-        guard FileManager.default.fileExists(atPath: generatedTempURL.path) else {
-            throw ConversionError.engineExecutionFailed(
-                "PDF conversion finished, but the \(outputFormat.displayName) file was not created.",
-                underlyingError: nil
-            )
-        }
-        
-        // Validate OpenXML structure (ZIP with expected entry)
-        try await validateOpenXML(at: generatedTempURL, format: outputFormat)
-        
-        let finalOutput = try ConversionManager.finalizeOutputFile(
-            from: generatedTempURL,
-            for: input,
-            format: outputFormat,
-            in: outputDirectory,
-            options: options
-        )
-        
-        progress(.determinate(1.0, message: "Complete"))
-        logger.info("PDF → \(outputFormat.rawValue) conversion succeeded: \(input.lastPathComponent) -> \(finalOutput.lastPathComponent)")
-        
-        return finalOutput
-    }
-
-    private func renderPDFAsVisualHTML(
-        pdfDoc: PDFDocument,
-        baseName: String,
-        dpi: Double,
-        in directory: URL
-    ) throws -> URL {
-        let scale = CGFloat(max(dpi, 150.0) / 72.0)
-        var imageTags: [String] = []
-
-        for pageIndex in 0..<pdfDoc.pageCount {
-            guard let page = pdfDoc.page(at: pageIndex) else { continue }
-            let bounds = page.bounds(for: .mediaBox)
-            let pixelW = max(1, Int(ceil(bounds.width * scale)))
-            let pixelH = max(1, Int(ceil(bounds.height * scale)))
-            guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
-                  let ctx = CGContext(
-                      data: nil,
-                      width: pixelW,
-                      height: pixelH,
-                      bitsPerComponent: 8,
-                      bytesPerRow: 0,
-                      space: colorSpace,
-                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-                  ) else {
-                continue
-            }
-            ctx.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
-            ctx.fill(CGRect(x: 0, y: 0, width: pixelW, height: pixelH))
-            ctx.saveGState()
-            ctx.scaleBy(x: scale, y: scale)
-            page.draw(with: .mediaBox, to: ctx)
-            ctx.restoreGState()
-
-            guard let cgImage = ctx.makeImage() else { continue }
-            let pngData = NSMutableData()
-            guard let dest = CGImageDestinationCreateWithData(pngData as CFMutableData, UTType.png.identifier as CFString, 1, nil) else {
-                continue
-            }
-            CGImageDestinationAddImage(dest, cgImage, nil)
-            guard CGImageDestinationFinalize(dest) else { continue }
-
-            let base64 = (pngData as Data).base64EncodedString()
-            let isLast = (pageIndex == pdfDoc.pageCount - 1)
-            let style = isLast ? "display:block;width:100%;height:auto;" : "display:block;width:100%;height:auto;page-break-after:always;"
-            imageTags.append("<p style=\"margin:0;padding:0;\"><img src=\"data:image/png;base64,\(base64)\" style=\"\(style)\"/></p>")
-        }
-
-        let html = """
-        <!DOCTYPE html>
-        <html>
-        <head><meta charset="utf-8"><title>\(baseName)</title></head>
-        <body style="margin:0;padding:0;">
-        \(imageTags.joined(separator: "\n"))
-        </body>
-        </html>
-        """
-        let htmlURL = directory.appendingPathComponent("\(baseName).html")
-        try html.write(to: htmlURL, atomically: true, encoding: .utf8)
-        return htmlURL
-    }
-
-    private func renderPDFAsRasterizedPDF(
-        pdfDoc: PDFDocument,
-        baseName: String,
-        dpi: Double,
-        in directory: URL
-    ) throws -> URL {
-        let scale = CGFloat(max(dpi, 150.0) / 72.0)
-        let rasterPDFURL = directory.appendingPathComponent("\(baseName).pdf")
-        var defaultBox = pdfDoc.page(at: 0)?.bounds(for: .mediaBox) ?? CGRect(x: 0, y: 0, width: 792, height: 612)
-        guard let pdfConsumer = CGDataConsumer(url: rasterPDFURL as CFURL),
-              let pdfContext = CGContext(consumer: pdfConsumer, mediaBox: &defaultBox, nil),
-              let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) else {
-            throw ConversionError.engineExecutionFailed("Failed to create rasterized PDF context.", underlyingError: nil)
-        }
-
-        for pageIndex in 0..<pdfDoc.pageCount {
-            guard let page = pdfDoc.page(at: pageIndex) else { continue }
-            var pageBox = page.bounds(for: .mediaBox)
-            let pixelW = max(1, Int(ceil(pageBox.width * scale)))
-            let pixelH = max(1, Int(ceil(pageBox.height * scale)))
-            guard let imgCtx = CGContext(
-                data: nil,
-                width: pixelW,
-                height: pixelH,
-                bitsPerComponent: 8,
-                bytesPerRow: 0,
-                space: colorSpace,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ) else { continue }
-            imgCtx.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
-            imgCtx.fill(CGRect(x: 0, y: 0, width: pixelW, height: pixelH))
-            imgCtx.saveGState()
-            imgCtx.scaleBy(x: scale, y: scale)
-            page.draw(with: .mediaBox, to: imgCtx)
-            imgCtx.restoreGState()
-            guard let rendered = imgCtx.makeImage() else { continue }
-
-            pdfContext.beginPDFPage([kCGPDFContextMediaBox: NSData(bytes: &pageBox, length: MemoryLayout<CGRect>.size)] as CFDictionary)
-            pdfContext.draw(rendered, in: CGRect(origin: .zero, size: pageBox.size))
-            pdfContext.endPDFPage()
-        }
-        pdfContext.closePDF()
-        return rasterPDFURL
     }
     
     /// Extracts text/tabular data from a PDF document into CSV format for spreadsheet conversion
@@ -869,12 +675,16 @@ class BaseLibreOfficeProvider: OfficeEngineProvider, @unchecked Sendable {
     func executeProcessWithWatchdog(
         executablePath: String,
         arguments: [String],
-        timeout: TimeInterval = defaultWatchdogTimeout
+        timeout: TimeInterval = defaultWatchdogTimeout,
+        environmentOverrides: [String: String] = [:]
     ) async throws -> (stdout: Data, stderr: Data) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executablePath)
         process.arguments = arguments
         var env = ProcessInfo.processInfo.environment
+        for (key, value) in environmentOverrides {
+            env[key] = value
+        }
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         process.environment = env
         process.standardInput = FileHandle.nullDevice
@@ -926,12 +736,14 @@ class BaseLibreOfficeProvider: OfficeEngineProvider, @unchecked Sendable {
     private func runLibreOffice(
         sofficePath: String,
         arguments: [String],
-        timeout: TimeInterval = defaultWatchdogTimeout
+        timeout: TimeInterval = defaultWatchdogTimeout,
+        environmentOverrides: [String: String] = [:]
     ) async throws {
         _ = try await executeProcessWithWatchdog(
             executablePath: sofficePath,
             arguments: arguments,
-            timeout: timeout
+            timeout: timeout,
+            environmentOverrides: environmentOverrides
         )
     }
     
@@ -1021,7 +833,7 @@ class BaseLibreOfficeProvider: OfficeEngineProvider, @unchecked Sendable {
         }
     }
     
-    private func libreOfficeFormatName(for format: FileFormat) -> String {
+    private static func libreOfficeFormatName(for format: FileFormat) -> String {
         switch format {
         case .pdf: return "pdf"
         default: return format.fileExtension
@@ -1212,7 +1024,7 @@ final class OfficeConversionEngine: ConversionEngine, @unchecked Sendable {
     }
     
     private static let writerInputs: Set<FileFormat> = [
-        .docx, .doc, .dotx, .docm, .odt, .rtf, .txt, .md, .html
+        .docx, .doc, .dotx, .docm, .odt, .rtf, .txt, .md, .html, .epub
     ]
     private static let writerOutputs: Set<FileFormat> = [
         .pdf, .docx, .doc, .dotx, .odt, .rtf, .txt, .html, .md, .epub
@@ -1252,7 +1064,7 @@ final class OfficeConversionEngine: ConversionEngine, @unchecked Sendable {
     
     func availableOutputFormats(for input: FileFormat) -> Set<FileFormat> {
         if input == .pdf {
-            return [.docx, .xlsx, .pptx]
+            return PDFToDocumentEngine.supportedTargetFormats
         }
         if IWorkConversionBridge.supportedInputFormats.contains(input) {
             return IWorkConversionBridge.availableOutputFormats(for: input)
@@ -1292,7 +1104,11 @@ final class OfficeConversionEngine: ConversionEngine, @unchecked Sendable {
             )
         )
         
-        if input == .pdf && [FileFormat.docx, .xlsx, .pptx].contains(output) {
+        if input == .pdf && [
+            FileFormat.docx, .doc, .dotx, .odt, .rtf,
+            .pptx, .ppt, .potx, .odp,
+            .xlsx, .xls, .xltx, .ods, .csv, .tsv
+        ].contains(output) {
             descriptors.append(
                 ConversionOptionDescriptor(
                     id: "pdfOfficeMode",
@@ -1345,6 +1161,39 @@ final class OfficeConversionEngine: ConversionEngine, @unchecked Sendable {
                 options: options,
                 progress: progress
             )
+        }
+
+        if outputFormat == .pdf {
+            let preferenceRaw = AppStoragePaths.userDefaults.string(forKey: "settings.officePDFEnginePreference")
+            let preference = preferenceRaw.flatMap(OfficePDFEnginePreference.init(rawValue:)) ?? .enhancedLibreOffice
+            if preference != .enhancedLibreOffice,
+               let resolvedInputFormat = FileFormat.from(extension: input.pathExtension),
+               resolvedInputFormat != .pdf {
+                let nativeOutputURL: URL? = await withoutActuallyEscaping(progress) { escapingProgress in
+                    await OfficePDFEngineRouter.tryNativeExportToPDF(
+                        input: input,
+                        inputFormat: resolvedInputFormat,
+                        outputDirectory: outputDirectory,
+                        options: options,
+                        preference: preference,
+                        iWorkBridge: iWorkBridge,
+                        progress: escapingProgress
+                    )
+                }
+                if let nativeOutputURL {
+                    let fileSize = (try? FileManager.default.attributesOfItem(atPath: nativeOutputURL.path)[.size] as? Int64) ?? 0
+                    let duration = CFAbsoluteTimeGetCurrent() - startTime
+                    return ConversionResult(
+                        outputURL: nativeOutputURL,
+                        additionalOutputURLs: [],
+                        outputFormat: outputFormat,
+                        fileSize: fileSize,
+                        duration: duration,
+                        engineName: "\(name) (Native)"
+                    )
+                }
+                try Task.checkCancellation()
+            }
         }
 
         let outputURL = try await provider.convert(

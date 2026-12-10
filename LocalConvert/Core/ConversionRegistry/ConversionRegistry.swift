@@ -142,7 +142,7 @@ final class ConversionRegistry: @unchecked Sendable {
         case .document:
             let preferred: [FileFormat]
             if inputFormat == .pdf {
-                preferred = [.docx, .xlsx, .pptx, .png, .jpg]
+                preferred = [.docx, .xlsx, .pptx, .doc, .odt, .rtf, .md, .html, .txt, .png, .jpg]
             } else if [.plist, .json, .xml, .ics, .vcf, .webloc].contains(inputFormat) {
                 preferred = [.json, .xml, .plist, .csv, .txt, .md]
             } else {

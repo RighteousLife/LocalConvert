@@ -68,6 +68,7 @@
 		24242FC8E497D6319C64EB27 /* AudioCollectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38BFA9D4C56161DCAC7DEBF5 /* AudioCollectionService.swift */; };
 		2499989F8FAA78D7A4B6FC54 /* StereoWaveformClipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDAE106D841891B700CDE53A /* StereoWaveformClipView.swift */; };
 		2648F156E736DEB66FF9E596 /* ConversionManager+OutputReservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49768BD88B31C23ABA82D144 /* ConversionManager+OutputReservation.swift */; };
+		26657A769A17B2C035D518B9 /* PDFToDocumentEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A744879DF97C01FCDC0D1DC /* PDFToDocumentEngine.swift */; };
 		26843C5673038F2D830FF0DC /* AudioEffectChainEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BEFE7731B2CE28C3F13BA3B /* AudioEffectChainEditorView.swift */; };
 		28B3651B994B868BBDB3632B /* ClipboardIntakeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D6E7CA39048FB7E6135D376 /* ClipboardIntakeService.swift */; };
 		28BBBA96A253605A6BFEB08F /* Milestone26LocalizationParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE2891627C114E44328AF0E /* Milestone26LocalizationParityTests.swift */; };
@@ -185,6 +186,7 @@
 		62C3DB3A2FE0B0F8D39583D5 /* Milestone31AutomationShortcutsAndQuickActionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B324460C1861BA9D37CF7E5 /* Milestone31AutomationShortcutsAndQuickActionsTests.swift */; };
 		62D78F082B9D2A856D650455 /* Milestone4ReleaseSecurityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4589A820ACE0D73A20A8FB /* Milestone4ReleaseSecurityTests.swift */; };
 		62F3CE10358471DFDD710E89 /* WaveformPyramidService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2AF0885AE77D9560BE6446B /* WaveformPyramidService.swift */; };
+		6374A607DF6A17C5A41C1690 /* OfficeFontConfigBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3186199A4D6F7C0D12702E38 /* OfficeFontConfigBuilder.swift */; };
 		63B06548711123ECDAA392B6 /* libsharpyuv.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 2D3057EE5B9F9C2BF00731A4 /* libsharpyuv.dylib */; };
 		63C8BD31CD0B47B7811818C7 /* Phase63AudioLibraryDatabaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB6100D57D9A132DC64DF81F /* Phase63AudioLibraryDatabaseTests.swift */; };
 		64301B10099221C2958A240C /* BatchFileRenamerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 278CEDCEA60F3CF625BC804E /* BatchFileRenamerEngine.swift */; };
@@ -295,6 +297,7 @@
 		9C1DE1B4DE840BD8B14AE3F7 /* FileOptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB92402D4C20C99557B80BAB /* FileOptionsView.swift */; };
 		9C9485C50A92AC1DDBF5F1C0 /* SyntheticAudioFixtureWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC1BC2862B47CA57E303D66 /* SyntheticAudioFixtureWriter.swift */; };
 		9C9EA11076A241486AB541A3 /* WatchFoldersSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E427A27A7D8F9270CCC80C0D /* WatchFoldersSectionView.swift */; };
+		9DC19D5CBD60CE0E8177ABA6 /* Milestone38BidirectionalOfficePDFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58E38A6EC49FBC11BD0C49DD /* Milestone38BidirectionalOfficePDFTests.swift */; };
 		9E399A1FAE22B56BEA43DF5E /* Milestone13CaptureAndPhotoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C177A7A32076A3A25F831BA /* Milestone13CaptureAndPhotoTests.swift */; };
 		9E49B46A260B75E6C2381696 /* ImageProcessingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E36A86E465487032C6A813C2 /* ImageProcessingService.swift */; };
 		9EA83FE02A68903F0993C8B3 /* Milestone24NativeUXTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FCD85396BBE08BCADE73535 /* Milestone24NativeUXTests.swift */; };
@@ -306,6 +309,7 @@
 		A18BC1C43A780EC01AD1B755 /* Phase63AudioLibraryScannerAndMetadataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79DC43AF3DB82BDE4F276C6F /* Phase63AudioLibraryScannerAndMetadataTests.swift */; };
 		A22410F3A597ABE790B81795 /* PDFRedactionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1DCE0D9DF3B07436A505407 /* PDFRedactionView.swift */; };
 		A25C2B25750F00AB207B7669 /* AudioDSPTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13828AD0D9F25FF216884AE7 /* AudioDSPTests.swift */; };
+		A349D245C335AF7F5B59F998 /* OfficePDFEngineRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D45E925B8682D5A4996FECF8 /* OfficePDFEngineRouter.swift */; };
 		A4FB2E3FFCCEB25C71B26D5B /* KeyboardShortcutsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AD9414089F22F2F4A7F79A9 /* KeyboardShortcutsSheetView.swift */; };
 		A50015B9941D5553B70C3841 /* Milestone14AArchiveTextWebTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70E038E16CA5493B79A861F4 /* Milestone14AArchiveTextWebTests.swift */; };
 		A59CC0060AFB43F64801D4BC /* PipelineRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA16F7262D0BF2E6EB95CEF3 /* PipelineRunner.swift */; };
@@ -351,6 +355,7 @@
 		BA543A5F73682B220C037030 /* PDFPageNormalizationModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 221E18603DAC476A0B72521D /* PDFPageNormalizationModels.swift */; };
 		BA97557C28C332E82C37F87E /* AudioChainPresetPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C024397A2CD3A0CCFED30473 /* AudioChainPresetPersistenceTests.swift */; };
 		BAA3F3CA9F70C6B237ABCD4E /* LocalConvertQuickActions.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CF381711B3393687FEAE1536 /* LocalConvertQuickActions.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		BB8D144D53E582D5CB12741B /* OfficeForwardExportSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A4EDD8B7FA2EF30A0EB4FE3 /* OfficeForwardExportSupport.swift */; };
 		BC196C1895A34022D3480385 /* Phase42ValidationAndHDRTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B080B40902C681DE4EE6033 /* Phase42ValidationAndHDRTests.swift */; };
 		BC5F29ACF65C9F61B655BE52 /* BaseFFmpegProvider+AudioToolbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 232691C4BC0A7FD65386B647 /* BaseFFmpegProvider+AudioToolbox.swift */; };
 		BCF6530E87ECCC99DE5FA46A /* OutputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 234D82B76249FE52BB9759B0 /* OutputManager.swift */; };
@@ -399,6 +404,7 @@
 		CD0A310FB2EB9FDFC4E576B1 /* PresetManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1555A1C73694447DFFBA58FE /* PresetManagerView.swift */; };
 		CD0BF195056E0F7F3D6284D8 /* SavedPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C970CEDEF271616EB5E02D0 /* SavedPreset.swift */; };
 		CD7207D65DC250B1AD89412A /* AudioProcessingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DE5BEA45329C231C48BBAB8 /* AudioProcessingModels.swift */; };
+		CEA728C842E9EE0FDD71A1F9 /* OfficeConversionSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89FCB884DB882DB4FD6426B1 /* OfficeConversionSettingsSection.swift */; };
 		CEAE9A5E74BF4B3F7A759DCA /* Phase16Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCAA79AFEE3F678A8B488B7A /* Phase16Tests.swift */; };
 		CEB36959A26C2ACA2D54939F /* ImageRAWDevelopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB12BBB1CB426B31C8B0560 /* ImageRAWDevelopTests.swift */; };
 		CEC05FD50739D1388DB86189 /* LibraryMissingRelinkSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50FC316270520AE686BEEDEA /* LibraryMissingRelinkSheet.swift */; };
@@ -487,6 +493,7 @@
 		FAF412BFCB3FC8B7D67A741B /* MediaProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74A6F88B9EB3F653C6FDEB72 /* MediaProbe.swift */; };
 		FB077CE4ED2D5718E2A21518 /* SyntheticAudioFixtureWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC1BC2862B47CA57E303D66 /* SyntheticAudioFixtureWriter.swift */; };
 		FB950F70F2E88C1513D7B0A6 /* CLIBridgeInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEBBC465E9A42E68D1FF8A54 /* CLIBridgeInstaller.swift */; };
+		FBE7A3450F62181BB6DAFF54 /* OOXMLEmbeddedFontExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3C03EBD9CDB3B48CDFE54E1 /* OOXMLEmbeddedFontExtractor.swift */; };
 		FC1767CEED3B1926C431D7F5 /* PDFFormService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B27E7DD7BBC384CAFFDE7B /* PDFFormService.swift */; };
 		FCA511325E4BA9A6C475C07C /* Milestone34SpeedAndPersonalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04C9BC40542F5E83E39EAA27 /* Milestone34SpeedAndPersonalizationTests.swift */; };
 		FCA8D08AB1CB6F76D31725C6 /* AudioLibraryTrackListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73E82A3670B123B055042E6F /* AudioLibraryTrackListView.swift */; };
@@ -646,6 +653,7 @@
 		2EEA760CCAB1E22203F93F8C /* AudioEditingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEditingService.swift; sourceTree = "<group>"; };
 		2FA833B887F9E9C2B05959B2 /* SpotifyCompatibilityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyCompatibilityService.swift; sourceTree = "<group>"; };
 		301A8BA32645A8E8CA8549A3 /* AudioToolboxPro2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioToolboxPro2Tests.swift; sourceTree = "<group>"; };
+		3186199A4D6F7C0D12702E38 /* OfficeFontConfigBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeFontConfigBuilder.swift; sourceTree = "<group>"; };
 		3222DF176B34A9FAA472520C /* Phase40Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase40Tests.swift; sourceTree = "<group>"; };
 		3391541FEB86DC596577C0BF /* SmartPresetRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartPresetRegressionTests.swift; sourceTree = "<group>"; };
 		341C0DEE27DA6ADC140A3D7A /* ImageToolboxOperationsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageToolboxOperationsViews.swift; sourceTree = "<group>"; };
@@ -691,6 +699,7 @@
 		49768BD88B31C23ABA82D144 /* ConversionManager+OutputReservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ConversionManager+OutputReservation.swift"; sourceTree = "<group>"; };
 		49D99325D007ABE6BA49DF68 /* Phase14Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase14Tests.swift; sourceTree = "<group>"; };
 		4A5B5A15E745347C6895EDAB /* WatchFolderMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchFolderMonitor.swift; sourceTree = "<group>"; };
+		4A744879DF97C01FCDC0D1DC /* PDFToDocumentEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFToDocumentEngine.swift; sourceTree = "<group>"; };
 		4AFFA9E09A820BC94479C8A7 /* Milestone3MemoryCapsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Milestone3MemoryCapsTests.swift; sourceTree = "<group>"; };
 		4B324460C1861BA9D37CF7E5 /* Milestone31AutomationShortcutsAndQuickActionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Milestone31AutomationShortcutsAndQuickActionsTests.swift; sourceTree = "<group>"; };
 		4B68CF6F605D97F4684E654D /* Phase43ImagePDFUndoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase43ImagePDFUndoTests.swift; sourceTree = "<group>"; };
@@ -720,6 +729,7 @@
 		5818B4F3F9BB3AA1CF086DDF /* Phase56RAWAndPipelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase56RAWAndPipelineTests.swift; sourceTree = "<group>"; };
 		582CC1B839931622BCE55113 /* MetadataDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetadataDocument.swift; sourceTree = "<group>"; };
 		58AF783F93D50D830B5D71D8 /* ToolsAndUtilitiesWorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolsAndUtilitiesWorkspaceView.swift; sourceTree = "<group>"; };
+		58E38A6EC49FBC11BD0C49DD /* Milestone38BidirectionalOfficePDFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Milestone38BidirectionalOfficePDFTests.swift; sourceTree = "<group>"; };
 		58F3C5A20BD7EAD71E0055BC /* DropShelfPanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropShelfPanelController.swift; sourceTree = "<group>"; };
 		5930BDD80E42DCE33EFA9EBA /* PDFPowerToolsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFPowerToolsEngine.swift; sourceTree = "<group>"; };
 		59BE7668300259CE9EE449E9 /* LocalConvert.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LocalConvert.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -819,7 +829,9 @@
 		89847BC8D3537EA887EB34AC /* SampleFrameTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleFrameTime.swift; sourceTree = "<group>"; };
 		899151705F5E9A72396B6ACC /* ImageColorAdjustmentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageColorAdjustmentsView.swift; sourceTree = "<group>"; };
 		89989E84BCDFF3C1E03C9F83 /* PDFAnnotationStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFAnnotationStudioView.swift; sourceTree = "<group>"; };
+		89FCB884DB882DB4FD6426B1 /* OfficeConversionSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeConversionSettingsSection.swift; sourceTree = "<group>"; };
 		8A33AECF58C5D78E8E6668D0 /* LocalConvertTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LocalConvertTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8A4EDD8B7FA2EF30A0EB4FE3 /* OfficeForwardExportSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeForwardExportSupport.swift; sourceTree = "<group>"; };
 		8A7A7996C24FEC52E9165BED /* PDFPageNormalizationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFPageNormalizationServiceTests.swift; sourceTree = "<group>"; };
 		8A7C452BD1302FA1CE1A1379 /* MediaViewerSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaViewerSheetView.swift; sourceTree = "<group>"; };
 		8B0355A076861C0953EBA591 /* Milestone8CAppleMediaFormatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Milestone8CAppleMediaFormatsTests.swift; sourceTree = "<group>"; };
@@ -867,6 +879,7 @@
 		A281E73F24C258097898960C /* Phase26_1Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase26_1Tests.swift; sourceTree = "<group>"; };
 		A29B8F977095FE45EE3C24FA /* CaptureAndMediaWorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureAndMediaWorkspaceView.swift; sourceTree = "<group>"; };
 		A3211A4EC21380F70EBF7053 /* BundledFFmpegProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledFFmpegProvider.swift; sourceTree = "<group>"; };
+		A3C03EBD9CDB3B48CDFE54E1 /* OOXMLEmbeddedFontExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OOXMLEmbeddedFontExtractor.swift; sourceTree = "<group>"; };
 		A3D0C57DF91548F0893854F3 /* VideoTrimSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoTrimSheetView.swift; sourceTree = "<group>"; };
 		A46ABB40E68FFEF1C37B732C /* Phase53VerificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase53VerificationTests.swift; sourceTree = "<group>"; };
 		A49AAD279CC2218C10AA1E57 /* QuickVoiceRecorderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickVoiceRecorderService.swift; sourceTree = "<group>"; };
@@ -960,6 +973,7 @@
 		D0BCAEC3252DE56B3B601B01 /* PDFPreviewThumbnailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFPreviewThumbnailsView.swift; sourceTree = "<group>"; };
 		D1A55C86ECA96510F731BE4E /* ImageToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageToolboxView.swift; sourceTree = "<group>"; };
 		D3967E4EE072FD32D3C7EA87 /* ConversionActivityProvenanceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionActivityProvenanceUITests.swift; sourceTree = "<group>"; };
+		D45E925B8682D5A4996FECF8 /* OfficePDFEngineRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficePDFEngineRouter.swift; sourceTree = "<group>"; };
 		D5F01A0B98CD7293763F3721 /* PDFOCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFOCRService.swift; sourceTree = "<group>"; };
 		D623ECC0C470C14E0B20CA89 /* PDFPageStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFPageStudioView.swift; sourceTree = "<group>"; };
 		D6818FE445E5B9D8F5601079 /* AudioEditorCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEditorCoreTests.swift; sourceTree = "<group>"; };
@@ -1241,6 +1255,11 @@
 			children = (
 				093CE2311DB65AC06B43153B /* IWorkConversionBridge.swift */,
 				408776FFFDFECABE42927FEC /* OfficeConversionEngine.swift */,
+				3186199A4D6F7C0D12702E38 /* OfficeFontConfigBuilder.swift */,
+				8A4EDD8B7FA2EF30A0EB4FE3 /* OfficeForwardExportSupport.swift */,
+				D45E925B8682D5A4996FECF8 /* OfficePDFEngineRouter.swift */,
+				A3C03EBD9CDB3B48CDFE54E1 /* OOXMLEmbeddedFontExtractor.swift */,
+				4A744879DF97C01FCDC0D1DC /* PDFToDocumentEngine.swift */,
 			);
 			path = Office;
 			sourceTree = "<group>";
@@ -1272,6 +1291,7 @@
 				F2FB42A69370CAE2F1220E78 /* GlobalHotkeysSettingsSection.swift */,
 				9AD9414089F22F2F4A7F79A9 /* KeyboardShortcutsSheetView.swift */,
 				764A0CCD2BF4CCB40161C50D /* MenuBarView.swift */,
+				89FCB884DB882DB4FD6426B1 /* OfficeConversionSettingsSection.swift */,
 				927533224F71FF5A160408B9 /* OnboardingWelcomeSheetView.swift */,
 				059493CE33539DD5E625D663 /* QuickQRGeneratorSheetView.swift */,
 				F0096B8638ECB826E785FB00 /* ReduceFileSizeSheetView.swift */,
@@ -1373,6 +1393,7 @@
 				8C16F6925D8CC4D31C19384F /* Milestone35StudioCompletionTests.swift */,
 				37BE150780952B1A8CAEF95A /* Milestone36CLIFolderMirrorHotkeysMetadataAndSettingsTests.swift */,
 				06C4CEB6D5C181BDDB76238D /* Milestone37PreviewPrintPrepAndVideoSplitSpeedTests.swift */,
+				58E38A6EC49FBC11BD0C49DD /* Milestone38BidirectionalOfficePDFTests.swift */,
 				0E813A0EF77FF17464E3C511 /* PDFAnnotationTests.swift */,
 				17CD0873FADAB4518C79C3F2 /* PDFOptimizationAndOCRTests.swift */,
 				EBAEF7A1B6476C7A217FA8CE /* PDFPageManagementTests.swift */,
@@ -2481,8 +2502,13 @@
 				EC7B21CA03146A418C545B20 /* MetadataView.swift in Sources */,
 				0BADAC3E3FA9DF776DD69627 /* MissingFileReconciler.swift in Sources */,
 				36BE2C794BEF295388DD81DD /* MultitrackTimelineView.swift in Sources */,
+				FBE7A3450F62181BB6DAFF54 /* OOXMLEmbeddedFontExtractor.swift in Sources */,
 				7040AADEE432793AB092E358 /* OfficeConversionEngine.swift in Sources */,
+				CEA728C842E9EE0FDD71A1F9 /* OfficeConversionSettingsSection.swift in Sources */,
+				6374A607DF6A17C5A41C1690 /* OfficeFontConfigBuilder.swift in Sources */,
+				BB8D144D53E582D5CB12741B /* OfficeForwardExportSupport.swift in Sources */,
 				C1D23182456788A6446BEC53 /* OfficeMetadataProvider.swift in Sources */,
+				A349D245C335AF7F5B59F998 /* OfficePDFEngineRouter.swift in Sources */,
 				472C5A09E1969CC8185EC528 /* OfflineSpeechTranscriptionEngine.swift in Sources */,
 				21F492AF15C5E42FFB3E0647 /* OnboardingWelcomeSheetView.swift in Sources */,
 				02E127C6080C85EC75A38257 /* OperationContext.swift in Sources */,
@@ -2521,6 +2547,7 @@
 				CB7E681E216F05A4E25AC9EE /* PDFSecurityService.swift in Sources */,
 				EF0462411EC7D2E3E92C6C7A /* PDFSlidePrintPrepEngine.swift in Sources */,
 				B8B8F72071B781E31BAA20B7 /* PDFSlidePrintPrepSectionView.swift in Sources */,
+				26657A769A17B2C035D518B9 /* PDFToDocumentEngine.swift in Sources */,
 				AFD26460B55F4B4D738F8883 /* PDFToolboxEngine.swift in Sources */,
 				6A7AC7C9AF0003198091C45C /* PDFToolboxUndoCommands.swift in Sources */,
 				68A88F0A8B6A1A1E46053001 /* PDFToolboxView.swift in Sources */,
@@ -2703,6 +2730,7 @@
 				CCC96816D48EEF89B71BB604 /* Milestone35StudioCompletionTests.swift in Sources */,
 				B5DBA2AC0C6A6F03EFC34F48 /* Milestone36CLIFolderMirrorHotkeysMetadataAndSettingsTests.swift in Sources */,
 				70C58032FF2D3F2729600124 /* Milestone37PreviewPrintPrepAndVideoSplitSpeedTests.swift in Sources */,
+				9DC19D5CBD60CE0E8177ABA6 /* Milestone38BidirectionalOfficePDFTests.swift in Sources */,
 				2A09BBF243D91782ADB4D814 /* Milestone3MemoryCapsTests.swift in Sources */,
 				62D78F082B9D2A856D650455 /* Milestone4ReleaseSecurityTests.swift in Sources */,
 				B578EF1C665A4F06E6FDD4E0 /* Milestone5SettingsAndConcurrencyTests.swift in Sources */,

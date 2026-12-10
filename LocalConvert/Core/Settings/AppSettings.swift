@@ -526,6 +526,9 @@ final class AppSettings: ObservableObject {
         self._globalHotkeysJSON = AppStorage(wrappedValue: "{}", "settings.globalHotkeysJSON", store: defaults)
         self._hasCompletedOnboarding = AppStorage(wrappedValue: false, "settings.hasCompletedOnboarding", store: defaults)
         self._dropShelfEnabled = AppStorage(wrappedValue: false, "settings.dropShelfEnabled", store: defaults)
+        self._officePDFEnginePreferenceRaw = AppStorage(wrappedValue: OfficePDFEnginePreference.enhancedLibreOffice.rawValue, "settings.officePDFEnginePreference", store: defaults)
+        self._officeFitSpreadsheetsToPageWidth = AppStorage(wrappedValue: true, "settings.officeFitSpreadsheetsToPageWidth", store: defaults)
+        self._pdfAutoOCRForReverseConversion = AppStorage(wrappedValue: true, "settings.pdfAutoOCRForReverseConversion", store: defaults)
         self._verboseLogging = AppStorage(wrappedValue: false, "settings.verboseLogging", store: defaults)
         migrateVisibilityPreferencesIfNeeded(defaults: defaults)
         PlaybackArbitrationCenter.shared.setAutoPauseEnabled(_audioAutoPauseArbitrationRaw.wrappedValue)
@@ -732,6 +735,28 @@ final class AppSettings: ObservableObject {
     /// Default PDF rendering DPI
     @AppStorage("settings.defaultPDFDPI")
     var defaultPDFDPI: Double = 150.0
+
+    @AppStorage("settings.officePDFEnginePreference")
+    private var officePDFEnginePreferenceRaw: String = OfficePDFEnginePreference.enhancedLibreOffice.rawValue
+
+    var officePDFEnginePreference: OfficePDFEnginePreference {
+        get { OfficePDFEnginePreference(rawValue: officePDFEnginePreferenceRaw) ?? .enhancedLibreOffice }
+        set { officePDFEnginePreferenceRaw = newValue.rawValue }
+    }
+
+    @AppStorage("settings.officeFitSpreadsheetsToPageWidth")
+    var officeFitSpreadsheetsToPageWidth: Bool = true {
+        didSet {
+            objectWillChange.send()
+        }
+    }
+
+    @AppStorage("settings.pdfAutoOCRForReverseConversion")
+    var pdfAutoOCRForReverseConversion: Bool = true {
+        didSet {
+            objectWillChange.send()
+        }
+    }
     
     // MARK: - Performance
     
@@ -1157,6 +1182,9 @@ final class AppSettings: ObservableObject {
         globalHotkeysJSON = "{}"
         GlobalHotkeyManager.shared.unregisterAll()
         dropShelfEnabled = false
+        officePDFEnginePreferenceRaw = OfficePDFEnginePreference.enhancedLibreOffice.rawValue
+        officeFitSpreadsheetsToPageWidth = true
+        pdfAutoOCRForReverseConversion = true
         verboseLogging = false
 
         if self === AppSettings.shared || defaults === AppStoragePaths.userDefaults {

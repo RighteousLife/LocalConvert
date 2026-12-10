@@ -117,7 +117,7 @@ final class FormatCapabilityRegistry: @unchecked Sendable {
         // MARK: Documents / Office
         case .pdf:
             aliases = []; canRead = true; canWrite = true; multiPage = true; animation = false; transparency = true
-            note = "Supports PDF ↔ Image, PDF → DOCX/XLSX/PPTX, and full PDF Toolbox operations."
+            note = "Supports PDF ↔ DOCX/DOC/ODT/RTF/PPTX/PPT/ODP/XLSX/XLS/ODS/CSV/TSV/MD/HTML/TXT/EPUB, PDF ↔ Image, and full PDF Toolbox operations."
         case .docx:
             aliases = []; canRead = true; canWrite = true; multiPage = true; animation = false; transparency = false
             note = nil
@@ -191,8 +191,8 @@ final class FormatCapabilityRegistry: @unchecked Sendable {
             aliases = ["htm", "xhtml"]; canRead = true; canWrite = true; multiPage = false; animation = false; transparency = false
             note = "Uses Writer import filter for Word/EPUB conversion."
         case .epub:
-            aliases = []; canRead = false; canWrite = true; multiPage = true; animation = false; transparency = false
-            note = "Export target from Writer/Markdown/HTML documents via LibreOffice."
+            aliases = []; canRead = true; canWrite = true; multiPage = true; animation = false; transparency = false
+            note = "Bidirectional EPUB support: imports EPUB chapters to PDF/Writer formats and exports Writer/PDF/Markdown documents to EPUB."
         case .pages:
             aliases = []; canRead = true; canWrite = false; multiPage = true; animation = false; transparency = false
             note = "Read-only Apple Pages input; converts to PDF, DOCX, RTF, or TXT via Pages.app."

@@ -87,6 +87,7 @@ struct SettingsView: View {
                             FilenameTemplateBuilderView()
                         }
                         ConversionDefaultsSettingsSection()
+                        OfficeConversionSettingsSection()
                     }
                 } else {
                     Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)

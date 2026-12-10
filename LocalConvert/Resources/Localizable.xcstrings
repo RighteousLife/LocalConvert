@@ -68720,6 +68720,397 @@
           }
         }
       }
+    },
+    "Enhanced LibreOffice (Built-in)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enhanced LibreOffice (Built-in)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelişmiş LibreOffice (Dahili)"
+          }
+        }
+      }
+    },
+    "Apple iWork (Pages / Numbers / Keynote)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple iWork (Pages / Numbers / Keynote)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple iWork (Pages / Numbers / Keynote)"
+          }
+        }
+      }
+    },
+    "Microsoft Office (Word / Excel / PowerPoint)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft Office (Word / Excel / PowerPoint)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft Office (Word / Excel / PowerPoint)"
+          }
+        }
+      }
+    },
+    "Uses the built-in offline LibreOffice engine with no external application dependencies.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses the built-in offline LibreOffice engine with no external application dependencies."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harici uygulama bağımlılığı olmadan dahili çevrimdışı LibreOffice motorunu kullanır."
+          }
+        }
+      }
+    },
+    "Exports supported documents via Pages, Numbers, or Keynote when installed, falling back to LibreOffice.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exports supported documents via Pages, Numbers, or Keynote when installed, falling back to LibreOffice."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüklüyse desteklenen belgeleri Pages, Numbers veya Keynote ile dışa aktarır, aksi durumda LibreOffice kullanır."
+          }
+        }
+      }
+    },
+    "Exports supported documents via Microsoft Word, Excel, or PowerPoint when installed, falling back to LibreOffice.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exports supported documents via Microsoft Word, Excel, or PowerPoint when installed, falling back to LibreOffice."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüklüyse desteklenen belgeleri Microsoft Word, Excel veya PowerPoint ile dışa aktarır, aksi durumda LibreOffice kullanır."
+          }
+        }
+      }
+    },
+    "Office & Document Conversion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Office & Document Conversion"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ofis ve Belge Dönüştürme"
+          }
+        }
+      }
+    },
+    "Office to PDF Engine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Office to PDF Engine"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ofisten PDF'e Motor"
+          }
+        }
+      }
+    },
+    "Fit spreadsheet columns to page width on PDF export": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fit spreadsheet columns to page width on PDF export"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF dışa aktarımında tablo sütunlarını sayfa genişliğine sığdır"
+          }
+        }
+      }
+    },
+    "Automatically run Vision OCR when converting scanned PDFs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically run Vision OCR when converting scanned PDFs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taranmış PDF'leri dönüştürürken otomatik Vision OCR çalıştır"
+          }
+        }
+      }
+    },
+    "Checking installed Microsoft Office and iWork apps…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking installed Microsoft Office and iWork apps…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüklü Microsoft Office ve iWork uygulamaları kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "Checking…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "Using built-in Enhanced LibreOffice engine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Using built-in Enhanced LibreOffice engine"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dahili Gelişmiş LibreOffice motoru kullanılıyor"
+          }
+        }
+      }
+    },
+    "Built-in Engine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in Engine"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dahili Motor"
+          }
+        }
+      }
+    },
+    "Detected native apps: %@. Currently using built-in Enhanced LibreOffice engine.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detected native apps: %@. Currently using built-in Enhanced LibreOffice engine."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algılanan yerel uygulamalar: %@. Şu anda dahili Gelişmiş LibreOffice motoru kullanılıyor."
+          }
+        }
+      }
+    },
+    "Detected native apps: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detected native apps: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algılanan yerel uygulamalar: %@"
+          }
+        }
+      }
+    },
+    "Native Apps Ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Native Apps Ready"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yerel Uygulamalar Hazır"
+          }
+        }
+      }
+    },
+    "Detected native apps: %@. Selected suite not found; using built-in Enhanced LibreOffice engine.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detected native apps: %@. Selected suite not found; using built-in Enhanced LibreOffice engine."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algılanan yerel uygulamalar: %@. Seçili paket bulunamadı; dahili Gelişmiş LibreOffice motoru kullanılıyor."
+          }
+        }
+      }
+    },
+    "LibreOffice Fallback": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LibreOffice Fallback"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LibreOffice Yedek"
+          }
+        }
+      }
+    },
+    "Running Vision OCR on scanned PDF before export...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running Vision OCR on scanned PDF before export..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dışa aktarmadan önce taranmış PDF üzerinde Vision OCR çalıştırılıyor..."
+          }
+        }
+      }
+    },
+    "Preparing spreadsheet tables from PDF...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing spreadsheet tables from PDF..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF'ten tablo verileri hazırlanıyor..."
+          }
+        }
+      }
+    },
+    "Extracting structured text from PDF...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extracting structured text from PDF..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF'ten yapılandırılmış metin çıkarılıyor..."
+          }
+        }
+      }
+    },
+    "Exporting EPUB from structured PDF content...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporting EPUB from structured PDF content..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapılandırılmış PDF içeriğinden EPUB dışa aktarılıyor..."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
