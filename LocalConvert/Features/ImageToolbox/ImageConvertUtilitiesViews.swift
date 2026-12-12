@@ -233,11 +233,9 @@ struct ImageContactSheetBuilderView: View {
     }
 
     private var formatPicker: some View {
-        Picker("Format", selection: $options.outputFormat) {
+        AppSegmentedBar("Format", selection: $options.outputFormat) {
             ForEach(ImageContactSheetFormat.allCases) { f in Text(LocalizedStringKey(f.rawValue)).tag(f) }
         }
-        .labelsHidden()
-        .pickerStyle(.segmented)
         .fixedSize()
     }
 

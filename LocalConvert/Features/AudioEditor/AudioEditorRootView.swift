@@ -10,7 +10,41 @@ struct AudioEditorRootView: View {
     var undoMenu: UndoMenuController = .shared
     @State private var timelineViewportWidth: Double = 720
     @State private var showInspector = true
-    @State private var toolbarWidth: CGFloat = 800
+    private enum ToolbarWidthTier: Equatable {
+        case compact        // < 760
+        case narrow         // 760..<850
+        case withDelete     // 850..<1020
+        case withClipboard  // 1020..<1240
+        case withClipOps    // 1240..<1400
+        case full           // >= 1400
+
+        static func forWidth(_ width: CGFloat) -> ToolbarWidthTier {
+            if width >= 1400 { return .full }
+            if width >= 1240 { return .withClipOps }
+            if width >= 1020 { return .withClipboard }
+            if width >= 850 { return .withDelete }
+            if width >= 760 { return .narrow }
+            return .compact
+        }
+
+        var showDeleteCluster: Bool {
+            switch self {
+            case .withDelete, .withClipboard, .withClipOps, .full: return true
+            case .compact, .narrow: return false
+            }
+        }
+        var showClipboardCluster: Bool {
+            switch self {
+            case .withClipboard, .withClipOps, .full: return true
+            default: return false
+            }
+        }
+        var showClipOpsCluster: Bool { self == .withClipOps || self == .full }
+        var showNudgeCluster: Bool { self == .full }
+        var projectMenuMaxWidth: CGFloat { self == .compact ? 128 : 185 }
+    }
+
+    @State private var toolbarTier: ToolbarWidthTier = .narrow
 
     var body: some View {
         VStack(spacing: 0) {
@@ -190,10 +224,10 @@ struct AudioEditorRootView: View {
     // MARK: - Top Toolbar
 
     private var projectAndEditToolbar: some View {
-        let showDeleteCluster = toolbarWidth >= 850
-        let showClipboardCluster = toolbarWidth >= 1020
-        let showClipOpsCluster = toolbarWidth >= 1240
-        let showNudgeCluster = toolbarWidth >= 1400
+        let showDeleteCluster = toolbarTier.showDeleteCluster
+        let showClipboardCluster = toolbarTier.showClipboardCluster
+        let showClipOpsCluster = toolbarTier.showClipOpsCluster
+        let showNudgeCluster = toolbarTier.showNudgeCluster
         let showOverflowMenu = !showNudgeCluster
 
         return HStack(spacing: AppTheme.Spacing.sm) {
@@ -213,7 +247,7 @@ struct AudioEditorRootView: View {
                 }
                 .menuStyle(.borderlessButton)
                 .controlSize(.small)
-                .frame(maxWidth: toolbarWidth < 760 ? 128 : 185, alignment: .leading)
+                .frame(maxWidth: toolbarTier.projectMenuMaxWidth, alignment: .leading)
                 .accessibilityIdentifier("audioworkspace.editor.project_menu")
 
                 Button {
@@ -478,9 +512,9 @@ struct AudioEditorRootView: View {
         .padding(.horizontal, AppTheme.Spacing.md)
         .padding(.vertical, 6)
         .background(AppTheme.Colors.cardBackground)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(toolbarWidth - newWidth) > 0.5 {
-                toolbarWidth = newWidth
+        .onGeometryChange(for: ToolbarWidthTier.self) { ToolbarWidthTier.forWidth($0.size.width) } action: { tier in
+            if toolbarTier != tier {
+                toolbarTier = tier
             }
         }
     }

@@ -28,11 +28,9 @@ struct AudioEffectChainEditorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-            Picker("FX Target", selection: $scope) {
+            AppSegmentedBar("FX Target", selection: $scope) {
                 ForEach(ScopeSelection.allCases) { s in Text(LocalizedStringKey(s.rawValue)).tag(s) }
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
 
             if let target = activeTarget {
                 let slots = store.effectSlots(for: target)

@@ -70,9 +70,12 @@ struct ImagePerspectiveEditorView: View {
                         HStack(spacing: AppTheme.Spacing.md) {
                             Text("Outer Fill Mode:")
                                 .fixedSize()
-                            fillPicker
-                                .pickerStyle(.segmented)
-                                .fixedSize()
+                            AppSegmentedBar("Fill Mode", selection: $config.perspective.fillMode) {
+                                ForEach(ImagePerspectiveFillMode.allCases) { m in
+                                    Text(LocalizedStringKey(m.rawValue)).tag(m)
+                                }
+                            }
+                            .fixedSize()
                             if config.perspective.fillMode == .custom {
                                 customFillPicker
                             }

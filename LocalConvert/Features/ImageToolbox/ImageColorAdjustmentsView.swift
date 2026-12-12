@@ -178,13 +178,11 @@ struct ImageColorAdjustmentsView: View {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: AppTheme.Spacing.sm) {
-                        Picker("Curve Channel", selection: $selectedCurveChannel) {
+                        AppSegmentedBar("Curve Channel", selection: $selectedCurveChannel) {
                             ForEach(ImageToneChannel.allCases) { ch in
                                 Text(LocalizedStringKey(ch.rawValue)).tag(ch)
                             }
                         }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
                         .frame(maxWidth: 260)
 
                         Spacer()
@@ -192,13 +190,11 @@ struct ImageColorAdjustmentsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
-                        Picker("Curve Channel", selection: $selectedCurveChannel) {
+                        AppSegmentedBar("Curve Channel", selection: $selectedCurveChannel) {
                             ForEach(ImageToneChannel.allCases) { ch in
                                 Text(LocalizedStringKey(ch.rawValue)).tag(ch)
                             }
                         }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
 
                         HStack(spacing: AppTheme.Spacing.sm) {
                             Spacer(minLength: 0)
@@ -268,26 +264,22 @@ struct ImageColorAdjustmentsView: View {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                 ViewThatFits(in: .horizontal) {
                     HStack {
-                        Picker("Levels Channel", selection: $selectedLevelsChannel) {
+                        AppSegmentedBar("Levels Channel", selection: $selectedLevelsChannel) {
                             ForEach(ImageToneChannel.allCases) { ch in
                                 Text(LocalizedStringKey(ch.rawValue)).tag(ch)
                             }
                         }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
                         .frame(maxWidth: 260)
                         Spacer()
                         resetLevelsButton
                     }
 
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                        Picker("Levels Channel", selection: $selectedLevelsChannel) {
+                        AppSegmentedBar("Levels Channel", selection: $selectedLevelsChannel) {
                             ForEach(ImageToneChannel.allCases) { ch in
                                 Text(LocalizedStringKey(ch.rawValue)).tag(ch)
                             }
                         }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
 
                         HStack {
                             Spacer(minLength: 0)
@@ -384,13 +376,11 @@ struct ImageColorAdjustmentsView: View {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
                 ViewThatFits(in: .horizontal) {
                     HStack {
-                        Picker("Tonal Region", selection: $selectedBalanceRegion) {
+                        AppSegmentedBar("Tonal Region", selection: $selectedBalanceRegion) {
                             ForEach(ImageTonalRegion.allCases) { r in
                                 Text(LocalizedStringKey(r.rawValue)).tag(r)
                             }
                         }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
                         .frame(maxWidth: 280)
 
                         Spacer()
@@ -399,13 +389,11 @@ struct ImageColorAdjustmentsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                        Picker("Tonal Region", selection: $selectedBalanceRegion) {
+                        AppSegmentedBar("Tonal Region", selection: $selectedBalanceRegion) {
                             ForEach(ImageTonalRegion.allCases) { r in
                                 Text(LocalizedStringKey(r.rawValue)).tag(r)
                             }
                         }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
 
                         HStack {
                             Spacer(minLength: 0)

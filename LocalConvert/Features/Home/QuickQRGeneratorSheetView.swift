@@ -378,15 +378,16 @@ struct QuickQRGeneratorSheetView: View {
 
     private var inputColumn: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-            Picker("QR Type", selection: $payloadKind) {
+            AppSegmentedBar(
+                "QR Type",
+                selection: $payloadKind,
+                accessibilityLabel: String(localized: "QR Payload Type"),
+                accessibilityIdentifier: "quickQR.typePicker"
+            ) {
                 ForEach(QuickQRGenerator.PayloadKind.allCases) { kind in
                     Text(LocalizedStringKey(kind.rawValue)).tag(kind)
                 }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .accessibilityLabel("QR Payload Type")
-            .accessibilityIdentifier("quickQR.typePicker")
 
             switch payloadKind {
             case .url:
@@ -473,14 +474,15 @@ struct QuickQRGeneratorSheetView: View {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 Text("Export Resolution")
                     .font(AppTheme.Typography.cardTitle)
-                Picker("Export Resolution", selection: $exportScale) {
+                AppSegmentedBar(
+                    "Export Resolution",
+                    selection: $exportScale,
+                    accessibilityLabel: String(localized: "Export Resolution")
+                ) {
                     Text("Standard").tag(CGFloat(10))
                     Text("High-Res").tag(CGFloat(14))
                     Text("Print").tag(CGFloat(22))
                 }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .accessibilityLabel("Export Resolution")
             }
 
             Spacer(minLength: 0)

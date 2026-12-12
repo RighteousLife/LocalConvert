@@ -1537,7 +1537,7 @@ struct PhotoViewerEditorView: View {
                 )
                 .fontWeight(.medium)
 
-                Picker(
+                AppSegmentedBar(
                     "Style",
                     selection: Binding(
                         get: { model.editState.backdrop.style },
@@ -1550,7 +1550,6 @@ struct PhotoViewerEditorView: View {
                         Text(LocalizedStringKey(style.rawValue)).tag(style)
                     }
                 }
-                .pickerStyle(.segmented)
                 .disabled(!model.editState.backdrop.isEnabled)
 
                 if model.editState.backdrop.style == .gradient {

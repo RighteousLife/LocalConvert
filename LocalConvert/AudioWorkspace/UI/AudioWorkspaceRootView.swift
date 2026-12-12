@@ -10,7 +10,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
     private let audioToolsContent: () -> AudioToolsContent
 
     @State private var localMode: AudioWorkspaceMode = .library
-    @State private var libraryAvailableWidth: CGFloat = 900
+    @State private var hasLibraryInspectorWidth: Bool = true
 
     static func shouldShowLibraryInspector(userRequested: Bool, availableWidth: CGFloat) -> Bool {
         userRequested && availableWidth >= 680
@@ -18,7 +18,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
     @State private var searchFocusRequestToken: UInt64 = 0
     @State private var editorInspectorToggleToken: UInt64 = 0
     @State private var isTranscriptionSheetPresented = false
-    @State private var headerWidth: CGFloat = 900
+    @State private var headerFitsInline: Bool = true
 
     init(
         coordinator: AudioWorkspaceCoordinator,
@@ -51,8 +51,6 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
         VStack(spacing: 0) {
             workspaceHeaderBar
 
-            AppDivider()
-
             Group {
                 switch localMode {
                 case .library:
@@ -72,19 +70,18 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
                         )
                         .frame(minWidth: 200, maxWidth: .infinity, maxHeight: .infinity)
 
-                        if Self.shouldShowLibraryInspector(
-                            userRequested: coordinator.isInspectorVisible,
-                            availableWidth: libraryAvailableWidth
-                        ) {
+                        if coordinator.isInspectorVisible && hasLibraryInspectorWidth {
                             AudioLibraryInspectorView(
                                 store: coordinator.libraryStore,
                                 record: coordinator.libraryStore.primaryInspectedRecord
                             )
                         }
                     }
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-                        if abs(libraryAvailableWidth - newWidth) > 0.5 {
-                            libraryAvailableWidth = newWidth
+                    .onGeometryChange(for: Bool.self) {
+                        Self.shouldShowLibraryInspector(userRequested: true, availableWidth: $0.size.width)
+                    } action: { canShow in
+                        if hasLibraryInspectorWidth != canShow {
+                            hasLibraryInspectorWidth = canShow
                         }
                     }
 
@@ -99,8 +96,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
 
                 case .audioTools:
                     VStack(spacing: 0) {
-                        audioToolsTranscribeCard
-                        AppDivider()
+                        audioToolsTranscribeHeaderStrip
                         audioToolsContent()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -155,29 +151,17 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
         }
     }
 
-    private var audioToolsTranscribeCard: some View {
-        AppCard {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: AppTheme.Spacing.md) {
-                    transcribeCardDescription
-                    Spacer(minLength: AppTheme.Spacing.xs)
-                    transcribeOpenButton
-                }
-
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
-                    transcribeCardDescription
-                    HStack {
-                        Spacer(minLength: 0)
-                        transcribeOpenButton
-                    }
-                }
+    private var audioToolsTranscribeHeaderStrip: some View {
+        AppWorkspaceHeader(
+            maxContentWidth: AppTheme.Layout.readableDetailMaxWidth,
+            showsDivider: true
+        ) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                transcribeCardDescription
+                Spacer(minLength: AppTheme.Spacing.xs)
+                transcribeOpenButton
             }
         }
-        .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
-        .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.sm)
-        .frame(maxWidth: .infinity, alignment: .center)
-        .background(AppTheme.Colors.subtleSurface)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("audioworkspace.tools.transcribe_card")
     }
@@ -219,35 +203,39 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
     }
 
     private var workspaceHeaderBar: some View {
-        Group {
-            if headerWidth >= 560 {
-                HStack(spacing: AppTheme.Spacing.md) {
-                    workspaceModeSwitcher
-                    Spacer(minLength: AppTheme.Spacing.sm)
-                    missingFilesHeaderButton
-                }
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
+        AppWorkspaceHeader(showsDivider: true) {
+            Group {
+                if headerFitsInline {
                     HStack(spacing: AppTheme.Spacing.md) {
                         workspaceModeSwitcher
+                        Spacer(minLength: AppTheme.Spacing.sm)
                         missingFilesHeaderButton
+                    }
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: AppTheme.Spacing.md) {
+                            workspaceModeSwitcher
+                            missingFilesHeaderButton
+                        }
                     }
                 }
             }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         }
-        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.sm)
-        .background(AppTheme.Colors.cardBackground)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(headerWidth - newWidth) > 0.5 {
-                headerWidth = newWidth
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 560 } action: { fits in
+            if headerFitsInline != fits {
+                headerFitsInline = fits
             }
         }
     }
 
     private var workspaceModeSwitcher: some View {
-        Picker(String(localized: "Audio Workspace Mode"), selection: $localMode) {
+        AppSegmentedBar(
+            String(localized: "Audio Workspace Mode"),
+            selection: $localMode,
+            controlSize: .regular,
+            accessibilityIdentifier: "audioworkspace.mode.picker"
+        ) {
             ForEach(AudioWorkspaceMode.allCases) { mode in
                 Text(LocalizedStringKey(mode.rawValue))
                     .lineLimit(1)
@@ -255,10 +243,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
                     .accessibilityIdentifier(mode.accessibilityIdentifier)
             }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
         .fixedSize(horizontal: true, vertical: false)
-        .accessibilityIdentifier("audioworkspace.mode.picker")
     }
 
     @ViewBuilder
@@ -779,15 +764,17 @@ private struct OfflineTranscriptionSheetView: View {
                     Text("Export Format:")
                         .font(AppTheme.Typography.caption)
                         .frame(width: 110, alignment: .leading)
-                    Picker("Export Format", selection: $model.exportFormat) {
+                    AppSegmentedBar(
+                        "Export Format",
+                        selection: $model.exportFormat,
+                        controlSize: .regular,
+                        accessibilityIdentifier: "audioworkspace.transcribe.format_picker"
+                    ) {
                         ForEach(TranscriptionExportFormat.allCases) { format in
                             Text(format.displayName).tag(format)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
                     .disabled(model.isTranscribing)
-                    .accessibilityIdentifier("audioworkspace.transcribe.format_picker")
                 }
 
                 HStack {

@@ -83,7 +83,6 @@ struct ToolsAndUtilitiesWorkspaceView: View {
     var body: some View {
         VStack(spacing: 0) {
             toolSwitchBar
-            AppDivider()
 
             Group {
                 switch activeTool {
@@ -144,20 +143,23 @@ struct ToolsAndUtilitiesWorkspaceView: View {
     }
 
     private var toolSwitchBar: some View {
-        Picker(String(localized: "Utilities"), selection: initialToolOverride == nil ? selectedToolBinding : .constant(activeTool)) {
-            ForEach(visibleTools) { tool in
-                Text(tool.localizedTitle)
-                    .lineLimit(1)
-                    .tag(tool)
+        AppWorkspaceHeader(
+            maxContentWidth: AppTheme.Layout.readableWorkspaceMaxWidth,
+            showsDivider: true
+        ) {
+            AppSegmentedBar(
+                String(localized: "Utilities"),
+                selection: initialToolOverride == nil ? selectedToolBinding : .constant(activeTool),
+                controlSize: .regular,
+                accessibilityIdentifier: "toolsWorkspace.picker"
+            ) {
+                ForEach(visibleTools) { tool in
+                    Text(tool.localizedTitle)
+                        .lineLimit(1)
+                        .tag(tool)
+                }
             }
+            .frame(minWidth: 0, maxWidth: .infinity)
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .controlSize(.regular)
-        .accessibilityIdentifier("toolsWorkspace.picker")
-        .frame(minWidth: 0, maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth)
-        .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.sm)
-        .frame(maxWidth: .infinity, alignment: .center)
     }
 }

@@ -152,13 +152,11 @@ struct AudioCodecOptionsView: View {
                         if spec.supportsCBR || spec.supportsVBR {
                             if spec.supportsCBR && spec.supportsVBR {
                                 responsiveSettingRow("Bitrate Mode") {
-                                    Picker("", selection: $config.bitrateMode) {
+                                    AppSegmentedBar("", selection: $config.bitrateMode) {
                                         ForEach(AudioBitrateMode.allCases) { mode in
                                             Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                                         }
                                     }
-                                    .labelsHidden()
-                                    .pickerStyle(.segmented)
                                     .frame(width: AppTheme.Layout.settingsPickerWidth)
                                 }
                             }

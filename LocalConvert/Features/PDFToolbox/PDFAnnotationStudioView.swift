@@ -278,13 +278,11 @@ struct PDFAnnotationStudioView: View {
     }
 
     private var zoomSegmentedPicker: some View {
-        Picker("Zoom", selection: $zoomMode) {
+        AppSegmentedBar("Zoom", selection: $zoomMode) {
             ForEach(ZoomMode.allCases) { mode in
                 Text(LocalizedStringKey(mode.rawValue)).tag(mode)
             }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
         .fixedSize(horizontal: true, vertical: false)
     }
 

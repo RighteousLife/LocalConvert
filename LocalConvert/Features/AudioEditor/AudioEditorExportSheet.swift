@@ -141,14 +141,15 @@ struct AudioEditorExportSheet: View {
             // Explicit 3-mode selector & signal preservation explanation
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Picker("Export Mode", selection: $exportMode) {
+                    AppSegmentedBar(
+                        "Export Mode",
+                        selection: $exportMode,
+                        accessibilityLabel: String(localized: "Export Mode")
+                    ) {
                         ForEach(AudioExportMode.allCases, id: \.self) { mode in
                             Text(AudioExportSheetCapabilities.modeTitle(for: mode)).tag(mode)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
-                    .accessibilityLabel("Export Mode")
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("audioworkspace.export.mode_picker")

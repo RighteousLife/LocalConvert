@@ -256,7 +256,6 @@ struct ReduceFileSizeSheetView: View {
     var body: some View {
         VStack(spacing: 0) {
             headerBar
-            AppDivider()
 
             mainContentArea
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -264,8 +263,10 @@ struct ReduceFileSizeSheetView: View {
                     handleDroppedProviders(providers)
                 }
 
-            AppDivider()
-            footerBar
+            if !candidates.isEmpty {
+                AppDivider()
+                footerBar
+            }
         }
         .frame(
             minWidth: isEmbeddedInWorkspace ? 0 : 640,
@@ -295,44 +296,43 @@ struct ReduceFileSizeSheetView: View {
     // MARK: - Header & Footer
 
     private var headerBar: some View {
-        ViewThatFits(in: .horizontal) {
+        AppWorkspaceHeader(
+            maxContentWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableDetailMaxWidth : nil,
+            showsDivider: true
+        ) {
             HStack(spacing: AppTheme.Spacing.md) {
                 headerTitleGroup
                 Spacer(minLength: AppTheme.Spacing.sm)
                 headerButtonsGroup
             }
-
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                headerTitleGroup
-                HStack(spacing: AppTheme.Spacing.xs) {
-                    Spacer(minLength: 0)
-                    headerButtonsGroup
-                }
-            }
         }
-        .frame(maxWidth: isEmbeddedInWorkspace ? AppTheme.Layout.readableDetailMaxWidth : nil, alignment: .leading)
-        .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
-        .frame(maxWidth: .infinity, alignment: .center)
-        .background(AppTheme.Colors.subtleSurface)
     }
 
     private var headerTitleGroup: some View {
         HStack(spacing: AppTheme.Spacing.sm) {
             Image(systemName: "arrow.down.right.and.arrow.up.left")
-                .font(AppTheme.Typography.pageTitle)
+                .font(AppTheme.Typography.sectionHeader)
                 .foregroundStyle(AppTheme.Colors.accent)
+                .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Reduce File Size")
-                    .font(AppTheme.Typography.pageTitle)
-                    .lineLimit(1)
-
-                Text("Shrink audio, images, PDFs, or videos by %, MB, or presets — or package any file into a Shareable ZIP.")
-                    .font(AppTheme.Typography.caption)
+            if isEmbeddedInWorkspace {
+                Text("Shrink audio, images, PDFs, or videos by %, MB, or presets — or package into ZIP.")
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            } else {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Reduce File Size")
+                        .font(AppTheme.Typography.sectionHeader)
+                        .lineLimit(1)
+
+                    Text("Shrink audio, images, PDFs, or videos by %, MB, or presets — or package into ZIP.")
+                        .font(AppTheme.Typography.rowSubtitle)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
             }
         }
     }
@@ -461,48 +461,24 @@ struct ReduceFileSizeSheetView: View {
     }
 
     private var emptyStateContent: some View {
-        VStack(spacing: AppTheme.Spacing.md) {
-            AppCard {
-                VStack(spacing: AppTheme.Spacing.sm + 2) {
-                    Image(systemName: isDropTargeted ? "arrow.down.doc.fill" : "arrow.down.right.and.arrow.up.left")
-                        .font(.system(size: 30, weight: .light))
-                        .foregroundStyle(AppTheme.Colors.accent)
-
-                    Text("Audio · Images · PDF · Video · Shareable ZIP")
-                        .font(AppTheme.Typography.sectionTitle)
-                        .multilineTextAlignment(.center)
-
-                    Text("Drop files here or choose files to reduce their size without modifying originals.")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 420)
-
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Button {
-                            openFilePicker()
-                        } label: {
-                            Label("Add Files...", systemImage: "plus")
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.regular)
-
-                        if !appState.droppedFiles.isEmpty {
-                            Button("Use Queue") {
-                                addFileURLs(appState.droppedFiles.map(\.url), replaceExisting: true)
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.regular)
-                        }
-                    }
-                    .padding(.top, AppTheme.Spacing.xs)
+        AppEmptyWorkspaceView(
+            icon: isDropTargeted ? "arrow.down.doc.fill" : "arrow.down.right.and.arrow.up.left",
+            title: "Audio · Images · PDF · Video · Shareable ZIP",
+            subtitle: "Drop files here or choose files to reduce their size without modifying originals.",
+            dropHint: "Original files are never overwritten.",
+            isDropTargeted: isDropTargeted,
+            primaryButtonTitle: "Add Files...",
+            primaryButtonIcon: "plus",
+            onPrimaryAction: openFilePicker
+        ) {
+            if !appState.droppedFiles.isEmpty {
+                Button("Use Queue") {
+                    addFileURLs(appState.droppedFiles.map(\.url), replaceExisting: true)
                 }
-                .frame(maxWidth: .infinity)
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
             }
-            .frame(maxWidth: 500)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(AppTheme.Spacing.lg)
     }
 
     private var filesSummaryCard: some View {
@@ -593,18 +569,20 @@ struct ReduceFileSizeSheetView: View {
     }
 
     private var modeSelectionSection: some View {
-        Picker("Reduction Mode", selection: $selectedMode) {
+        AppSegmentedBar(
+            "Reduction Mode",
+            selection: $selectedMode,
+            controlSize: .regular,
+            accessibilityLabel: String(localized: "Reduction Mode"),
+            accessibilityIdentifier: "reduceSize.modePicker"
+        ) {
             ForEach(ReduceFileSizeMode.allCases) { mode in
                 Text(mode.localizedTitle)
                     .lineLimit(1)
                     .tag(mode)
             }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
         .frame(minWidth: 0, maxWidth: .infinity)
-        .accessibilityLabel("Reduction Mode")
-        .accessibilityIdentifier("reduceSize.modePicker")
     }
 
     @ViewBuilder

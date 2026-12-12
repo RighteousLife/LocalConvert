@@ -33,22 +33,21 @@ struct JobsSummaryHeaderView: View {
     @State private var showingClearFailedAlert = false
     
     var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-            if hasActiveJobs || hasCompletedJobs {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: AppTheme.Spacing.md) {
-                        filterPicker
-                        Spacer(minLength: AppTheme.Spacing.md)
-                        headerActionButtons
-                    }
-
-                    VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                        filterPicker
-                        wrappedHeaderActionButtons
+        VStack(spacing: 0) {
+            AppWorkspaceHeader(
+                maxContentWidth: AppTheme.Layout.readableWorkspaceMaxWidth,
+                showsDivider: true
+            ) {
+                HStack(alignment: .center, spacing: AppTheme.Spacing.md) {
+                    filterPicker
+                    Spacer(minLength: AppTheme.Spacing.sm)
+                    if hasActiveJobs || hasCompletedJobs {
+                        ViewThatFits(in: .horizontal) {
+                            headerActionButtons
+                            compactHeaderActionsMenu
+                        }
                     }
                 }
-            } else {
-                filterPicker
             }
 
             // Status Metrics & Scope Clarification
@@ -64,12 +63,12 @@ struct JobsSummaryHeaderView: View {
                     historyScopeNoteAndLink
                 }
             }
+            .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.vertical, AppTheme.Spacing.sm)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .background(AppTheme.Colors.subtleSurface)
         }
-        .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
-        .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
-        .frame(maxWidth: .infinity, alignment: .center)
-        .background(AppTheme.Colors.subtleSurface)
         .alert("Clear Completed Jobs", isPresented: $showingClearCompletedAlert) {
             Button("Cancel", role: .cancel) { }
             Button("Clear Completed", role: .destructive) {
@@ -147,37 +146,67 @@ struct JobsSummaryHeaderView: View {
     }
 
     private var filterPicker: some View {
-        Picker("Filter", selection: $filter) {
+        AppSegmentedBar(
+            "Filter",
+            selection: $filter,
+            controlSize: .regular,
+            accessibilityLabel: String(localized: "Filter conversion jobs")
+        ) {
             ForEach(JobsFilter.allCases) { item in
-                Text(LocalizedStringKey(item.rawValue)).tag(item)
+                Text(LocalizedStringKey(item.rawValue))
+                    .lineLimit(1)
+                    .tag(item)
             }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
         .fixedSize()
-        .accessibilityLabel("Filter conversion jobs")
     }
 
     @ViewBuilder
-    private var wrappedHeaderActionButtons: some View {
-        ViewThatFits(in: .horizontal) {
-            headerActionButtons
-
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                if completedCount > 0 || hasActiveJobs {
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        openOutputFolderButton
-                        cancelAllButton
-                        clearCompletedButton
+    private var compactHeaderActionsMenu: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            retryFailedButton
+            Menu {
+                if completedCount > 0, let firstOutput = manager.completedJobs.compactMap({ manager.result(for: $0.id)?.outputURL }).first {
+                    Button {
+                        NSWorkspace.shared.activateFileViewerSelecting([firstOutput.deletingLastPathComponent()])
+                    } label: {
+                        Label("Open Output Folder", systemImage: "folder")
+                    }
+                }
+                if hasActiveJobs {
+                    Button(role: .destructive) {
+                        appState.cancelConversion()
+                    } label: {
+                        Label("Cancel All", systemImage: "xmark.circle")
+                    }
+                }
+                if completedCount > 0 {
+                    Button {
+                        if completedCount > 1 {
+                            showingClearCompletedAlert = true
+                        } else {
+                            appState.conversionManager.clearCompletedJobs()
+                        }
+                    } label: {
+                        Label("Clear Completed", systemImage: "checkmark.circle")
                     }
                 }
                 if failedCount > 0 {
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        retryFailedButton
-                        clearFailedButton
+                    Button(role: .destructive) {
+                        if failedCount > 1 {
+                            showingClearFailedAlert = true
+                        } else {
+                            appState.conversionManager.clearFailedJobs()
+                        }
+                    } label: {
+                        Label("Clear Failed", systemImage: "trash")
                     }
                 }
+            } label: {
+                Label("Actions", systemImage: "ellipsis.circle")
             }
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
         }
     }
 

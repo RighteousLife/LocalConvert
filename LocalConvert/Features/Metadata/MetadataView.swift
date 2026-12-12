@@ -81,8 +81,6 @@ struct MetadataView: View {
                 VStack(spacing: 0) {
                     modePickerBar
 
-                    AppDivider()
-
                     // Content
                     switch workspaceMode {
                     case .single:
@@ -112,23 +110,26 @@ struct MetadataView: View {
     }
 
     private var modePickerBar: some View {
-        HStack {
-            Spacer(minLength: 0)
-            Picker("Metadata Mode", selection: $workspaceMode) {
-                ForEach(MetadataWorkspaceMode.allCases) { mode in
-                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+        AppWorkspaceHeader(showsDivider: true) {
+            HStack {
+                Spacer(minLength: 0)
+                AppSegmentedBar(
+                    "Metadata Mode",
+                    selection: $workspaceMode,
+                    controlSize: .regular,
+                    accessibilityLabel: String(localized: "Metadata workspace mode"),
+                    accessibilityIdentifier: "metadata.modePicker"
+                ) {
+                    ForEach(MetadataWorkspaceMode.allCases) { mode in
+                        Text(LocalizedStringKey(mode.rawValue))
+                            .lineLimit(1)
+                            .tag(mode)
+                    }
                 }
+                .fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 0)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize(horizontal: true, vertical: false)
-            .accessibilityLabel("Metadata workspace mode")
-            .accessibilityIdentifier("metadata.modePicker")
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, AppTheme.Spacing.xl)
-        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
-        .background(AppTheme.Colors.subtleSurface)
     }
 
     private func handleDroppedProviders(_ providers: [NSItemProvider]) {

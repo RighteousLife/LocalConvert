@@ -103,14 +103,15 @@ struct PDFPageOrganizerAndSecurityView: View {
                 )
             } else if let file = activeFile {
                 ViewThatFits(in: .horizontal) {
-                    Picker("", selection: $activeSection) {
+                    AppSegmentedBar(
+                        "",
+                        selection: $activeSection,
+                        accessibilityIdentifier: "pdfPowerTools.sectionPicker"
+                    ) {
                         ForEach(PowerToolSection.allCases) { section in
                             Text(LocalizedStringKey(section.rawValue)).tag(section)
                         }
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .accessibilityIdentifier("pdfPowerTools.sectionPicker")
 
                     PDFFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
                         ForEach(PowerToolSection.allCases) { section in
@@ -829,14 +830,11 @@ struct PDFPageOrganizerAndSecurityView: View {
     private func signatureControlsColumn(file: DroppedFile) -> some View {
         AppCard(title: String(localized: "Signature"), icon: "signature") {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                Picker("", selection: $signatureSourceMode) {
+                AppSegmentedBar("", selection: $signatureSourceMode, controlSize: .small) {
                     ForEach(SignatureSourceMode.allCases) { mode in
                         Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                     }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .controlSize(.small)
 
                 switch signatureSourceMode {
                 case .draw:

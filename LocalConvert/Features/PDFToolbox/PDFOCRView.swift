@@ -202,13 +202,11 @@ struct PDFOCRView: View {
             Text("Recognition Level")
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(.secondary)
-            Picker("Recognition Level", selection: ocrBinding(title: "Change OCR Recognition Level", get: \.recognitionLevel, set: { $0.recognitionLevel = $1 })) {
+            AppSegmentedBar("Recognition Level", selection: ocrBinding(title: "Change OCR Recognition Level", get: \.recognitionLevel, set: { $0.recognitionLevel = $1 })) {
                 ForEach(PDFOCRRecognitionLevel.allCases) { level in
                     Text(level.displayName).tag(level)
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
             .frame(width: 170)
         }
     }

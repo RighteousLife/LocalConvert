@@ -9,7 +9,7 @@ struct AudioPlayerBarView: View {
     @State private var localVolume: Double = 1.0
     @State private var showQueuePopover = false
     @State private var showDevicePopover = false
-    @State private var barWidth: CGFloat = 900
+    @State private var useSingleRow: Bool = true
 
     private var engine: AudioLibraryPlayerEngine { playback.engine }
 
@@ -22,9 +22,7 @@ struct AudioPlayerBarView: View {
     }
 
     var body: some View {
-        let useSingleRow = barWidth >= 880
-
-        return Group {
+        Group {
             if useSingleRow {
                 HStack(spacing: AppTheme.Spacing.md) {
                     playerTrackInfoBlock
@@ -51,9 +49,9 @@ struct AudioPlayerBarView: View {
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.cardBackground)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(barWidth - newWidth) > 0.5 {
-                barWidth = newWidth
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 880 } action: { single in
+            if useSingleRow != single {
+                useSingleRow = single
             }
         }
         .onAppear {

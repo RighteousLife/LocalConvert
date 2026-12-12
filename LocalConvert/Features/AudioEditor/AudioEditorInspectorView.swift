@@ -3,7 +3,7 @@ import SwiftUI
 struct AudioEditorInspectorView: View {
     @ObservedObject var store: AudioEditorStore
     @State private var selectedTab: InspectorTab = .clip
-    @State private var inspectorWidth: CGFloat = 244
+    @State private var usesSegmentedTabs: Bool = false
 
     enum InspectorTab: String, CaseIterable, Identifiable {
         case clip = "Clip"
@@ -38,25 +38,23 @@ struct AudioEditorInspectorView: View {
         }
         .frame(minWidth: 215, idealWidth: 252, maxWidth: 300)
         .background(AppTheme.Colors.secondarySidebarBackground)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(inspectorWidth - newWidth) > 0.5 {
-                inspectorWidth = newWidth
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 360 } action: { wide in
+            if usesSegmentedTabs != wide {
+                usesSegmentedTabs = wide
             }
         }
     }
 
     @ViewBuilder
     private var inspectorTabSelector: some View {
-        if inspectorWidth >= 360 {
-            Picker("Inspector", selection: $selectedTab) {
+        if usesSegmentedTabs {
+            AppSegmentedBar("Inspector", selection: $selectedTab) {
                 ForEach(InspectorTab.allCases) { tab in
                     Text(LocalizedStringKey(tab.rawValue))
                         .lineLimit(1)
                         .tag(tab)
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
         } else {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 4), GridItem(.flexible(), spacing: 4)], spacing: 4) {
                 ForEach(InspectorTab.allCases) { tab in

@@ -9,7 +9,7 @@ struct ImageBackgroundRemovalSectionView: View {
     let onGeneratePreview: () -> Void
     let onExportCopy: () -> Void
 
-    @State private var controlWidth: CGFloat = 520
+    @State private var usesSegmentedModePicker: Bool = true
 
     private var targetSupportsAlpha: Bool {
         FormatCapabilityRegistry.shared.capability(for: outputFormat).supportsTransparency
@@ -27,20 +27,29 @@ struct ImageBackgroundRemovalSectionView: View {
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(.secondary)
 
-                        let modePicker = Picker("Background Mode", selection: $config.backgroundRemoval.fillMode) {
-                            ForEach(ImageBackgroundFillMode.allCases) { mode in
-                                Text(LocalizedStringKey(mode.rawValue))
-                                    .lineLimit(1)
-                                    .tag(mode)
+                        if usesSegmentedModePicker {
+                            AppSegmentedBar(
+                                "Background Mode",
+                                selection: $config.backgroundRemoval.fillMode,
+                                accessibilityIdentifier: "imageToolbox.bgRemoval.mode"
+                            ) {
+                                ForEach(ImageBackgroundFillMode.allCases) { mode in
+                                    Text(LocalizedStringKey(mode.rawValue))
+                                        .lineLimit(1)
+                                        .tag(mode)
+                                }
                             }
-                        }
-                        .labelsHidden()
-                        .accessibilityIdentifier("imageToolbox.bgRemoval.mode")
-
-                        if controlWidth >= 430 {
-                            modePicker.pickerStyle(.segmented)
                         } else {
-                            modePicker.pickerStyle(.menu)
+                            Picker("Background Mode", selection: $config.backgroundRemoval.fillMode) {
+                                ForEach(ImageBackgroundFillMode.allCases) { mode in
+                                    Text(LocalizedStringKey(mode.rawValue))
+                                        .lineLimit(1)
+                                        .tag(mode)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .accessibilityIdentifier("imageToolbox.bgRemoval.mode")
                         }
                     }
 
@@ -119,9 +128,9 @@ struct ImageBackgroundRemovalSectionView: View {
                     }
                 }
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
-                    if abs(controlWidth - w) > 1 {
-                        controlWidth = w
+                .onGeometryChange(for: Bool.self) { $0.size.width >= 430 } action: { isWide in
+                    if usesSegmentedModePicker != isWide {
+                        usesSegmentedModePicker = isWide
                     }
                 }
             }

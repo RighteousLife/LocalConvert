@@ -204,15 +204,16 @@ struct VideoSplitSectionView: View {
     @ViewBuilder
     private var modePicker: some View {
         if detailWidth >= 520 {
-            Picker("Split Mode", selection: $mode) {
+            AppSegmentedBar(
+                "Split Mode",
+                selection: $mode,
+                accessibilityIdentifier: "videoToolbox.split.mode"
+            ) {
                 ForEach(VideoSplitMode.allCases) { item in
                     Text(item.localizedTitle).tag(item)
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
             .fixedSize(horizontal: true, vertical: false)
-            .accessibilityIdentifier("videoToolbox.split.mode")
         } else {
             SettingsPopUpPicker(
                 selection: $mode,

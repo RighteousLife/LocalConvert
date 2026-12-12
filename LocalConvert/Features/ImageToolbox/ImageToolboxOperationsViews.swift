@@ -190,23 +190,19 @@ struct ImageConvertCodecSectionView: View {
                                     Text("Channel Bit Depth")
                                         .fixedSize(horizontal: true, vertical: false)
                                     Spacer()
-                                    Picker("Channel Bit Depth", selection: $config.jxlBitDepth) {
+                                    AppSegmentedBar("Channel Bit Depth", selection: $config.jxlBitDepth) {
                                         Text("8-bit Standard").tag(8)
                                         Text("16-bit High Precision").tag(16)
                                     }
-                                    .labelsHidden()
-                                    .pickerStyle(.segmented)
                                     .fixedSize(horizontal: true, vertical: false)
                                 }
 
                                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                                     Text("Channel Bit Depth")
-                                    Picker("Channel Bit Depth", selection: $config.jxlBitDepth) {
+                                    AppSegmentedBar("Channel Bit Depth", selection: $config.jxlBitDepth) {
                                         Text("8-bit Standard").tag(8)
                                         Text("16-bit High Precision").tag(16)
                                     }
-                                    .labelsHidden()
-                                    .pickerStyle(.segmented)
                                 }
                             }
 
@@ -533,9 +529,12 @@ struct ImageResizeSectionView: View {
                             Text("Resampling Filter")
                                 .fixedSize(horizontal: true, vertical: false)
                             Spacer(minLength: AppTheme.Spacing.sm)
-                            resamplingPicker
-                                .pickerStyle(.segmented)
-                                .fixedSize()
+                            AppSegmentedBar("Resampling Filter", selection: $config.resamplingMethod) {
+                                ForEach(ImageResamplingMethod.allCases, id: \.self) { m in
+                                    Text(LocalizedStringKey(m.rawValue)).tag(m)
+                                }
+                            }
+                            .fixedSize()
                         }
 
                         HStack(spacing: AppTheme.Spacing.md) {
@@ -915,13 +914,11 @@ struct ImageTargetSizeSectionView: View {
             .frame(width: 84)
         }
 
-        Picker("Unit", selection: $unit) {
+        AppSegmentedBar("Unit", selection: $unit) {
             ForEach(SizeUnit.allCases) { u in
                 Text(LocalizedStringKey(u.rawValue)).tag(u)
             }
         }
-        .labelsHidden()
-        .pickerStyle(.segmented)
         .frame(width: 88)
     }
 
@@ -1077,13 +1074,11 @@ struct ImageWatermarkSectionView: View {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
                     Toggle("Apply Watermark on Export", isOn: $config.watermark.enabled)
 
-                    Picker("Watermark Type", selection: $config.watermark.kind) {
+                    AppSegmentedBar("Watermark Type", selection: $config.watermark.kind) {
                         ForEach(ImageWatermarkKind.allCases) { k in
                             Text(LocalizedStringKey(k.rawValue)).tag(k)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
 
                     if config.watermark.kind == .text {
                         ViewThatFits(in: .horizontal) {

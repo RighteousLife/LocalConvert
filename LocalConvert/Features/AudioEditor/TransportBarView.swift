@@ -3,12 +3,10 @@ import SwiftUI
 struct TransportBarView: View {
     @ObservedObject var store: AudioEditorStore
     let timelineViewportWidth: Double
-    @State private var barWidth: CGFloat = 960
+    @State private var useSingleRow: Bool = true
 
     var body: some View {
-        let useSingleRow = barWidth >= 980
-
-        return Group {
+        Group {
             if useSingleRow {
                 HStack(spacing: AppTheme.Spacing.md) {
                     transportButtonsSection
@@ -45,9 +43,9 @@ struct TransportBarView: View {
         .padding(.horizontal, AppTheme.Spacing.md)
         .padding(.vertical, AppTheme.Spacing.sm)
         .background(AppTheme.Colors.cardBackground)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(barWidth - newWidth) > 0.5 {
-                barWidth = newWidth
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 980 } action: { single in
+            if useSingleRow != single {
+                useSingleRow = single
             }
         }
     }

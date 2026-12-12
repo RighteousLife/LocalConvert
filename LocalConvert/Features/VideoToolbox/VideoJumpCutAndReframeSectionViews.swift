@@ -286,15 +286,16 @@ struct VideoAutoReframeSectionView: View {
     @ViewBuilder
     private var aspectRatioPicker: some View {
         if detailWidth >= 520 {
-            Picker("Target Aspect Ratio", selection: $aspectPreset) {
+            AppSegmentedBar(
+                "Target Aspect Ratio",
+                selection: $aspectPreset,
+                accessibilityIdentifier: "videoToolbox.reframe.aspect"
+            ) {
                 ForEach(VideoReframeAspectPreset.allCases) { preset in
                     Text(preset.localizedTitle).tag(preset)
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
             .fixedSize(horizontal: true, vertical: false)
-            .accessibilityIdentifier("videoToolbox.reframe.aspect")
         } else {
             SettingsPopUpPicker(
                 selection: $aspectPreset,

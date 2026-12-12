@@ -5,7 +5,20 @@ import UniformTypeIdentifiers
 // MARK: - Main Image Toolbox Pro View
 
 struct ImageToolboxView: View {
+    private enum BottomBarTier: Equatable {
+        case compact
+        case medium
+        case wide
+
+        static func forWidth(_ width: CGFloat) -> BottomBarTier {
+            if width >= 780 { return .wide }
+            if width >= 500 { return .medium }
+            return .compact
+        }
+    }
+
     @EnvironmentObject private var appState: AppState
+    @Environment(\.isWindowInLiveResize) private var isWindowInLiveResize
     @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
     private var hiddenSubCategoriesJSON: String = "{}"
 
@@ -75,8 +88,9 @@ struct ImageToolboxView: View {
     @State private var showingSavePresetPopover: Bool = false
     @State private var presetNameInput: String = ""
     @State private var presetDescInput: String = ""
-    @State private var bottomBarWidth: CGFloat = 600
-    @State private var workspaceWidth: CGFloat = 800
+    @State private var bottomBarTier: BottomBarTier = .medium
+    @State private var isCompactHeader: Bool = false
+    @State private var pendingLivePreviewAfterResize: Bool = false
     @State private var bannerMessage: (text: String, isError: Bool)?
     @State private var isDropTargeted: Bool = false
     @State private var pendingMissingProject: ImageProjectDocument?
@@ -175,6 +189,12 @@ struct ImageToolboxView: View {
         .onChange(of: previewPresetID) { _, _ in
             scheduleLivePreview(immediate: true)
         }
+        .onChange(of: isWindowInLiveResize) { _, isResizing in
+            if !isResizing && pendingLivePreviewAfterResize {
+                pendingLivePreviewAfterResize = false
+                scheduleLivePreview(immediate: true)
+            }
+        }
         .onDisappear {
             previewTask?.cancel()
             livePreviewTask?.cancel()
@@ -241,9 +261,8 @@ struct ImageToolboxView: View {
                 subtitle: String(localized: String.LocalizationValue(selectedSection.summary)),
                 metadataText: dimsMetadataText
             ) {
-                let compactHeader = workspaceWidth < 520
                 HStack(spacing: AppTheme.Spacing.xs) {
-                    if !compactHeader, let jxl = jxlInfo, jxl.isJPEGReconstructable {
+                    if !isCompactHeader, let jxl = jxlInfo, jxl.isJPEGReconstructable {
                         AppStatusBadge(text: String(localized: "JPEG Bitstream Embedded"), tint: AppTheme.Colors.success)
                     }
                     Menu {
@@ -255,7 +274,7 @@ struct ImageToolboxView: View {
                             openImageProjectPicker()
                         }
                     } label: {
-                        if compactHeader {
+                        if isCompactHeader {
                             Label("Project", systemImage: "doc.badge.gearshape")
                                 .labelStyle(.iconOnly)
                         } else {
@@ -275,7 +294,7 @@ struct ImageToolboxView: View {
                             }
                         } label: {
                             Group {
-                                if compactHeader {
+                                if isCompactHeader {
                                     Label(
                                         showLivePreview ? String(localized: "Hide Preview") : String(localized: "Show Preview"),
                                         systemImage: showLivePreview ? "eye.slash" : "eye"
@@ -382,9 +401,9 @@ struct ImageToolboxView: View {
             // Bottom Sticky Export Bar
             bottomActionBar
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(workspaceWidth - newWidth) > 0.5 {
-                workspaceWidth = newWidth
+        .onGeometryChange(for: Bool.self) { $0.size.width < 520 } action: { compact in
+            if isCompactHeader != compact {
+                isCompactHeader = compact
             }
         }
     }
@@ -593,7 +612,7 @@ struct ImageToolboxView: View {
                 .help("Allow overwriting existing destination file names when exporting")
         }
 
-        let compactBottomBar = bottomBarWidth < 500
+        let compactBottomBar = bottomBarTier == .compact
         let barControlSize: ControlSize = compactBottomBar ? .small : .regular
 
         let resetButton = Button("Reset Pipeline") {
@@ -641,7 +660,7 @@ struct ImageToolboxView: View {
 
         AppBottomActionBar {
             Group {
-                if bottomBarWidth >= 780 {
+                if bottomBarTier == .wide {
                     HStack(spacing: AppTheme.Spacing.md) {
                         formatAndOverwrite
                         Spacer(minLength: AppTheme.Spacing.sm)
@@ -650,7 +669,7 @@ struct ImageToolboxView: View {
                         compareButton
                         exportButton
                     }
-                } else if bottomBarWidth >= 500 {
+                } else if bottomBarTier == .medium {
                     VStack(spacing: AppTheme.Spacing.sm) {
                         HStack(spacing: AppTheme.Spacing.md) {
                             formatAndOverwrite
@@ -682,9 +701,9 @@ struct ImageToolboxView: View {
             }
             .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-                if abs(bottomBarWidth - newWidth) > 0.5 {
-                    bottomBarWidth = newWidth
+            .onGeometryChange(for: BottomBarTier.self) { BottomBarTier.forWidth($0.size.width) } action: { tier in
+                if bottomBarTier != tier {
+                    bottomBarTier = tier
                 }
             }
         }
@@ -923,6 +942,10 @@ struct ImageToolboxView: View {
 
     private func scheduleLivePreview(immediate: Bool) {
         guard showLivePreview, sectionSupportsLivePreview(selectedSection), let url = primaryURL else { return }
+        if isWindowInLiveResize {
+            pendingLivePreviewAfterResize = true
+            return
+        }
         livePreviewTask?.cancel()
         isUpdatingLivePreview = true
 

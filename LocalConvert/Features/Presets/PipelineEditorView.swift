@@ -619,6 +619,11 @@ private struct PipelineDetailEditorView: View {
             }
 
         case .convertFormat:
+            let formatOptions: [SettingsPopUpOption<FileFormat>] = [
+                FileFormat.webp, .png, .jpg, .jxl, .heic, .tiff, .pdf, .mp4, .mp3, .m4a
+            ].map { fmt in
+                SettingsPopUpOption(value: fmt, title: fmt.shortExtensionLabel)
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     HStack(spacing: AppTheme.Spacing.xs) {
@@ -626,13 +631,13 @@ private struct PipelineDetailEditorView: View {
                             .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: true, vertical: false)
-                        Picker("Target Format", selection: step.targetFormat) {
-                            ForEach([FileFormat.webp, .png, .jpg, .jxl, .heic, .tiff, .pdf, .mp4, .mp3, .m4a], id: \.self) { fmt in
-                                Text(fmt.shortExtensionLabel).tag(fmt)
-                            }
-                        }
-                        .labelsHidden()
-                        .frame(width: 150)
+                        SettingsPopUpPicker(
+                            selection: step.targetFormat,
+                            options: formatOptions,
+                            width: 220,
+                            accessibilityLabel: String(localized: "Target Format")
+                        )
+                        .frame(width: 220)
                     }
 
                     Slider(value: step.quality, in: 0.2...1.0, step: 0.05)
@@ -647,13 +652,13 @@ private struct PipelineDetailEditorView: View {
                             .font(AppTheme.Typography.rowSubtitle)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: true, vertical: false)
-                        Picker("Target Format", selection: step.targetFormat) {
-                            ForEach([FileFormat.webp, .png, .jpg, .jxl, .heic, .tiff, .pdf, .mp4, .mp3, .m4a], id: \.self) { fmt in
-                                Text(fmt.shortExtensionLabel).tag(fmt)
-                            }
-                        }
-                        .labelsHidden()
-                        .frame(width: 150)
+                        SettingsPopUpPicker(
+                            selection: step.targetFormat,
+                            options: formatOptions,
+                            width: 220,
+                            accessibilityLabel: String(localized: "Target Format")
+                        )
+                        .frame(width: 220)
                     }
                     HStack {
                         Slider(value: step.quality, in: 0.2...1.0, step: 0.05)

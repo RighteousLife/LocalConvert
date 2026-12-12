@@ -99,13 +99,11 @@ struct ImageCropRotateSectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
             ViewThatFits(in: .horizontal) {
-                Picker("Geometry Tool", selection: $editorMode) {
+                AppSegmentedBar("Geometry Tool", selection: $editorMode) {
                     ForEach(CropEditorMode.allCases) { m in
                         Text(LocalizedStringKey(m.rawValue)).tag(m)
                     }
                 }
-                .labelsHidden()
-                .pickerStyle(.segmented)
                 .frame(maxWidth: 360)
 
                 Picker("Geometry Tool", selection: $editorMode) {
@@ -191,13 +189,11 @@ struct ImageCropRotateSectionView: View {
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize()
-            Picker("Grid Overlay", selection: $config.cropTransform.overlayGrid) {
+            AppSegmentedBar("Grid Overlay", selection: $config.cropTransform.overlayGrid) {
                 ForEach(ImageCropOverlayGrid.allCases) { g in
                     Text(LocalizedStringKey(g.rawValue)).tag(g)
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
             .fixedSize()
         }
     }
@@ -1091,13 +1087,11 @@ struct ImageCropRotateSectionView: View {
             Text("Outside Area:")
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(.secondary)
-            Picker("Outside Area Fill", selection: $config.cropTransform.shapeBackgroundFill) {
+            AppSegmentedBar("Outside Area Fill", selection: $config.cropTransform.shapeBackgroundFill) {
                 ForEach([ImageBackgroundFillMode.transparent, .solidColor]) { m in
                     Text(LocalizedStringKey(m.rawValue)).tag(m)
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
             .fixedSize()
         }
 

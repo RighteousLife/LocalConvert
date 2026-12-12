@@ -27,17 +27,36 @@ struct ImageLivePreviewCanvas: View {
     var onRenderFull: (() -> Void)? = nil
     var onCancel: (() -> Void)? = nil
 
+    private enum CanvasWidthTier: Equatable {
+        case ultraCompact   // < 460
+        case compact        // 460..<500
+        case narrow         // 500..<560
+        case medium         // 560..<780
+        case wide           // >= 780
+
+        static func forWidth(_ width: CGFloat) -> CanvasWidthTier {
+            if width >= 780 { return .wide }
+            if width >= 560 { return .medium }
+            if width >= 500 { return .narrow }
+            if width >= 460 { return .compact }
+            return .ultraCompact
+        }
+
+        var isCompactHeight: Bool { self == .ultraCompact || self == .compact }
+        var showsSegmentedMode: Bool { self != .ultraCompact }
+    }
+
     @State private var mode: ViewMode = .splitSlider
     @State private var splitRatio: CGFloat = 0.5
     @State private var zoomScale: CGFloat = 1.0
     @State private var panOffset: CGSize = .zero
     @State private var dragStartOffset: CGSize = .zero
     @State private var isHoldingBefore: Bool = false
-    @State private var canvasWidth: CGFloat = 600
+    @State private var widthTier: CanvasWidthTier = .medium
 
     private var effectiveMinCanvasHeight: CGFloat {
         let hasImages = (afterImage ?? beforeImage) != nil
-        if canvasWidth < 500 {
+        if widthTier.isCompactHeight {
             return hasImages ? min(minCanvasHeight, 190) : min(minCanvasHeight, 174)
         }
         return minCanvasHeight
@@ -60,9 +79,9 @@ struct ImageLivePreviewCanvas: View {
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(canvasWidth - newWidth) > 0.5 {
-                canvasWidth = newWidth
+        .onGeometryChange(for: CanvasWidthTier.self) { CanvasWidthTier.forWidth($0.size.width) } action: { tier in
+            if widthTier != tier {
+                widthTier = tier
             }
         }
     }
@@ -71,7 +90,7 @@ struct ImageLivePreviewCanvas: View {
 
     private var toolbar: some View {
         Group {
-            if canvasWidth >= 780 {
+            if widthTier == .wide {
                 HStack(spacing: AppTheme.Spacing.md) {
                     modePicker
                     AppDivider().frame(width: 1, height: 18)
@@ -79,7 +98,7 @@ struct ImageLivePreviewCanvas: View {
                     Spacer(minLength: AppTheme.Spacing.sm)
                     statusAndRenderControls
                 }
-            } else if canvasWidth >= 560 {
+            } else if widthTier == .medium {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                     HStack(spacing: AppTheme.Spacing.sm) {
                         modePicker
@@ -113,16 +132,14 @@ struct ImageLivePreviewCanvas: View {
 
     @ViewBuilder
     private var modePicker: some View {
-        if canvasWidth >= 460 {
-            Picker("Preview Mode", selection: $mode) {
+        if widthTier.showsSegmentedMode {
+            AppSegmentedBar("Preview Mode", selection: $mode) {
                 ForEach(ViewMode.allCases) { m in
                     Text(LocalizedStringKey(m.rawValue))
                         .lineLimit(1)
                         .tag(m)
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
             .fixedSize(horizontal: true, vertical: false)
         } else {
             HStack(spacing: 4) {
@@ -298,7 +315,7 @@ struct ImageLivePreviewCanvas: View {
                 }
             }
         } else {
-            let compactEmpty = canvasWidth < 500
+            let compactEmpty = widthTier.isCompactHeight
             VStack(spacing: compactEmpty ? AppTheme.Spacing.xs + 2 : AppTheme.Spacing.sm) {
                 if isLoading {
                     ProgressView()

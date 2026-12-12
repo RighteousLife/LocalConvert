@@ -82,13 +82,11 @@ struct VideoCompressSectionView: View {
                     }
 
                     videoLabeledControl(title: "Rate Control", wide: detailWidth >= 520) {
-                        Picker("Rate Control", selection: $rateMode) {
+                        AppSegmentedBar("Rate Control", selection: $rateMode) {
                             ForEach(VideoCompressRateMode.allCases) { item in
                                 Text(item.localizedTitle).tag(item)
                             }
                         }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
                         .fixedSize(horizontal: true, vertical: false)
                     }
 
@@ -495,13 +493,11 @@ struct VideoGIFWebPSectionView: View {
                     let pickerWidth = videoPickerWidth(for: detailWidth)
 
                     videoLabeledControl(title: "Format", wide: detailWidth >= 520) {
-                        Picker("Format", selection: $format) {
+                        AppSegmentedBar("Format", selection: $format) {
                             ForEach(VideoAnimationFormat.allCases) { item in
                                 Text(item.localizedTitle).tag(item)
                             }
                         }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
                         .fixedSize(horizontal: true, vertical: false)
                     }
 
@@ -655,13 +651,11 @@ struct VideoAudioTrackSectionView: View {
                     switch action {
                     case .extract:
                         videoLabeledControl(title: "Audio Format", wide: detailWidth >= 520) {
-                            Picker("Audio Format", selection: $extractFormat) {
+                            AppSegmentedBar("Audio Format", selection: $extractFormat) {
                                 ForEach(VideoToolboxAudioExportFormat.allCases) { item in
                                     Text(item.rawValue).tag(item)
                                 }
                             }
-                            .labelsHidden()
-                            .pickerStyle(.segmented)
                             .fixedSize(horizontal: true, vertical: false)
                         }
                     case .mute:
@@ -787,13 +781,11 @@ struct VideoFrameCaptureSectionView: View {
                     }
 
                     videoLabeledControl(title: "Image Format", wide: detailWidth >= 520) {
-                        Picker("Image Format", selection: $format) {
+                        AppSegmentedBar("Image Format", selection: $format) {
                             ForEach(VideoFrameCaptureFormat.allCases) { item in
                                 Text(item.rawValue).tag(item)
                             }
                         }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
                         .fixedSize(horizontal: true, vertical: false)
                     }
 

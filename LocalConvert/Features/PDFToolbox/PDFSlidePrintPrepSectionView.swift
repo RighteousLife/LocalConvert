@@ -41,14 +41,11 @@ struct PDFSlidePrintPrepSectionView: View {
                 )
             } else {
                 ViewThatFits(in: .horizontal) {
-                    Picker("", selection: $mode) {
+                    AppSegmentedBar("", selection: $mode, accessibilityIdentifier: "pdf.printPrep.mode") {
                         ForEach(PDFSlidePrintPrepMode.allCases) { prepMode in
                             Text(LocalizedStringKey(prepMode.rawValue)).tag(prepMode)
                         }
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .accessibilityIdentifier("pdf.printPrep.mode")
 
                     PDFFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
                         ForEach(PDFSlidePrintPrepMode.allCases) { prepMode in
@@ -129,14 +126,11 @@ struct PDFSlidePrintPrepSectionView: View {
                     Text("Pages per sheet")
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(.secondary)
-                    Picker("Pages per sheet", selection: $nupLayout) {
+                    AppSegmentedBar("Pages per sheet", selection: $nupLayout, accessibilityIdentifier: "pdf.printPrep.nupLayout") {
                         ForEach(PDFNUpLayout.allCases) { layout in
                             Text(LocalizedStringKey(layout.rawValue)).tag(layout)
                         }
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .accessibilityIdentifier("pdf.printPrep.nupLayout")
                 }
 
                 ViewThatFits(in: .horizontal) {
@@ -244,14 +238,11 @@ struct PDFSlidePrintPrepSectionView: View {
                     Text("Color transform")
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(.secondary)
-                    Picker("Color transform", selection: $colorMode) {
+                    AppSegmentedBar("Color transform", selection: $colorMode, accessibilityIdentifier: "pdf.printPrep.colorMode") {
                         ForEach(PDFPrintColorMode.allCases) { item in
                             Text(LocalizedStringKey(item.rawValue)).tag(item)
                         }
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .accessibilityIdentifier("pdf.printPrep.colorMode")
                 }
 
                 HStack(spacing: AppTheme.Spacing.md) {

@@ -122,12 +122,10 @@ struct ImageComparisonView: View {
     }
 
     private var comparisonModePicker: some View {
-        Picker("Comparison View", selection: $showDifferenceMap) {
+        AppSegmentedBar("Comparison View", selection: $showDifferenceMap) {
             Text("Before / After Canvas").tag(false)
             Text("Pixel Difference Map").tag(true)
         }
-        .labelsHidden()
-        .pickerStyle(.segmented)
         .frame(maxWidth: 320)
     }
 

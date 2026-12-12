@@ -3,34 +3,41 @@ import UniformTypeIdentifiers
 
 /// Main-pane Capture & Media workspace opened directly from the left sidebar.
 struct CaptureAndMediaWorkspaceView: View {
+    private enum CaptureGridTier: Equatable {
+        case singleColumn
+        case primaryPlusTwoByTwo
+        case threePlusTwo
+
+        static func forWidth(_ width: CGFloat) -> CaptureGridTier {
+            if width >= 860 { return .threePlusTwo }
+            if width >= 580 { return .primaryPlusTwoByTwo }
+            return .singleColumn
+        }
+    }
+
     @EnvironmentObject var appState: AppState
     @ObservedObject private var voiceRecorder = QuickVoiceRecorderService.shared
     @State private var isDropTargeted = false
     @State private var showScreenshotFramingSheet = false
     @State private var clipboardSeedImage: CGImage? = nil
-
-    private let columns = [
-        GridItem(.adaptive(minimum: 270), spacing: AppTheme.Spacing.md, alignment: .top)
-    ]
+    @State private var gridTier: CaptureGridTier = .primaryPlusTwoByTwo
 
     var body: some View {
         VStack(spacing: 0) {
             headerBar
-            AppDivider()
 
             ScrollView {
-                LazyVGrid(columns: columns, alignment: .leading, spacing: AppTheme.Spacing.md) {
-                    mediaViewerCard
-                    screenCaptureCard
-                    screenshotFramingCard
-                    screenOCRCard
-                    voiceMemoCard
-                }
-                .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
-                .padding(AppTheme.Spacing.lg)
-                .frame(maxWidth: .infinity, alignment: .center)
+                balancedCardGrid
+                    .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
+                    .padding(AppTheme.Spacing.lg)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: CaptureGridTier.self) { CaptureGridTier.forWidth($0.size.width) } action: { tier in
+                if gridTier != tier {
+                    gridTier = tier
+                }
+            }
         }
         .sheet(isPresented: $showScreenshotFramingSheet) {
             ScreenshotFramingSheetView(
@@ -43,34 +50,64 @@ struct CaptureAndMediaWorkspaceView: View {
         .accessibilityIdentifier("workspace.captureAndMedia")
     }
 
-    private var headerBar: some View {
-        HStack(spacing: AppTheme.Spacing.md) {
-            Image(systemName: "camera.viewfinder")
-                .font(AppTheme.Typography.sectionHeader)
-                .foregroundStyle(AppTheme.Colors.accent)
-                .frame(width: 28, height: 28)
-                .background(AppTheme.Colors.accentTint, in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
-                .accessibilityHidden(true)
+    @ViewBuilder
+    private var balancedCardGrid: some View {
+        switch gridTier {
+        case .threePlusTwo:
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                HStack(alignment: .top, spacing: AppTheme.Spacing.md) {
+                    mediaViewerCard
+                    screenCaptureCard
+                    screenshotFramingCard
+                }
+                HStack(alignment: .top, spacing: AppTheme.Spacing.md) {
+                    screenOCRCard
+                    voiceMemoCard
+                }
+            }
+        case .primaryPlusTwoByTwo:
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                mediaViewerCard
+                HStack(alignment: .top, spacing: AppTheme.Spacing.md) {
+                    screenCaptureCard
+                    screenshotFramingCard
+                }
+                HStack(alignment: .top, spacing: AppTheme.Spacing.md) {
+                    screenOCRCard
+                    voiceMemoCard
+                }
+            }
+        case .singleColumn:
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                mediaViewerCard
+                screenCaptureCard
+                screenshotFramingCard
+                screenOCRCard
+                voiceMemoCard
+            }
+        }
+    }
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Capture & Media")
-                    .font(AppTheme.Typography.pageTitle)
-                    .lineLimit(1)
+    private var headerBar: some View {
+        AppWorkspaceHeader(
+            maxContentWidth: AppTheme.Layout.readableWorkspaceMaxWidth,
+            showsDivider: true
+        ) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Image(systemName: "camera.viewfinder")
+                    .font(AppTheme.Typography.sectionHeader)
+                    .foregroundStyle(AppTheme.Colors.accent)
+                    .accessibilityHidden(true)
 
                 Text("Open Media Viewer, capture screen to markup or OCR, or record a voice memo — 100% offline.")
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+                    .lineLimit(1)
+                    .truncationMode(.tail)
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
+            }
         }
-        .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
-        .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
-        .frame(maxWidth: .infinity, alignment: .center)
-        .background(AppTheme.Colors.subtleSurface)
     }
 
     private var mediaViewerCard: some View {

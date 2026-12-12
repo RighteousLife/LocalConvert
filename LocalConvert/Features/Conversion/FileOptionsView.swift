@@ -338,19 +338,20 @@ struct FileOptionsView: View {
             
         case .qualityPreset(let presets):
             if descriptor.id == "mediaQuality" {
-                Picker("", selection: Binding(
-                    get: { options.effectiveMediaQuality },
-                    set: { newQuality in
-                        updateOption { $0.mediaQuality = newQuality }
-                    }
-                )) {
+                AppSegmentedBar(
+                    "",
+                    selection: Binding(
+                        get: { options.effectiveMediaQuality },
+                        set: { newQuality in
+                            updateOption { $0.mediaQuality = newQuality }
+                        }
+                    ),
+                    accessibilityLabel: descriptor.title
+                ) {
                     ForEach(presets, id: \.self) { preset in
                         Text(LocalizedStringKey(preset.rawValue)).tag(preset)
                     }
                 }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .accessibilityLabel(descriptor.title)
             } else {
                 Picker("", selection: Binding(
                     get: {

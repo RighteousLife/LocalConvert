@@ -886,12 +886,11 @@ struct WatchFolderEditSheetView: View {
                 }
 
                 Section("Action & Output") {
-                    Picker("Action Type", selection: $actionTargetMode) {
+                    AppSegmentedBar("Action Type", selection: $actionTargetMode) {
                         ForEach(ActionTargetMode.allCases) { mode in
                             Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                         }
                     }
-                    .pickerStyle(.segmented)
 
                     if actionTargetMode == .pipeline {
                         Picker("Automation Pipeline", selection: $selectedPipelineID) {

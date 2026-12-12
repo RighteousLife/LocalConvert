@@ -10,7 +10,7 @@ struct SidebarCustomizationSettingsSection: View {
     var onShowWelcomeGuide: () -> Void
 
     @State private var expandedTabs: Set<AppNavigationTab>
-    @State private var availableWidth: CGFloat = 560
+    @State private var usesSingleRowProfiles: Bool = true
 
     init(
         configuration: Binding<SidebarConfiguration>,
@@ -80,7 +80,7 @@ struct SidebarCustomizationSettingsSection: View {
                 .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
 
-            if availableWidth >= 560 {
+            if usesSingleRowProfiles {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     ForEach(profiles) { profile in
                         profileButton(for: profile, snapshot: snapshot)
@@ -100,9 +100,9 @@ struct SidebarCustomizationSettingsSection: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(availableWidth - newWidth) > 1 {
-                availableWidth = newWidth
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 560 } action: { isWide in
+            if usesSingleRowProfiles != isWide {
+                usesSingleRowProfiles = isWide
             }
         }
     }
@@ -345,7 +345,7 @@ private struct SubCategoryTrayView: View {
     let subCategories: [StudioSubCategoryDescriptor]
     @Binding var configuration: SidebarConfiguration
 
-    @State private var trayWidth: CGFloat = 560
+    @State private var usesTwoColumns: Bool = false
 
     var body: some View {
         let snapshot = configuration
@@ -389,7 +389,7 @@ private struct SubCategoryTrayView: View {
 
             AppDivider()
 
-            if trayWidth >= 640 {
+            if usesTwoColumns {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                     ForEach(Array(stride(from: 0, to: subCategories.count, by: 2)), id: \.self) { startIndex in
                         HStack(spacing: AppTheme.Spacing.md) {
@@ -416,9 +416,9 @@ private struct SubCategoryTrayView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(trayWidth - newWidth) > 1 {
-                trayWidth = newWidth
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 640 } action: { isWide in
+            if usesTwoColumns != isWide {
+                usesTwoColumns = isWide
             }
         }
         .padding(AppTheme.Spacing.md)

@@ -4175,6 +4175,23 @@
         }
       }
     },
+    "Actions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlemler"
+          }
+        }
+      }
+    },
     "Active": {
       "localizations": {
         "en": {
@@ -6785,6 +6802,23 @@
         }
       }
     },
+    "Applied!": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applied!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulandı!"
+          }
+        }
+      }
+    },
     "Applies previous conversion settings and starts conversion.": {
       "localizations": {
         "en": {
@@ -7260,6 +7294,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld Öğeye Uygula"
+          }
+        }
+      }
+    },
+    "Apply to Queue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply to Queue"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuyruğa Uygula"
           }
         }
       }
@@ -21114,6 +21165,23 @@
         }
       }
     },
+    "Drop MP4, MOV, MKV, WebM, or GIF files anywhere, or choose a video to use Video Toolbox.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop MP4, MOV, MKV, WebM, or GIF files anywhere, or choose a video to use Video Toolbox."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video Araç Kutusu’nu kullanmak için MP4, MOV, MKV, WebM veya GIF dosyalarını buraya bırakın ya da bir video seçin."
+          }
+        }
+      }
+    },
     "Drop PNG, JPG, JPEG XL (.jxl), WebP, HEIC, AVIF, TIFF, GIF, RAW images, or a .lcimg project anywhere.": {
       "localizations": {
         "en": {
@@ -30627,6 +30695,23 @@
         }
       }
     },
+    "Inspect images, PDFs, audio, and video — or drop any supported file onto this card to annotate locally.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspect images, PDFs, audio, and video — or drop any supported file onto this card to annotate locally."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görselleri, PDF’leri, ses ve videoları inceleyin ya da yerel işaretleme için desteklenen bir dosyayı bu karta bırakın."
+          }
+        }
+      }
+    },
     "Inspect largest %@ files": {
       "localizations": {
         "en": {
@@ -33002,6 +33087,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Özdeş SHA-256 kopyalarını ve görsel benzerlerini bulmak için 2 veya daha fazla görsel yükleyin."
+          }
+        }
+      }
+    },
+    "Load From Queue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load From Queue"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuyruktan Yükle"
           }
         }
       }
@@ -37849,6 +37951,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parça Seçilmedi"
+          }
+        }
+      }
+    },
+    "No Video Loaded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Video Loaded"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video Yüklenmedi"
           }
         }
       }
@@ -55394,6 +55513,23 @@
         }
       }
     },
+    "Search settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search settings"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlarda ara"
+          }
+        }
+      }
+    },
     "Search settings...": {
       "localizations": {
         "en": {
@@ -57635,6 +57771,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ses, görsel, PDF veya videoları %, MB veya ön ayarlarla küçültün ya da herhangi bir dosyayı Paylaşılabilir ZIP olarak paketleyin."
+          }
+        }
+      }
+    },
+    "Shrink audio, images, PDFs, or videos by %, MB, or presets — or package into ZIP.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrink audio, images, PDFs, or videos by %, MB, or presets — or package into ZIP."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses, görsel, PDF veya videoları %, MB ya da hazır ayarlarla küçültün veya ZIP olarak paketleyin."
           }
         }
       }

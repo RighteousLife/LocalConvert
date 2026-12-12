@@ -17,7 +17,7 @@ struct PresetManagerView: View {
     @State private var showResetConfirmation = false
     @State private var presetToDelete: SavedPreset?
     @State private var applyFeedbackMessage: String?
-    @State private var headerWidth: CGFloat = 680
+    @State private var usesSegmentedSectionPicker: Bool = true
     
     private var visibleSections: [PresetsWorkspaceSection] {
         let hidden = SidebarConfiguration.decodeHiddenSubCategoryIDs(from: hiddenSubCategoriesJSON)
@@ -44,7 +44,6 @@ struct PresetManagerView: View {
     var body: some View {
         VStack(spacing: 0) {
             sectionHeaderBar
-            AppDivider()
 
             Group {
                 switch selectedSection {
@@ -120,48 +119,56 @@ struct PresetManagerView: View {
     }
 
     private var sectionHeaderBar: some View {
-        HStack(spacing: AppTheme.Spacing.md) {
-            let picker = Picker("Presets Section", selection: $selectedSection) {
-                ForEach(visibleSections) { section in
-                    Text(LocalizedStringKey(section.rawValue))
-                        .lineLimit(1)
-                        .tag(section)
-                }
-            }
-            .labelsHidden()
-            .accessibilityLabel("Presets, Pipelines, and Watch Folders")
-            .accessibilityIdentifier("presets.sectionPicker")
-
-            if headerWidth >= 520 {
-                picker
-                    .pickerStyle(.segmented)
+        AppWorkspaceHeader(showsDivider: true) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                if usesSegmentedSectionPicker {
+                    AppSegmentedBar(
+                        "Presets Section",
+                        selection: $selectedSection,
+                        controlSize: .regular,
+                        accessibilityLabel: String(localized: "Presets, Pipelines, and Watch Folders"),
+                        accessibilityIdentifier: "presets.sectionPicker"
+                    ) {
+                        ForEach(visibleSections) { section in
+                            Text(LocalizedStringKey(section.rawValue))
+                                .lineLimit(1)
+                                .tag(section)
+                        }
+                    }
                     .fixedSize(horizontal: true, vertical: false)
-            } else {
-                picker
+                } else {
+                    Picker("Presets Section", selection: $selectedSection) {
+                        ForEach(visibleSections) { section in
+                            Text(LocalizedStringKey(section.rawValue))
+                                .lineLimit(1)
+                                .tag(section)
+                        }
+                    }
+                    .labelsHidden()
                     .pickerStyle(.menu)
                     .frame(maxWidth: 200)
-            }
+                    .accessibilityLabel("Presets, Pipelines, and Watch Folders")
+                    .accessibilityIdentifier("presets.sectionPicker")
+                }
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
 
-            if !appState.watchFolderManager.rules.isEmpty {
-                let activeCount = appState.watchFolderManager.rules.filter {
-                    $0.isEnabled && !$0.isPaused && !$0.lastStatus.isError && !appState.watchFolderManager.isGloballyPaused
-                }.count
-                AppStatusBadge(
-                    text: appState.watchFolderManager.isGloballyPaused
-                        ? "Watch Folders Paused"
-                        : "\(activeCount) Watch Folder\(activeCount == 1 ? "" : "s") Active",
-                    tint: appState.watchFolderManager.isGloballyPaused ? AppTheme.Colors.warning : AppTheme.Colors.success
-                )
+                if !appState.watchFolderManager.rules.isEmpty {
+                    let activeCount = appState.watchFolderManager.rules.filter {
+                        $0.isEnabled && !$0.isPaused && !$0.lastStatus.isError && !appState.watchFolderManager.isGloballyPaused
+                    }.count
+                    AppStatusBadge(
+                        text: appState.watchFolderManager.isGloballyPaused
+                            ? "Watch Folders Paused"
+                            : "\(activeCount) Watch Folder\(activeCount == 1 ? "" : "s") Active",
+                        tint: appState.watchFolderManager.isGloballyPaused ? AppTheme.Colors.warning : AppTheme.Colors.success
+                    )
+                }
             }
         }
-        .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
-        .background(AppTheme.Colors.subtleSurface)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
-            if abs(headerWidth - w) > 1 {
-                headerWidth = w
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 520 } action: { isWide in
+            if usesSegmentedSectionPicker != isWide {
+                usesSegmentedSectionPicker = isWide
             }
         }
     }
@@ -341,10 +348,10 @@ struct PresetManagerView: View {
                     style: validation.hasCompatibleFiles ? .success : .info,
                     message: validation.summary + feedbackSuffix,
                     icon: validation.hasCompatibleFiles ? "checkmark.circle.fill" : "info.circle",
-                    actionTitle: validation.hasCompatibleFiles ? "Apply to Queue" : nil,
+                    actionTitle: validation.hasCompatibleFiles ? String(localized: "Apply to Queue") : nil,
                     onAction: validation.hasCompatibleFiles ? {
                         presetManager.apply(preset: preset, to: appState)
-                        applyFeedbackMessage = "Applied!"
+                        applyFeedbackMessage = String(localized: "Applied!")
                     } : nil
                 )
                 .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth)
@@ -354,68 +361,74 @@ struct PresetManagerView: View {
             }
             
             ScrollView {
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-                    AppCard(title: "Conversion", icon: "arrow.triangle.2.circlepath") {
-                        VStack(spacing: AppTheme.Spacing.xs + 2) {
-                            inspectorRow(
-                                title: "Output Target",
-                                value: "\(preset.targetFormat.displayName) (.\(preset.targetFormat.fileExtension))"
-                            )
-                            Divider()
-                            inspectorRow(
-                                title: "Input Compatibility",
-                                value: compatibilityDescription(for: preset)
-                            )
-                            Divider()
-                            inspectorRow(
-                                title: "Output Location",
-                                value: preset.outputDestinationPolicy.displayName
-                            )
-                            Divider()
-                            inspectorRow(
-                                title: "File Naming",
-                                value: preset.outputNamingPolicy.displayName
-                            )
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.sectionSpacing) {
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.sectionHeaderToCardSpacing) {
+                        AppSectionHeader("Conversion")
+                        AppCard {
+                            VStack(spacing: AppTheme.Spacing.xs + 2) {
+                                inspectorRow(
+                                    title: "Output Target",
+                                    value: "\(preset.targetFormat.displayName) (.\(preset.targetFormat.fileExtension))"
+                                )
+                                Divider()
+                                inspectorRow(
+                                    title: "Input Compatibility",
+                                    value: compatibilityDescription(for: preset)
+                                )
+                                Divider()
+                                inspectorRow(
+                                    title: "Output Location",
+                                    value: preset.outputDestinationPolicy.displayName
+                                )
+                                Divider()
+                                inspectorRow(
+                                    title: "File Naming",
+                                    value: preset.outputNamingPolicy.displayName
+                                )
+                            }
                         }
                     }
-                    
-                    AppCard(title: "Options", icon: "slider.horizontal.3") {
-                        VStack(spacing: AppTheme.Spacing.xs + 2) {
-                            inspectorRow(
-                                title: "Preserve Metadata",
-                                value: preset.options.preserveMetadata ? "Yes" : "No"
-                            )
-                            
-                            if let q = preset.options.imageQuality {
-                                Divider()
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.sectionHeaderToCardSpacing) {
+                        AppSectionHeader("Options")
+                        AppCard {
+                            VStack(spacing: AppTheme.Spacing.xs + 2) {
                                 inspectorRow(
-                                    title: "Image Quality",
-                                    value: "\(Int(q * 100))%"
+                                    title: "Preserve Metadata",
+                                    value: preset.options.preserveMetadata ? "Yes" : "No"
                                 )
-                            }
-                            
-                            if preset.options.webpLossless {
-                                Divider()
-                                inspectorRow(
-                                    title: "WebP Lossless",
-                                    value: "Enabled"
-                                )
-                            }
-                            
-                            if let dpi = preset.options.pdfDPI {
-                                Divider()
-                                inspectorRow(
-                                    title: "PDF Rasterization",
-                                    value: "\(Int(dpi)) DPI"
-                                )
-                            }
-                            
-                            if let mq = preset.options.mediaQuality {
-                                Divider()
-                                inspectorRow(
-                                    title: "Media Quality",
-                                    value: mq.rawValue
-                                )
+                                
+                                if let q = preset.options.imageQuality {
+                                    Divider()
+                                    inspectorRow(
+                                        title: "Image Quality",
+                                        value: "\(Int(q * 100))%"
+                                    )
+                                }
+                                
+                                if preset.options.webpLossless {
+                                    Divider()
+                                    inspectorRow(
+                                        title: "WebP Lossless",
+                                        value: "Enabled"
+                                    )
+                                }
+                                
+                                if let dpi = preset.options.pdfDPI {
+                                    Divider()
+                                    inspectorRow(
+                                        title: "PDF Rasterization",
+                                        value: "\(Int(dpi)) DPI"
+                                    )
+                                }
+                                
+                                if let mq = preset.options.mediaQuality {
+                                    Divider()
+                                    inspectorRow(
+                                        title: "Media Quality",
+                                        value: mq.rawValue
+                                    )
+                                }
                             }
                         }
                     }
@@ -534,7 +547,7 @@ struct PresetManagerView: View {
         .accessibilityIdentifier("presets.export")
     }
 
-    private func inspectorRow(title: String, value: String) -> some View {
+    private func inspectorRow(title: LocalizedStringKey, value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
                 .font(AppTheme.Typography.rowTitle)

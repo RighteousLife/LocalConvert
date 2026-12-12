@@ -690,13 +690,11 @@ struct VideoTrimSheetView: View {
                         Text("Trimming Mode")
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(.secondary)
-                        Picker("Trimming Mode", selection: $trimMode) {
+                        AppSegmentedBar("Trimming Mode", selection: $trimMode) {
                             ForEach(VideoTrimMode.allCases) { mode in
                                 Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                             }
                         }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
                         .frame(maxWidth: 380)
                     }
 

@@ -70,7 +70,7 @@ struct ImageCanvasExtensionCardView: View {
 
                     AppDivider()
 
-                    Picker("Canvas Mode", selection: Binding(
+                    AppSegmentedBar("Canvas Mode", selection: Binding(
                         get: { config.canvasExtension.mode },
                         set: { mode in
                             config.canvasExtension.mode = mode
@@ -85,8 +85,6 @@ struct ImageCanvasExtensionCardView: View {
                             Text(LocalizedStringKey(m.rawValue)).tag(m)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
 
                     if config.canvasExtension.mode == .padding {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: AppTheme.Spacing.md)], alignment: .leading, spacing: AppTheme.Spacing.sm) {
@@ -139,9 +137,12 @@ struct ImageCanvasExtensionCardView: View {
                         HStack(spacing: AppTheme.Spacing.md) {
                             Text("Canvas Fill:")
                                 .fixedSize()
-                            fillPicker
-                                .pickerStyle(.segmented)
-                                .fixedSize()
+                            AppSegmentedBar("Canvas Fill", selection: $config.canvasExtension.fillMode) {
+                                ForEach(ImageCanvasFillMode.allCases) { f in
+                                    Text(LocalizedStringKey(f.rawValue)).tag(f)
+                                }
+                            }
+                            .fixedSize()
                             if config.canvasExtension.fillMode == .custom {
                                 customFillPicker
                             }
@@ -304,13 +305,11 @@ struct ImageBorderFrameCardView: View {
 
                 AppDivider()
 
-                Picker("Placement", selection: $config.borderFrame.placement) {
+                AppSegmentedBar("Placement", selection: $config.borderFrame.placement) {
                     ForEach(ImageBorderPlacement.allCases) { p in
                         Text(LocalizedStringKey(p.rawValue)).tag(p)
                     }
                 }
-                .labelsHidden()
-                .pickerStyle(.segmented)
 
                 Toggle("Per-Edge Border Widths", isOn: $config.borderFrame.useIndividualEdges)
 
@@ -551,13 +550,11 @@ struct ImageBorderFrameCardView: View {
     }
 
     private var borderFillStylePicker: some View {
-        Picker("Fill Style", selection: $config.borderFrame.fillStyle) {
+        AppSegmentedBar("Fill Style", selection: $config.borderFrame.fillStyle) {
             ForEach(ImageBorderFillStyle.allCases) { s in
                 Text(LocalizedStringKey(s.rawValue)).tag(s)
             }
         }
-        .labelsHidden()
-        .pickerStyle(.segmented)
     }
 
     @ViewBuilder

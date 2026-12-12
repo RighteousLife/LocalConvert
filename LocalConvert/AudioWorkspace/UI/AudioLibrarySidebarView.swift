@@ -20,7 +20,7 @@ struct AudioLibrarySidebarView: View {
     var body: some View {
         VStack(spacing: 0) {
             List(selection: $localSelection) {
-                Section("Library") {
+                Section {
                     sidebarRow(.allTracks, title: String(localized: "All Tracks"), icon: "music.note.list")
                         .accessibilityIdentifier("audioworkspace.sidebar.all_tracks")
                     sidebarRow(.recentlyAdded, title: String(localized: "Recently Added"), icon: "clock")
@@ -33,34 +33,46 @@ struct AudioLibrarySidebarView: View {
                         .accessibilityIdentifier("audioworkspace.sidebar.albums")
                     sidebarRow(.genres, title: String(localized: "Genres"), icon: "guitars")
                         .accessibilityIdentifier("audioworkspace.sidebar.genres")
+                } header: {
+                    AppStudioSidebarSectionHeader("Library")
                 }
 
-                Section("Hygiene") {
+                Section {
                     if store.missingFileCount > 0 {
-                        Label("Missing Files", systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(AppTheme.Colors.warning)
-                            .badge(store.missingFileCount)
-                            .tag(AudioLibrarySidebarSection.missingFiles)
-                            .accessibilityLabel("Missing Files, \(store.missingFileCount) tracks")
-                            .accessibilityIdentifier("audioworkspace.sidebar.missing_files")
+                        AppToolboxSidebarRow(
+                            "Missing Files",
+                            systemImage: "exclamationmark.triangle.fill",
+                            isSelected: localSelection == .missingFiles
+                        )
+                        .foregroundStyle(AppTheme.Colors.warning)
+                        .badge(store.missingFileCount)
+                        .tag(AudioLibrarySidebarSection.missingFiles)
+                        .accessibilityLabel("Missing Files, \(store.missingFileCount) tracks")
+                        .accessibilityIdentifier("audioworkspace.sidebar.missing_files")
                     } else {
                         sidebarRow(.missingFiles, title: String(localized: "Missing Files"), icon: "exclamationmark.triangle")
                             .accessibilityIdentifier("audioworkspace.sidebar.missing_files")
                     }
 
                     if store.duplicateReport.totalGroupCount > 0 {
-                        Label("Duplicates", systemImage: "square.on.square")
-                            .badge(store.duplicateReport.totalGroupCount)
-                            .tag(AudioLibrarySidebarSection.duplicates)
-                            .accessibilityLabel("Duplicates, \(store.duplicateReport.totalGroupCount) groups")
-                            .accessibilityIdentifier("audioworkspace.sidebar.duplicates")
+                        AppToolboxSidebarRow(
+                            "Duplicates",
+                            systemImage: "square.on.square",
+                            isSelected: localSelection == .duplicates
+                        )
+                        .badge(store.duplicateReport.totalGroupCount)
+                        .tag(AudioLibrarySidebarSection.duplicates)
+                        .accessibilityLabel("Duplicates, \(store.duplicateReport.totalGroupCount) groups")
+                        .accessibilityIdentifier("audioworkspace.sidebar.duplicates")
                     } else {
                         sidebarRow(.duplicates, title: String(localized: "Duplicates"), icon: "square.on.square")
                             .accessibilityIdentifier("audioworkspace.sidebar.duplicates")
                     }
+                } header: {
+                    AppStudioSidebarSectionHeader("Hygiene")
                 }
 
-                Section("Collections") {
+                Section {
                     sidebarRow(.favorites, title: String(localized: "Favorites"), icon: "star.fill")
                         .accessibilityIdentifier("audioworkspace.sidebar.favorites")
                     sidebarRow(.lossless, title: String(localized: "Lossless"), icon: "waveform")
@@ -81,44 +93,53 @@ struct AudioLibrarySidebarView: View {
                                 }
                             }
                     }
+                } header: {
+                    AppStudioSidebarSectionHeader("Collections")
                 }
 
-                Section("Playlists") {
+                Section {
                     ForEach(store.playlists) { playlist in
-                        Label(playlist.name, systemImage: "text.badge.plus")
-                            .badge(playlist.orderedAssetIDs.count)
-                            .tag(AudioLibrarySidebarSection.playlist(playlist.id))
-                            .accessibilityLabel("Playlist \(playlist.name), \(playlist.orderedAssetIDs.count) tracks")
-                            .accessibilityIdentifier("audioworkspace.sidebar.playlist.\(playlist.id.uuidString)")
-                            .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-                                handleDrop(providers, intoPlaylistID: playlist.id)
+                        AppToolboxSidebarRow(
+                            playlist.name,
+                            systemImage: "text.badge.plus",
+                            isSelected: localSelection == .playlist(playlist.id)
+                        )
+                        .badge(playlist.orderedAssetIDs.count)
+                        .tag(AudioLibrarySidebarSection.playlist(playlist.id))
+                        .accessibilityLabel("Playlist \(playlist.name), \(playlist.orderedAssetIDs.count) tracks")
+                        .accessibilityIdentifier("audioworkspace.sidebar.playlist.\(playlist.id.uuidString)")
+                        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+                            handleDrop(providers, intoPlaylistID: playlist.id)
+                        }
+                        .contextMenu {
+                            Button("Play Playlist") {
+                                Task { await coordinator.playPlaylist(playlist) }
                             }
-                            .contextMenu {
-                                Button("Play Playlist") {
-                                    Task { await coordinator.playPlaylist(playlist) }
-                                }
-                                Button("Add Playlist to Queue") {
-                                    Task { await coordinator.queuePlaylist(playlist) }
-                                }
-                                Divider()
-                                Button("Rename Playlist...") {
-                                    renameText = playlist.name
-                                    renamingPlaylist = playlist
-                                }
-                                Button("Delete Playlist", role: .destructive) {
-                                    Task { await store.deletePlaylist(id: playlist.id) }
-                                }
+                            Button("Add Playlist to Queue") {
+                                Task { await coordinator.queuePlaylist(playlist) }
                             }
+                            Divider()
+                            Button("Rename Playlist...") {
+                                renameText = playlist.name
+                                renamingPlaylist = playlist
+                            }
+                            Button("Delete Playlist", role: .destructive) {
+                                Task { await store.deletePlaylist(id: playlist.id) }
+                            }
+                        }
                     }
+                } header: {
+                    AppStudioSidebarSectionHeader("Playlists")
                 }
 
-                Section("Watched Folders") {
+                Section {
                     ForEach(store.rootFolders) { folder in
                         let folderName = URL(fileURLWithPath: folder.path).lastPathComponent
-                        HStack(spacing: 4) {
-                            Label(folderName.isEmpty ? folder.path : folderName, systemImage: "folder")
-                                .lineLimit(1)
-                            Spacer(minLength: 4)
+                        AppToolboxSidebarRow(
+                            folderName.isEmpty ? folder.path : folderName,
+                            systemImage: "folder",
+                            isSelected: localSelection == .folder(folder.id)
+                        ) {
                             Button {
                                 Task { await store.rescanFolder(id: folder.id) }
                             } label: {
@@ -146,6 +167,8 @@ struct AudioLibrarySidebarView: View {
                             }
                         }
                     }
+                } header: {
+                    AppStudioSidebarSectionHeader("Watched Folders")
                 }
             }
             .listStyle(.sidebar)
@@ -330,7 +353,7 @@ struct AudioLibrarySidebarView: View {
     }
 
     private func sidebarRow(_ section: AudioLibrarySidebarSection, title: String, icon: String) -> some View {
-        Label(title, systemImage: icon)
+        AppToolboxSidebarRow(title, systemImage: icon, isSelected: localSelection == section)
             .tag(section)
             .accessibilityLabel(title)
     }

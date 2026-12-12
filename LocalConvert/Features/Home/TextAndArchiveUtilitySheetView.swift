@@ -1028,7 +1028,28 @@ struct TextAndArchiveUtilitySheetView: View {
     @State private var statusBanner: String? = nil
     @State private var lastSavedURL: URL? = nil
     @State private var errorMessage: String? = nil
-    @State private var contentWidth: CGFloat = 760
+    private enum ContentWidthTier: Equatable {
+        case ultraCompact   // < 460
+        case compact        // 460..<520
+        case narrow         // 520..<560
+        case medium         // 560..<600
+        case wide           // >= 600
+
+        static func forWidth(_ width: CGFloat) -> ContentWidthTier {
+            if width >= 600 { return .wide }
+            if width >= 560 { return .medium }
+            if width >= 520 { return .narrow }
+            if width >= 460 { return .compact }
+            return .ultraCompact
+        }
+
+        var isAtLeast460: Bool { self != .ultraCompact }
+        var isAtLeast520: Bool { self == .narrow || self == .medium || self == .wide }
+        var isAtLeast560: Bool { self == .medium || self == .wide }
+        var isAtLeast600: Bool { self == .wide }
+    }
+
+    @State private var contentWidthTier: ContentWidthTier = .wide
 
     private let isEmbeddedInWorkspace: Bool
 
@@ -1113,9 +1134,9 @@ struct TextAndArchiveUtilitySheetView: View {
             idealHeight: isEmbeddedInWorkspace ? nil : 520,
             maxHeight: isEmbeddedInWorkspace ? .infinity : 560
         )
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(contentWidth - newWidth) > 0.5 {
-                contentWidth = newWidth
+        .onGeometryChange(for: ContentWidthTier.self) { ContentWidthTier.forWidth($0.size.width) } action: { tier in
+            if contentWidthTier != tier {
+                contentWidthTier = tier
             }
         }
         .appWorkspaceSurface()
@@ -1202,17 +1223,18 @@ struct TextAndArchiveUtilitySheetView: View {
     }
 
     private var modePickerControl: some View {
-        Picker("Mode", selection: $controller.selectedMode) {
+        AppSegmentedBar(
+            "Mode",
+            selection: $controller.selectedMode,
+            accessibilityIdentifier: "textArchiveUtility.modePicker"
+        ) {
             ForEach(TextAndArchiveUtilityMode.allCases) { mode in
                 Text(mode.displayTitle)
                     .lineLimit(1)
                     .tag(mode)
             }
         }
-        .labelsHidden()
-        .pickerStyle(.segmented)
-        .fixedSize(horizontal: contentWidth >= 460, vertical: false)
-        .accessibilityIdentifier("textArchiveUtility.modePicker")
+        .fixedSize(horizontal: contentWidthTier.isAtLeast460, vertical: false)
     }
 
     private var doneButtonControl: some View {
@@ -1251,7 +1273,7 @@ struct TextAndArchiveUtilitySheetView: View {
 
     private var archiveTabContent: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-            if contentWidth >= 600 {
+            if contentWidthTier.isAtLeast600 {
                 HStack(spacing: AppTheme.Spacing.md) {
                     archiveModeSegmentedPicker
                     Spacer(minLength: 0)
@@ -1279,16 +1301,14 @@ struct TextAndArchiveUtilitySheetView: View {
     }
 
     private var archiveModeSegmentedPicker: some View {
-        Picker("Archive Action", selection: $archiveSubMode) {
+        AppSegmentedBar("Archive Action", selection: $archiveSubMode) {
             ForEach(ArchiveSubMode.allCases) { mode in
                 Text(mode.title)
                     .lineLimit(1)
                     .tag(mode)
             }
         }
-        .labelsHidden()
-        .pickerStyle(.segmented)
-        .fixedSize(horizontal: contentWidth >= 460, vertical: false)
+        .fixedSize(horizontal: contentWidthTier.isAtLeast460, vertical: false)
     }
 
     @ViewBuilder
@@ -1327,7 +1347,7 @@ struct TextAndArchiveUtilitySheetView: View {
 
     private var archiveInspectorPane: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-            if contentWidth >= 560 {
+            if contentWidthTier.isAtLeast560 {
                 HStack(spacing: AppTheme.Spacing.sm) {
                     archiveInspectorTitleRow
                     Spacer(minLength: 0)
@@ -1384,7 +1404,7 @@ struct TextAndArchiveUtilitySheetView: View {
                             .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                     )
 
-                    if contentWidth >= 520 {
+                    if contentWidthTier.isAtLeast520 {
                         HStack(spacing: AppTheme.Spacing.sm) {
                             if result.hasEncryptedEntries {
                                 archivePasswordField
@@ -1580,15 +1600,13 @@ struct TextAndArchiveUtilitySheetView: View {
     private var textToolsTabContent: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             HStack {
-                Picker("Text Tool", selection: $selectedTextTool) {
+                AppSegmentedBar("Text Tool", selection: $selectedTextTool) {
                     ForEach(QuickTextToolsEngine.TextToolKind.allCases) { kind in
                         Text(kind.displayTitle)
                             .lineLimit(1)
                             .tag(kind)
                     }
                 }
-                .labelsHidden()
-                .pickerStyle(.segmented)
                 .fixedSize(horizontal: true, vertical: false)
 
                 Spacer()
@@ -1645,7 +1663,7 @@ struct TextAndArchiveUtilitySheetView: View {
                 }
             }
 
-            if contentWidth >= 560 {
+            if contentWidthTier.isAtLeast560 {
                 HStack(spacing: AppTheme.Spacing.xs) {
                     Spacer()
                     markdownExportButtons(htmlPreview: htmlPreview)

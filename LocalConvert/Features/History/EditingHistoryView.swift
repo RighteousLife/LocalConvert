@@ -115,10 +115,15 @@ struct EditingHistoryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            headerSection
-            Divider()
-            controlsBar
-            Divider()
+            if isEmbeddedInWorkspace {
+                embeddedWorkspaceHeader
+                embeddedSubHeaderStrip
+            } else {
+                headerSection
+                Divider()
+                controlsBar
+                Divider()
+            }
             bannersSection
             timelineContent
         }
@@ -136,6 +141,79 @@ struct EditingHistoryView: View {
     }
 
     // MARK: - Header & Controls
+
+    private var embeddedWorkspaceHeader: some View {
+        AppWorkspaceHeader(
+            maxContentWidth: AppTheme.Layout.readableWorkspaceMaxWidth,
+            showsDivider: true
+        ) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                scopeAndContextPickers
+                Spacer(minLength: AppTheme.Spacing.sm)
+                undoRedoButtonPair
+            }
+        }
+    }
+
+    private var embeddedSubHeaderStrip: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Text("Reversible Undo/Redo editing operations stored separately from Conversion History.")
+                    .font(AppTheme.Typography.rowSubtitle)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: AppTheme.Spacing.sm)
+
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    Button("Prune Unpinned") {
+                        Task {
+                            await coordinator.pruneUnusedRecoveryArtifacts()
+                            recoveryUsageBytes = await coordinator.currentRecoveryUsageBytes()
+                            AccessibilityAnnouncer.announce("Pruned unused recovery artifacts.", priority: .low)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityLabel("Prune unused recovery artifacts")
+                    .accessibilityHint("Removes orphaned or archived recovery files while keeping active undo and redo entries safe")
+
+                    if !allTimelineIsEmpty {
+                        Button("Clear") {
+                            Task {
+                                let target: OperationContext? = (scopeMode == .activeContext) ? displayedContext : selectedFilterContext
+                                await coordinator.clearHistory(for: target, includeArchived: true)
+                                recoveryUsageBytes = await coordinator.currentRecoveryUsageBytes()
+                                AccessibilityAnnouncer.announce("Cleared editing history.", priority: .medium)
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .accessibilityLabel("Clear editing history")
+                        .accessibilityHint("Clears active and archived entries in the displayed editing history scope")
+                    }
+
+                    Text(storageSummaryText)
+                        .font(AppTheme.Typography.monoCaption)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, 2)
+                }
+            }
+            .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
+            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.vertical, AppTheme.Spacing.sm)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .background(AppTheme.Colors.subtleSurface)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("editingHistory.surfaceDescription")
+
+            AppDivider()
+        }
+    }
 
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs + 1) {
@@ -241,16 +319,19 @@ struct EditingHistoryView: View {
     @ViewBuilder
     private var scopeAndContextPickers: some View {
         HStack(spacing: AppTheme.Spacing.sm) {
-            Picker("History Scope", selection: $scopeMode) {
+            AppSegmentedBar(
+                "History Scope",
+                selection: $scopeMode,
+                controlSize: isEmbeddedInWorkspace ? .regular : .small,
+                accessibilityLabel: String(localized: "Editing history scope")
+            ) {
                 ForEach(ScopeMode.allCases) { mode in
-                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+                    Text(LocalizedStringKey(mode.rawValue))
+                        .lineLimit(1)
+                        .tag(mode)
                 }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .controlSize(.small)
             .fixedSize()
-            .accessibilityLabel("Editing history scope")
             .accessibilityHint("Switch between the active editing context and all contexts")
 
             if !coordinator.allKnownContexts().isEmpty {

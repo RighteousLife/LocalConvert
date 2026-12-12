@@ -71,6 +71,7 @@ enum AppTheme {
         static let badgeLabel: Font = .system(size: 11, weight: .medium).monospacedDigit()
         static let badge: Font = badgeLabel
         static let sidebarHeader: Font = .system(size: 11, weight: .semibold)
+        static let emptyWorkspaceTitle: Font = .system(size: 15, weight: .semibold)
         static let emptyTitle: Font = .system(size: 17, weight: .semibold)
         static let emptySubtitle: Font = rowTitle
     }
@@ -120,6 +121,9 @@ enum AppTheme {
         static let readableWorkspaceMaxWidth: CGFloat = 1040
         static let readableDetailMaxWidth: CGFloat = 960
         static let cardRowMinHeight: CGFloat = 34
+        static let workspaceHeaderHeight: CGFloat = 48
+        static let studioSidebarRowHeight: CGFloat = 30
+        static let studioSidebarIconWidth: CGFloat = 18
 
         static let emptyIconSize: CGFloat = 44
         static let actionBarHorizontalPadding: CGFloat = 14
@@ -502,11 +506,64 @@ struct SettingsPopUpOption<SelectionValue: Hashable>: Equatable {
     }
 }
 
+#if DEBUG
+@MainActor
+enum UIResizeInstrumentation {
+    static var popUpMenuRebuildCount: Int = 0
+    static var popUpUpdateCallCount: Int = 0
+    static var popUpAccessibilitySyncCount: Int = 0
+    static var popUpEnabledSyncCount: Int = 0
+    static var windowChromeMutationCount: Int = 0
+    static var windowChromeUpdateCallCount: Int = 0
+    static var activeLiveResizeObserverCount: Int = 0
+    static var lastSettingsHeaderBounds: CGRect = .zero
+
+    static func reset() {
+        popUpMenuRebuildCount = 0
+        popUpUpdateCallCount = 0
+        popUpAccessibilitySyncCount = 0
+        popUpEnabledSyncCount = 0
+        windowChromeMutationCount = 0
+        windowChromeUpdateCallCount = 0
+    }
+}
+
+struct SettingsHeaderBoundsProbe: NSViewRepresentable {
+    final class ProbeView: NSView {
+        override func layout() {
+            super.layout()
+            MainActor.assumeIsolated {
+                UIResizeInstrumentation.lastSettingsHeaderBounds = bounds
+            }
+        }
+
+        override func setFrameSize(_ newSize: NSSize) {
+            super.setFrameSize(newSize)
+            MainActor.assumeIsolated {
+                UIResizeInstrumentation.lastSettingsHeaderBounds = CGRect(origin: .zero, size: newSize)
+            }
+        }
+    }
+
+    func makeNSView(context: Context) -> ProbeView {
+        let view = ProbeView(frame: .zero)
+        view.translatesAutoresizingMaskIntoConstraints = true
+        return view
+    }
+
+    func updateNSView(_ nsView: ProbeView, context: Context) {
+        UIResizeInstrumentation.lastSettingsHeaderBounds = nsView.bounds
+    }
+}
+#endif
+
 @MainActor
 struct SettingsPopUpPicker<SelectionValue: Hashable>: NSViewRepresentable {
     @Binding var selection: SelectionValue
     let options: [SettingsPopUpOption<SelectionValue>]
     var width: CGFloat = AppTheme.Layout.settingsPickerWidth
+    var controlSize: ControlSize = .regular
+    var isEnabled: Bool = true
     let accessibilityLabel: String
     var accessibilityIdentifier: String? = nil
 
@@ -517,7 +574,6 @@ struct SettingsPopUpPicker<SelectionValue: Hashable>: NSViewRepresentable {
     func makeNSView(context: Context) -> NSPopUpButton {
         let button = NSPopUpButton(frame: .zero, pullsDown: false)
         button.bezelStyle = .rounded
-        button.controlSize = .regular
         button.target = context.coordinator
         button.action = #selector(Coordinator.handleSelectionChanged(_:))
         button.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -525,25 +581,42 @@ struct SettingsPopUpPicker<SelectionValue: Hashable>: NSViewRepresentable {
         if let cell = button.cell as? NSPopUpButtonCell {
             cell.lineBreakMode = .byTruncatingTail
         }
-        syncMenuAndSelection(on: button, coordinator: context.coordinator)
-        syncAccessibility(on: button)
+        syncAllProperties(on: button, coordinator: context.coordinator, isEnabled: isEnabled && context.environment.isEnabled)
         return button
     }
 
     func updateNSView(_ nsView: NSPopUpButton, context: Context) {
+        #if DEBUG
+        UIResizeInstrumentation.popUpUpdateCallCount += 1
+        #endif
         context.coordinator.selection = $selection
         context.coordinator.options = options
-        syncMenuAndSelection(on: nsView, coordinator: context.coordinator)
-        syncAccessibility(on: nsView)
+        syncAllProperties(on: nsView, coordinator: context.coordinator, isEnabled: isEnabled && context.environment.isEnabled)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSPopUpButton, context: Context) -> CGSize? {
         CGSize(width: width, height: max(24, nsView.intrinsicContentSize.height))
     }
 
-    private func syncMenuAndSelection(on button: NSPopUpButton, coordinator: Coordinator) {
+    private func syncAllProperties(
+        on button: NSPopUpButton,
+        coordinator: Coordinator,
+        isEnabled: Bool
+    ) {
+        let targetVisualConfig = VisualConfig(controlSize: nsControlSize(for: controlSize), width: width)
+        if coordinator.lastVisualConfig != targetVisualConfig {
+            if button.controlSize != targetVisualConfig.controlSize {
+                button.controlSize = targetVisualConfig.controlSize
+            }
+            coordinator.lastVisualConfig = targetVisualConfig
+        }
+
         let signatures = options.map { MenuItemSignature(title: $0.title, symbolName: $0.symbolName) }
+        let menuRebuilt: Bool
         if signatures != coordinator.renderedSignatures {
+            #if DEBUG
+            UIResizeInstrumentation.popUpMenuRebuildCount += 1
+            #endif
             button.removeAllItems()
             for option in options {
                 button.addItem(withTitle: option.title)
@@ -555,20 +628,52 @@ struct SettingsPopUpPicker<SelectionValue: Hashable>: NSViewRepresentable {
                 }
             }
             coordinator.renderedSignatures = signatures
+            coordinator.lastSelectedValue = nil
+            menuRebuilt = true
+        } else {
+            menuRebuilt = false
         }
 
-        if let selectedIndex = options.firstIndex(where: { $0.value == selection }) {
-            if button.indexOfSelectedItem != selectedIndex {
-                button.selectItem(at: selectedIndex)
+        if menuRebuilt || coordinator.lastSelectedValue != selection {
+            if let selectedIndex = options.firstIndex(where: { $0.value == selection }) {
+                if button.indexOfSelectedItem != selectedIndex {
+                    button.selectItem(at: selectedIndex)
+                }
+            } else if !options.isEmpty && button.indexOfSelectedItem != 0 {
+                button.selectItem(at: 0)
             }
-        } else if !options.isEmpty && button.indexOfSelectedItem != 0 {
-            button.selectItem(at: 0)
+            coordinator.lastSelectedValue = selection
+        }
+
+        if coordinator.lastIsEnabled != isEnabled || button.isEnabled != isEnabled {
+            #if DEBUG
+            UIResizeInstrumentation.popUpEnabledSyncCount += 1
+            #endif
+            button.isEnabled = isEnabled
+            coordinator.lastIsEnabled = isEnabled
+        }
+
+        if coordinator.lastAccessibilityLabel != accessibilityLabel
+            || coordinator.lastAccessibilityIdentifier != accessibilityIdentifier {
+            #if DEBUG
+            UIResizeInstrumentation.popUpAccessibilitySyncCount += 1
+            #endif
+            button.setAccessibilityLabel(accessibilityLabel)
+            button.setAccessibilityIdentifier(accessibilityIdentifier)
+            coordinator.lastAccessibilityLabel = accessibilityLabel
+            coordinator.lastAccessibilityIdentifier = accessibilityIdentifier
         }
     }
 
-    private func syncAccessibility(on button: NSPopUpButton) {
-        button.setAccessibilityLabel(accessibilityLabel)
-        button.setAccessibilityIdentifier(accessibilityIdentifier)
+    private func nsControlSize(for size: ControlSize) -> NSControl.ControlSize {
+        switch size {
+        case .mini: return .mini
+        case .small: return .small
+        case .regular: return .regular
+        case .large: return .large
+        case .extraLarge: return .large
+        @unknown default: return .regular
+        }
     }
 
     struct MenuItemSignature: Equatable {
@@ -576,11 +681,21 @@ struct SettingsPopUpPicker<SelectionValue: Hashable>: NSViewRepresentable {
         let symbolName: String?
     }
 
+    struct VisualConfig: Equatable {
+        let controlSize: NSControl.ControlSize
+        let width: CGFloat
+    }
+
     @MainActor
     final class Coordinator: NSObject {
         var selection: Binding<SelectionValue>
         var options: [SettingsPopUpOption<SelectionValue>]
         var renderedSignatures: [MenuItemSignature] = []
+        var lastSelectedValue: SelectionValue? = nil
+        var lastIsEnabled: Bool? = nil
+        var lastAccessibilityLabel: String? = nil
+        var lastAccessibilityIdentifier: String? = nil
+        var lastVisualConfig: VisualConfig? = nil
 
         init(selection: Binding<SelectionValue>, options: [SettingsPopUpOption<SelectionValue>]) {
             self.selection = selection
@@ -591,9 +706,248 @@ struct SettingsPopUpPicker<SelectionValue: Hashable>: NSViewRepresentable {
             let index = sender.indexOfSelectedItem
             guard options.indices.contains(index) else { return }
             let chosen = options[index].value
+            lastSelectedValue = chosen
             if selection.wrappedValue != chosen {
                 selection.wrappedValue = chosen
             }
+        }
+    }
+}
+
+// MARK: - Canonical Segmented Bar & Workspace Header
+
+struct AppSegmentedBar<SelectionValue: Hashable, Content: View>: View {
+    private let titleText: Text
+    @Binding private var selection: SelectionValue
+    private let controlSize: ControlSize
+    private let accessibilityLabelText: String?
+    private let accessibilityIdentifierValue: String?
+    @ViewBuilder private let content: Content
+
+    init(
+        _ title: LocalizedStringKey,
+        selection: Binding<SelectionValue>,
+        controlSize: ControlSize = .regular,
+        accessibilityLabel: String? = nil,
+        accessibilityIdentifier: String? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.titleText = Text(title)
+        self._selection = selection
+        self.controlSize = controlSize
+        self.accessibilityLabelText = accessibilityLabel
+        self.accessibilityIdentifierValue = accessibilityIdentifier
+        self.content = content()
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(
+        _ title: S,
+        selection: Binding<SelectionValue>,
+        controlSize: ControlSize = .regular,
+        accessibilityLabel: String? = nil,
+        accessibilityIdentifier: String? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.titleText = Text(verbatim: String(title))
+        self._selection = selection
+        self.controlSize = controlSize
+        self.accessibilityLabelText = accessibilityLabel
+        self.accessibilityIdentifierValue = accessibilityIdentifier
+        self.content = content()
+    }
+
+    var body: some View {
+        configuredPicker
+    }
+
+    @ViewBuilder
+    private var configuredPicker: some View {
+        let base = Picker(selection: $selection) {
+            content
+        } label: {
+            titleText
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .controlSize(controlSize)
+
+        if let accessibilityLabelText, let accessibilityIdentifierValue {
+            base
+                .accessibilityLabel(accessibilityLabelText)
+                .accessibilityIdentifier(accessibilityIdentifierValue)
+        } else if let accessibilityLabelText {
+            base.accessibilityLabel(accessibilityLabelText)
+        } else if let accessibilityIdentifierValue {
+            base.accessibilityIdentifier(accessibilityIdentifierValue)
+        } else {
+            base
+        }
+    }
+}
+
+struct AppWorkspaceHeader<Content: View>: View {
+    private let maxContentWidth: CGFloat?
+    private let horizontalPadding: CGFloat
+    private let height: CGFloat
+    private let showsDivider: Bool
+    @ViewBuilder private let content: Content
+
+    init(
+        maxContentWidth: CGFloat? = nil,
+        horizontalPadding: CGFloat = AppTheme.Spacing.lg,
+        height: CGFloat = AppTheme.Layout.workspaceHeaderHeight,
+        showsDivider: Bool = true,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.maxContentWidth = maxContentWidth
+        self.horizontalPadding = horizontalPadding
+        self.height = height
+        self.showsDivider = showsDivider
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content
+                .frame(minWidth: 0, maxWidth: maxContentWidth, alignment: .leading)
+                .padding(.horizontal, horizontalPadding)
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .center)
+                .background(AppTheme.Colors.subtleSurface)
+
+            if showsDivider {
+                AppDivider()
+            }
+        }
+    }
+}
+
+struct AppEmptyWorkspaceView<ExtraContent: View>: View {
+    let icon: String
+    private let titleText: Text
+    private let subtitleText: Text
+    private let dropHintText: Text?
+    var isDropTargeted: Bool = false
+    private let primaryButtonTitleText: Text?
+    var primaryButtonIcon: String? = nil
+    var primaryButtonAccessibilityIdentifier: String? = nil
+    var onPrimaryAction: (() -> Void)? = nil
+    @ViewBuilder var extraContent: ExtraContent
+
+    init(
+        icon: String,
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey,
+        dropHint: LocalizedStringKey? = nil,
+        isDropTargeted: Bool = false,
+        primaryButtonTitle: LocalizedStringKey? = nil,
+        primaryButtonIcon: String? = nil,
+        primaryButtonAccessibilityIdentifier: String? = nil,
+        onPrimaryAction: (() -> Void)? = nil,
+        @ViewBuilder extraContent: () -> ExtraContent = { EmptyView() }
+    ) {
+        self.icon = icon
+        self.titleText = Text(title)
+        self.subtitleText = Text(subtitle)
+        self.dropHintText = dropHint.map { Text($0) }
+        self.isDropTargeted = isDropTargeted
+        self.primaryButtonTitleText = primaryButtonTitle.map { Text($0) }
+        self.primaryButtonIcon = primaryButtonIcon
+        self.primaryButtonAccessibilityIdentifier = primaryButtonAccessibilityIdentifier
+        self.onPrimaryAction = onPrimaryAction
+        self.extraContent = extraContent()
+    }
+
+    @_disfavoredOverload
+    init<T: StringProtocol, U: StringProtocol>(
+        icon: String,
+        title: T,
+        subtitle: U,
+        dropHint: String? = nil,
+        isDropTargeted: Bool = false,
+        primaryButtonTitle: String? = nil,
+        primaryButtonIcon: String? = nil,
+        primaryButtonAccessibilityIdentifier: String? = nil,
+        onPrimaryAction: (() -> Void)? = nil,
+        @ViewBuilder extraContent: () -> ExtraContent = { EmptyView() }
+    ) {
+        self.icon = icon
+        self.titleText = Text(verbatim: String(title))
+        self.subtitleText = Text(verbatim: String(subtitle))
+        self.dropHintText = dropHint.map { Text(verbatim: $0) }
+        self.isDropTargeted = isDropTargeted
+        self.primaryButtonTitleText = primaryButtonTitle.map { Text(verbatim: $0) }
+        self.primaryButtonIcon = primaryButtonIcon
+        self.primaryButtonAccessibilityIdentifier = primaryButtonAccessibilityIdentifier
+        self.onPrimaryAction = onPrimaryAction
+        self.extraContent = extraContent()
+    }
+
+    var body: some View {
+        VStack(spacing: AppTheme.Spacing.lg) {
+            Image(systemName: icon)
+                .font(.system(size: AppTheme.Layout.emptyIconSize, weight: .light))
+                .foregroundStyle(isDropTargeted ? AppTheme.Colors.accent : .secondary)
+
+            VStack(spacing: AppTheme.Spacing.xs) {
+                titleText
+                    .font(AppTheme.Typography.emptyWorkspaceTitle)
+                    .foregroundStyle(isDropTargeted ? AppTheme.Colors.accent : .primary)
+                    .multilineTextAlignment(.center)
+
+                subtitleText
+                    .font(AppTheme.Typography.rowTitle)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 440)
+
+                if let dropHintText {
+                    dropHintText
+                        .font(AppTheme.Typography.rowSubtitle)
+                        .foregroundStyle(.tertiary)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, AppTheme.Spacing.xxs)
+                }
+            }
+
+            if let primaryButtonTitleText, let onPrimaryAction {
+                primaryActionButton(titleText: primaryButtonTitleText, action: onPrimaryAction)
+            }
+
+            extraContent
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(AppTheme.Spacing.xxl)
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.xl)
+                .strokeBorder(
+                    isDropTargeted ? AppTheme.Colors.accent : Color.clear,
+                    style: StrokeStyle(lineWidth: 2, dash: [8, 4])
+                )
+                .padding(AppTheme.Spacing.lg)
+        )
+    }
+
+    @ViewBuilder
+    private func primaryActionButton(titleText: Text, action: @escaping () -> Void) -> some View {
+        let button = Button(action: action) {
+            if let primaryButtonIcon {
+                Label {
+                    titleText
+                } icon: {
+                    Image(systemName: primaryButtonIcon)
+                }
+            } else {
+                titleText
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+
+        if let primaryButtonAccessibilityIdentifier {
+            button.accessibilityIdentifier(primaryButtonAccessibilityIdentifier)
+        } else {
+            button
         }
     }
 }
@@ -931,11 +1285,20 @@ struct AppEmptyStateView<ExtraContent: View>: View {
     }
 }
 
-struct AppSidebarSectionHeader: View {
+struct AppStudioSidebarSectionHeader: View {
     private let titleText: Text
+
+    init(_ title: LocalizedStringKey) {
+        self.titleText = Text(title)
+    }
 
     init(title: LocalizedStringKey) {
         self.titleText = Text(title)
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(_ title: S) {
+        self.titleText = Text(verbatim: String(title))
     }
 
     @_disfavoredOverload
@@ -948,8 +1311,12 @@ struct AppSidebarSectionHeader: View {
             .font(AppTheme.Typography.sidebarHeader)
             .foregroundStyle(.secondary)
             .textCase(.uppercase)
+            .lineLimit(1)
+            .truncationMode(.tail)
     }
 }
+
+typealias AppSidebarSectionHeader = AppStudioSidebarSectionHeader
 
 struct AppToolboxSidebarRow<Trailing: View>: View {
     private let titleText: Text
@@ -989,7 +1356,7 @@ struct AppToolboxSidebarRow<Trailing: View>: View {
             Image(systemName: systemImage)
                 .font(.system(size: 13, weight: .medium))
                 .imageScale(.medium)
-                .frame(width: 22, alignment: .center)
+                .frame(width: AppTheme.Layout.studioSidebarIconWidth, alignment: .center)
                 .foregroundStyle(backgroundProminence == .increased ? Color.white : AppTheme.Colors.accent)
 
             titleText
@@ -1001,6 +1368,7 @@ struct AppToolboxSidebarRow<Trailing: View>: View {
 
             trailing()
         }
+        .frame(minHeight: AppTheme.Layout.studioSidebarRowHeight)
         .contentShape(Rectangle())
     }
 }
@@ -1398,6 +1766,15 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: OpaqueChromeSentinelView, context: Context) {
+        #if DEBUG
+        UIResizeInstrumentation.windowChromeUpdateCallCount += 1
+        #endif
+        if nsView.preferredColorScheme == preferredColorScheme,
+           nsView.hasAppliedInitialChrome,
+           let win = nsView.window,
+           nsView.appliedWindowID == ObjectIdentifier(win) {
+            return
+        }
         nsView.preferredColorScheme = preferredColorScheme
         nsView.applyOpaqueWindowChrome()
     }
@@ -1490,6 +1867,9 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
             lastEffectiveAppearanceName = effectiveName
             hasAppliedInitialChrome = true
             applyCount += 1
+            #if DEBUG
+            UIResizeInstrumentation.windowChromeMutationCount += 1
+            #endif
 
             let targetAppearance: NSAppearance?
             switch preferredColorScheme {
@@ -1517,6 +1897,144 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
             window.contentView?.needsDisplay = true
             CATransaction.commit()
         }
+    }
+}
+
+// MARK: - Window Live Resize Observer
+
+private struct IsWindowInLiveResizeKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
+extension EnvironmentValues {
+    var isWindowInLiveResize: Bool {
+        get { self[IsWindowInLiveResizeKey.self] }
+        set { self[IsWindowInLiveResizeKey.self] = newValue }
+    }
+}
+
+struct WindowLiveResizeObserver: NSViewRepresentable {
+    @Binding var isInLiveResize: Bool
+
+    func makeNSView(context: Context) -> LiveResizeSentinelView {
+        LiveResizeSentinelView { active in
+            if isInLiveResize != active {
+                isInLiveResize = active
+            }
+        }
+    }
+
+    func updateNSView(_ nsView: LiveResizeSentinelView, context: Context) {
+        nsView.onLiveResizeChanged = { active in
+            if isInLiveResize != active {
+                isInLiveResize = active
+            }
+        }
+    }
+
+    final class LiveResizeSentinelView: NSView {
+        var onLiveResizeChanged: (Bool) -> Void
+        nonisolated(unsafe) private var startObserver: NSObjectProtocol?
+        nonisolated(unsafe) private var endObserver: NSObjectProtocol?
+        private var observedWindowID: ObjectIdentifier?
+
+        init(onLiveResizeChanged: @escaping (Bool) -> Void) {
+            self.onLiveResizeChanged = onLiveResizeChanged
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            nil
+        }
+
+        deinit {
+            let start = startObserver
+            let end = endObserver
+            let hadObservers = (start != nil || end != nil)
+            if let start {
+                NotificationCenter.default.removeObserver(start)
+            }
+            if let end {
+                NotificationCenter.default.removeObserver(end)
+            }
+            #if DEBUG
+            if hadObservers {
+                Task { @MainActor in
+                    UIResizeInstrumentation.activeLiveResizeObserverCount = max(0, UIResizeInstrumentation.activeLiveResizeObserverCount - 1)
+                }
+            }
+            #endif
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            detachObservers()
+            guard let win = window else {
+                onLiveResizeChanged(false)
+                return
+            }
+            attachObservers(to: win)
+        }
+
+        private func attachObservers(to window: NSWindow) {
+            observedWindowID = ObjectIdentifier(window)
+            let center = NotificationCenter.default
+            startObserver = center.addObserver(
+                forName: NSWindow.willStartLiveResizeNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.onLiveResizeChanged(true)
+                }
+            }
+            endObserver = center.addObserver(
+                forName: NSWindow.didEndLiveResizeNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.onLiveResizeChanged(false)
+                }
+            }
+            #if DEBUG
+            UIResizeInstrumentation.activeLiveResizeObserverCount += 1
+            #endif
+            onLiveResizeChanged(window.inLiveResize)
+        }
+
+        private func detachObservers() {
+            let hadObservers = (startObserver != nil || endObserver != nil)
+            if let startObserver {
+                NotificationCenter.default.removeObserver(startObserver)
+                self.startObserver = nil
+            }
+            if let endObserver {
+                NotificationCenter.default.removeObserver(endObserver)
+                self.endObserver = nil
+            }
+            observedWindowID = nil
+            #if DEBUG
+            if hadObservers {
+                UIResizeInstrumentation.activeLiveResizeObserverCount = max(0, UIResizeInstrumentation.activeLiveResizeObserverCount - 1)
+            }
+            #endif
+        }
+    }
+}
+
+private struct WindowLiveResizeObserverModifier: ViewModifier {
+    @State private var isInLiveResize: Bool = false
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.isWindowInLiveResize, isInLiveResize)
+            .background(
+                WindowLiveResizeObserver(isInLiveResize: $isInLiveResize)
+                    .frame(width: 0, height: 0)
+                    .allowsHitTesting(false)
+            )
     }
 }
 
@@ -1557,6 +2075,10 @@ extension View {
     func appOpaqueWindowChrome(preferredColorScheme: ColorScheme?) -> some View {
         self
             .background(OpaqueWindowChromeHost(preferredColorScheme: preferredColorScheme).frame(width: 0, height: 0))
+    }
+
+    func observeWindowLiveResize() -> some View {
+        modifier(WindowLiveResizeObserverModifier())
     }
 
     func appPreferredColorScheme() -> some View {

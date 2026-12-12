@@ -94,13 +94,11 @@ struct ImageUpscaleSectionView: View {
                         )
 
                         ViewThatFits(in: .horizontal) {
-                            Picker("Scaling Mode", selection: presetBinding) {
+                            AppSegmentedBar("Scaling Mode", selection: presetBinding) {
                                 ForEach(ImageUpscalePreset.allCases) { preset in
                                     Text(LocalizedStringKey(preset.rawValue)).tag(preset)
                                 }
                             }
-                            .labelsHidden()
-                            .pickerStyle(.segmented)
                             .fixedSize(horizontal: true, vertical: false)
 
                             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {

@@ -231,12 +231,10 @@ struct PDFInspectorSecurityView: View {
 
                 AppCard(title: "Encrypt or Unlock to New PDF", icon: "lock.shield") {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                        Picker("Action", selection: $securityMode) {
+                        AppSegmentedBar("Action", selection: $securityMode) {
                             Text("Encrypt & Set Permissions").tag(PDFSecurityOptions.Mode.encrypt)
                             Text("Remove Password Protection").tag(PDFSecurityOptions.Mode.decrypt)
                         }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
 
                         if securityMode == .encrypt {
                             ViewThatFits(in: .horizontal) {
@@ -375,14 +373,12 @@ struct PDFInspectorSecurityView: View {
     }
 
     private var inspectorTabPicker: some View {
-        Picker("", selection: $inspectorTab) {
+        AppSegmentedBar("", selection: $inspectorTab) {
             Text("Overview").tag(0)
             Text("Fonts (\(report?.fonts.count ?? 0))").tag(1)
             Text("Images (\(report?.images.count ?? 0))").tag(2)
             Text("Security").tag(3)
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
     }
 
     @ViewBuilder

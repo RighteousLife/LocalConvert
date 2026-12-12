@@ -238,13 +238,11 @@ struct BatchRenamerSheetView: View {
                         .controlSize(.small)
 
                         if rules.dateSource != .none {
-                            Picker("Placement:", selection: $rules.datePlacement) {
+                            AppSegmentedBar("Placement:", selection: $rules.datePlacement, controlSize: .small) {
                                 ForEach(BatchRenameDatePlacement.allCases) { placement in
                                     Text(LocalizedStringKey(placement.rawValue)).tag(placement)
                                 }
                             }
-                            .pickerStyle(.segmented)
-                            .controlSize(.small)
 
                             HStack(spacing: AppTheme.Spacing.xs) {
                                 Text("Format:")

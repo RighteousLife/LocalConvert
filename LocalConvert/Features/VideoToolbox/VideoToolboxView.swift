@@ -5,12 +5,40 @@ import UniformTypeIdentifiers
 // MARK: - Video Toolbox Studio View
 
 struct VideoToolboxView: View {
+    private enum DetailWidthTier: Equatable {
+        case compact
+        case medium
+        case wide
+
+        static func forWidth(_ width: CGFloat) -> DetailWidthTier {
+            if width >= 560 { return .wide }
+            if width >= 520 { return .medium }
+            return .compact
+        }
+
+        var representativeWidth: CGFloat {
+            switch self {
+            case .compact: return 460
+            case .medium: return 540
+            case .wide: return 640
+            }
+        }
+    }
+
     @EnvironmentObject private var appState: AppState
     @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
     private var hiddenSubCategoriesJSON: String = "{}"
 
-    @State private var detailWidth: CGFloat = 640
+    @State private var detailWidthTier: DetailWidthTier = .wide
     @State private var isDropTargeted: Bool = false
+
+    private var detailWidth: CGFloat {
+        detailWidthTier.representativeWidth
+    }
+
+    private var hasLoadedVideo: Bool {
+        store.primaryVideoURL != nil || (store.selectedSection == .merge && !store.mergeClipURLs.isEmpty)
+    }
 
     private var visibleSections: [VideoToolboxSection] {
         let hidden = SidebarConfiguration.decodeHiddenSubCategoryIDs(from: hiddenSubCategoriesJSON)
@@ -74,52 +102,56 @@ struct VideoToolboxView: View {
             .appSecondarySidebarSurface()
 
             VStack(spacing: 0) {
-                AppToolboxHeader(
-                    title: LocalizedStringKey(store.selectedSection.rawValue),
-                    subtitle: LocalizedStringKey(store.selectedSection.summary),
-                    metadataText: metadataLine
-                ) {
-                    headerActions
-                }
-                .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .center)
-
-                AppDivider()
-
-                videoSourceBar
-
-                AppDivider()
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-                        if let err = store.errorMessage {
-                            AppInfoBanner(
-                                style: .error,
-                                message: err,
-                                onDismiss: { store.errorMessage = nil }
-                            )
-                        }
-
-                        if store.isRunning {
-                            progressBanner
-                        }
-
-                        if let result = store.lastResult {
-                            resultBanner(result)
-                        }
-
-                        activeSectionContent
+                if !hasLoadedVideo {
+                    emptyVideoWorkspaceView
+                } else {
+                    AppToolboxHeader(
+                        title: LocalizedStringKey(store.selectedSection.rawValue),
+                        subtitle: LocalizedStringKey(store.selectedSection.summary),
+                        metadataText: metadataLine
+                    ) {
+                        headerActions
                     }
-                    .padding(AppTheme.Spacing.lg)
-                    .frame(minWidth: 0, maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
+                    .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .center)
+
+                    AppDivider()
+
+                    videoSourceBar
+
+                    AppDivider()
+
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                            if let err = store.errorMessage {
+                                AppInfoBanner(
+                                    style: .error,
+                                    message: err,
+                                    onDismiss: { store.errorMessage = nil }
+                                )
+                            }
+
+                            if store.isRunning {
+                                progressBanner
+                            }
+
+                            if let result = store.lastResult {
+                                resultBanner(result)
+                            }
+
+                            activeSectionContent
+                        }
+                        .padding(AppTheme.Spacing.lg)
+                        .frame(minWidth: 0, maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                    }
                 }
             }
             .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
             .appWorkspaceSurface()
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-                if abs(detailWidth - newWidth) > 0.5 {
-                    detailWidth = newWidth
+            .onGeometryChange(for: DetailWidthTier.self) { DetailWidthTier.forWidth($0.size.width) } action: { tier in
+                if detailWidthTier != tier {
+                    detailWidthTier = tier
                 }
             }
         }
@@ -142,6 +174,34 @@ struct VideoToolboxView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("videoToolbox.root")
+    }
+
+    @ViewBuilder
+    private var emptyVideoWorkspaceView: some View {
+        AppEmptyWorkspaceView(
+            icon: "film.stack",
+            title: "No Video Loaded",
+            subtitle: "Drop MP4, MOV, MKV, WebM, or GIF files anywhere, or choose a video to use Video Toolbox.",
+            dropHint: "Original files are never overwritten.",
+            isDropTargeted: isDropTargeted,
+            primaryButtonTitle: "Choose Video...",
+            primaryButtonIcon: "plus.rectangle.on.folder",
+            primaryButtonAccessibilityIdentifier: "videoToolbox.chooseVideo",
+            onPrimaryAction: chooseVideoFiles
+        ) {
+            if !queuedVideoFiles.isEmpty {
+                Button {
+                    syncFromQueueIfNeeded()
+                } label: {
+                    Label("Load From Queue", systemImage: "tray.and.arrow.down")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+                .accessibilityIdentifier("videoToolbox.loadFromQueue")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("videoToolbox.emptyState")
     }
 
     @ViewBuilder

@@ -67,9 +67,9 @@ struct SettingsView: View {
     @Environment(\.locale) private var locale
     @State private var tabMountState: SettingsTabMountState
     @State private var searchQuery: String
+    @State private var isCompactSearchExpanded: Bool = false
     @State private var pendingScrollSectionID: SettingsSectionID? = nil
     @State private var highlightedSectionID: SettingsSectionID? = nil
-    @State private var headerWidth: CGFloat = 580
     @State private var showingLicensesSheet = false
     @State private var showingFormatsSheet = false
 
@@ -102,8 +102,12 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            pinnedHeaderBar
-            AppDivider()
+            SettingsPinnedHeaderBar(
+                selectedTab: selectedTabBinding,
+                searchQuery: $searchQuery,
+                isCompactSearchExpanded: $isCompactSearchExpanded,
+                locale: locale
+            )
 
             ZStack {
                 ForEach(SettingsTabSelection.allCases) { tab in
@@ -122,8 +126,14 @@ struct SettingsView: View {
             .transaction { $0.animation = nil }
             .accessibilityIdentifier("settings.tabView")
             .overlay(alignment: .top) {
-                if !trimmedSearchQuery.isEmpty {
-                    searchResultsOverlay
+                if !trimmedSearchQuery.isEmpty || isCompactSearchExpanded {
+                    SettingsSearchOverlayView(
+                        searchQuery: $searchQuery,
+                        isCompactSearchExpanded: $isCompactSearchExpanded,
+                        matches: searchResults,
+                        locale: locale,
+                        onSelect: selectSearchResult
+                    )
                 }
             }
         }
@@ -152,185 +162,6 @@ struct SettingsView: View {
         .sheet(isPresented: $showingFormatsSheet) {
             SupportedFormatsView(isPresented: $showingFormatsSheet)
                 .appPreferredColorScheme()
-        }
-    }
-
-    @ViewBuilder
-    private var pinnedHeaderBar: some View {
-        Group {
-            if headerWidth >= 752 {
-                HStack(spacing: AppTheme.Spacing.md) {
-                    tabSegmentedPicker(controlSize: .regular)
-                    Spacer(minLength: AppTheme.Spacing.md)
-                    settingsSearchField
-                        .frame(width: 210)
-                }
-            } else {
-                VStack(spacing: 10) {
-                    tabSegmentedPicker(controlSize: headerWidth >= 620 ? .regular : .small)
-                    settingsSearchField
-                        .frame(maxWidth: .infinity)
-                }
-            }
-        }
-        .frame(maxWidth: AppTheme.Layout.contentColumnMaxWidth)
-        .padding(.horizontal, AppTheme.Spacing.lg)
-        .padding(.vertical, AppTheme.Spacing.headerBarVerticalPadding)
-        .frame(maxWidth: .infinity)
-        .background(AppTheme.Colors.subtleSurface)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(headerWidth - newWidth) > 1 {
-                headerWidth = newWidth
-            }
-        }
-    }
-
-    private func tabSegmentedPicker(controlSize: ControlSize) -> some View {
-        Picker("Settings", selection: selectedTabBinding) {
-            ForEach(SettingsTabSelection.allCases) { tab in
-                Text(tab.localizedTitle(locale: locale))
-                    .tag(tab)
-                    .accessibilityIdentifier("settings.tab.\(tab.rawValue.lowercased())")
-            }
-        }
-        .labelsHidden()
-        .pickerStyle(.segmented)
-        .controlSize(controlSize)
-        .accessibilityIdentifier("settings.tabPicker")
-    }
-
-    private var settingsSearchField: some View {
-        HStack(spacing: AppTheme.Spacing.xs + 2) {
-            Image(systemName: "magnifyingglass")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            TextField("Search settings...", text: $searchQuery)
-                .textFieldStyle(.plain)
-                .font(AppTheme.Typography.subheadline)
-                .accessibilityIdentifier("settings.searchField")
-
-            if !searchQuery.isEmpty {
-                Button {
-                    searchQuery = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Clear settings search")
-                .accessibilityIdentifier("settings.searchClear")
-            }
-        }
-        .padding(.horizontal, AppTheme.Spacing.sm)
-        .padding(.vertical, AppTheme.Spacing.xs + 1)
-        .background(AppTheme.Colors.cardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
-        .overlay {
-            RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
-                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
-        }
-        .onExitCommand {
-            searchQuery = ""
-        }
-    }
-
-    @ViewBuilder
-    private var searchResultsOverlay: some View {
-        let matches = searchResults
-
-        VStack(alignment: .leading, spacing: 0) {
-            if matches.isEmpty {
-                HStack(spacing: AppTheme.Spacing.sm) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(.secondary)
-                    Text("No matching settings found")
-                        .font(AppTheme.Typography.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                if matches.count <= 4 {
-                    searchResultsRows(matches)
-                } else {
-                    ScrollView {
-                        searchResultsRows(matches)
-                    }
-                    .frame(maxHeight: 280)
-                }
-            }
-        }
-        .frame(width: headerWidth >= 752 ? 460 : nil)
-        .frame(maxWidth: headerWidth >= 752 ? 460 : .infinity, alignment: .leading)
-        .background(AppTheme.Colors.cardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
-        .overlay {
-            RoundedRectangle(cornerRadius: AppTheme.Radius.md)
-                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
-        }
-        .shadow(color: Color.black.opacity(0.16), radius: 12, x: 0, y: 6)
-        .accessibilityIdentifier("settings.searchResults")
-        .frame(
-            maxWidth: AppTheme.Layout.contentColumnMaxWidth,
-            alignment: headerWidth >= 752 ? .topTrailing : .top
-        )
-        .padding(.top, AppTheme.Spacing.sm)
-        .padding(.horizontal, AppTheme.Spacing.lg)
-        .frame(maxWidth: .infinity, alignment: .top)
-    }
-
-    @ViewBuilder
-    private func searchResultsRows(_ matches: [SettingsSearchEntry]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(matches.enumerated()), id: \.element.id) { index, entry in
-                if index > 0 {
-                    Divider()
-                        .overlay(AppTheme.Colors.divider)
-                }
-                Button {
-                    selectSearchResult(entry)
-                } label: {
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Image(systemName: entry.systemImage)
-                            .font(AppTheme.Typography.subheadline)
-                            .foregroundStyle(.secondary)
-                            .frame(width: 20, alignment: .center)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(entry.localizedTitle(locale: locale))
-                                .font(AppTheme.Typography.subheadline.weight(.medium))
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-
-                            Text(entry.localizedSubtitle(locale: locale))
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        }
-
-                        Spacer(minLength: AppTheme.Spacing.sm)
-
-                        Text(entry.tab.localizedTitle(locale: locale))
-                            .font(AppTheme.Typography.badge)
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, AppTheme.Spacing.xs + 2)
-                            .padding(.vertical, 2)
-                            .background(AppTheme.Colors.neutralTint)
-                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                    .padding(.horizontal, AppTheme.Spacing.md)
-                    .padding(.vertical, AppTheme.Spacing.sm)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("settings.searchResult.\(entry.id)")
-            }
         }
     }
 
@@ -460,6 +291,7 @@ struct SettingsView: View {
             pendingScrollSectionID = entry.sectionID
             highlightedSectionID = entry.sectionID
             searchQuery = ""
+            isCompactSearchExpanded = false
         }
     }
 
@@ -489,6 +321,264 @@ struct SettingsView: View {
             transaction.animation = nil
             withTransaction(transaction) {
                 proxy.scrollTo(target.rawValue, anchor: .top)
+            }
+        }
+    }
+}
+
+// MARK: - Settings Pinned Header & Search Overlay
+
+private struct SettingsPinnedHeaderBar: View {
+    @Binding var selectedTab: SettingsTabSelection
+    @Binding var searchQuery: String
+    @Binding var isCompactSearchExpanded: Bool
+    let locale: Locale
+
+    @State private var showsInlineSearchField: Bool = false
+
+    var body: some View {
+        AppWorkspaceHeader(
+            maxContentWidth: AppTheme.Layout.contentColumnMaxWidth,
+            showsDivider: true
+        ) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                AppSegmentedBar(
+                    "Settings",
+                    selection: $selectedTab,
+                    controlSize: .regular,
+                    accessibilityIdentifier: "settings.tabPicker"
+                ) {
+                    ForEach(SettingsTabSelection.allCases) { tab in
+                        Text(tab.localizedTitle(locale: locale))
+                            .lineLimit(1)
+                            .tag(tab)
+                            .accessibilityIdentifier("settings.tab.\(tab.rawValue.lowercased())")
+                    }
+                }
+                .frame(minWidth: 0)
+
+                Spacer(minLength: AppTheme.Spacing.sm)
+
+                if showsInlineSearchField {
+                    SettingsSearchField(
+                        searchQuery: $searchQuery,
+                        onDismiss: {
+                            searchQuery = ""
+                            isCompactSearchExpanded = false
+                        }
+                    )
+                    .frame(width: 200)
+                } else {
+                    Button {
+                        if isCompactSearchExpanded && searchQuery.isEmpty {
+                            isCompactSearchExpanded = false
+                        } else {
+                            isCompactSearchExpanded = true
+                        }
+                    } label: {
+                        Image(systemName: isCompactSearchExpanded || !searchQuery.isEmpty ? "xmark" : "magnifyingglass")
+                            .font(.system(size: 12, weight: .medium))
+                            .frame(width: 16, height: 16)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.regular)
+                    .help(AppLocalization.string("Search settings...", locale: locale))
+                    .accessibilityLabel(AppLocalization.string("Search settings", locale: locale))
+                    .accessibilityIdentifier("settings.searchToggle")
+                }
+            }
+        }
+        .background {
+            Color.clear
+                .onGeometryChange(for: Bool.self) { $0.size.width >= 720 } action: { isWide in
+                    if showsInlineSearchField != isWide {
+                        showsInlineSearchField = isWide
+                        if isWide {
+                            isCompactSearchExpanded = false
+                        }
+                    }
+                }
+            #if DEBUG
+            SettingsHeaderBoundsProbe()
+            #endif
+        }
+    }
+}
+
+private struct SettingsSearchField: View {
+    @Binding var searchQuery: String
+    let onDismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: AppTheme.Spacing.xs + 2) {
+            Image(systemName: "magnifyingglass")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            TextField("Search settings...", text: $searchQuery)
+                .textFieldStyle(.plain)
+                .font(AppTheme.Typography.subheadline)
+                .accessibilityIdentifier("settings.searchField")
+
+            if !searchQuery.isEmpty {
+                Button {
+                    searchQuery = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear settings search")
+                .accessibilityIdentifier("settings.searchClear")
+            }
+        }
+        .padding(.horizontal, AppTheme.Spacing.sm)
+        .padding(.vertical, AppTheme.Spacing.xs + 1)
+        .background(AppTheme.Colors.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+        .overlay {
+            RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+        }
+        .onExitCommand(perform: onDismiss)
+    }
+}
+
+private struct SettingsSearchOverlayView: View {
+    @Binding var searchQuery: String
+    @Binding var isCompactSearchExpanded: Bool
+    let matches: [SettingsSearchEntry]
+    let locale: Locale
+    let onSelect: (SettingsSearchEntry) -> Void
+
+    @State private var isWideLayout: Bool = true
+
+    private var trimmedQuery: String {
+        searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !isWideLayout {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    SettingsSearchField(
+                        searchQuery: $searchQuery,
+                        onDismiss: {
+                            searchQuery = ""
+                            isCompactSearchExpanded = false
+                        }
+                    )
+
+                    Button("Done") {
+                        searchQuery = ""
+                        isCompactSearchExpanded = false
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .fixedSize(horizontal: true, vertical: false)
+                }
+                .padding(AppTheme.Spacing.sm)
+
+                if !trimmedQuery.isEmpty {
+                    AppDivider()
+                }
+            }
+
+            if !trimmedQuery.isEmpty {
+                if matches.isEmpty {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(.secondary)
+                        Text("No matching settings found")
+                            .font(AppTheme.Typography.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else if matches.count <= 4 {
+                    searchResultsRows(matches)
+                } else {
+                    ScrollView {
+                        searchResultsRows(matches)
+                    }
+                    .frame(maxHeight: 280)
+                }
+            }
+        }
+        .frame(width: isWideLayout ? 460 : nil)
+        .frame(maxWidth: isWideLayout ? 460 : .infinity, alignment: .leading)
+        .background(AppTheme.Colors.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+        .overlay {
+            RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+        }
+        .shadow(color: Color.black.opacity(0.16), radius: 12, x: 0, y: 6)
+        .accessibilityIdentifier("settings.searchResults")
+        .frame(
+            maxWidth: AppTheme.Layout.contentColumnMaxWidth,
+            alignment: isWideLayout ? .topTrailing : .top
+        )
+        .padding(.top, AppTheme.Spacing.sm)
+        .padding(.horizontal, AppTheme.Spacing.lg)
+        .frame(maxWidth: .infinity, alignment: .top)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 720 } action: { isWide in
+            if isWideLayout != isWide {
+                isWideLayout = isWide
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func searchResultsRows(_ matches: [SettingsSearchEntry]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(matches.enumerated()), id: \.element.id) { index, entry in
+                if index > 0 {
+                    Divider()
+                        .overlay(AppTheme.Colors.divider)
+                }
+                Button {
+                    onSelect(entry)
+                } label: {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Image(systemName: entry.systemImage)
+                            .font(AppTheme.Typography.subheadline)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 20, alignment: .center)
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.localizedTitle(locale: locale))
+                                .font(AppTheme.Typography.subheadline.weight(.medium))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+
+                            Text(entry.localizedSubtitle(locale: locale))
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+
+                        Spacer(minLength: AppTheme.Spacing.sm)
+
+                        Text(entry.tab.localizedTitle(locale: locale))
+                            .font(AppTheme.Typography.badge)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, AppTheme.Spacing.xs + 2)
+                            .padding(.vertical, 2)
+                            .background(AppTheme.Colors.neutralTint)
+                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .padding(.horizontal, AppTheme.Spacing.md)
+                    .padding(.vertical, AppTheme.Spacing.sm)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("settings.searchResult.\(entry.id)")
             }
         }
     }
@@ -1876,22 +1966,13 @@ private struct KeyboardShortcutsSettingsSection: View {
     private static let cachedGroups = KeyboardShortcutsCatalog.groupedEntries()
 
     var body: some View {
-        SettingsSectionContainer(
-            title: "Keyboard Shortcuts",
-            sectionID: sectionID,
-            isHighlighted: isHighlighted
-        ) {
-            ForEach(Array(Self.cachedGroups.enumerated()), id: \.element.category) { groupIndex, group in
-                if groupIndex > 0 {
-                    SettingsRowDivider()
-                }
-
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(LocalizedStringKey(group.category))
-                        .font(AppTheme.Typography.rowTitleMedium)
-                        .foregroundStyle(.secondary)
-                        .padding(.bottom, AppTheme.Spacing.xs)
-
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.sectionSpacing) {
+            ForEach(Self.cachedGroups, id: \.category) { group in
+                SettingsSectionContainer(
+                    title: LocalizedStringKey(group.category),
+                    sectionID: "keyboardShortcuts.\(group.category)",
+                    isHighlighted: isHighlighted
+                ) {
                     ForEach(Array(group.entries.enumerated()), id: \.element.id) { index, shortcut in
                         if index > 0 {
                             SettingsRowDivider()
@@ -1917,9 +1998,9 @@ private struct KeyboardShortcutsSettingsSection: View {
                         .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
                     }
                 }
-                .id("keyboardShortcuts.\(group.category)")
             }
         }
+        .id(sectionID)
     }
 }
 

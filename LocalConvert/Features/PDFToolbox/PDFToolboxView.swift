@@ -165,7 +165,7 @@ struct PDFToolboxView: View {
                                 .tag(item.id)
                         }
                     } header: {
-                        AppSidebarSectionHeader(title: String(localized: "Organize"))
+                        AppStudioSidebarSectionHeader(title: String(localized: "Organize"))
                     }
                 }
 
@@ -176,7 +176,7 @@ struct PDFToolboxView: View {
                                 .tag(item.id)
                         }
                     } header: {
-                        AppSidebarSectionHeader(title: String(localized: "PDF Pro Tools"))
+                        AppStudioSidebarSectionHeader(title: String(localized: "PDF Pro Tools"))
                     }
                 }
             }

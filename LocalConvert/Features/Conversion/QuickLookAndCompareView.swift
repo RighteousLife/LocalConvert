@@ -836,15 +836,16 @@ struct QuickLookAndCompareView: View {
     }
 
     private var modePicker: some View {
-        Picker("View Mode", selection: $viewMode) {
+        AppSegmentedBar(
+            "View Mode",
+            selection: $viewMode,
+            accessibilityIdentifier: "quickCompare.modePicker"
+        ) {
             ForEach(ViewMode.allCases) { mode in
                 Text(LocalizedStringKey(mode.rawValue)).tag(mode)
             }
         }
-        .labelsHidden()
-        .pickerStyle(.segmented)
         .frame(maxWidth: 220)
-        .accessibilityIdentifier("quickCompare.modePicker")
     }
 
     private var pageSelectorControls: some View {

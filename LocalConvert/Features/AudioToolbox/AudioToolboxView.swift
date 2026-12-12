@@ -664,15 +664,16 @@ struct AudioToolboxView: View {
     }
 
     private var transcriptFormatPicker: some View {
-        Picker("Transcript Format", selection: $transcriptExportFormat) {
+        AppSegmentedBar(
+            "Transcript Format",
+            selection: $transcriptExportFormat,
+            accessibilityIdentifier: "audio.transcript.formatPicker"
+        ) {
             ForEach(TranscriptionExportFormat.allCases) { fmt in
                 Text(fmt.shortLabel.uppercased()).tag(fmt)
             }
         }
-        .labelsHidden()
-        .pickerStyle(.segmented)
         .frame(maxWidth: 210)
-        .accessibilityIdentifier("audio.transcript.formatPicker")
     }
 
     private var exportTranscriptButton: some View {

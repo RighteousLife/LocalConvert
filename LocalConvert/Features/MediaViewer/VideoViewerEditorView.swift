@@ -1507,12 +1507,11 @@ struct VideoViewerEditorView: View {
 
             AppDivider()
 
-            Picker("Export Format", selection: $exportMode) {
+            AppSegmentedBar("Export Format", selection: $exportMode) {
                 ForEach(QuickVideoExportMode.allCases) { mode in
                     Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                 }
             }
-            .pickerStyle(.segmented)
 
             Text(LocalizedStringKey(exportMode.descriptionText))
                 .font(AppTheme.Typography.caption)

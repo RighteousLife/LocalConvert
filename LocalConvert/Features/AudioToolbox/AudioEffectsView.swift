@@ -251,13 +251,11 @@ struct AudioEffectsView: View {
             AppCard(title: "Noise Reduction, Dynamics, Loudness & Stereo", icon: "sparkles") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm + 2) {
                     // Noise Reduction (FFmpeg afftdn + adeclick)
-                    let noiseSegmentedPicker = Picker("", selection: $config.noiseReduction) {
+                    let noiseSegmentedPicker = AppSegmentedBar("", selection: $config.noiseReduction) {
                         ForEach(AudioNoiseReductionLevel.allCases) { level in
                             Text(LocalizedStringKey(level.rawValue)).tag(level)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
                     .fixedSize(horizontal: true, vertical: false)
 
                     ViewThatFits(in: .horizontal) {

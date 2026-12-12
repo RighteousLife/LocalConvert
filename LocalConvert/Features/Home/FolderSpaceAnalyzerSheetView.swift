@@ -66,7 +66,19 @@ struct FolderSpaceAnalyzerSheetView: View {
     @State private var errorMessage: String?
     @State private var isDropTargeted: Bool = false
     @State private var analyzeTask: Task<Void, Never>?
-    @State private var kpiStripWidth: CGFloat = 760
+    private enum KPIStripTier: Equatable {
+        case compact    // < 560
+        case medium     // 560..<660
+        case wide       // >= 660
+
+        static func forWidth(_ width: CGFloat) -> KPIStripTier {
+            if width >= 660 { return .wide }
+            if width >= 560 { return .medium }
+            return .compact
+        }
+    }
+
+    @State private var kpiStripTier: KPIStripTier = .wide
 
     init(
         controller: FolderSpaceAnalyzerSheetController = .shared,
@@ -282,19 +294,20 @@ struct FolderSpaceAnalyzerSheetView: View {
     }
 
     private var tabPickerControl: some View {
-        Picker("View:", selection: $selectedTab) {
+        AppSegmentedBar(
+            "View:",
+            selection: $selectedTab,
+            controlSize: .small,
+            accessibilityLabel: String(localized: "View:"),
+            accessibilityIdentifier: "folderAnalyzer.tabPicker"
+        ) {
             ForEach(ViewTab.allCases) { tab in
                 Text(tab.localizedTitle)
                     .lineLimit(1)
                     .tag(tab)
             }
         }
-        .labelsHidden()
-        .pickerStyle(.segmented)
-        .controlSize(.small)
         .fixedSize(horizontal: true, vertical: false)
-        .accessibilityLabel(String(localized: "View:"))
-        .accessibilityIdentifier("folderAnalyzer.tabPicker")
     }
 
     private var analyzeButtonControl: some View {
@@ -359,8 +372,8 @@ struct FolderSpaceAnalyzerSheetView: View {
     }
 
     private func summaryKPIStrip(for result: FolderSpaceAnalysisResult) -> some View {
-        let singleKPIRow = kpiStripWidth >= 660
-        let singleFilterRow = kpiStripWidth >= 560
+        let singleKPIRow = kpiStripTier == .wide
+        let singleFilterRow = kpiStripTier != .compact
 
         return VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
             if singleKPIRow {
@@ -403,9 +416,9 @@ struct FolderSpaceAnalyzerSheetView: View {
         .padding(.horizontal, AppTheme.Spacing.lg)
         .padding(.vertical, AppTheme.Spacing.sm)
         .frame(maxWidth: .infinity, alignment: .center)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-            if abs(kpiStripWidth - newWidth) > 0.5 {
-                kpiStripWidth = newWidth
+        .onGeometryChange(for: KPIStripTier.self) { KPIStripTier.forWidth($0.size.width) } action: { tier in
+            if kpiStripTier != tier {
+                kpiStripTier = tier
             }
         }
     }

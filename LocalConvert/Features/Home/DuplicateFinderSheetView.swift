@@ -259,19 +259,20 @@ struct DuplicateFinderSheetView: View {
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
 
-            Picker("Keep:", selection: $keepPolicy) {
+            AppSegmentedBar(
+                "Keep:",
+                selection: $keepPolicy,
+                controlSize: .small,
+                accessibilityLabel: String(localized: "Keep:"),
+                accessibilityIdentifier: "duplicateFinder.policyPicker"
+            ) {
                 ForEach(DuplicateKeepPolicy.allCases) { policy in
                     Text(LocalizedStringKey(policy.rawValue))
                         .lineLimit(1)
                         .tag(policy)
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
-            .accessibilityLabel(String(localized: "Keep:"))
-            .accessibilityIdentifier("duplicateFinder.policyPicker")
         }
         .fixedSize(horizontal: true, vertical: false)
     }

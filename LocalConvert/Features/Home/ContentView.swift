@@ -94,6 +94,7 @@ struct ContentView: View {
             .appWorkspaceSurface()
         }
         .appOpaqueWindowChrome(preferredColorScheme: preferredColorScheme)
+        .observeWindowLiveResize()
         .navigationTitle(appState.selectedTab.localizedTitle)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
