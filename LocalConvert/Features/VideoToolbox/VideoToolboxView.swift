@@ -26,7 +26,7 @@ struct VideoToolboxView: View {
     }
 
     @EnvironmentObject private var appState: AppState
-    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
     private var hiddenSubCategoriesJSON: String = "{}"
 
     @State private var detailWidthTier: DetailWidthTier = .wide

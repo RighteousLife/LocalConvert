@@ -33,7 +33,7 @@ enum UtilityWorkspaceTool: String, CaseIterable, Identifiable, Sendable {
 /// Main-pane container for Tools & Utilities selected from the left sidebar.
 struct ToolsAndUtilitiesWorkspaceView: View {
     @EnvironmentObject private var appState: AppState
-    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
     private var hiddenSubCategoriesJSON: String = "{}"
     @ObservedObject var folderAnalyzerController: FolderSpaceAnalyzerSheetController
     @ObservedObject var duplicateFinderController: DuplicateFinderSheetController

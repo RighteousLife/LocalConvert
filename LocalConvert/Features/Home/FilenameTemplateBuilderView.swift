@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct FilenameTemplateBuilderView: View {
-    @AppStorage(OutputManager.filenameTemplateKey, store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage(OutputManager.filenameTemplateKey, store: AppStoragePaths.userDefaults)
     private var storedTemplate: String = OutputManager.defaultFilenameTemplate
 
     private let externalTemplateBinding: Binding<String>?

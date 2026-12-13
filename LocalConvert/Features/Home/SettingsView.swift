@@ -109,16 +109,16 @@ struct SettingsView: View {
                 locale: locale
             )
 
-            ZStack {
-                ForEach(SettingsTabSelection.allCases) { tab in
-                    if tabMountState.isMounted(tab) {
-                        let isSelected = (tabMountState.selectedTab == tab)
-                        settingsTabForm(for: tab)
-                            .opacity(isSelected ? 1 : 0)
-                            .allowsHitTesting(isSelected)
-                            .accessibilityHidden(!isSelected)
-                            .zIndex(isSelected ? 1 : 0)
-                    }
+            let mountedTabs = SettingsTabSelection.allCases.filter { tabMountState.isMounted($0) }
+            let selectedMountedIndex = mountedTabs.firstIndex(of: tabMountState.selectedTab) ?? 0
+            SettingsTabHostLayout(selectedIndex: selectedMountedIndex) {
+                ForEach(mountedTabs) { tab in
+                    let isSelected = (tabMountState.selectedTab == tab)
+                    settingsTabForm(for: tab)
+                        .opacity(isSelected ? 1 : 0)
+                        .allowsHitTesting(isSelected)
+                        .accessibilityHidden(!isSelected)
+                        .zIndex(isSelected ? 1 : 0)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -328,13 +328,52 @@ struct SettingsView: View {
 
 // MARK: - Settings Pinned Header & Search Overlay
 
+/// Keeps visited Settings tabs mounted (preserving M39 zero-stutter switching) while passing
+/// a constant frozen size proposal to hidden tabs so window resize/zoom never re-runs
+/// `StackLayout` or `ScrollView` layout across inactive tabs.
+private struct SettingsTabHostLayout: Layout {
+    let selectedIndex: Int
+
+    struct Cache {
+        var lastVisibleSize: CGSize = CGSize(width: AppTheme.Layout.contentColumnMaxWidth, height: 600)
+    }
+
+    func makeCache(subviews: Subviews) -> Cache {
+        Cache()
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+        let size = proposal.replacingUnspecifiedDimensions(by: cache.lastVisibleSize)
+        if size.width > 0, size.height > 0 {
+            cache.lastVisibleSize = size
+        }
+        return size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+        let liveSize = bounds.size
+        if liveSize.width > 0, liveSize.height > 0 {
+            cache.lastVisibleSize = liveSize
+        }
+        let liveProposal = ProposedViewSize(liveSize)
+        let frozenProposal = ProposedViewSize(width: AppTheme.Layout.contentColumnMaxWidth, height: 600)
+        for (index, subview) in subviews.enumerated() {
+            if index == selectedIndex {
+                subview.place(at: bounds.origin, anchor: .topLeading, proposal: liveProposal)
+            } else {
+                subview.place(at: bounds.origin, anchor: .topLeading, proposal: frozenProposal)
+            }
+        }
+    }
+}
+
 private struct SettingsPinnedHeaderBar: View {
     @Binding var selectedTab: SettingsTabSelection
     @Binding var searchQuery: String
     @Binding var isCompactSearchExpanded: Bool
     let locale: Locale
 
-    @Environment(\.isWindowTransitioning) private var isWindowTransitioning
+    @Environment(\.windowTransitionState) private var windowTransitionState
     @State private var showsInlineSearchField: Bool = false
     @State private var pendingInlineSearchField: Bool? = nil
 
@@ -391,14 +430,14 @@ private struct SettingsPinnedHeaderBar: View {
             }
         }
         .transaction { transaction in
-            if isWindowTransitioning {
+            if windowTransitionState.isTransitioning {
                 transaction.animation = nil
             }
         }
         .background {
             Color.clear
                 .onGeometryChange(for: Bool.self) { $0.size.width >= 720 } action: { isWide in
-                    if isWindowTransitioning {
+                    if windowTransitionState.isTransitioning {
                         pendingInlineSearchField = isWide
                         return
                     }
@@ -408,8 +447,8 @@ private struct SettingsPinnedHeaderBar: View {
             SettingsHeaderBoundsProbe()
             #endif
         }
-        .onChange(of: isWindowTransitioning) { _, transitioning in
-            if !transitioning, let pending = pendingInlineSearchField {
+        .onWindowTransitionEnd {
+            if let pending = pendingInlineSearchField {
                 pendingInlineSearchField = nil
                 applyInlineSearchField(pending)
             }
@@ -625,22 +664,22 @@ private struct GeneralSettingsSection: View {
 
     @Environment(\.locale) private var locale
 
-    @AppStorage("settings.appearanceMode", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.appearanceMode", store: AppStoragePaths.userDefaults)
     private var appearanceModeRaw: String = AppearanceMode.system.rawValue
 
-    @AppStorage("settings.showInDock", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.showInDock", store: AppStoragePaths.userDefaults)
     private var showInDock: Bool = true
 
-    @AppStorage("settings.showMenuBarExtra", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.showMenuBarExtra", store: AppStoragePaths.userDefaults)
     private var showMenuBarExtra: Bool = true
 
-    @AppStorage("settings.keepAppOpenAfterConversion", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.keepAppOpenAfterConversion", store: AppStoragePaths.userDefaults)
     private var keepAppOpenAfterConversion: Bool = true
 
-    @AppStorage("settings.dropShelfEnabled", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.dropShelfEnabled", store: AppStoragePaths.userDefaults)
     private var dropShelfEnabled: Bool = false
 
-    @AppStorage("settings.audioAutoPauseArbitration", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.audioAutoPauseArbitration", store: AppStoragePaths.userDefaults)
     private var audioAutoPauseArbitration: Bool = true
 
     private var appearanceModeBinding: Binding<AppearanceMode> {
@@ -746,13 +785,13 @@ private struct SidebarSettingsContainer: View {
         self.isHighlighted = isHighlighted
     }
 
-    @AppStorage("settings.hiddenSidebarTabIDsJSON", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.hiddenSidebarTabIDsJSON", store: AppStoragePaths.userDefaults)
     private var hiddenSidebarTabIDsJSON: String = "[]"
 
-    @AppStorage("settings.sidebarTabOrderJSON", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.sidebarTabOrderJSON", store: AppStoragePaths.userDefaults)
     private var sidebarTabOrderJSON: String = "[]"
 
-    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
     private var hiddenSidebarSubCategoriesJSON: String = "{}"
 
     @State private var cachedConfiguration: SidebarConfiguration = SidebarConfiguration()
@@ -818,19 +857,19 @@ private struct OutputFilesSettingsSection: View {
 
     @Environment(\.locale) private var locale
 
-    @AppStorage("settings.defaultOutputLocation", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.defaultOutputLocation", store: AppStoragePaths.userDefaults)
     private var defaultOutputLocationRaw: String = DefaultOutputLocation.sameFolder.rawValue
 
-    @AppStorage("settings.customOutputDirectoryPath", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.customOutputDirectoryPath", store: AppStoragePaths.userDefaults)
     private var customOutputDirectoryPath: String = ""
 
-    @AppStorage("settings.existingFileHandling", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.existingFileHandling", store: AppStoragePaths.userDefaults)
     private var existingFileHandlingRaw: String = ExistingFileHandling.createUnique.rawValue
 
-    @AppStorage("settings.afterConversionAction", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.afterConversionAction", store: AppStoragePaths.userDefaults)
     private var afterConversionActionRaw: String = AfterConversionAction.revealInFinder.rawValue
 
-    @AppStorage("settings.preserveFolderStructure", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.preserveFolderStructure", store: AppStoragePaths.userDefaults)
     private var preserveFolderStructure: Bool = false
 
     private var defaultOutputLocationBinding: Binding<DefaultOutputLocation> {
@@ -970,19 +1009,19 @@ private struct NotificationsSettingsSection: View {
         self.isHighlighted = isHighlighted
     }
 
-    @AppStorage("settings.showCompletionNotification", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.showCompletionNotification", store: AppStoragePaths.userDefaults)
     private var showCompletionNotification: Bool = true
 
-    @AppStorage("settings.notifyOnConversionCompleted", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.notifyOnConversionCompleted", store: AppStoragePaths.userDefaults)
     private var notifyOnConversionCompleted: Bool = true
 
-    @AppStorage("settings.notifyOnConversionFailed", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.notifyOnConversionFailed", store: AppStoragePaths.userDefaults)
     private var notifyOnConversionFailed: Bool = true
 
-    @AppStorage("settings.notifyOnBatchCompleted", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.notifyOnBatchCompleted", store: AppStoragePaths.userDefaults)
     private var notifyOnBatchCompleted: Bool = true
 
-    @AppStorage("settings.playCompletionSound", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.playCompletionSound", store: AppStoragePaths.userDefaults)
     private var playCompletionSound: Bool = false
 
     var body: some View {
@@ -1048,16 +1087,16 @@ private struct ConversionDefaultsSettingsSection: View {
         self.isHighlighted = isHighlighted
     }
 
-    @AppStorage("settings.defaultImageQuality", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.defaultImageQuality", store: AppStoragePaths.userDefaults)
     private var defaultImageQuality: Double = 0.90
 
-    @AppStorage("settings.preserveMetadataByDefault", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.preserveMetadataByDefault", store: AppStoragePaths.userDefaults)
     private var preserveMetadataByDefault: Bool = true
 
-    @AppStorage("settings.defaultPDFDPI", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.defaultPDFDPI", store: AppStoragePaths.userDefaults)
     private var defaultPDFDPI: Double = 150.0
 
-    @AppStorage("settings.rememberLastUsedOptions", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.rememberLastUsedOptions", store: AppStoragePaths.userDefaults)
     private var rememberLastUsedOptions: Bool = true
 
     var body: some View {
@@ -1125,19 +1164,19 @@ private struct PerformanceSettingsSection: View {
 
     @Environment(\.locale) private var locale
 
-    @AppStorage("settings.concurrentConversions", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.concurrentConversions", store: AppStoragePaths.userDefaults)
     private var concurrentConversionsRaw: String = ConcurrentConversionLimit.automatic.rawValue
 
-    @AppStorage("settings.reduceConcurrencyOnBatteryOrLowPower", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.reduceConcurrencyOnBatteryOrLowPower", store: AppStoragePaths.userDefaults)
     private var reduceConcurrencyOnBatteryOrLowPower: Bool = true
 
-    @AppStorage("settings.batteryModeMaxWorkers", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.batteryModeMaxWorkers", store: AppStoragePaths.userDefaults)
     private var batteryModeMaxWorkers: Int = 2
 
-    @AppStorage("settings.preventSleepWhileConverting", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.preventSleepWhileConverting", store: AppStoragePaths.userDefaults)
     private var preventSleepWhileConverting: Bool = true
 
-    @AppStorage("settings.batchCompletionAction", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.batchCompletionAction", store: AppStoragePaths.userDefaults)
     private var batchCompletionActionRaw: String = BatchCompletionAction.none.rawValue
 
     private var concurrentConversionsBinding: Binding<ConcurrentConversionLimit> {
@@ -1262,16 +1301,16 @@ private struct JobsHistorySettingsSection: View {
 
     @Environment(\.locale) private var locale
 
-    @AppStorage("settings.jobsRetentionPolicy", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.jobsRetentionPolicy", store: AppStoragePaths.userDefaults)
     private var jobsRetentionPolicyRaw: String = JobsRetentionPolicy.twentyFourHours.rawValue
 
-    @AppStorage("settings.failedJobsRetentionPolicy", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.failedJobsRetentionPolicy", store: AppStoragePaths.userDefaults)
     private var failedJobsRetentionPolicyRaw: String = FailedJobsRetentionPolicy.sevenDays.rawValue
 
-    @AppStorage("settings.saveConversionHistory", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.saveConversionHistory", store: AppStoragePaths.userDefaults)
     private var saveConversionHistory: Bool = true
 
-    @AppStorage("settings.historyAutoRemove", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.historyAutoRemove", store: AppStoragePaths.userDefaults)
     private var historyAutoRemoveRaw: String = HistoryAutoRemoveDuration.never.rawValue
 
     @ObservedObject private var historyManager = HistoryManager.shared
@@ -1439,10 +1478,10 @@ private struct UndoEditingHistorySettingsSection: View {
         self.isHighlighted = isHighlighted
     }
 
-    @AppStorage("settings.editingHistoryMaxEntries", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.editingHistoryMaxEntries", store: AppStoragePaths.userDefaults)
     private var editingHistoryMaxEntriesRaw: Int = EditingHistoryLimitDefaults.defaultMaxEntries
 
-    @AppStorage("settings.recoveryArtifactStorageLimitMB", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.recoveryArtifactStorageLimitMB", store: AppStoragePaths.userDefaults)
     private var recoveryArtifactStorageLimitMBRaw: Int = EditingHistoryLimitDefaults.defaultRecoveryStorageLimitMB
 
     @Environment(\.locale) private var locale
@@ -1852,7 +1891,7 @@ private struct PrivacyDiagnosticsSettingsSection: View {
         self.isHighlighted = isHighlighted
     }
 
-    @AppStorage("settings.verboseLogging", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.verboseLogging", store: AppStoragePaths.userDefaults)
     private var verboseLogging: Bool = false
     @ObservedObject private var navigationCoordinator = SettingsNavigationCoordinator.shared
     @State private var isExportingBundle: Bool = false

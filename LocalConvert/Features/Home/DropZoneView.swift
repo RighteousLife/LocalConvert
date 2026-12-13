@@ -7,6 +7,9 @@ struct DropZoneView: View {
     @State private var showingFormatsSheet = false
     
     var body: some View {
+        #if DEBUG
+        let _ = { UIResizeInstrumentation.dropZoneViewBodyEvalCount += 1 }()
+        #endif
         // Anchor inside a flexible container so `.onDrop`'s AppKit `DraggingDestinationView`
         // cannot report an inflated intrinsic height to `NavigationSplitView` and shove the
         // sidebar/detail columns above the top edge of a 580pt window (LC-019).

@@ -9,7 +9,7 @@ struct VideoCompressSectionView: View {
     let outputDirectory: URL
     let detailWidth: CGFloat
 
-    @Environment(\.isWindowTransitioning) private var isWindowTransitioning
+    @Environment(\.windowTransitionState) private var windowTransitionState
     @State private var codec: VideoCompressCodec = .hevcHardware
     @State private var pendingPreviewAfterTransition: Bool = false
     @State private var availableCodecs: [VideoCompressCodec] = [.hevcHardware, .h264Hardware]
@@ -174,8 +174,8 @@ struct VideoCompressSectionView: View {
         .onChange(of: store.primaryVideoURL) { _, _ in
             resetPreviewState()
         }
-        .onChange(of: isWindowTransitioning) { _, transitioning in
-            if !transitioning && pendingPreviewAfterTransition {
+        .onWindowTransitionEnd {
+            if pendingPreviewAfterTransition {
                 pendingPreviewAfterTransition = false
                 schedulePreviewGeneration(debounced: false)
             }
@@ -265,7 +265,7 @@ struct VideoCompressSectionView: View {
     }
 
     private func schedulePreviewGeneration(debounced: Bool) {
-        if isWindowTransitioning {
+        if windowTransitionState.isTransitioning {
             pendingPreviewAfterTransition = true
             return
         }

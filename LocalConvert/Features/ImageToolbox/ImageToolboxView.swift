@@ -18,8 +18,8 @@ struct ImageToolboxView: View {
     }
 
     @EnvironmentObject private var appState: AppState
-    @Environment(\.isWindowTransitioning) private var isWindowTransitioning
-    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    @Environment(\.windowTransitionState) private var windowTransitionState
+    @FilteredAppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
     private var hiddenSubCategoriesJSON: String = "{}"
 
     @State private var selectedFileIds: Set<UUID> = []
@@ -189,8 +189,8 @@ struct ImageToolboxView: View {
         .onChange(of: previewPresetID) { _, _ in
             scheduleLivePreview(immediate: true)
         }
-        .onChange(of: isWindowTransitioning) { _, isTransitioning in
-            if !isTransitioning && pendingLivePreviewAfterResize {
+        .onWindowTransitionEnd {
+            if pendingLivePreviewAfterResize {
                 pendingLivePreviewAfterResize = false
                 scheduleLivePreview(immediate: true)
             }
@@ -942,7 +942,7 @@ struct ImageToolboxView: View {
 
     private func scheduleLivePreview(immediate: Bool) {
         guard showLivePreview, sectionSupportsLivePreview(selectedSection), let url = primaryURL else { return }
-        if isWindowTransitioning {
+        if windowTransitionState.isTransitioning {
             pendingLivePreviewAfterResize = true
             return
         }

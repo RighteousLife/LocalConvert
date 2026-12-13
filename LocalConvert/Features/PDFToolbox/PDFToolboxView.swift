@@ -3,7 +3,7 @@ import PDFKit
 
 struct PDFToolboxView: View {
     @EnvironmentObject private var appState: AppState
-    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
     private var hiddenSubCategoriesJSON: String = "{}"
     @State private var pageRanges: String = ""
     @State private var rotationDegrees: Int = 90

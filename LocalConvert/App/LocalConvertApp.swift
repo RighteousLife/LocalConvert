@@ -279,7 +279,7 @@ enum LocalConvertEntryPoint {
 struct LocalConvertApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var appState: AppState
-    @AppStorage("settings.appearanceMode", store: AppStoragePaths.userDefaults) private var appearanceModeRaw: String = AppearanceMode.system.rawValue
+    @FilteredAppStorage("settings.appearanceMode", store: AppStoragePaths.userDefaults) private var appearanceModeRaw: String = AppearanceMode.system.rawValue
     @ObservedObject private var systemAppearance = SystemAppearanceMonitor.shared
     @ObservedObject private var undoCoordinator: UndoRedoCoordinator
     @ObservedObject private var undoMenu: UndoMenuController

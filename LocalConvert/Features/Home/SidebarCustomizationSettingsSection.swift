@@ -9,7 +9,7 @@ struct SidebarCustomizationSettingsSection: View {
     var onReset: () -> Void
     var onShowWelcomeGuide: () -> Void
 
-    @Environment(\.isWindowTransitioning) private var isWindowTransitioning
+    @Environment(\.windowTransitionState) private var windowTransitionState
     @State private var expandedTabs: Set<AppNavigationTab>
     @State private var usesSingleRowProfiles: Bool = true
     @State private var pendingSingleRowProfiles: Bool? = nil
@@ -103,7 +103,7 @@ struct SidebarCustomizationSettingsSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: Bool.self) { $0.size.width >= 560 } action: { isWide in
-            if isWindowTransitioning {
+            if windowTransitionState.isTransitioning {
                 pendingSingleRowProfiles = isWide
                 return
             }
@@ -111,8 +111,8 @@ struct SidebarCustomizationSettingsSection: View {
                 usesSingleRowProfiles = isWide
             }
         }
-        .onChange(of: isWindowTransitioning) { _, transitioning in
-            if !transitioning, let pending = pendingSingleRowProfiles {
+        .onWindowTransitionEnd {
+            if let pending = pendingSingleRowProfiles {
                 pendingSingleRowProfiles = nil
                 if usesSingleRowProfiles != pending {
                     usesSingleRowProfiles = pending
@@ -359,7 +359,7 @@ private struct SubCategoryTrayView: View {
     let subCategories: [StudioSubCategoryDescriptor]
     @Binding var configuration: SidebarConfiguration
 
-    @Environment(\.isWindowTransitioning) private var isWindowTransitioning
+    @Environment(\.windowTransitionState) private var windowTransitionState
     @State private var usesTwoColumns: Bool = false
     @State private var pendingTwoColumns: Bool? = nil
 
@@ -433,7 +433,7 @@ private struct SubCategoryTrayView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: Bool.self) { $0.size.width >= 640 } action: { isWide in
-            if isWindowTransitioning {
+            if windowTransitionState.isTransitioning {
                 pendingTwoColumns = isWide
                 return
             }
@@ -441,8 +441,8 @@ private struct SubCategoryTrayView: View {
                 usesTwoColumns = isWide
             }
         }
-        .onChange(of: isWindowTransitioning) { _, transitioning in
-            if !transitioning, let pending = pendingTwoColumns {
+        .onWindowTransitionEnd {
+            if let pending = pendingTwoColumns {
                 pendingTwoColumns = nil
                 if usesTwoColumns != pending {
                     usesTwoColumns = pending

@@ -519,6 +519,9 @@ enum UIResizeInstrumentation {
     static var activeLiveResizeObserverCount: Int = 0
     static var settingsHeaderBreakpointFlipCount: Int = 0
     static var lastSettingsHeaderBounds: CGRect = .zero
+    static var contentViewBodyEvalCount: Int = 0
+    static var sidebarViewBodyEvalCount: Int = 0
+    static var dropZoneViewBodyEvalCount: Int = 0
 
     static func reset() {
         popUpMenuRebuildCount = 0
@@ -529,6 +532,9 @@ enum UIResizeInstrumentation {
         windowChromeUpdateCallCount = 0
         windowChromeDeferredDuringTransitionCount = 0
         settingsHeaderBreakpointFlipCount = 0
+        contentViewBodyEvalCount = 0
+        sidebarViewBodyEvalCount = 0
+        dropZoneViewBodyEvalCount = 0
     }
 }
 
@@ -2060,6 +2066,51 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
 
 // MARK: - Window Live Resize, Full-Screen & Zoom/Fill Transition Observer
 
+/// Non-invalidating reference-type transition coordinator injected via `\.windowTransitionState`.
+/// Updating transition flags never mutates a root SwiftUI `@State` or `EnvironmentValues`, so
+/// `ContentView`, `SidebarView`, `DropZoneView`, and mounted `SettingsPopUpPicker` views suffer
+/// zero root environment invalidations during `performZoom:`, `_zoomFill:`, live resize, or Full Screen.
+@MainActor
+final class WindowTransitionState {
+    nonisolated(unsafe) static let idle = WindowTransitionState()
+
+    nonisolated init() {}
+
+    private(set) var isInLiveResize: Bool = false
+    private(set) var isInFullScreenTransition: Bool = false
+    private(set) var isTransitioning: Bool = false
+
+    private var endListeners: [UUID: @MainActor () -> Void] = [:]
+
+    func update(liveResize: Bool, fullScreen: Bool, transitioning: Bool) {
+        let wasTransitioning = isTransitioning
+        isInLiveResize = liveResize
+        isInFullScreenTransition = fullScreen
+        isTransitioning = transitioning
+        if wasTransitioning && !transitioning {
+            let callbacks = Array(endListeners.values)
+            for callback in callbacks {
+                callback()
+            }
+        }
+    }
+
+    @discardableResult
+    func addTransitionEndListener(_ listener: @escaping @MainActor () -> Void) -> UUID {
+        let id = UUID()
+        endListeners[id] = listener
+        return id
+    }
+
+    func removeTransitionEndListener(_ id: UUID) {
+        endListeners.removeValue(forKey: id)
+    }
+}
+
+private struct WindowTransitionStateKey: EnvironmentKey {
+    static let defaultValue: WindowTransitionState = .idle
+}
+
 private struct IsWindowInLiveResizeKey: EnvironmentKey {
     static let defaultValue: Bool = false
 }
@@ -2073,6 +2124,11 @@ private struct IsWindowTransitioningKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    var windowTransitionState: WindowTransitionState {
+        get { self[WindowTransitionStateKey.self] }
+        set { self[WindowTransitionStateKey.self] = newValue }
+    }
+
     var isWindowInLiveResize: Bool {
         get { self[IsWindowInLiveResizeKey.self] }
         set { self[IsWindowInLiveResizeKey.self] = newValue }
@@ -2089,7 +2145,183 @@ extension EnvironmentValues {
     }
 }
 
+// MARK: - Key-Filtered AppStorage (Eliminates NSWindow Autosave UserDefaults Storms)
+
+protocol FilteredAppStorageValue: Equatable, Sendable {
+    static func read(from store: UserDefaults, key: String, defaultValue: Self) -> Self
+    func write(to store: UserDefaults, key: String)
+}
+
+extension String: FilteredAppStorageValue {
+    static func read(from store: UserDefaults, key: String, defaultValue: String) -> String {
+        store.string(forKey: key) ?? defaultValue
+    }
+
+    func write(to store: UserDefaults, key: String) {
+        store.set(self, forKey: key)
+    }
+}
+
+extension Bool: FilteredAppStorageValue {
+    static func read(from store: UserDefaults, key: String, defaultValue: Bool) -> Bool {
+        guard store.object(forKey: key) != nil else { return defaultValue }
+        return store.bool(forKey: key)
+    }
+
+    func write(to store: UserDefaults, key: String) {
+        store.set(self, forKey: key)
+    }
+}
+
+extension Int: FilteredAppStorageValue {
+    static func read(from store: UserDefaults, key: String, defaultValue: Int) -> Int {
+        guard store.object(forKey: key) != nil else { return defaultValue }
+        return store.integer(forKey: key)
+    }
+
+    func write(to store: UserDefaults, key: String) {
+        store.set(self, forKey: key)
+    }
+}
+
+extension Double: FilteredAppStorageValue {
+    static func read(from store: UserDefaults, key: String, defaultValue: Double) -> Double {
+        guard store.object(forKey: key) != nil else { return defaultValue }
+        return store.double(forKey: key)
+    }
+
+    func write(to store: UserDefaults, key: String) {
+        store.set(self, forKey: key)
+    }
+}
+
+@MainActor
+final class UserDefaultsKeyChangeDispatcher {
+    static let shared = UserDefaultsKeyChangeDispatcher()
+
+    private struct StoreSlot {
+        nonisolated(unsafe) let token: NSObjectProtocol
+        var subscribers: [UUID: @MainActor () -> Void]
+    }
+
+    private var slotsByStoreID: [ObjectIdentifier: StoreSlot] = [:]
+    private var storeIDBySubscriber: [UUID: ObjectIdentifier] = [:]
+
+    func subscribe(to store: UserDefaults, handler: @escaping @MainActor () -> Void) -> UUID {
+        let subscriberID = UUID()
+        let storeID = ObjectIdentifier(store)
+        storeIDBySubscriber[subscriberID] = storeID
+
+        if var slot = slotsByStoreID[storeID] {
+            slot.subscribers[subscriberID] = handler
+            slotsByStoreID[storeID] = slot
+        } else {
+            let token = NotificationCenter.default.addObserver(
+                forName: UserDefaults.didChangeNotification,
+                object: store,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.dispatch(for: storeID)
+                }
+            }
+            slotsByStoreID[storeID] = StoreSlot(token: token, subscribers: [subscriberID: handler])
+        }
+        return subscriberID
+    }
+
+    func unsubscribe(_ subscriberID: UUID) {
+        guard let storeID = storeIDBySubscriber.removeValue(forKey: subscriberID),
+              var slot = slotsByStoreID[storeID] else {
+            return
+        }
+        slot.subscribers.removeValue(forKey: subscriberID)
+        if slot.subscribers.isEmpty {
+            NotificationCenter.default.removeObserver(slot.token)
+            slotsByStoreID.removeValue(forKey: storeID)
+        } else {
+            slotsByStoreID[storeID] = slot
+        }
+    }
+
+    private func dispatch(for storeID: ObjectIdentifier) {
+        guard let subscribers = slotsByStoreID[storeID]?.subscribers.values else { return }
+        for callback in Array(subscribers) {
+            callback()
+        }
+    }
+}
+
+/// Drop-in replacement for `@AppStorage` that filters `UserDefaults.didChangeNotification`
+/// by exact key equality. Prevents macOS `NSWindow` frame autosave writes to `UserDefaults.standard`
+/// from invalidating `LocalConvertApp`, `ContentView`, `SidebarView`, and `SettingsView` mid-zoom.
+@MainActor
+@propertyWrapper
+struct FilteredAppStorage<Value: FilteredAppStorageValue>: DynamicProperty {
+    @MainActor
+    private final class Box: ObservableObject {
+        private let key: String
+        private let store: UserDefaults
+        private let defaultValue: Value
+        private var subscriptionID: UUID?
+        private(set) var value: Value
+
+        init(key: String, store: UserDefaults, defaultValue: Value) {
+            self.key = key
+            self.store = store
+            self.defaultValue = defaultValue
+            self.value = Value.read(from: store, key: key, defaultValue: defaultValue)
+            self.subscriptionID = UserDefaultsKeyChangeDispatcher.shared.subscribe(to: store) { [weak self] in
+                self?.refreshIfChanged()
+            }
+        }
+
+        deinit {
+            if let id = subscriptionID {
+                Task { @MainActor in
+                    UserDefaultsKeyChangeDispatcher.shared.unsubscribe(id)
+                }
+            }
+        }
+
+        func set(_ newValue: Value) {
+            guard newValue != value else { return }
+            value = newValue
+            objectWillChange.send()
+            newValue.write(to: store, key: key)
+        }
+
+        private func refreshIfChanged() {
+            let latest = Value.read(from: store, key: key, defaultValue: defaultValue)
+            if latest != value {
+                value = latest
+                objectWillChange.send()
+            }
+        }
+    }
+
+    @StateObject private var box: Box
+
+    init(wrappedValue: Value, _ key: String, store: UserDefaults? = nil) {
+        let resolvedStore = store ?? AppStoragePaths.userDefaults
+        _box = StateObject(wrappedValue: Box(key: key, store: resolvedStore, defaultValue: wrappedValue))
+    }
+
+    var wrappedValue: Value {
+        get { box.value }
+        nonmutating set { box.set(newValue) }
+    }
+
+    var projectedValue: Binding<Value> {
+        Binding(
+            get: { box.value },
+            set: { box.set($0) }
+        )
+    }
+}
+
 struct WindowLiveResizeObserver: NSViewRepresentable {
+    private let transitionState: WindowTransitionState?
     @Binding var isInLiveResize: Bool
     @Binding var isInFullScreenTransition: Bool
     @Binding var isTransitioning: Bool
@@ -2099,13 +2331,28 @@ struct WindowLiveResizeObserver: NSViewRepresentable {
         isInFullScreenTransition: Binding<Bool> = .constant(false),
         isTransitioning: Binding<Bool> = .constant(false)
     ) {
+        self.transitionState = nil
         self._isInLiveResize = isInLiveResize
         self._isInFullScreenTransition = isInFullScreenTransition
         self._isTransitioning = isTransitioning
     }
 
+    init(transitionState: WindowTransitionState) {
+        self.transitionState = transitionState
+        self._isInLiveResize = .constant(false)
+        self._isInFullScreenTransition = .constant(false)
+        self._isTransitioning = .constant(false)
+    }
+
     func makeNSView(context: Context) -> LiveResizeSentinelView {
-        LiveResizeSentinelView(
+        if let transitionState {
+            return LiveResizeSentinelView(
+                onCombinedStateChanged: { live, fullScreen, transitioning in
+                    transitionState.update(liveResize: live, fullScreen: fullScreen, transitioning: transitioning)
+                }
+            )
+        }
+        return LiveResizeSentinelView(
             onLiveResizeChanged: { active in
                 if isInLiveResize != active {
                     isInLiveResize = active
@@ -2125,6 +2372,12 @@ struct WindowLiveResizeObserver: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: LiveResizeSentinelView, context: Context) {
+        if let transitionState {
+            nsView.onCombinedStateChanged = { live, fullScreen, transitioning in
+                transitionState.update(liveResize: live, fullScreen: fullScreen, transitioning: transitioning)
+            }
+            return
+        }
         nsView.onLiveResizeChanged = { active in
             if isInLiveResize != active {
                 isInLiveResize = active
@@ -2146,6 +2399,7 @@ struct WindowLiveResizeObserver: NSViewRepresentable {
         var onLiveResizeChanged: (Bool) -> Void
         var onFullScreenTransitionChanged: (Bool) -> Void
         var onTransitioningChanged: (Bool) -> Void
+        var onCombinedStateChanged: ((Bool, Bool, Bool) -> Void)?
 
         nonisolated(unsafe) private var observerTokens: [NSObjectProtocol] = []
         private var observedWindowID: ObjectIdentifier?
@@ -2163,13 +2417,15 @@ struct WindowLiveResizeObserver: NSViewRepresentable {
         static let animatedResizeSettleDelaySeconds: TimeInterval = 0.14
 
         init(
-            onLiveResizeChanged: @escaping (Bool) -> Void,
+            onLiveResizeChanged: @escaping (Bool) -> Void = { _ in },
             onFullScreenTransitionChanged: @escaping (Bool) -> Void = { _ in },
-            onTransitioningChanged: @escaping (Bool) -> Void = { _ in }
+            onTransitioningChanged: @escaping (Bool) -> Void = { _ in },
+            onCombinedStateChanged: ((Bool, Bool, Bool) -> Void)? = nil
         ) {
             self.onLiveResizeChanged = onLiveResizeChanged
             self.onFullScreenTransitionChanged = onFullScreenTransitionChanged
             self.onTransitioningChanged = onTransitioningChanged
+            self.onCombinedStateChanged = onCombinedStateChanged
             super.init(frame: .zero)
         }
 
@@ -2345,6 +2601,11 @@ struct WindowLiveResizeObserver: NSViewRepresentable {
 
         private func publishState() {
             let transitioning = isLiveResizing || isFullScreenTransitioning || isAnimatedZoomBurstActive
+            let anyChanged = (lastPublishedLiveResize != isLiveResizing)
+                || (lastPublishedFullScreen != isFullScreenTransitioning)
+                || (lastPublishedTransitioning != transitioning)
+            guard anyChanged else { return }
+
             if lastPublishedLiveResize != isLiveResizing {
                 lastPublishedLiveResize = isLiveResizing
                 onLiveResizeChanged(isLiveResizing)
@@ -2357,6 +2618,7 @@ struct WindowLiveResizeObserver: NSViewRepresentable {
                 lastPublishedTransitioning = transitioning
                 onTransitioningChanged(transitioning)
             }
+            onCombinedStateChanged?(isLiveResizing, isFullScreenTransitioning, transitioning)
         }
 
         private func detachObservers() {
@@ -2380,29 +2642,42 @@ struct WindowLiveResizeObserver: NSViewRepresentable {
 }
 
 private struct WindowLiveResizeObserverModifier: ViewModifier {
-    @State private var isInLiveResize: Bool = false
-    @State private var isInFullScreenTransition: Bool = false
-    @State private var isTransitioning: Bool = false
+    @State private var transitionState = WindowTransitionState()
 
     func body(content: Content) -> some View {
         content
-            .environment(\.isWindowInLiveResize, isInLiveResize)
-            .environment(\.isWindowInFullScreenTransition, isInFullScreenTransition)
-            .environment(\.isWindowTransitioning, isTransitioning)
+            .environment(\.windowTransitionState, transitionState)
             .background(
-                WindowLiveResizeObserver(
-                    isInLiveResize: $isInLiveResize,
-                    isInFullScreenTransition: $isInFullScreenTransition,
-                    isTransitioning: $isTransitioning
-                )
-                .frame(width: 0, height: 0)
-                .allowsHitTesting(false)
+                WindowLiveResizeObserver(transitionState: transitionState)
+                    .frame(width: 0, height: 0)
+                    .allowsHitTesting(false)
             )
     }
 }
 
+private struct OnWindowTransitionEndModifier: ViewModifier {
+    @Environment(\.windowTransitionState) private var transitionState
+    let action: @MainActor () -> Void
+    @State private var listenerID: UUID?
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                if listenerID == nil {
+                    listenerID = transitionState.addTransitionEndListener(action)
+                }
+            }
+            .onDisappear {
+                if let id = listenerID {
+                    transitionState.removeTransitionEndListener(id)
+                    listenerID = nil
+                }
+            }
+    }
+}
+
 private struct AppPreferredColorSchemeModifier: ViewModifier {
-    @AppStorage("settings.appearanceMode", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.appearanceMode", store: AppStoragePaths.userDefaults)
     private var appearanceModeRaw: String = AppearanceMode.system.rawValue
     @ObservedObject private var systemAppearance = SystemAppearanceMonitor.shared
 
@@ -2442,6 +2717,10 @@ extension View {
 
     func observeWindowLiveResize() -> some View {
         modifier(WindowLiveResizeObserverModifier())
+    }
+
+    func onWindowTransitionEnd(_ action: @escaping @MainActor () -> Void) -> some View {
+        modifier(OnWindowTransitionEndModifier(action: action))
     }
 
     func appPreferredColorScheme() -> some View {

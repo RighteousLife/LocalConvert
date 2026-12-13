@@ -15,7 +15,7 @@ struct EditingHistoryView: View {
 
     @ObservedObject var coordinator: UndoRedoCoordinator
     private let isEmbeddedInWorkspace: Bool
-    @AppStorage("settings.recoveryArtifactStorageLimitMB", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.recoveryArtifactStorageLimitMB", store: AppStoragePaths.userDefaults)
     private var recoveryArtifactStorageLimitMBRaw: Int = EditingHistoryLimitDefaults.defaultRecoveryStorageLimitMB
 
     @State private var scopeMode: ScopeMode = .activeContext

@@ -326,7 +326,7 @@ struct JobsSummaryHeaderView: View {
 
 private struct JobsPowerStatusPills: View {
     @ObservedObject var queue: ConversionQueue
-    @AppStorage("settings.batchCompletionAction", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.batchCompletionAction", store: AppStoragePaths.userDefaults)
     private var batchCompletionActionRaw: String = BatchCompletionAction.none.rawValue
 
     private var batchAction: BatchCompletionAction {

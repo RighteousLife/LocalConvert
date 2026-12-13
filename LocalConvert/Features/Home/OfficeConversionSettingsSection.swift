@@ -8,13 +8,13 @@ struct OfficeConversionSettingsSection: View {
 
     @Environment(\.locale) private var locale
 
-    @AppStorage("settings.officePDFEnginePreference", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.officePDFEnginePreference", store: AppStoragePaths.userDefaults)
     private var officePDFEnginePreferenceRaw: String = OfficePDFEnginePreference.enhancedLibreOffice.rawValue
 
-    @AppStorage("settings.officeFitSpreadsheetsToPageWidth", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.officeFitSpreadsheetsToPageWidth", store: AppStoragePaths.userDefaults)
     private var fitSpreadsheetsToPageWidth: Bool = true
 
-    @AppStorage("settings.pdfAutoOCRForReverseConversion", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.pdfAutoOCRForReverseConversion", store: AppStoragePaths.userDefaults)
     private var autoOCRForReverseConversion: Bool = true
 
     @State private var installedAppsStatus: NativeOfficeAppsStatus? = nil

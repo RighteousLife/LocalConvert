@@ -5,7 +5,7 @@ struct ContentView: View {
     static let primaryToolbarIdentifiers: [String] = ["toolbar.undo", "toolbar.redo"]
 
     @EnvironmentObject var appState: AppState
-    @AppStorage("settings.appearanceMode", store: AppStoragePaths.userDefaults) private var appearanceModeRaw: String = AppearanceMode.system.rawValue
+    @FilteredAppStorage("settings.appearanceMode", store: AppStoragePaths.userDefaults) private var appearanceModeRaw: String = AppearanceMode.system.rawValue
     @ObservedObject private var systemAppearance = SystemAppearanceMonitor.shared
     @ObservedObject var undoCoordinator: UndoRedoCoordinator
     @ObservedObject var undoMenu: UndoMenuController
@@ -63,6 +63,9 @@ struct ContentView: View {
     }
 
     var body: some View {
+        #if DEBUG
+        let _ = { UIResizeInstrumentation.contentViewBodyEvalCount += 1 }()
+        #endif
         NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarView(
                 initialTab: appState.selectedTab,
@@ -295,9 +298,9 @@ struct SidebarView: View {
     @EnvironmentObject var appState: AppState
     @ObservedObject var undoCoordinator: UndoRedoCoordinator
     @ObservedObject private var voiceRecorder = QuickVoiceRecorderService.shared
-    @AppStorage("settings.hiddenSidebarTabIDsJSON", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.hiddenSidebarTabIDsJSON", store: AppStoragePaths.userDefaults)
     private var hiddenSidebarTabIDsJSON: String = "[]"
-    @AppStorage("settings.sidebarTabOrderJSON", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.sidebarTabOrderJSON", store: AppStoragePaths.userDefaults)
     private var sidebarTabOrderJSON: String = "[]"
     var preferredColorScheme: ColorScheme?
     @State private var selection: AppNavigationTab?
@@ -329,6 +332,9 @@ struct SidebarView: View {
     }
 
     var body: some View {
+        #if DEBUG
+        let _ = { UIResizeInstrumentation.sidebarViewBodyEvalCount += 1 }()
+        #endif
         let config = sidebarConfiguration
 
         List(selection: $selection) {

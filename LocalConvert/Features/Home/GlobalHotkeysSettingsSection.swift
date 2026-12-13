@@ -6,7 +6,8 @@ struct GlobalHotkeysSettingsSection: View {
     let sectionID: String?
     let isHighlighted: Bool
 
-    @ObservedObject private var appSettings = AppSettings.shared
+    @FilteredAppStorage("settings.globalHotkeysJSON", store: AppStoragePaths.userDefaults)
+    private var globalHotkeysJSON: String = ""
     @ObservedObject private var hotkeyManager = GlobalHotkeyManager.shared
 
     @State private var recordingAction: GlobalHotkeyAction? = nil
@@ -21,7 +22,8 @@ struct GlobalHotkeysSettingsSection: View {
     }
 
     var body: some View {
-        let bindings = appSettings.globalHotkeyBindings
+        let _ = globalHotkeysJSON
+        let bindings = AppSettings.shared.globalHotkeyBindings
 
         SettingsSectionContainer(
             title: "Global Hotkeys",
@@ -219,7 +221,7 @@ struct GlobalHotkeysSettingsSection: View {
         stopRecording()
         validationMessage = nil
 
-        var updatedBindings = appSettings.globalHotkeyBindings
+        var updatedBindings = AppSettings.shared.globalHotkeyBindings
         let result = hotkeyManager.updateBinding(
             newBinding,
             for: action,
@@ -229,11 +231,11 @@ struct GlobalHotkeysSettingsSection: View {
 
         switch result {
         case .updated:
-            appSettings.globalHotkeyBindings = updatedBindings
+            AppSettings.shared.globalHotkeyBindings = updatedBindings
             conflictMessage = nil
             isErrorBanner = false
         case .cleared:
-            appSettings.globalHotkeyBindings = updatedBindings
+            AppSettings.shared.globalHotkeyBindings = updatedBindings
             conflictMessage = nil
             isErrorBanner = false
         case .conflict(let existingAction):
@@ -259,13 +261,13 @@ struct GlobalHotkeysSettingsSection: View {
         validationMessage = nil
         isErrorBanner = false
 
-        var updatedBindings = appSettings.globalHotkeyBindings
+        var updatedBindings = AppSettings.shared.globalHotkeyBindings
         _ = hotkeyManager.updateBinding(
             nil,
             for: action,
             currentBindings: &updatedBindings,
             appState: AppState.shared
         )
-        appSettings.globalHotkeyBindings = updatedBindings
+        AppSettings.shared.globalHotkeyBindings = updatedBindings
     }
 }

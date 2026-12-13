@@ -45,7 +45,7 @@ struct AudioToolboxView: View {
     @EnvironmentObject var appState: AppState
     @ObservedObject private var metadataManager = MetadataManager.shared
     @StateObject private var previewPlayer = AudioPreviewController()
-    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
     private var hiddenSubCategoriesJSON: String = "{}"
 
     var hideEmbeddedAudioEditor: Bool = false

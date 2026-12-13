@@ -5,7 +5,7 @@ struct PDFCompressOptionsView: View {
     @Binding var options: PDFCompressionOptions
     var password: String? = nil
 
-    @Environment(\.isWindowTransitioning) private var isWindowTransitioning
+    @Environment(\.windowTransitionState) private var windowTransitionState
     @State private var hasActivatedPreview: Bool = false
     @State private var pendingPreviewAfterTransition: Bool = false
     @State private var previewResult: PreConversionPreviewService.LivePreviewComparisonResult? = nil
@@ -195,8 +195,8 @@ struct PDFCompressOptionsView: View {
         .onChange(of: primaryPDFURL) { _, _ in
             resetPreviewState()
         }
-        .onChange(of: isWindowTransitioning) { _, transitioning in
-            if !transitioning && pendingPreviewAfterTransition {
+        .onWindowTransitionEnd {
+            if pendingPreviewAfterTransition {
                 pendingPreviewAfterTransition = false
                 schedulePreviewGeneration(debounced: false)
             }
@@ -309,7 +309,7 @@ struct PDFCompressOptionsView: View {
     }
 
     private func schedulePreviewGeneration(debounced: Bool) {
-        if isWindowTransitioning {
+        if windowTransitionState.isTransitioning {
             pendingPreviewAfterTransition = true
             return
         }

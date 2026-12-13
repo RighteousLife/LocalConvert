@@ -6,7 +6,7 @@ struct PresetManagerView: View {
 
     @ObservedObject var presetManager = PresetManager.shared
     @EnvironmentObject var appState: AppState
-    @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
     private var hiddenSubCategoriesJSON: String = "{}"
 
     @State private var selectedSection: PresetsWorkspaceSection = .presets

@@ -4,7 +4,7 @@ struct AudioOutputDevicePicker: View {
     @ObservedObject var playback: PlaybackCoordinator
     @ObservedObject var deviceMonitor: CoreAudioOutputDeviceMonitor
 
-    @AppStorage("settings.audioAutoPauseArbitration", store: AppStoragePaths.userDefaults)
+    @FilteredAppStorage("settings.audioAutoPauseArbitration", store: AppStoragePaths.userDefaults)
     private var autoPauseStored: Bool = true
 
     @State private var localAutoPause: Bool = true
