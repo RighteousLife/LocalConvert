@@ -56,6 +56,9 @@ final class PDFToolboxEngine: ConversionEngine, @unchecked Sendable {
         if operation == "normalizePageSizes", inputs.count != 1 {
             throw ConversionError.invalidInput("Choose exactly one source PDF to normalize.")
         }
+        if operation == "autoTrimMargins", inputs.count != 1 {
+            throw ConversionError.invalidInput("Choose exactly one source PDF to auto-trim.")
+        }
         
         if operation == "imagesToPDF" {
             return try await performImagesToPDF(inputs: inputs, outputDirectory: outputDirectory, progress: progress)
@@ -70,6 +73,9 @@ final class PDFToolboxEngine: ConversionEngine, @unchecked Sendable {
         if operation == "normalizePageSizes", outputFormat != .pdf {
             throw ConversionError.invalidInput("PDF page-size normalization produces a PDF file.")
         }
+        if operation == "autoTrimMargins", outputFormat != .pdf {
+            throw ConversionError.invalidInput("PDF auto-trim produces a PDF file.")
+        }
         
         // All other operations are PDF -> PDF
         let input = firstInput
@@ -83,6 +89,8 @@ final class PDFToolboxEngine: ConversionEngine, @unchecked Sendable {
             outputName += "_separated"
         } else if operation == "normalizePageSizes" {
             outputName += "_normalized"
+        } else if operation == "autoTrimMargins" {
+            outputName += "_trimmed"
         } else {
             outputName += "_\(operation)"
         }
@@ -139,6 +147,8 @@ final class PDFToolboxEngine: ConversionEngine, @unchecked Sendable {
             return try await performSeparatePages(input: input, outputURL: outputURL, options: options, progress: progress)
         } else if operation == "normalizePageSizes" {
             return try await performNormalizePageSizes(input: input, outputURL: outputURL, options: options, progress: progress)
+        } else if operation == "autoTrimMargins" {
+            return try await performAutoTrimMargins(input: input, outputURL: outputURL, options: options, progress: progress)
         } else if operation == "ocr" {
             return try await performOCR(input: input, outputURL: outputURL, outputDirectory: outputDirectory, options: options, progress: progress)
         } else if operation == "pdfa" {
@@ -388,6 +398,32 @@ final class PDFToolboxEngine: ConversionEngine, @unchecked Sendable {
             outputFormat: .pdf,
             fileSize: info.compressedBytes,
             duration: CFAbsoluteTimeGetCurrent() - startTime,
+            engineName: name
+        )
+    }
+
+    private func performAutoTrimMargins(
+        input: URL,
+        outputURL: URL,
+        options: ConversionOptions,
+        progress: @Sendable (ConversionProgress) -> Void
+    ) async throws -> ConversionResult {
+        let trimOptions = PDFAutoTrimOptions.decode(from: options.customOptions[PDFAutoTrimOptions.optionKey])
+            ?? PDFAutoTrimOptions()
+        let result = try await PDFAutoTrimService.autoTrim(
+            sourceURL: input,
+            reservedOutputURL: outputURL,
+            options: trimOptions,
+            password: options.customOptions["pdf_password"],
+            policy: options.resolvedExistingFileHandling,
+            progress: progress
+        )
+        let size = (try? FileManager.default.attributesOfItem(atPath: result.outputURL.path)[.size] as? Int64) ?? 0
+        return ConversionResult(
+            outputURL: result.outputURL,
+            outputFormat: .pdf,
+            fileSize: size,
+            duration: result.duration,
             engineName: name
         )
     }

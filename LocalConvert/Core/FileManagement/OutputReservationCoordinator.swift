@@ -253,7 +253,9 @@ enum OutputReservationCoordinator {
         }
         let finalURL = try reserveOutputURL(for: inputURL, format: format, in: directory, options: effectiveOptions)
         defer { releaseReservedOutputURL(finalURL) }
-        return try moveOrReplaceTempFile(tempURL, to: finalURL, policy: effectiveOptions.resolvedExistingFileHandling)
+        let publishedURL = try moveOrReplaceTempFile(tempURL, to: finalURL, policy: effectiveOptions.resolvedExistingFileHandling)
+        FileMetadataPreservationHelper.copyTimestampsAndFinderTagsIfEnabled(from: inputURL, to: publishedURL)
+        return publishedURL
     }
 
     static func finalizeOutputFile(
@@ -272,7 +274,11 @@ enum OutputReservationCoordinator {
             policy: policy
         )
         defer { releaseReservedOutputURL(finalURL) }
-        return try moveOrReplaceTempFile(tempURL, to: finalURL, policy: policy)
+        let publishedURL = try moveOrReplaceTempFile(tempURL, to: finalURL, policy: policy)
+        if let sourceURL {
+            FileMetadataPreservationHelper.copyTimestampsAndFinderTagsIfEnabled(from: sourceURL, to: publishedURL)
+        }
+        return publishedURL
     }
 
     struct AtomicPublishFileOperations: Sendable {

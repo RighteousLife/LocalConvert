@@ -872,6 +872,12 @@ private struct OutputFilesSettingsSection: View {
     @FilteredAppStorage("settings.preserveFolderStructure", store: AppStoragePaths.userDefaults)
     private var preserveFolderStructure: Bool = false
 
+    @FilteredAppStorage("settings.preserveFileTimestampsAndTags", store: AppStoragePaths.userDefaults)
+    private var preserveFileTimestampsAndTags: Bool = true
+
+    @FilteredAppStorage("settings.moveOriginalsToTrashAfterSuccess", store: AppStoragePaths.userDefaults)
+    private var moveOriginalsToTrashAfterSuccess: Bool = false
+
     private var defaultOutputLocationBinding: Binding<DefaultOutputLocation> {
         Binding(
             get: { DefaultOutputLocation(rawValue: defaultOutputLocationRaw) ?? .sameFolder },
@@ -977,6 +983,36 @@ private struct OutputFilesSettingsSection: View {
                     }
                 ),
                 accessibilityIdentifier: "settings.output.preserveFolderStructure"
+            )
+
+            SettingsRowDivider()
+
+            SettingsToggleRow(
+                "Preserve original file timestamps & Finder tags",
+                subtitle: "Copy creation date, modification date, and Finder tags to converted files",
+                isOn: Binding(
+                    get: { preserveFileTimestampsAndTags },
+                    set: { newValue in
+                        preserveFileTimestampsAndTags = newValue
+                        AppSettings.shared.preserveFileTimestampsAndTags = newValue
+                    }
+                ),
+                accessibilityIdentifier: "settings.output.preserveTimestampsAndTags"
+            )
+
+            SettingsRowDivider()
+
+            SettingsToggleRow(
+                "Move original to Trash after success",
+                subtitle: "Only moves the source file to macOS Trash after a verified non-empty output is written",
+                isOn: Binding(
+                    get: { moveOriginalsToTrashAfterSuccess },
+                    set: { newValue in
+                        moveOriginalsToTrashAfterSuccess = newValue
+                        AppSettings.shared.moveOriginalsToTrashAfterSuccess = newValue
+                    }
+                ),
+                accessibilityIdentifier: "settings.output.moveOriginalsToTrash"
             )
         }
     }

@@ -9,6 +9,8 @@ struct FileListView: View {
 
     @EnvironmentObject var appState: AppState
     @ObservedObject private var batchRenamerController = BatchRenamerSheetController.shared
+    @FilteredAppStorage("settings.moveOriginalsToTrashAfterSuccess", store: AppStoragePaths.userDefaults)
+    private var moveOriginalsToTrashAfterSuccess: Bool = false
     @State private var isTargeted = false
     @State private var selectedFileID: UUID? = nil
     @State private var activeComparisonItem: BeforeAfterComparisonItem? = nil
@@ -544,34 +546,114 @@ struct FileListView: View {
 
     @ViewBuilder
     private var outputLocationControls: some View {
-        outputPickerControl
-
-        if appState.outputLocation == .customFolder {
-            customFolderButton
-        }
+        outputDestinationMenuControl
 
         if appState.hasFolderImportedFiles || appState.preserveFolderStructure {
             preserveFolderStructureToggle
         }
     }
 
+    private var activeOutputDestinationLabel: String {
+        switch appState.outputLocation {
+        case .sameFolder:
+            return String(localized: "Same folder as original")
+        case .lastUsedFolder:
+            if let lastDir = OutputManager.lastUsedDirectory {
+                return String(localized: "Last used: \(lastDir.lastPathComponent)")
+            }
+            return String(localized: "Last used folder")
+        case .askEveryTime:
+            return String(localized: "Ask every time")
+        case .customFolder:
+            return appState.customOutputDirectory?.lastPathComponent ?? String(localized: "Choose folder...")
+        }
+    }
+
     @ViewBuilder
-    private var outputPickerControl: some View {
-        HStack(spacing: AppTheme.Spacing.sm) {
+    private var outputDestinationMenuControl: some View {
+        HStack(spacing: AppTheme.Spacing.xs + 2) {
             Text("Output:")
                 .font(AppTheme.Typography.rowTitle)
                 .foregroundStyle(.secondary)
                 .fixedSize()
 
-            Picker("", selection: $appState.outputLocation) {
-                ForEach(OutputLocation.allCases) { location in
-                    Text(LocalizedStringKey(location.rawValue)).tag(location)
+            Menu {
+                Section(String(localized: "Output Location")) {
+                    ForEach(OutputLocation.allCases) { location in
+                        Button {
+                            if location == .customFolder && appState.customOutputDirectory == nil {
+                                selectCustomFolder()
+                            } else {
+                                appState.outputLocation = location
+                            }
+                        } label: {
+                            HStack {
+                                Text(LocalizedStringKey(location.rawValue))
+                                if appState.outputLocation == location {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                    }
+
+                    Button {
+                        selectCustomFolder()
+                    } label: {
+                        Label("Choose Folder...", systemImage: "folder.badge.plus")
+                    }
+                }
+
+                Divider()
+
+                Section(String(localized: "After Conversion")) {
+                    Button {
+                        let next = !moveOriginalsToTrashAfterSuccess
+                        moveOriginalsToTrashAfterSuccess = next
+                        AppSettings.shared.moveOriginalsToTrashAfterSuccess = next
+                    } label: {
+                        HStack {
+                            Label("Move original to Trash after success", systemImage: "trash")
+                            if moveOriginalsToTrashAfterSuccess {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("convert.moveOriginalToTrash")
+                }
+            } label: {
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    Image(systemName: appState.outputLocation == .customFolder ? "folder.fill" : "folder")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Colors.accent)
+                    Text(activeOutputDestinationLabel)
+                        .font(AppTheme.Typography.rowSubtitle)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(maxWidth: 180, alignment: .leading)
+                    if moveOriginalsToTrashAfterSuccess {
+                        Image(systemName: "trash.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(AppTheme.Colors.warning)
+                            .help(String(localized: "Original files will be moved to Trash after verified success"))
+                    }
                 }
             }
-            .labelsHidden()
+            .menuStyle(.borderedButton)
+            .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
-            .accessibilityLabel("Output destination selection")
+            .help(
+                appState.outputLocation == .customFolder
+                    ? (appState.customOutputDirectory?.path ?? String(localized: "Click to choose custom output directory"))
+                    : activeOutputDestinationLabel
+            )
+            .accessibilityLabel(String(localized: "Output destination: \(activeOutputDestinationLabel)"))
+            .accessibilityIdentifier("convert.outputMenu")
         }
+    }
+
+    @ViewBuilder
+    private var outputPickerControl: some View {
+        outputDestinationMenuControl
     }
 
     @ViewBuilder

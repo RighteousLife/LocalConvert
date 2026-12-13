@@ -1,6 +1,20 @@
 import SwiftUI
 
 struct PDFPageNormalizationView: View {
+    enum WorkspaceMode: String, CaseIterable, Identifiable {
+        case normalize = "Normalize Page Sizes"
+        case autoTrim = "Auto-Trim Margins"
+
+        var id: String { rawValue }
+
+        var localizedTitle: String {
+            switch self {
+            case .normalize: return String(localized: "Normalize Page Sizes")
+            case .autoTrim: return String(localized: "Auto-Trim Margins")
+            }
+        }
+    }
+
     private enum TargetMode: String, CaseIterable, Identifiable {
         case firstPage
         case specificPage
@@ -33,7 +47,9 @@ struct PDFPageNormalizationView: View {
     let selectedFiles: [DroppedFile]
     @Binding var password: String
     let onSubmit: (PDFPageNormalizationRequest, String?) -> Void
+    var onSubmitAutoTrim: ((PDFAutoTrimOptions, String?) -> Void)? = nil
 
+    @State private var workspaceMode: WorkspaceMode = .normalize
     @State private var targetMode: TargetMode = .firstPage
     @State private var orientation: PDFPageTargetOrientation = .reference
     @State private var selectedCatalog: PDFPageSizeCatalog = .isoA
@@ -47,54 +63,79 @@ struct PDFPageNormalizationView: View {
     @State private var review: Review?
     @State private var errorMessage: String?
 
+    // Auto-Trim White Margins state
+    @State private var autoTrimMode: PDFAutoTrimMode = .perPage
+    @State private var autoTrimPaddingPoints: Double = PDFAutoTrimOptions.defaultPaddingPoints
+    @State private var isAnalyzingMargins = false
+    @State private var autoTrimAnalysis: PDFAutoTrimAnalysis?
+    @State private var autoTrimErrorMessage: String?
+    @State private var autoTrimRequestID = UUID()
+
     private var sourceURL: URL? { selectedFiles.count == 1 ? selectedFiles.first?.url : nil }
     private var paperSizes: [PDFStandardPaperSize] { PDFPageSizeCatalogData.sizes(in: selectedCatalog) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-            AppCard(title: "Normalize Page Sizes", icon: "arrow.up.right.and.arrow.down.left.rectangle") {
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-                    if let sourceURL {
-                        Label(sourceURL.lastPathComponent, systemImage: "doc.fill")
-                            .font(AppTheme.Typography.body)
-                            .lineLimit(1)
-                    } else {
-                        AppInfoBanner(style: .warning, message: "Select exactly one source PDF to normalize.")
-                    }
+            AppSegmentedBar(
+                "Page Layout Mode",
+                selection: $workspaceMode,
+                controlSize: .regular,
+                accessibilityLabel: String(localized: "Page Layout Mode"),
+                accessibilityIdentifier: "pdf.normalize.modeBar"
+            ) {
+                ForEach(WorkspaceMode.allCases) { mode in
+                    Text(mode.localizedTitle).tag(mode)
+                }
+            }
+            .frame(maxWidth: 420, alignment: .leading)
 
-                    normalizationControlRow("Target size") {
-                        Picker("Target size", selection: $targetMode) {
-                            ForEach(TargetMode.allCases) { mode in
-                                Text(mode.title).tag(mode)
-                            }
+            if workspaceMode == .normalize {
+                AppCard(title: "Normalize Page Sizes", icon: "arrow.up.right.and.arrow.down.left.rectangle") {
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                        if let sourceURL {
+                            Label(sourceURL.lastPathComponent, systemImage: "doc.fill")
+                                .font(AppTheme.Typography.body)
+                                .lineLimit(1)
+                        } else {
+                            AppInfoBanner(style: .warning, message: "Select exactly one source PDF to normalize.")
                         }
-                        .labelsHidden()
-                    }
 
-                    targetControls
-
-                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                        Text("Each page is fitted proportionally and centered on a white page. Content is not cropped or stretched.")
-                        Text("Review the resolved target size and source PDF inspection before adding the job to the queue.")
-                    }
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(.secondary)
-
-                    HStack {
-                        Spacer()
-                        Button(action: inspectAndReview) {
-                            if isInspecting {
-                                ProgressView().controlSize(.small)
-                                Text("Inspecting PDF…")
-                            } else {
-                                Label("Review Target & Normalize", systemImage: "arrow.up.doc")
+                        normalizationControlRow("Target size") {
+                            Picker("Target size", selection: $targetMode) {
+                                ForEach(TargetMode.allCases) { mode in
+                                    Text(mode.title).tag(mode)
+                                }
                             }
+                            .labelsHidden()
                         }
-                        .buttonStyle(.borderedProminent)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .disabled(sourceURL == nil || isInspecting)
+
+                        targetControls
+
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            Text("Each page is fitted proportionally and centered on a white page. Content is not cropped or stretched.")
+                            Text("Review the resolved target size and source PDF inspection before adding the job to the queue.")
+                        }
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+
+                        HStack {
+                            Spacer()
+                            Button(action: inspectAndReview) {
+                                if isInspecting {
+                                    ProgressView().controlSize(.small)
+                                    Text("Inspecting PDF…")
+                                } else {
+                                    Label("Review Target & Normalize", systemImage: "arrow.up.doc")
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .disabled(sourceURL == nil || isInspecting)
+                        }
                     }
                 }
+            } else {
+                autoTrimCard
             }
         }
         .onChange(of: selectedCatalog) { _, catalog in
@@ -109,6 +150,26 @@ struct PDFPageNormalizationView: View {
             activeRequestID = UUID()
             review = nil
             isInspecting = false
+            autoTrimAnalysis = nil
+            autoTrimErrorMessage = nil
+            if workspaceMode == .autoTrim {
+                refreshAutoTrimPreview()
+            }
+        }
+        .onChange(of: workspaceMode) { _, newMode in
+            if newMode == .autoTrim {
+                refreshAutoTrimPreview()
+            }
+        }
+        .onChange(of: autoTrimMode) { _, _ in
+            if workspaceMode == .autoTrim {
+                refreshAutoTrimPreview()
+            }
+        }
+        .onChange(of: autoTrimPaddingPoints) { _, _ in
+            if workspaceMode == .autoTrim {
+                refreshAutoTrimPreview()
+            }
         }
         .sheet(item: $review) { item in
             reviewSheet(item)
@@ -122,6 +183,152 @@ struct PDFPageNormalizationView: View {
         } message: {
             Text(errorMessage ?? "The source PDF could not be inspected.")
         }
+    }
+
+    private var autoTrimCard: some View {
+        AppCard(title: "Auto-Trim White Margins", icon: "crop") {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                if let sourceURL {
+                    Label(sourceURL.lastPathComponent, systemImage: "doc.fill")
+                        .font(AppTheme.Typography.body)
+                        .lineLimit(1)
+                } else {
+                    AppInfoBanner(style: .warning, message: "Select exactly one source PDF to auto-trim white margins.")
+                }
+
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    Text("Crop Mode")
+                        .font(AppTheme.Typography.rowTitleMedium)
+
+                    AppSegmentedBar(
+                        "Crop Mode",
+                        selection: $autoTrimMode,
+                        controlSize: .regular,
+                        accessibilityLabel: String(localized: "Auto-Trim Crop Mode"),
+                        accessibilityIdentifier: "pdf.autoTrim.cropMode"
+                    ) {
+                        ForEach(PDFAutoTrimMode.allCases) { mode in
+                            Text(mode.localizedTitle).tag(mode)
+                        }
+                    }
+                    .frame(maxWidth: 420, alignment: .leading)
+                }
+
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack {
+                        Text("Margin Padding")
+                            .font(AppTheme.Typography.rowTitleMedium)
+                        Spacer()
+                        Text("\(Int(autoTrimPaddingPoints.rounded())) pt")
+                            .font(AppTheme.Typography.monoCaption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("pdf.autoTrim.paddingValue")
+                    }
+
+                    Slider(
+                        value: $autoTrimPaddingPoints,
+                        in: PDFAutoTrimOptions.minPaddingPoints...PDFAutoTrimOptions.maxPaddingPoints,
+                        step: 1
+                    )
+                    .frame(maxWidth: 360)
+                    .accessibilityLabel("Margin padding in points")
+                    .accessibilityIdentifier("pdf.autoTrim.paddingSlider")
+                }
+
+                if isAnalyzingMargins {
+                    HStack(spacing: AppTheme.Spacing.xs) {
+                        ProgressView().controlSize(.small)
+                        Text("Analyzing PDF margins…")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } else if let autoTrimErrorMessage {
+                    AppInfoBanner(style: .warning, message: autoTrimErrorMessage)
+                } else if let analysis = autoTrimAnalysis {
+                    AppInfoBanner(
+                        style: analysis.trimmedPageCount > 0 ? .success : .info,
+                        message: analysis.summaryText,
+                        icon: analysis.trimmedPageCount > 0 ? "crop" : "info.circle"
+                    )
+                    .accessibilityIdentifier("pdf.autoTrim.liveFeedback")
+                }
+
+                Text("Losslessly updates each page's vector cropBox with zero rasterization. Text, links, and searchable OCR layers stay 100% sharp; blank pages remain untouched.")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack {
+                    Button {
+                        refreshAutoTrimPreview()
+                    } label: {
+                        Label("Re-Analyze Margins", systemImage: "arrow.clockwise")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(sourceURL == nil || isAnalyzingMargins)
+
+                    Spacer()
+
+                    Button(action: submitAutoTrim) {
+                        Label("Auto-Trim White Margins", systemImage: "crop")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .disabled(sourceURL == nil)
+                    .accessibilityIdentifier("pdf.autoTrim.executeButton")
+                }
+            }
+        }
+    }
+
+    private func refreshAutoTrimPreview() {
+        guard let sourceURL, selectedFiles.count == 1 else {
+            autoTrimAnalysis = nil
+            autoTrimErrorMessage = nil
+            isAnalyzingMargins = false
+            return
+        }
+        let requestID = UUID()
+        autoTrimRequestID = requestID
+        isAnalyzingMargins = true
+        autoTrimErrorMessage = nil
+
+        let options = PDFAutoTrimOptions(
+            marginPaddingPoints: autoTrimPaddingPoints.rounded(),
+            mode: autoTrimMode
+        )
+        let suppliedPassword = password.isEmpty ? nil : password
+
+        Task {
+            do {
+                let analysis = try await Task.detached(priority: .userInitiated) {
+                    try PDFAutoTrimService.analyze(
+                        sourceURL: sourceURL,
+                        options: options,
+                        password: suppliedPassword
+                    )
+                }.value
+                guard autoTrimRequestID == requestID, self.sourceURL == sourceURL else { return }
+                autoTrimAnalysis = analysis
+                isAnalyzingMargins = false
+            } catch {
+                guard autoTrimRequestID == requestID else { return }
+                autoTrimAnalysis = nil
+                autoTrimErrorMessage = error.localizedDescription
+                isAnalyzingMargins = false
+            }
+        }
+    }
+
+    private func submitAutoTrim() {
+        guard selectedFiles.count == 1 else { return }
+        let options = PDFAutoTrimOptions(
+            marginPaddingPoints: autoTrimPaddingPoints.rounded(),
+            mode: autoTrimMode
+        )
+        let suppliedPassword = password.isEmpty ? nil : password
+        onSubmitAutoTrim?(options, suppliedPassword)
     }
 
     @ViewBuilder

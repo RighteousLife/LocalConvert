@@ -140,39 +140,78 @@ class BaseFFmpegProvider: FFmpegProvider, @unchecked Sendable {
         let tempOutputFile = tempRoot.appendingPathComponent("output.\(outputFormat.fileExtension)")
         
         // 3. Construct FFmpeg command arguments
+        let usedStreamCopy = (outputFormat.category == .video)
+            && canStreamCopy(inputInfo: inputInfo, targetFormat: outputFormat, options: options)
         let arguments = buildFFmpegArguments(
             inputURL: input,
             outputURL: tempOutputFile,
             inputInfo: inputInfo,
             outputFormat: outputFormat,
-            options: options
+            options: options,
+            forceTranscode: false
         )
         
         if let subtitleWarning = Self.droppedBitmapSubtitleWarning(inputInfo: inputInfo, outputFormat: outputFormat) {
             progress(.determinate(0.08, message: subtitleWarning))
         }
-        progress(.determinate(0.1, message: "Starting media conversion..."))
+        progress(.determinate(0.1, message: usedStreamCopy ? "Instant lossless remuxing..." : "Starting media conversion..."))
         
         let conversionStart = CFAbsoluteTimeGetCurrent()
-        let primaryResult = try await executeFFmpegProcess(
+        var activeArguments = arguments
+        var primaryResult = try await executeFFmpegProcess(
             ffmpegPath: ffmpegPath,
-            arguments: arguments,
+            arguments: activeArguments,
             totalDuration: totalDuration,
             timeout: Self.defaultConversionTimeoutSeconds,
             progress: progress
         )
 
+        // Automatic fallback to normal transcode if lossless stream copy exits non-zero
+        if primaryResult.terminationStatus != 0 && usedStreamCopy {
+            let streamCopyErr = primaryResult.stderrString ?? "none"
+            logger.warning("Instant lossless remux failed for \(input.lastPathComponent, privacy: .public); automatically falling back to normal transcode: \(streamCopyErr, privacy: .public)")
+            try Task.checkCancellation()
+            try? FileManager.default.removeItem(at: tempOutputFile)
+
+            StructuredDiagnostics.record(
+                category: .videoProcessing,
+                severity: .info,
+                stage: "streamCopyFallbackToTranscode",
+                filename: input.lastPathComponent,
+                message: "Lossless stream copy exited \(primaryResult.terminationStatus); retrying with full transcode."
+            )
+            progress(.determinate(0.12, message: "Stream copy incompatible; falling back to transcode..."))
+
+            let elapsed = CFAbsoluteTimeGetCurrent() - conversionStart
+            let remainingTimeout = max(1.0, Self.defaultConversionTimeoutSeconds - elapsed)
+            activeArguments = buildFFmpegArguments(
+                inputURL: input,
+                outputURL: tempOutputFile,
+                inputInfo: inputInfo,
+                outputFormat: outputFormat,
+                options: options,
+                forceTranscode: true
+            )
+            primaryResult = try await executeFFmpegProcess(
+                ffmpegPath: ffmpegPath,
+                arguments: activeArguments,
+                totalDuration: totalDuration,
+                timeout: remainingTimeout,
+                progress: progress
+            )
+        }
+
         if primaryResult.terminationStatus != 0 {
             let errorString = primaryResult.stderrString
             let safeError = errorString ?? "none"
 
-            if Self.isVideoToolboxHardwareFailure(stderr: safeError, arguments: arguments) {
+            if Self.isVideoToolboxHardwareFailure(stderr: safeError, arguments: activeArguments) {
                 let diagnosticSummary = Self.videoToolboxDiagnosticSummary(from: safeError)
                 logger.warning("h264_videotoolbox failed (\(diagnosticSummary, privacy: .public)); checking software fallback.")
                 try Task.checkCancellation()
 
                 if await supportsVideoEncoder("libx264", ffmpegPath: ffmpegPath),
-                   let fallbackArguments = Self.softwareH264FallbackArguments(from: arguments, options: options) {
+                   let fallbackArguments = Self.softwareH264FallbackArguments(from: activeArguments, options: options) {
                     try? FileManager.default.removeItem(at: tempOutputFile)
                     StructuredDiagnostics.record(
                         category: .videoProcessing,
@@ -470,7 +509,8 @@ class BaseFFmpegProvider: FFmpegProvider, @unchecked Sendable {
         outputURL: URL,
         inputInfo: MediaInfo,
         outputFormat: FileFormat,
-        options: ConversionOptions
+        options: ConversionOptions,
+        forceTranscode: Bool = false
     ) -> [String] {
         var args: [String] = ["-y"]
         if let trim = options.videoTrim {
@@ -529,17 +569,17 @@ class BaseFFmpegProvider: FFmpegProvider, @unchecked Sendable {
                     "-f", "apng"
                 ]
             } else {
-                let isStreamCopyable = canStreamCopy(inputInfo: inputInfo, targetFormat: outputFormat, options: options)
+                let isStreamCopyable = !forceTranscode && canStreamCopy(inputInfo: inputInfo, targetFormat: outputFormat, options: options)
 
                 if isStreamCopyable {
                     logger.info("Using stream copy for \(inputURL.lastPathComponent) -> \(outputFormat.rawValue)")
                     args += ["-c", "copy"]
                     args += subtitleArguments(for: outputFormat, inputInfo: inputInfo, isStreamCopy: true)
+                    if [.mp4, .mov, .m4v].contains(outputFormat) {
+                        args += ["-movflags", "+faststart"]
+                    }
                     if options.hasVideoTrim {
                         args += ["-avoid_negative_ts", "make_zero"]
-                        if [.mp4, .mov, .m4v].contains(outputFormat) {
-                            args += ["-movflags", "+faststart"]
-                        }
                     }
                 } else {
                     args += subtitleArguments(for: outputFormat, inputInfo: inputInfo, isStreamCopy: false)
@@ -628,39 +668,10 @@ class BaseFFmpegProvider: FFmpegProvider, @unchecked Sendable {
     // MARK: - Stream Copy Evaluation
 
     static func canStreamCopyContainerAndCodecs(inputInfo: MediaInfo, targetFormat: FileFormat) -> Bool {
-        guard targetFormat.category == .video else { return false }
-        guard let videoCodec = inputInfo.primaryVideoStream?.codecName.lowercased() else { return false }
-        let nonStreamCopyCodecs: Set<String> = ["gif", "apng", "png", "mjpeg", "webp", "bmp", "tiff", "jxl"]
-        if nonStreamCopyCodecs.contains(videoCodec) {
-            return false
-        }
-        let audioCodecs = inputInfo.audioStreams.map { $0.codecName.lowercased() }
-
-        switch targetFormat {
-        case .mp4, .m4v:
-            // MP4 / M4V accepts H.264/HEVC video + AAC/MP3 audio across all audio streams
-            let videoOK = ["h264", "avc1", "hevc", "h265"].contains(videoCodec)
-            let audioOK = audioCodecs.allSatisfy { $0 == "aac" || $0 == "mp3" }
-            return videoOK && audioOK
-
-        case .mov:
-            // MOV accepts H.264/HEVC/ProRes + AAC/PCM/ALAC/MP3 across all audio streams
-            let videoOK = ["h264", "avc1", "hevc", "h265", "prores"].contains(videoCodec)
-            let audioOK = audioCodecs.allSatisfy { ["aac", "pcm_s16le", "pcm_s24le", "alac", "mp3"].contains($0) }
-            return videoOK && audioOK
-
-        case .mkv:
-            // MKV container accepts virtually any codec via stream copy
-            return true
-
-        case .webm:
-            let videoOK = ["vp8", "vp9", "av1"].contains(videoCodec)
-            let audioOK = audioCodecs.allSatisfy { $0 == "opus" || $0 == "vorbis" }
-            return videoOK && audioOK
-
-        default:
-            return false
-        }
+        VideoRemuxEligibilityEvaluator.areCodecsCompatibleForContainer(
+            inputInfo: inputInfo,
+            targetFormat: targetFormat
+        )
     }
 
     func canStreamCopy(inputInfo: MediaInfo, targetFormat: FileFormat, options: ConversionOptions = .default) -> Bool {
@@ -668,22 +679,32 @@ class BaseFFmpegProvider: FFmpegProvider, @unchecked Sendable {
             return trim.mode == .streamCopy && Self.canStreamCopyContainerAndCodecs(inputInfo: inputInfo, targetFormat: targetFormat)
         }
 
-        if options.effectiveTargetFileSizeBytes != nil
-            || (options.mediaQuality != nil && options.mediaQuality != .high)
-            || options.effectivePreset != nil
-            || options.customOptions["vcodec"] != nil
-            || options.customOptions["acodec"] != nil
-            || options.customOptions["pix_fmt"] != nil
-            || options.customOptions["profile:v"] != nil {
-            return false
-        }
-
         // Preserve non-trim behavior: WebM non-trim tests expect VP9/Opus re-encode unless explicitly requested for trim stream-copy
         if targetFormat == .webm {
             return false
         }
 
-        return Self.canStreamCopyContainerAndCodecs(inputInfo: inputInfo, targetFormat: targetFormat)
+        let sourceFormat = FileFormat.from(extension: inputInfo.url.pathExtension)
+        if let sourceFormat, sourceFormat == targetFormat {
+            // Same-container non-trim conversion still honors user re-encode unless codecs & options allow stream copy
+            if options.effectiveTargetFileSizeBytes != nil
+                || (options.mediaQuality != nil && options.mediaQuality != .high)
+                || options.effectivePreset != nil
+                || options.customOptions["vcodec"] != nil
+                || options.customOptions["acodec"] != nil
+                || options.customOptions["pix_fmt"] != nil
+                || options.customOptions["profile:v"] != nil {
+                return false
+            }
+            return Self.canStreamCopyContainerAndCodecs(inputInfo: inputInfo, targetFormat: targetFormat)
+        }
+
+        return VideoRemuxEligibilityEvaluator.evaluate(
+            sourceFormat: sourceFormat ?? .mkv,
+            targetFormat: targetFormat,
+            inputInfo: inputInfo,
+            options: options
+        ).isEligible
     }
     
     // MARK: - Audio Encoding Arguments

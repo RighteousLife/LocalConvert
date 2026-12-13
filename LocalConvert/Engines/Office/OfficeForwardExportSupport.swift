@@ -282,14 +282,503 @@ enum OfficeForwardExportSupport: Sendable {
 
         let stagedHTML = """
         <!DOCTYPE html>
-        <html><head><meta charset="utf-8"><style>body{font-family:sans-serif;line-height:1.5;}</style></head><body>
+        <html>
+        <head>
+        <meta charset="utf-8">
+        <style>
+        \(documentPrintStylesheetCSS)
+        </style>
+        </head>
+        <body>
         \(bodySections.joined(separator: "\n"))
-        </body></html>
+        </body>
+        </html>
         """
 
         let stagedHTMLURL = tempRoot.appendingPathComponent("staged_epub.html")
         try stagedHTML.write(to: stagedHTMLURL, atomically: true, encoding: .utf8)
         return stagedHTMLURL
+    }
+
+    // MARK: - Markdown & HTML Typography Staging for PDF
+
+    static let documentPrintStylesheetCSS: String = """
+    @page {
+        size: A4;
+        margin: 20mm 18mm;
+    }
+    html, body {
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Liberation Sans", Arial, sans-serif;
+        font-size: 11pt;
+        line-height: 1.55;
+        color: #1d1f23;
+        background: #ffffff;
+        margin: 0;
+        padding: 0;
+    }
+    h1, h2, h3, h4, h5, h6 {
+        font-weight: 600;
+        line-height: 1.25;
+        color: #111317;
+        margin-top: 1.25em;
+        margin-bottom: 0.45em;
+        page-break-after: avoid;
+    }
+    h1 { font-size: 20pt; border-bottom: 1px solid #d8dee4; padding-bottom: 4pt; }
+    h2 { font-size: 16pt; border-bottom: 1px solid #eaeef2; padding-bottom: 3pt; }
+    h3 { font-size: 13pt; }
+    h4 { font-size: 11.5pt; color: #374151; }
+    p { margin: 0 0 0.7em 0; }
+    a { color: #0969da; text-decoration: none; }
+    code {
+        font-family: "SF Mono", Menlo, Monaco, "Liberation Mono", monospace;
+        font-size: 9.5pt;
+        background-color: #f3f5f8;
+        padding: 1pt 3.5pt;
+        border-radius: 3pt;
+    }
+    pre {
+        font-family: "SF Mono", Menlo, Monaco, "Liberation Mono", monospace;
+        font-size: 9pt;
+        line-height: 1.45;
+        background-color: #f3f5f8;
+        border: 1px solid #d8dee4;
+        border-radius: 4pt;
+        padding: 8pt 10pt;
+        margin: 0.8em 0;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+    }
+    pre code {
+        background-color: transparent;
+        padding: 0;
+        font-size: 9pt;
+    }
+    blockquote {
+        margin: 0.8em 0;
+        padding: 4pt 10pt;
+        border-left: 3pt solid #3b82f6;
+        background-color: #f8fafc;
+        color: #4b5563;
+    }
+    ul, ol { margin: 0.55em 0 0.75em 0; padding-left: 18pt; }
+    li { margin: 0.2em 0; }
+    hr { border: none; border-top: 1px solid #d8dee4; margin: 1.2em 0; }
+    table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 0.9em 0;
+        font-size: 10pt;
+    }
+    th, td {
+        border: 1px solid #cfd7df;
+        padding: 5pt 8pt;
+        text-align: left;
+        vertical-align: top;
+    }
+    th {
+        background-color: #f3f5f8;
+        font-weight: 600;
+        color: #111317;
+    }
+    img { max-width: 100%; height: auto; }
+    section { margin-bottom: 1em; }
+    """
+
+    static func stageMarkdownAsHTML(from markdownURL: URL, in tempRoot: URL) throws -> URL {
+        try Task.checkCancellation()
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+
+        let rawData = try Data(contentsOf: markdownURL)
+        var text = decodeHTMLString(from: rawData)
+        if text.hasPrefix("\u{FEFF}") {
+            text.removeFirst()
+        }
+        let title = markdownURL.deletingPathExtension().lastPathComponent
+        let html = renderMarkdownToStyledHTML(text, title: title)
+        let stagedURL = tempRoot.appendingPathComponent("staged_markdown.html")
+        try html.write(to: stagedURL, atomically: true, encoding: .utf8)
+        return stagedURL
+    }
+
+    static func stageHTMLForPDF(from htmlURL: URL, in tempRoot: URL) throws -> URL {
+        try Task.checkCancellation()
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+
+        let rawData = try Data(contentsOf: htmlURL)
+        var html = decodeHTMLString(from: rawData)
+        if html.hasPrefix("\u{FEFF}") {
+            html.removeFirst()
+        }
+
+        let hasHead = firstMatchRange(pattern: #"<head\b[^>]*>"#, in: html, options: [.caseInsensitive]) != nil
+        let hasCharset = firstMatchRange(pattern: #"<meta\b[^>]*charset\s*="#, in: html, options: [.caseInsensitive]) != nil
+        let hasPageRule = html.range(of: "@page", options: [.caseInsensitive]) != nil
+
+        let baseInjection: String = {
+            var pieces: [String] = []
+            if !hasCharset {
+                pieces.append(#"<meta charset="utf-8">"#)
+            }
+            if !hasPageRule {
+                pieces.append("""
+                <style>
+                @page { size: A4; margin: 20mm 18mm; }
+                body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Liberation Sans", Arial, sans-serif; line-height: 1.55; }
+                pre, code { font-family: "SF Mono", Menlo, Monaco, "Liberation Mono", monospace; }
+                table { border-collapse: collapse; }
+                </style>
+                """)
+            }
+            return pieces.joined(separator: "\n")
+        }()
+
+        let stagedHTML: String
+        if !hasHead {
+            let trimmed = html.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.lowercased().hasPrefix("<!doctype") || trimmed.lowercased().hasPrefix("<html") {
+                if let htmlOpen = firstMatchRange(pattern: #"<html\b[^>]*>"#, in: html, options: [.caseInsensitive]) {
+                    var copy = html
+                    copy.insert(contentsOf: "\n<head>\n\(baseInjection)\n</head>", at: htmlOpen.upperBound)
+                    stagedHTML = copy
+                } else {
+                    stagedHTML = html
+                }
+            } else {
+                stagedHTML = """
+                <!DOCTYPE html>
+                <html>
+                <head>
+                <meta charset="utf-8">
+                <style>
+                \(documentPrintStylesheetCSS)
+                </style>
+                </head>
+                <body>
+                \(html)
+                </body>
+                </html>
+                """
+            }
+        } else if !baseInjection.isEmpty,
+                  let headOpen = firstMatchRange(pattern: #"<head\b[^>]*>"#, in: html, options: [.caseInsensitive]) {
+            var copy = html
+            copy.insert(contentsOf: "\n\(baseInjection)\n", at: headOpen.upperBound)
+            stagedHTML = copy
+        } else {
+            stagedHTML = html
+        }
+
+        let stagedURL = tempRoot.appendingPathComponent("staged_html.html")
+        try stagedHTML.write(to: stagedURL, atomically: true, encoding: .utf8)
+        return stagedURL
+    }
+
+    static func renderMarkdownToStyledHTML(_ markdown: String, title: String = "Document") -> String {
+        let escapedTitle = escapeHTMLText(title)
+        let bodyHTML = renderMarkdownBodyToHTML(markdown)
+        return """
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+        <meta charset="utf-8">
+        <title>\(escapedTitle)</title>
+        <style>
+        \(documentPrintStylesheetCSS)
+        </style>
+        </head>
+        <body>
+        \(bodyHTML)
+        </body>
+        </html>
+        """
+    }
+
+    private enum MarkdownExportListKind {
+        case unordered
+        case ordered
+    }
+
+    private static func renderMarkdownBodyToHTML(_ markdown: String) -> String {
+        let normalized = markdown
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+        let lines = normalized.components(separatedBy: "\n")
+
+        var htmlParts: [String] = []
+        var inCodeBlock = false
+        var codeFenceLang = ""
+        var codeLines: [String] = []
+        var activeList: MarkdownExportListKind?
+        var paragraphBuffer: [String] = []
+
+        func flushParagraph() {
+            guard !paragraphBuffer.isEmpty else { return }
+            let joined = paragraphBuffer.joined(separator: " ")
+            htmlParts.append("<p>\(renderMarkdownInlineToHTML(joined))</p>")
+            paragraphBuffer.removeAll()
+        }
+
+        func closeList() {
+            if let list = activeList {
+                htmlParts.append(list == .unordered ? "</ul>" : "</ol>")
+                activeList = nil
+            }
+        }
+
+        var idx = 0
+        while idx < lines.count {
+            let line = lines[idx]
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+
+            if trimmed.hasPrefix("```") {
+                flushParagraph()
+                closeList()
+                if !inCodeBlock {
+                    inCodeBlock = true
+                    codeFenceLang = String(trimmed.dropFirst(3)).trimmingCharacters(in: .whitespaces)
+                    codeLines.removeAll()
+                } else {
+                    let classAttr = codeFenceLang.isEmpty ? "" : " class=\"language-\(escapeHTMLText(codeFenceLang))\""
+                    htmlParts.append("<pre><code\(classAttr)>\(escapeHTMLText(codeLines.joined(separator: "\n")))</code></pre>")
+                    inCodeBlock = false
+                    codeFenceLang = ""
+                    codeLines.removeAll()
+                }
+                idx += 1
+                continue
+            }
+
+            if inCodeBlock {
+                codeLines.append(line)
+                idx += 1
+                continue
+            }
+
+            if trimmed.isEmpty {
+                flushParagraph()
+                closeList()
+                idx += 1
+                continue
+            }
+
+            // Markdown pipe table (header row + separator row)
+            if idx + 1 < lines.count,
+               let headerCells = parseMarkdownTableRow(trimmed),
+               let alignments = parseMarkdownTableSeparator(lines[idx + 1].trimmingCharacters(in: .whitespaces)),
+               headerCells.count == alignments.count {
+                flushParagraph()
+                closeList()
+
+                var tableHTML = "<table><thead><tr>"
+                for (colIdx, cell) in headerCells.enumerated() {
+                    let alignStyle = alignments[colIdx].map { " style=\"text-align:\($0);\"" } ?? ""
+                    tableHTML += "<th\(alignStyle)>\(renderMarkdownInlineToHTML(cell))</th>"
+                }
+                tableHTML += "</tr></thead><tbody>"
+
+                idx += 2
+                while idx < lines.count {
+                    let rowTrimmed = lines[idx].trimmingCharacters(in: .whitespaces)
+                    guard !rowTrimmed.isEmpty,
+                          rowTrimmed.contains("|"),
+                          let rowCells = parseMarkdownTableRow(rowTrimmed) else {
+                        break
+                    }
+                    tableHTML += "<tr>"
+                    for colIdx in 0..<headerCells.count {
+                        let cellText = colIdx < rowCells.count ? rowCells[colIdx] : ""
+                        let alignStyle = alignments[colIdx].map { " style=\"text-align:\($0);\"" } ?? ""
+                        tableHTML += "<td\(alignStyle)>\(renderMarkdownInlineToHTML(cellText))</td>"
+                    }
+                    tableHTML += "</tr>"
+                    idx += 1
+                }
+                tableHTML += "</tbody></table>"
+                htmlParts.append(tableHTML)
+                continue
+            }
+
+            if trimmed == "---" || trimmed == "***" || trimmed == "___" {
+                flushParagraph()
+                closeList()
+                htmlParts.append("<hr>")
+                idx += 1
+                continue
+            }
+
+            if let heading = parseMarkdownHeading(trimmed) {
+                flushParagraph()
+                closeList()
+                htmlParts.append("<h\(heading.level)>\(renderMarkdownInlineToHTML(heading.text))</h\(heading.level)>")
+                idx += 1
+                continue
+            }
+
+            if trimmed.hasPrefix(">") {
+                flushParagraph()
+                closeList()
+                let quoteText = String(trimmed.dropFirst()).trimmingCharacters(in: .whitespaces)
+                htmlParts.append("<blockquote><p>\(renderMarkdownInlineToHTML(quoteText))</p></blockquote>")
+                idx += 1
+                continue
+            }
+
+            if let unorderedItem = parseMarkdownUnorderedListItem(trimmed) {
+                flushParagraph()
+                if activeList != .unordered {
+                    closeList()
+                    htmlParts.append("<ul>")
+                    activeList = .unordered
+                }
+                htmlParts.append("<li>\(renderMarkdownInlineToHTML(unorderedItem))</li>")
+                idx += 1
+                continue
+            }
+
+            if let orderedItem = parseMarkdownOrderedListItem(trimmed) {
+                flushParagraph()
+                if activeList != .ordered {
+                    closeList()
+                    htmlParts.append("<ol>")
+                    activeList = .ordered
+                }
+                htmlParts.append("<li>\(renderMarkdownInlineToHTML(orderedItem))</li>")
+                idx += 1
+                continue
+            }
+
+            closeList()
+            paragraphBuffer.append(trimmed)
+            idx += 1
+        }
+
+        if inCodeBlock {
+            htmlParts.append("<pre><code>\(escapeHTMLText(codeLines.joined(separator: "\n")))</code></pre>")
+        }
+        flushParagraph()
+        closeList()
+
+        return htmlParts.joined(separator: "\n")
+    }
+
+    private static func parseMarkdownHeading(_ line: String) -> (level: Int, text: String)? {
+        var hashes = 0
+        for ch in line {
+            if ch == "#" {
+                hashes += 1
+            } else {
+                break
+            }
+        }
+        guard (1...6).contains(hashes) else { return nil }
+        let rest = line.dropFirst(hashes)
+        guard rest.first == " " || rest.first == "\t" else { return nil }
+        let title = rest.trimmingCharacters(in: .whitespaces)
+        guard !title.isEmpty else { return nil }
+        return (hashes, title)
+    }
+
+    private static func parseMarkdownUnorderedListItem(_ line: String) -> String? {
+        for prefix in ["- ", "* ", "+ "] {
+            if line.hasPrefix(prefix) {
+                return String(line.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
+            }
+        }
+        return nil
+    }
+
+    private static func parseMarkdownOrderedListItem(_ line: String) -> String? {
+        guard let dotIdx = line.firstIndex(of: "."), dotIdx != line.startIndex else { return nil }
+        let digits = line[..<dotIdx]
+        guard digits.allSatisfy(\.isNumber) else { return nil }
+        let afterDot = line.index(after: dotIdx)
+        guard afterDot < line.endIndex, line[afterDot] == " " else { return nil }
+        return String(line[line.index(after: afterDot)...]).trimmingCharacters(in: .whitespaces)
+    }
+
+    private static func parseMarkdownTableRow(_ line: String) -> [String]? {
+        guard line.contains("|") else { return nil }
+        var body = line
+        if body.hasPrefix("|") { body.removeFirst() }
+        if body.hasSuffix("|") { body.removeLast() }
+        let cells = body.split(separator: "|", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        return cells.count >= 2 ? cells : nil
+    }
+
+    private static func parseMarkdownTableSeparator(_ line: String) -> [String?]? {
+        guard let cells = parseMarkdownTableRow(line) else { return nil }
+        var alignments: [String?] = []
+        alignments.reserveCapacity(cells.count)
+        for cell in cells {
+            let trimmed = cell.trimmingCharacters(in: .whitespaces)
+            guard !trimmed.isEmpty else { return nil }
+            let startsColon = trimmed.hasPrefix(":")
+            let endsColon = trimmed.hasSuffix(":")
+            let core = trimmed.trimmingCharacters(in: CharacterSet(charactersIn: ":"))
+            guard core.count >= 3, core.allSatisfy({ $0 == "-" }) else { return nil }
+            if startsColon && endsColon {
+                alignments.append("center")
+            } else if endsColon {
+                alignments.append("right")
+            } else if startsColon {
+                alignments.append("left")
+            } else {
+                alignments.append(nil)
+            }
+        }
+        return alignments
+    }
+
+    private static func renderMarkdownInlineToHTML(_ text: String) -> String {
+        var result = escapeHTMLText(text)
+
+        // Inline code `...`
+        result = replacingRegex(pattern: #"`([^`]+)`"#, in: result, with: "<code>$1</code>")
+
+        // Links [label](url) — allow only safe http/https/mailto schemes or relative anchors
+        if let regex = try? NSRegularExpression(pattern: #"\[([^\]]+)\]\(([^)\s]+)\)"#) {
+            let ns = result as NSString
+            let matches = regex.matches(in: result, range: NSRange(location: 0, length: ns.length))
+            if !matches.isEmpty {
+                var rebuilt = result
+                for match in matches.reversed() {
+                    guard let fullRange = Range(match.range, in: rebuilt),
+                          let labelRange = Range(match.range(at: 1), in: rebuilt),
+                          let urlRange = Range(match.range(at: 2), in: rebuilt) else { continue }
+                    let label = String(rebuilt[labelRange])
+                    let rawURL = String(rebuilt[urlRange])
+                    let lowerURL = rawURL.lowercased()
+                    if lowerURL.hasPrefix("https://") || lowerURL.hasPrefix("http://") || lowerURL.hasPrefix("mailto:") || lowerURL.hasPrefix("#") {
+                        rebuilt.replaceSubrange(fullRange, with: "<a href=\"\(rawURL)\">\(label)</a>")
+                    } else {
+                        rebuilt.replaceSubrange(fullRange, with: label)
+                    }
+                }
+                result = rebuilt
+            }
+        }
+
+        // Bold **...** and __...__
+        result = replacingRegex(pattern: #"\*\*(.+?)\*\*"#, in: result, with: "<strong>$1</strong>")
+        result = replacingRegex(pattern: #"__(.+?)__"#, in: result, with: "<strong>$1</strong>")
+
+        // Strikethrough ~~...~~
+        result = replacingRegex(pattern: #"~~(.+?)~~"#, in: result, with: "<del>$1</del>")
+
+        // Italic *...*
+        result = replacingRegex(pattern: #"(?<!\*)\*([^*]+?)\*(?!\*)"#, in: result, with: "<em>$1</em>")
+
+        return result
+    }
+
+    private static func escapeHTMLText(_ raw: String) -> String {
+        raw
+            .replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
     }
 
     private static func listArchiveEntries(at archiveURL: URL, validationRoot: URL) async throws -> [String] {

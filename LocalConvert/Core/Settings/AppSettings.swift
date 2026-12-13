@@ -495,6 +495,7 @@ final class AppSettings: ObservableObject {
         self._afterConversionActionRaw = AppStorage(wrappedValue: AfterConversionAction.revealInFinder.rawValue, "settings.afterConversionAction", store: defaults)
         self._existingFileHandlingRaw = AppStorage(wrappedValue: ExistingFileHandling.createUnique.rawValue, "settings.existingFileHandling", store: defaults)
         self._moveOriginalsToTrashAfterSuccess = AppStorage(wrappedValue: false, "settings.moveOriginalsToTrashAfterSuccess", store: defaults)
+        self._preserveFileTimestampsAndTags = AppStorage(wrappedValue: true, FileMetadataPreservationHelper.settingsKey, store: defaults)
         self._restoreUnfinishedQueueOnLaunch = AppStorage(wrappedValue: true, "settings.restoreUnfinishedQueueOnLaunch", store: defaults)
         self._defaultImageQuality = AppStorage(wrappedValue: 0.90, "settings.defaultImageQuality", store: defaults)
         self._preserveMetadataByDefault = AppStorage(wrappedValue: true, "settings.preserveMetadataByDefault", store: defaults)
@@ -709,6 +710,16 @@ final class AppSettings: ObservableObject {
     /// Opt-in: move original input files to macOS Trash after verified conversion success (default false).
     @AppStorage("settings.moveOriginalsToTrashAfterSuccess")
     var moveOriginalsToTrashAfterSuccess: Bool = false
+
+    /// Canonical alias matching Milestone 45 Convert bar clarity setting name.
+    var moveOriginalToTrashAfterConversion: Bool {
+        get { moveOriginalsToTrashAfterSuccess }
+        set { moveOriginalsToTrashAfterSuccess = newValue }
+    }
+
+    /// Preserve original creation/modification timestamps and macOS Finder tags on converted outputs (default true).
+    @AppStorage("settings.preserveFileTimestampsAndTags")
+    var preserveFileTimestampsAndTags: Bool = true
 
     /// Restore unfinished conversion queue items on app launch (default true).
     @AppStorage("settings.restoreUnfinishedQueueOnLaunch")
@@ -1152,6 +1163,7 @@ final class AppSettings: ObservableObject {
         afterConversionActionRaw = AfterConversionAction.revealInFinder.rawValue
         existingFileHandlingRaw = ExistingFileHandling.createUnique.rawValue
         moveOriginalsToTrashAfterSuccess = false
+        preserveFileTimestampsAndTags = true
         restoreUnfinishedQueueOnLaunch = true
         defaultImageQuality = 0.90
         preserveMetadataByDefault = true

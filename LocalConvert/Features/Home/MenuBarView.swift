@@ -747,6 +747,21 @@ struct MenuBarView: View {
     @ObservedObject var dropSession: MenuBarDropSession
     @ObservedObject private var voiceRecorder = QuickVoiceRecorderService.shared
 
+    private var recentCompletedOutputs: [URL] {
+        var results: [URL] = []
+        var seen = Set<String>()
+        for item in appState.historyManager.items where item.status == .completed {
+            guard let url = item.outputURL?.standardizedFileURL,
+                  seen.insert(url.path).inserted,
+                  FileManager.default.fileExists(atPath: url.path) else {
+                continue
+            }
+            results.append(url)
+            if results.count >= 3 { break }
+        }
+        return results
+    }
+
     init(
         appState: AppState,
         dropSession: MenuBarDropSession = MenuBarManager.shared.dropSession
@@ -806,6 +821,21 @@ struct MenuBarView: View {
                 }
             }
             
+            if !recentCompletedOutputs.isEmpty {
+                Divider()
+
+                Section(String(localized: "Recent Outputs")) {
+                    ForEach(recentCompletedOutputs, id: \.path) { outputURL in
+                        Button {
+                            NSWorkspace.shared.activateFileViewerSelecting([outputURL])
+                        } label: {
+                            Label(outputURL.lastPathComponent, systemImage: "doc.fill")
+                        }
+                        .draggableOutputFile(outputURL)
+                    }
+                }
+            }
+
             Divider()
             
             Button("Open LocalConvert") {

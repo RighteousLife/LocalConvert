@@ -23,6 +23,13 @@ struct JobRowView: View {
     private var error: ConversionError? {
         appState.conversionManager.error(for: job.id)
     }
+
+    private var completedOutputURL: URL? {
+        if case .completed(let res) = status {
+            return res.outputURL
+        }
+        return nil
+    }
     
     var body: some View {
         HStack(alignment: .center, spacing: AppTheme.Spacing.md) {
@@ -105,11 +112,19 @@ struct JobRowView: View {
                                 .lineLimit(1)
                                 .truncationMode(.middle)
 
-                            Text("· \(sizeComp.formattedOutput) · \(sizeComp.formattedSummary)")
-                                .font(AppTheme.Typography.monoCaption)
-                                .foregroundStyle(sizeComp.savedBytes > 0 ? AppTheme.Colors.success : .secondary)
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
+                            if sizeComp.outputBytes > 0 && sizeComp.outputBytes < sizeComp.inputBytes {
+                                FileSizeSavingsBadge(
+                                    inputBytes: sizeComp.inputBytes,
+                                    outputBytes: sizeComp.outputBytes
+                                )
+                                .accessibilityIdentifier("job.sizeSavingsBadge")
+                            } else {
+                                Text("· \(sizeComp.formattedOutput) · \(sizeComp.formattedSummary)")
+                                    .font(AppTheme.Typography.monoCaption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                            }
                         }
                     } else {
                         Text(status.progressMessage ?? status.displayTitle)
@@ -137,6 +152,7 @@ struct JobRowView: View {
             RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
                 .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
         )
+        .draggableOutputFile(completedOutputURL)
         .contextMenu {
             contextMenuItems
         }

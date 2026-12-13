@@ -336,6 +336,14 @@ class BaseLibreOfficeProvider: OfficeEngineProvider, @unchecked Sendable {
             progress(.determinate(0.18, message: "Extracting EPUB content for conversion..."))
             conversionInput = try await OfficeForwardExportSupport.stageEPUBAsHTML(from: input, in: tempRoot)
             inFilterArgument = "--infilter=HTML (StarWriter)"
+        } else if detectedInputFormat == .md, outputFormat == .pdf {
+            progress(.determinate(0.18, message: "Formatting Markdown typography for PDF..."))
+            conversionInput = try OfficeForwardExportSupport.stageMarkdownAsHTML(from: input, in: tempRoot)
+            inFilterArgument = "--infilter=HTML (StarWriter)"
+        } else if detectedInputFormat == .html, outputFormat == .pdf {
+            progress(.determinate(0.18, message: "Preparing HTML print layout for PDF..."))
+            conversionInput = try OfficeForwardExportSupport.stageHTMLForPDF(from: input, in: tempRoot)
+            inFilterArgument = "--infilter=HTML (StarWriter)"
         } else if detectedInputFormat == .xlsx,
                   outputFormat == .pdf,
                   (AppStoragePaths.userDefaults.object(forKey: "settings.officeFitSpreadsheetsToPageWidth") as? Bool ?? true) {

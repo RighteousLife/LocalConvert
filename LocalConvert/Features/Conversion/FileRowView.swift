@@ -13,9 +13,21 @@ struct FileRowView: View {
     @State private var showTechnicalDetails = false
     @State private var isHovered = false
     @State private var localComparisonItem: BeforeAfterComparisonItem? = nil
+    @State private var probedMediaInfo: MediaInfo? = nil
     
     private var liveFile: DroppedFile {
         appState.file(for: file.id) ?? file
+    }
+
+    private var isInstantLosslessRemuxEligible: Bool {
+        guard let probedMediaInfo else { return false }
+        let current = liveFile
+        return VideoRemuxEligibilityEvaluator.evaluate(
+            sourceFormat: current.detectedFormat,
+            targetFormat: current.selectedOutputFormat,
+            inputInfo: probedMediaInfo,
+            options: current.options
+        ).isEligible
     }
 
     var body: some View {
@@ -72,6 +84,10 @@ struct FileRowView: View {
                         )
                         .help("Video Trim (\(String(localized: String.LocalizationValue(trim.mode.rawValue))))")
                         .accessibilityLabel("Video trim active: \(trim.displaySummary)")
+                    }
+
+                    if isInstantLosslessRemuxEligible {
+                        InstantLosslessRemuxBadge(compact: true)
                     }
                 }
 
@@ -175,6 +191,7 @@ struct FileRowView: View {
                                     LiveFileOptionsPopoverView(
                                         fileID: currentFile.id,
                                         fallbackFile: currentFile,
+                                        probedMediaInfo: probedMediaInfo,
                                         onOpenVideoTrim: {
                                             showOptionsSheet = false
                                             showTrimSheet = true
@@ -250,7 +267,14 @@ struct FileRowView: View {
             }
             .appPreferredColorScheme()
         }
-        .modifier(CompletedRowDragModifier(outputURL: completedOutputURL))
+        .task(id: file.url) {
+            guard file.detectedFormat?.category == .video else {
+                probedMediaInfo = nil
+                return
+            }
+            probedMediaInfo = await VideoRemuxEligibilityEvaluator.cachedProbe(for: file.url)
+        }
+        .draggableOutputFile(completedOutputURL)
     }
     
     // MARK: - Bindings & Helpers
@@ -521,24 +545,6 @@ struct FileRowView: View {
     }
 }
 
-// MARK: - Completed Output Drag Modifier
-
-private struct CompletedRowDragModifier: ViewModifier {
-    let outputURL: URL?
-
-    func body(content: Content) -> some View {
-        if let outputURL {
-            content.onDrag {
-                let provider = NSItemProvider(object: outputURL as NSURL)
-                provider.suggestedName = outputURL.lastPathComponent
-                return provider
-            }
-        } else {
-            content
-        }
-    }
-}
-
 // MARK: - Size-Delta / Savings Formatter & Badge
 
 enum SizeDeltaDirection: Equatable, Sendable {
@@ -692,6 +698,7 @@ private struct LiveFileOptionsPopoverView: View {
     @EnvironmentObject var appState: AppState
     let fileID: UUID
     let fallbackFile: DroppedFile
+    var probedMediaInfo: MediaInfo? = nil
     var onOpenVideoTrim: (() -> Void)? = nil
 
     var body: some View {
@@ -703,6 +710,7 @@ private struct LiveFileOptionsPopoverView: View {
             inputFormat: current.detectedFormat,
             outputFormat: current.selectedOutputFormat,
             fileSizeBytes: current.fileSize,
+            probedMediaInfo: probedMediaInfo,
             onOpenVideoTrim: onOpenVideoTrim
         )
     }

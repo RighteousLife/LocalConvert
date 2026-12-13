@@ -9,9 +9,20 @@ struct FileOptionsView: View {
     var inputFormat: FileFormat? = nil
     var outputFormat: FileFormat? = nil
     var fileSizeBytes: Int64? = nil
+    var probedMediaInfo: MediaInfo? = nil
     var onOpenVideoTrim: (() -> Void)? = nil
     
     @State private var customTargetMBInput: String = ""
+
+    private var isInstantLosslessRemuxEligible: Bool {
+        guard let probedMediaInfo else { return false }
+        return VideoRemuxEligibilityEvaluator.evaluate(
+            sourceFormat: inputFormat,
+            targetFormat: outputFormat,
+            inputInfo: probedMediaInfo,
+            options: options
+        ).isEligible
+    }
 
     private var isImageOptions: Bool {
         descriptors.contains(where: { $0.id == "imageQuality" || $0.id == "webpLossless" })
@@ -74,6 +85,18 @@ struct FileOptionsView: View {
                         )
                     } else {
                         if inputFormat?.category == .video {
+                            if isInstantLosslessRemuxEligible {
+                                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                                    InstantLosslessRemuxBadge(compact: false)
+                                    Text("Video and audio streams will be copied losslessly without re-encoding.")
+                                        .font(AppTheme.Typography.rowSubtitle)
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .padding(.vertical, AppTheme.Spacing.xxs)
+                                Divider()
+                            }
+
                             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs + 2) {
                                 Text("Video Trim")
                                     .font(AppTheme.Typography.rowTitleMedium)

@@ -680,17 +680,32 @@ struct PDFToolboxView: View {
                 outputDirectory: outDir
             )
         case "normalizePageSizes":
-            PDFPageNormalizationView(selectedFiles: selectedFiles, password: $pdfPassword) { request, suppliedPassword in
-                guard selectedFiles.count == 1,
-                      let encoded = try? request.encodedOption() else { return }
-                pdfPassword = ""
-                appState.executePDFOperation(
-                    operation: "normalizePageSizes",
-                    files: selectedFiles,
-                    password: suppliedPassword,
-                    extraOptions: [PDFPageNormalizationRequest.optionKey: encoded]
-                )
-            }
+            PDFPageNormalizationView(
+                selectedFiles: selectedFiles,
+                password: $pdfPassword,
+                onSubmit: { request, suppliedPassword in
+                    guard selectedFiles.count == 1,
+                          let encoded = try? request.encodedOption() else { return }
+                    pdfPassword = ""
+                    appState.executePDFOperation(
+                        operation: "normalizePageSizes",
+                        files: selectedFiles,
+                        password: suppliedPassword,
+                        extraOptions: [PDFPageNormalizationRequest.optionKey: encoded]
+                    )
+                },
+                onSubmitAutoTrim: { trimOptions, suppliedPassword in
+                    guard selectedFiles.count == 1,
+                          let encoded = try? trimOptions.encodedOption() else { return }
+                    pdfPassword = ""
+                    appState.executePDFOperation(
+                        operation: "autoTrimMargins",
+                        files: selectedFiles,
+                        password: suppliedPassword,
+                        extraOptions: [PDFAutoTrimOptions.optionKey: encoded]
+                    )
+                }
+            )
         case "pageStudio":
             PDFPageStudioView(
                 selectedFiles: selectedFiles,

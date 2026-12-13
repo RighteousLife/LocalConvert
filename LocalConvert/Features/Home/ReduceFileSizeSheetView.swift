@@ -337,8 +337,16 @@ struct ReduceFileSizeSheetView: View {
         }
     }
 
+    private var totalSavedHistoryBytes: Int64 {
+        CumulativeSavingsCalculator.totalBytesSaved(in: appState.historyManager.items)
+    }
+
     private var headerButtonsGroup: some View {
         HStack(spacing: AppTheme.Spacing.xs) {
+            if totalSavedHistoryBytes > 0 {
+                TotalSpaceSavedPill(savedBytes: totalSavedHistoryBytes)
+            }
+
             if candidates.isEmpty && !appState.droppedFiles.isEmpty {
                 Button("Use Queue") {
                     addFileURLs(appState.droppedFiles.map(\.url), replaceExisting: true)
@@ -816,7 +824,10 @@ struct ReduceFileSizeSheetView: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
 
-                        if let savings {
+                        if res.finalBytes > 0 && res.finalBytes < res.originalBytes {
+                            FileSizeSavingsBadge(inputBytes: res.originalBytes, outputBytes: res.finalBytes)
+                                .accessibilityIdentifier("reduceSize.savingsBadge")
+                        } else if let savings {
                             SizeSavingsBadge(summary: savings)
                         }
 
@@ -824,6 +835,7 @@ struct ReduceFileSizeSheetView: View {
 
                         outputRowActions(url: res.outputURL)
                     }
+                    .draggableOutputFile(res.outputURL)
                 }
 
                 if let zipOutputURL {
@@ -835,7 +847,10 @@ struct ReduceFileSizeSheetView: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
 
-                        if let savings {
+                        if let zipBytes, zipBytes > 0, zipBytes < totalCandidateBytes {
+                            FileSizeSavingsBadge(inputBytes: totalCandidateBytes, outputBytes: zipBytes)
+                                .accessibilityIdentifier("reduceSize.zipSavingsBadge")
+                        } else if let savings {
                             SizeSavingsBadge(summary: savings)
                         }
 
@@ -843,6 +858,7 @@ struct ReduceFileSizeSheetView: View {
 
                         outputRowActions(url: zipOutputURL)
                     }
+                    .draggableOutputFile(zipOutputURL)
                 }
             }
         }

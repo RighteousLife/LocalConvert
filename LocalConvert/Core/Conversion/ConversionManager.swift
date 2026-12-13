@@ -868,6 +868,13 @@ final class ConversionManager: ObservableObject {
                 return
             }
             
+            // Preserve original file timestamps and Finder tags before any post-success trash action
+            if settings.preserveFileTimestampsAndTags, let sourceURL = job.inputURLs.first {
+                for outputURL in result.allOutputURLs {
+                    FileMetadataPreservationHelper.copyTimestampsAndFinderTags(from: sourceURL, to: outputURL)
+                }
+            }
+
             // Save last used directory (preserve root when writing into mirrored subdirectories)
             OutputManager.lastUsedDirectory = job.outputRootDirectory ?? result.outputURL.deletingLastPathComponent()
             

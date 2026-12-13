@@ -5455,6 +5455,22 @@
         }
       }
     },
+    "After Conversion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After Conversion"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dönüştürme Sonrası"
+          }
+        }
+      }
+    },
     "After Conversion Action": {
       "localizations": {
         "en": {
@@ -6274,6 +6290,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sessizliği Analiz Et"
+          }
+        }
+      }
+    },
+    "Analyzing PDF margins…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzing PDF margins…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF kenar boşlukları analiz ediliyor…"
           }
         }
       }
@@ -8653,6 +8685,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otomatik Altyazı (.srt)"
+          }
+        }
+      }
+    },
+    "Auto-Trim Crop Mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Trim Crop Mode"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik Kırpma Modu"
+          }
+        }
+      }
+    },
+    "Auto-Trim Margins": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Trim Margins"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kenar Boşluklarını Otomatik Kırp"
+          }
+        }
+      }
+    },
+    "Auto-Trim White Margins": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Trim White Margins"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beyaz Kenar Boşluklarını Otomatik Kırp"
           }
         }
       }
@@ -14533,6 +14613,22 @@
         }
       }
     },
+    "Compatible streams will be remuxed losslessly without re-encoding.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compatible streams will be remuxed losslessly without re-encoding."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyumlu akışlar yeniden kodlama olmadan kayıpsız olarak yeniden paketlenecek."
+          }
+        }
+      }
+    },
     "Complete": {
       "localizations": {
         "en": {
@@ -17227,6 +17323,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Metni Kopyala"
+          }
+        }
+      }
+    },
+    "Copy creation date, modification date, and Finder tags to converted files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy creation date, modification date, and Finder tags to converted files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oluşturma tarihi, değiştirme tarihi ve Finder etiketlerini dönüştürülen dosyalara kopyala"
           }
         }
       }
@@ -20996,6 +21108,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sıra denetimleri çıktı sırasını belirler."
+          }
+        }
+      }
+    },
+    "Drag out or click to reveal %@ in Finder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag out or click to reveal %@ in Finder"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dosyasını dışarı sürükleyin veya Finder'da göstermek için tıklayın"
           }
         }
       }
@@ -31200,6 +31328,22 @@
         }
       }
     },
+    "Instant Lossless Remux": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instant Lossless Remux"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anında Kayıpsız Remux"
+          }
+        }
+      }
+    },
     "Intensity": {
       "extractionState": "manual",
       "localizations": {
@@ -32486,6 +32630,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son kullanılan klasör"
+          }
+        }
+      }
+    },
+    "Last used: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last used: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son kullanılan: %@"
           }
         }
       }
@@ -33985,6 +34145,22 @@
         }
       }
     },
+    "Losslessly updates each page's vector cropBox with zero rasterization. Text, links, and searchable OCR layers stay 100% sharp; blank pages remain untouched.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Losslessly updates each page's vector cropBox with zero rasterization. Text, links, and searchable OCR layers stay 100% sharp; blank pages remain untouched."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her sayfanın vektör kırpma kutusunu (cropBox) rasterleştirme olmadan kayıpsız günceller. Metin, bağlantılar ve aranabilir OCR katmanları %100 keskin kalır; boş sayfalara dokunulmaz."
+          }
+        }
+      }
+    },
     "Loudness -16 LUFS": {
       "localizations": {
         "en": {
@@ -34365,6 +34541,22 @@
         }
       }
     },
+    "Margin Padding": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margin Padding"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kenar Payı"
+          }
+        }
+      }
+    },
     "Margin padding": {
       "extractionState": "manual",
       "localizations": {
@@ -34378,6 +34570,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kenar boşluğu payı"
+          }
+        }
+      }
+    },
+    "Margin padding in points": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margin padding in points"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punta cinsinden kenar payı"
           }
         }
       }
@@ -36539,6 +36747,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosyayı birleştirme sırasında yukarı taşı"
+          }
+        }
+      }
+    },
+    "Move original to Trash after success": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move original to Trash after success"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başarılı olunca orijinali Çöp Sepetine taşı"
           }
         }
       }
@@ -38842,6 +39066,38 @@
         }
       }
     },
+    "No trimmable white margins found across %lld pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No trimmable white margins found across %lld pages"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sayfada kırpılabilir beyaz kenar boşluğu bulunamadı"
+          }
+        }
+      }
+    },
+    "No trimmable white margins found on 1 page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No trimmable white margins found on 1 page"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 sayfada kırpılabilir beyaz kenar boşluğu bulunamadı"
+          }
+        }
+      }
+    },
     "No valid subtitle cues found in %@.": {
       "localizations": {
         "en": {
@@ -39941,6 +40197,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yalnızca yerel dosyalar bırakılabilir."
+          }
+        }
+      }
+    },
+    "Only moves the source file to macOS Trash after a verified non-empty output is written": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only moves the source file to macOS Trash after a verified non-empty output is written"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynak dosyayı yalnızca doğrulanmış ve boş olmayan çıktı yazıldıktan sonra macOS Çöp Sepetine taşır"
           }
         }
       }
@@ -41647,6 +41919,22 @@
         }
       }
     },
+    "Original files will be moved to Trash after verified success": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original files will be moved to Trash after verified success"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmış başarıdan sonra orijinal dosyalar Çöp Sepetine taşınacak"
+          }
+        }
+      }
+    },
     "Original source files are never overwritten or modified. DRM-protected and unknown containers remain read-only.": {
       "extractionState": "manual",
       "localizations": {
@@ -42075,6 +42363,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çıktı hedefi seçimi"
+          }
+        }
+      }
+    },
+    "Output destination: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output destination: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıktı hedefi: %@"
           }
         }
       }
@@ -43183,6 +43487,22 @@
         }
       }
     },
+    "Page Layout Mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page Layout Mode"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sayfa Düzeni Modu"
+          }
+        }
+      }
+    },
     "Page Numbers": {
       "localizations": {
         "en": {
@@ -43951,6 +44271,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kenar Başına Çerçeve Genişliği"
+          }
+        }
+      }
+    },
+    "Per-Page Tight": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per-Page Tight"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sayfa Başına Sıkı"
           }
         }
       }
@@ -45753,6 +46089,22 @@
         }
       }
     },
+    "Preserve original file timestamps & Finder tags": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preserve original file timestamps & Finder tags"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinal dosya tarih damgalarını ve Finder etiketlerini koru"
+          }
+        }
+      }
+    },
     "Preset": {
       "extractionState": "manual",
       "localizations": {
@@ -47503,6 +47855,22 @@
         }
       }
     },
+    "Re-Analyze Margins": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-Analyze Margins"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kenarları Yeniden Analiz Et"
+          }
+        }
+      }
+    },
     "Re-analyze Output": {
       "extractionState": "manual",
       "localizations": {
@@ -47911,6 +48279,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son Kullanılanlar"
+          }
+        }
+      }
+    },
+    "Recent Outputs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent Outputs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son Çıktılar"
           }
         }
       }
@@ -54859,6 +55243,22 @@
         }
       }
     },
+    "Saved size: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved size: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasarruf edilen boyut: %@"
+          }
+        }
+      }
+    },
     "Saved subtitles to %@": {
       "localizations": {
         "en": {
@@ -56516,6 +56916,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu işlem için tam olarak 1 dosya seçin."
+          }
+        }
+      }
+    },
+    "Select exactly one source PDF to auto-trim white margins.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select exactly one source PDF to auto-trim white margins."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beyaz kenar boşluklarını otomatik kırpmak için tam olarak bir kaynak PDF seçin."
           }
         }
       }
@@ -64289,6 +64705,22 @@
         }
       }
     },
+    "Total Saved: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total Saved: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplam Tasarruf: %@"
+          }
+        }
+      }
+    },
     "Total Size": {
       "localizations": {
         "en": {
@@ -65154,6 +65586,38 @@
         }
       }
     },
+    "Trimmed %lld%% avg. margin across %lld pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trimmed %lld%% avg. margin across %lld pages"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld sayfada ortalama %%%1$lld kenar boşluğu kırpıldı"
+          }
+        }
+      }
+    },
+    "Trimmed %lld%% avg. margin on 1 page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trimmed %lld%% avg. margin on 1 page"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 sayfada ortalama %%%lld kenar boşluğu kırpıldı"
+          }
+        }
+      }
+    },
     "Trimmed output will be saved non-destructively with the `_trimmed` suffix next to or in your configured output folder. The source file is never overwritten.": {
       "extractionState": "manual",
       "localizations": {
@@ -65832,6 +66296,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geri alındı — buradan yeni bir düzenleme dallanırsa arşivlenecek."
+          }
+        }
+      }
+    },
+    "Uniform Across All Pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uniform Across All Pages"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Sayfalarda Tekdüze"
           }
         }
       }
@@ -67204,6 +67684,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video Kırpma (%@)"
+          }
+        }
+      }
+    },
+    "Video and audio streams will be copied losslessly without re-encoding.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video and audio streams will be copied losslessly without re-encoding."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video ve ses akışları yeniden kodlama olmadan kayıpsız kopyalanacak."
           }
         }
       }

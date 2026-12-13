@@ -17,6 +17,7 @@ final class DropShelfPanelController: NSObject, ObservableObject, NSWindowDelega
     @Published private(set) var isVisible: Bool = false
     @Published private(set) var statusMessage: String? = nil
     @Published private(set) var isRunningTask: Bool = false
+    @Published private(set) var recentCompletedOutputs: [URL] = []
 
     var allowLivePanelInTests: Bool = false
 
@@ -296,6 +297,9 @@ final class DropShelfPanelController: NSObject, ObservableObject, NSWindowDelega
                     targetState?.showError(message: firstError.localizedDescription)
                 }
             } else if !outputs.isEmpty {
+                for url in outputs {
+                    controller.recordCompletedOutput(url)
+                }
                 let doneMsg = outputs.count == 1
                     ? String(localized: "Pipeline saved: \(outputs[0].lastPathComponent)")
                     : String(localized: "Pipeline saved \(outputs.count) files")
@@ -376,6 +380,15 @@ final class DropShelfPanelController: NSObject, ObservableObject, NSWindowDelega
         }
     }
 
+    func recordCompletedOutput(_ url: URL) {
+        let std = url.standardizedFileURL
+        recentCompletedOutputs.removeAll { $0.standardizedFileURL == std }
+        recentCompletedOutputs.insert(std, at: 0)
+        if recentCompletedOutputs.count > 5 {
+            recentCompletedOutputs = Array(recentCompletedOutputs.prefix(5))
+        }
+    }
+
     private func setStatus(_ message: String) {
         statusMessage = message
         statusResetTask?.cancel()
@@ -406,6 +419,7 @@ struct DropShelfView: View {
     @ObservedObject var appState: AppState
     @ObservedObject private var presetManager = PresetManager.shared
     @ObservedObject private var pipelineManager = PipelineManager.shared
+    @ObservedObject private var historyManager = HistoryManager.shared
 
     private var pinnedPresets: [SavedPreset] {
         presetManager.presets.filter(\.isPinnedForQuickActions)
@@ -413,6 +427,23 @@ struct DropShelfView: View {
 
     private var pinnedPipelines: [AutomationPipeline] {
         pipelineManager.pipelines.filter(\.isPinnedForQuickActions)
+    }
+
+    private var draggableRecentOutputs: [URL] {
+        var seen = Set<String>()
+        var urls: [URL] = []
+        let candidates = controller.recentCompletedOutputs
+            + historyManager.items.compactMap { $0.status == .completed ? $0.outputURL : nil }
+        for url in candidates {
+            let std = url.standardizedFileURL
+            guard seen.insert(std.path).inserted,
+                  FileManager.default.fileExists(atPath: std.path) else {
+                continue
+            }
+            urls.append(std)
+            if urls.count >= 3 { break }
+        }
+        return urls
     }
 
     var body: some View {
@@ -477,6 +508,44 @@ struct DropShelfView: View {
                                     controller.handlePipelineDrop(urls: urls, pipeline: pipeline, appState: appState)
                                 }
                             )
+                        }
+                    }
+
+                    if !draggableRecentOutputs.isEmpty {
+                        AppSidebarSectionHeader(title: "Recent Outputs")
+                            .padding(.top, AppTheme.Spacing.xs)
+
+                        ForEach(draggableRecentOutputs, id: \.path) { outputURL in
+                            Button {
+                                NSWorkspace.shared.activateFileViewerSelecting([outputURL])
+                            } label: {
+                                HStack(spacing: AppTheme.Spacing.xs + 2) {
+                                    Image(systemName: "doc.fill")
+                                        .font(AppTheme.Typography.caption)
+                                        .foregroundStyle(AppTheme.Colors.success)
+                                    Text(outputURL.lastPathComponent)
+                                        .font(AppTheme.Typography.caption)
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "arrow.up.right.square")
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(.secondary)
+                                }
+                                .padding(.horizontal, AppTheme.Spacing.sm)
+                                .padding(.vertical, AppTheme.Spacing.xs + 2)
+                                .background(AppTheme.Colors.cardBackground.opacity(0.75))
+                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                                        .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .draggableOutputFile(outputURL)
+                            .help(String(localized: "Drag out or click to reveal \(outputURL.lastPathComponent) in Finder"))
+                            .accessibilityIdentifier("dropShelf.recentOutput.\(outputURL.lastPathComponent)")
                         }
                     }
 

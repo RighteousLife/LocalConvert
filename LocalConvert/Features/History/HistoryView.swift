@@ -31,6 +31,10 @@ struct HistoryView: View {
             : String(localized: "\(filteredItems.count) of \(historyManager.items.count) records")
     }
 
+    private var totalBytesSaved: Int64 {
+        CumulativeSavingsCalculator.totalBytesSaved(in: historyManager.items)
+    }
+
     private var hasActiveFilters: Bool {
         categoryFilter != .all
             || sourceFilter != .all
@@ -56,6 +60,10 @@ struct HistoryView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
+
+                    if totalBytesSaved > 0 {
+                        TotalSpaceSavedPill(savedBytes: totalBytesSaved)
+                    }
 
                     Text("·")
                         .foregroundStyle(.tertiary)
@@ -147,6 +155,7 @@ struct HistoryView: View {
                                     RoundedRectangle(cornerRadius: AppTheme.Radius.cardCornerRadius)
                                         .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
                                 )
+                                .draggableOutputFile(item.status == .completed ? item.outputURL : nil)
                         }
                     }
                     .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth)
@@ -436,8 +445,7 @@ struct HistoryRowView: View {
                         if let sizeSavings {
                             Text("•")
                                 .foregroundStyle(.tertiary)
-                            SizeSavingsBadge(summary: sizeSavings)
-                                .accessibilityIdentifier("history.sizeSavingsBadge")
+                            historySavingsBadge(summary: sizeSavings)
                         }
                     }
 
@@ -450,8 +458,7 @@ struct HistoryRowView: View {
                             if let sizeSavings {
                                 Text("•")
                                     .foregroundStyle(.tertiary)
-                                SizeSavingsBadge(summary: sizeSavings)
-                                    .accessibilityIdentifier("history.sizeSavingsBadge")
+                                historySavingsBadge(summary: sizeSavings)
                             }
                         }
                     }
@@ -464,8 +471,7 @@ struct HistoryRowView: View {
                             historyPresetAndDateMetadata
                         }
                         if let sizeSavings {
-                            SizeSavingsBadge(summary: sizeSavings)
-                                .accessibilityIdentifier("history.sizeSavingsBadge")
+                            historySavingsBadge(summary: sizeSavings)
                         }
                     }
                 }
@@ -628,6 +634,17 @@ struct HistoryRowView: View {
                     appState.selectedTab = .convert
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func historySavingsBadge(summary: SizeSavingsSummary) -> some View {
+        if summary.direction.isSavings {
+            FileSizeSavingsBadge(inputBytes: summary.inputBytes, outputBytes: summary.outputBytes)
+                .accessibilityIdentifier("history.sizeSavingsBadge")
+        } else {
+            SizeSavingsBadge(summary: summary)
+                .accessibilityIdentifier("history.sizeSavingsBadge")
         }
     }
 
