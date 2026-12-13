@@ -18,7 +18,7 @@ struct ImageToolboxView: View {
     }
 
     @EnvironmentObject private var appState: AppState
-    @Environment(\.isWindowInLiveResize) private var isWindowInLiveResize
+    @Environment(\.isWindowTransitioning) private var isWindowTransitioning
     @AppStorage("settings.hiddenSidebarSubCategoriesJSON", store: AppStoragePaths.userDefaults)
     private var hiddenSubCategoriesJSON: String = "{}"
 
@@ -189,8 +189,8 @@ struct ImageToolboxView: View {
         .onChange(of: previewPresetID) { _, _ in
             scheduleLivePreview(immediate: true)
         }
-        .onChange(of: isWindowInLiveResize) { _, isResizing in
-            if !isResizing && pendingLivePreviewAfterResize {
+        .onChange(of: isWindowTransitioning) { _, isTransitioning in
+            if !isTransitioning && pendingLivePreviewAfterResize {
                 pendingLivePreviewAfterResize = false
                 scheduleLivePreview(immediate: true)
             }
@@ -942,7 +942,7 @@ struct ImageToolboxView: View {
 
     private func scheduleLivePreview(immediate: Bool) {
         guard showLivePreview, sectionSupportsLivePreview(selectedSection), let url = primaryURL else { return }
-        if isWindowInLiveResize {
+        if isWindowTransitioning {
             pendingLivePreviewAfterResize = true
             return
         }

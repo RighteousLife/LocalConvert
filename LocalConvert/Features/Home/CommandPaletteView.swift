@@ -1468,6 +1468,7 @@ struct CommandPaletteView: View {
             RoundedRectangle(cornerRadius: AppTheme.Radius.xl)
                 .strokeBorder(Color.primary.opacity(0.14), lineWidth: 1)
         )
+        .compositingGroup()
         .shadow(color: .black.opacity(0.28), radius: 28, y: 12)
     }
 

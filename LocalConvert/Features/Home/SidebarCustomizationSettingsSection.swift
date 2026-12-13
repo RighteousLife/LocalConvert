@@ -9,8 +9,10 @@ struct SidebarCustomizationSettingsSection: View {
     var onReset: () -> Void
     var onShowWelcomeGuide: () -> Void
 
+    @Environment(\.isWindowTransitioning) private var isWindowTransitioning
     @State private var expandedTabs: Set<AppNavigationTab>
     @State private var usesSingleRowProfiles: Bool = true
+    @State private var pendingSingleRowProfiles: Bool? = nil
 
     init(
         configuration: Binding<SidebarConfiguration>,
@@ -101,8 +103,20 @@ struct SidebarCustomizationSettingsSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: Bool.self) { $0.size.width >= 560 } action: { isWide in
+            if isWindowTransitioning {
+                pendingSingleRowProfiles = isWide
+                return
+            }
             if usesSingleRowProfiles != isWide {
                 usesSingleRowProfiles = isWide
+            }
+        }
+        .onChange(of: isWindowTransitioning) { _, transitioning in
+            if !transitioning, let pending = pendingSingleRowProfiles {
+                pendingSingleRowProfiles = nil
+                if usesSingleRowProfiles != pending {
+                    usesSingleRowProfiles = pending
+                }
             }
         }
     }
@@ -345,7 +359,9 @@ private struct SubCategoryTrayView: View {
     let subCategories: [StudioSubCategoryDescriptor]
     @Binding var configuration: SidebarConfiguration
 
+    @Environment(\.isWindowTransitioning) private var isWindowTransitioning
     @State private var usesTwoColumns: Bool = false
+    @State private var pendingTwoColumns: Bool? = nil
 
     var body: some View {
         let snapshot = configuration
@@ -417,8 +433,20 @@ private struct SubCategoryTrayView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: Bool.self) { $0.size.width >= 640 } action: { isWide in
+            if isWindowTransitioning {
+                pendingTwoColumns = isWide
+                return
+            }
             if usesTwoColumns != isWide {
                 usesTwoColumns = isWide
+            }
+        }
+        .onChange(of: isWindowTransitioning) { _, transitioning in
+            if !transitioning, let pending = pendingTwoColumns {
+                pendingTwoColumns = nil
+                if usesTwoColumns != pending {
+                    usesTwoColumns = pending
+                }
             }
         }
         .padding(AppTheme.Spacing.md)

@@ -222,6 +222,7 @@ struct ContentView: View {
                 .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
         )
         .clipShape(Capsule())
+        .compositingGroup()
         .shadow(color: Color.black.opacity(0.14), radius: 8, y: 3)
         .frame(maxWidth: 520)
         .padding(.horizontal, AppTheme.Spacing.lg)

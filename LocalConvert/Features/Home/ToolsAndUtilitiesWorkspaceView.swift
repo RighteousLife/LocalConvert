@@ -52,9 +52,6 @@ struct ToolsAndUtilitiesWorkspaceView: View {
         shortcutsController: KeyboardShortcutsSheetController = .shared
     ) {
         self.initialToolOverride = initialTool
-        if let initialTool {
-            AppState.shared?.selectedUtilityTool = initialTool
-        }
         self.folderAnalyzerController = folderAnalyzerController
         self.duplicateFinderController = duplicateFinderController
         self.textAndArchiveController = textAndArchiveController

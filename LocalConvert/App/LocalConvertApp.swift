@@ -134,6 +134,8 @@ final class EscapeCancelMonitor: ObservableObject {
         let observedNames: [Notification.Name] = [
             NSWindow.didBecomeKeyNotification,
             NSWindow.didResignKeyNotification,
+            NSWindow.didEnterFullScreenNotification,
+            NSWindow.didExitFullScreenNotification,
             NSWindow.willBeginSheetNotification,
             NSWindow.didEndSheetNotification,
             NSPopover.willShowNotification,
@@ -152,6 +154,11 @@ final class EscapeCancelMonitor: ObservableObject {
                     } else if noteName == NSPopover.didCloseNotification, let popoverID {
                         self.activePopoverIDs.remove(popoverID)
                     } else if noteName == NSWindow.didBecomeKeyNotification || noteName == NSWindow.didResignKeyNotification {
+                        if WindowTransitionStateRegistry.hasAnyActiveFullScreenTransition {
+                            return
+                        }
+                        self.attachFirstResponderObserver()
+                    } else if noteName == NSWindow.didEnterFullScreenNotification || noteName == NSWindow.didExitFullScreenNotification {
                         self.attachFirstResponderObserver()
                     }
                     self.refreshNow()
@@ -165,6 +172,9 @@ final class EscapeCancelMonitor: ObservableObject {
     }
 
     func refreshNow() {
+        if WindowTransitionStateRegistry.hasAnyActiveFullScreenTransition {
+            return
+        }
         let blocked = !activePopoverIDs.isEmpty || Self.isEscapeInterceptedByTextOrModal(
             keyWindow: windowProvider(),
             modalWindow: modalWindowProvider(),

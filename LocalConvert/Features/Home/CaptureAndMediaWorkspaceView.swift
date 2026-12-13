@@ -16,11 +16,13 @@ struct CaptureAndMediaWorkspaceView: View {
     }
 
     @EnvironmentObject var appState: AppState
+    @Environment(\.isWindowTransitioning) private var isWindowTransitioning
     @ObservedObject private var voiceRecorder = QuickVoiceRecorderService.shared
     @State private var isDropTargeted = false
     @State private var showScreenshotFramingSheet = false
     @State private var clipboardSeedImage: CGImage? = nil
     @State private var gridTier: CaptureGridTier = .primaryPlusTwoByTwo
+    @State private var pendingGridTier: CaptureGridTier? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -34,8 +36,24 @@ struct CaptureAndMediaWorkspaceView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onGeometryChange(for: CaptureGridTier.self) { CaptureGridTier.forWidth($0.size.width) } action: { tier in
+                if isWindowTransitioning {
+                    pendingGridTier = tier
+                    return
+                }
                 if gridTier != tier {
                     gridTier = tier
+                }
+            }
+            .onChange(of: isWindowTransitioning) { _, transitioning in
+                if !transitioning, let pending = pendingGridTier {
+                    pendingGridTier = nil
+                    if gridTier != pending {
+                        var transaction = Transaction()
+                        transaction.animation = nil
+                        withTransaction(transaction) {
+                            gridTier = pending
+                        }
+                    }
                 }
             }
         }

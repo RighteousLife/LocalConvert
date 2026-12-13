@@ -334,7 +334,9 @@ private struct SettingsPinnedHeaderBar: View {
     @Binding var isCompactSearchExpanded: Bool
     let locale: Locale
 
+    @Environment(\.isWindowTransitioning) private var isWindowTransitioning
     @State private var showsInlineSearchField: Bool = false
+    @State private var pendingInlineSearchField: Bool? = nil
 
     var body: some View {
         AppWorkspaceHeader(
@@ -388,19 +390,44 @@ private struct SettingsPinnedHeaderBar: View {
                 }
             }
         }
+        .transaction { transaction in
+            if isWindowTransitioning {
+                transaction.animation = nil
+            }
+        }
         .background {
             Color.clear
                 .onGeometryChange(for: Bool.self) { $0.size.width >= 720 } action: { isWide in
-                    if showsInlineSearchField != isWide {
-                        showsInlineSearchField = isWide
-                        if isWide {
-                            isCompactSearchExpanded = false
-                        }
+                    if isWindowTransitioning {
+                        pendingInlineSearchField = isWide
+                        return
                     }
+                    applyInlineSearchField(isWide)
                 }
             #if DEBUG
             SettingsHeaderBoundsProbe()
             #endif
+        }
+        .onChange(of: isWindowTransitioning) { _, transitioning in
+            if !transitioning, let pending = pendingInlineSearchField {
+                pendingInlineSearchField = nil
+                applyInlineSearchField(pending)
+            }
+        }
+    }
+
+    private func applyInlineSearchField(_ isWide: Bool) {
+        guard showsInlineSearchField != isWide else { return }
+        #if DEBUG
+        UIResizeInstrumentation.settingsHeaderBreakpointFlipCount += 1
+        #endif
+        var transaction = Transaction()
+        transaction.animation = nil
+        withTransaction(transaction) {
+            showsInlineSearchField = isWide
+            if isWide {
+                isCompactSearchExpanded = false
+            }
         }
     }
 }
@@ -515,6 +542,7 @@ private struct SettingsSearchOverlayView: View {
             RoundedRectangle(cornerRadius: AppTheme.Radius.md)
                 .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
         }
+        .compositingGroup()
         .shadow(color: Color.black.opacity(0.16), radius: 12, x: 0, y: 6)
         .accessibilityIdentifier("settings.searchResults")
         .frame(

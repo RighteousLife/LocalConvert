@@ -515,7 +515,9 @@ enum UIResizeInstrumentation {
     static var popUpEnabledSyncCount: Int = 0
     static var windowChromeMutationCount: Int = 0
     static var windowChromeUpdateCallCount: Int = 0
+    static var windowChromeDeferredDuringTransitionCount: Int = 0
     static var activeLiveResizeObserverCount: Int = 0
+    static var settingsHeaderBreakpointFlipCount: Int = 0
     static var lastSettingsHeaderBounds: CGRect = .zero
 
     static func reset() {
@@ -525,6 +527,8 @@ enum UIResizeInstrumentation {
         popUpEnabledSyncCount = 0
         windowChromeMutationCount = 0
         windowChromeUpdateCallCount = 0
+        windowChromeDeferredDuringTransitionCount = 0
+        settingsHeaderBreakpointFlipCount = 0
     }
 }
 
@@ -1756,6 +1760,35 @@ final class SystemAppearanceMonitor: ObservableObject {
     }
 }
 
+// MARK: - Window Transition State Registry (Non-Retaining)
+
+@MainActor
+enum WindowTransitionStateRegistry {
+    private static var fullScreenTransitionWindowIDs: Set<ObjectIdentifier> = []
+
+    static func markFullScreenTransition(_ active: Bool, for window: NSWindow) {
+        let id = ObjectIdentifier(window)
+        if active {
+            fullScreenTransitionWindowIDs.insert(id)
+        } else {
+            fullScreenTransitionWindowIDs.remove(id)
+        }
+    }
+
+    static func clearFullScreenTransition(for windowID: ObjectIdentifier) {
+        fullScreenTransitionWindowIDs.remove(windowID)
+    }
+
+    static func isInFullScreenTransition(_ window: NSWindow?) -> Bool {
+        guard let window else { return false }
+        return fullScreenTransitionWindowIDs.contains(ObjectIdentifier(window))
+    }
+
+    static var hasAnyActiveFullScreenTransition: Bool {
+        !fullScreenTransitionWindowIDs.isEmpty
+    }
+}
+
 // MARK: - Opaque Window & Surface Helpers
 
 struct OpaqueWindowChromeHost: NSViewRepresentable {
@@ -1769,6 +1802,13 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
         #if DEBUG
         UIResizeInstrumentation.windowChromeUpdateCallCount += 1
         #endif
+        if nsView.isInFullScreenTransition {
+            if nsView.preferredColorScheme != preferredColorScheme {
+                nsView.preferredColorScheme = preferredColorScheme
+                nsView.markPendingReconcileAfterFullScreen()
+            }
+            return
+        }
         if nsView.preferredColorScheme == preferredColorScheme,
            nsView.hasAppliedInitialChrome,
            let win = nsView.window,
@@ -1791,7 +1831,11 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
         private(set) var hasAppliedInitialChrome: Bool = false
         private(set) var applyCount: Int = 0
         private(set) var vibrancyNeutralizationCount: Int = 0
+        private(set) var isInFullScreenTransition: Bool = false
+        private var needsReconcileAfterFullScreen: Bool = false
         private var isApplyingChrome: Bool = false
+        private var observedFullScreenWindowID: ObjectIdentifier?
+        nonisolated(unsafe) private var fullScreenObservers: [NSObjectProtocol] = []
 
         init(preferredColorScheme: ColorScheme?) {
             self.preferredColorScheme = preferredColorScheme
@@ -1803,15 +1847,109 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
             nil
         }
 
+        deinit {
+            let tokens = fullScreenObservers
+            for token in tokens {
+                NotificationCenter.default.removeObserver(token)
+            }
+        }
+
+        func markPendingReconcileAfterFullScreen() {
+            needsReconcileAfterFullScreen = true
+            #if DEBUG
+            UIResizeInstrumentation.windowChromeDeferredDuringTransitionCount += 1
+            #endif
+        }
+
+        private func attachFullScreenObservers(to window: NSWindow) {
+            detachFullScreenObservers()
+            let winID = ObjectIdentifier(window)
+            observedFullScreenWindowID = winID
+            let center = NotificationCenter.default
+
+            let enterStart = center.addObserver(
+                forName: NSWindow.willEnterFullScreenNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.beginFullScreenTransition(window: window)
+                }
+            }
+            let enterEnd = center.addObserver(
+                forName: NSWindow.didEnterFullScreenNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.endFullScreenTransition(window: window)
+                }
+            }
+            let exitStart = center.addObserver(
+                forName: NSWindow.willExitFullScreenNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.beginFullScreenTransition(window: window)
+                }
+            }
+            let exitEnd = center.addObserver(
+                forName: NSWindow.didExitFullScreenNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.endFullScreenTransition(window: window)
+                }
+            }
+            fullScreenObservers = [enterStart, enterEnd, exitStart, exitEnd]
+        }
+
+        private func detachFullScreenObservers() {
+            for token in fullScreenObservers {
+                NotificationCenter.default.removeObserver(token)
+            }
+            fullScreenObservers.removeAll()
+            if let oldID = observedFullScreenWindowID {
+                WindowTransitionStateRegistry.clearFullScreenTransition(for: oldID)
+                observedFullScreenWindowID = nil
+            }
+            isInFullScreenTransition = false
+        }
+
+        private func beginFullScreenTransition(window: NSWindow) {
+            isInFullScreenTransition = true
+            WindowTransitionStateRegistry.markFullScreenTransition(true, for: window)
+        }
+
+        private func endFullScreenTransition(window: NSWindow) {
+            isInFullScreenTransition = false
+            WindowTransitionStateRegistry.markFullScreenTransition(false, for: window)
+            if needsReconcileAfterFullScreen {
+                needsReconcileAfterFullScreen = false
+                applyOpaqueWindowChrome(force: false)
+            }
+        }
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             guard let win = window else {
+                detachFullScreenObservers()
                 appliedWindowID = nil
                 hasAppliedInitialChrome = false
                 lastEffectiveAppearanceName = nil
                 return
             }
-            applyOpaqueWindowChrome(force: appliedWindowID != ObjectIdentifier(win))
+            let isSameWindow = (appliedWindowID == ObjectIdentifier(win))
+            if observedFullScreenWindowID != ObjectIdentifier(win) {
+                attachFullScreenObservers(to: win)
+            }
+            if isInFullScreenTransition || WindowTransitionStateRegistry.isInFullScreenTransition(win) {
+                markPendingReconcileAfterFullScreen()
+                return
+            }
+            applyOpaqueWindowChrome(force: !isSameWindow)
             Task { @MainActor in
                 AppLifecycleManager.shared.registerWindow(win)
             }
@@ -1819,6 +1957,10 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
 
         override func viewDidChangeEffectiveAppearance() {
             super.viewDidChangeEffectiveAppearance()
+            if isInFullScreenTransition || WindowTransitionStateRegistry.isInFullScreenTransition(window) {
+                markPendingReconcileAfterFullScreen()
+                return
+            }
             if preferredColorScheme == nil {
                 applyOpaqueWindowChrome()
             }
@@ -1847,6 +1989,11 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
                 return
             }
 
+            if isInFullScreenTransition || WindowTransitionStateRegistry.isInFullScreenTransition(window) {
+                markPendingReconcileAfterFullScreen()
+                return
+            }
+
             let windowID = ObjectIdentifier(window)
             let effectiveName = resolvedEffectiveAppearanceName(for: window)
             let windowChanged = (appliedWindowID != windowID)
@@ -1856,20 +2003,6 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
             guard force || windowChanged || schemeChanged || effectiveChanged else {
                 return
             }
-
-            isApplyingChrome = true
-            defer { isApplyingChrome = false }
-
-            // Commit cache state before mutating window.appearance so synchronous
-            // viewDidChangeEffectiveAppearance() callbacks cannot re-enter with stale state.
-            appliedWindowID = windowID
-            lastAppliedScheme = preferredColorScheme
-            lastEffectiveAppearanceName = effectiveName
-            hasAppliedInitialChrome = true
-            applyCount += 1
-            #if DEBUG
-            UIResizeInstrumentation.windowChromeMutationCount += 1
-            #endif
 
             let targetAppearance: NSAppearance?
             switch preferredColorScheme {
@@ -1883,26 +2016,59 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
                 targetAppearance = nil
             }
 
+            let needsWindowAppearanceUpdate = (window.appearance?.name != targetAppearance?.name)
+            let needsContentAppearanceUpdate = (window.contentView?.appearance?.name != targetAppearance?.name)
+            let needsBackgroundUpdate = (window.backgroundColor != .windowBackgroundColor)
+
+            // Commit cache state before mutating window.appearance so synchronous
+            // viewDidChangeEffectiveAppearance() callbacks cannot re-enter with stale state.
+            appliedWindowID = windowID
+            lastAppliedScheme = preferredColorScheme
+            lastEffectiveAppearanceName = effectiveName
+            hasAppliedInitialChrome = true
+
+            guard force || needsWindowAppearanceUpdate || needsContentAppearanceUpdate || needsBackgroundUpdate else {
+                return
+            }
+
+            isApplyingChrome = true
+            defer { isApplyingChrome = false }
+
+            applyCount += 1
+            #if DEBUG
+            UIResizeInstrumentation.windowChromeMutationCount += 1
+            #endif
+
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            if window.appearance?.name != targetAppearance?.name {
+            if needsWindowAppearanceUpdate {
                 window.appearance = targetAppearance
             }
-            if window.contentView?.appearance?.name != targetAppearance?.name {
+            if needsContentAppearanceUpdate {
                 window.contentView?.appearance = targetAppearance
             }
-            if window.backgroundColor != .windowBackgroundColor {
+            if needsBackgroundUpdate {
                 window.backgroundColor = .windowBackgroundColor
             }
-            window.contentView?.needsDisplay = true
+            if needsWindowAppearanceUpdate || needsContentAppearanceUpdate || needsBackgroundUpdate {
+                window.contentView?.needsDisplay = true
+            }
             CATransaction.commit()
         }
     }
 }
 
-// MARK: - Window Live Resize Observer
+// MARK: - Window Live Resize, Full-Screen & Zoom/Fill Transition Observer
 
 private struct IsWindowInLiveResizeKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
+private struct IsWindowInFullScreenTransitionKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
+private struct IsWindowTransitioningKey: EnvironmentKey {
     static let defaultValue: Bool = false
 }
 
@@ -1911,17 +2077,51 @@ extension EnvironmentValues {
         get { self[IsWindowInLiveResizeKey.self] }
         set { self[IsWindowInLiveResizeKey.self] = newValue }
     }
+
+    var isWindowInFullScreenTransition: Bool {
+        get { self[IsWindowInFullScreenTransitionKey.self] }
+        set { self[IsWindowInFullScreenTransitionKey.self] = newValue }
+    }
+
+    var isWindowTransitioning: Bool {
+        get { self[IsWindowTransitioningKey.self] }
+        set { self[IsWindowTransitioningKey.self] = newValue }
+    }
 }
 
 struct WindowLiveResizeObserver: NSViewRepresentable {
     @Binding var isInLiveResize: Bool
+    @Binding var isInFullScreenTransition: Bool
+    @Binding var isTransitioning: Bool
+
+    init(
+        isInLiveResize: Binding<Bool>,
+        isInFullScreenTransition: Binding<Bool> = .constant(false),
+        isTransitioning: Binding<Bool> = .constant(false)
+    ) {
+        self._isInLiveResize = isInLiveResize
+        self._isInFullScreenTransition = isInFullScreenTransition
+        self._isTransitioning = isTransitioning
+    }
 
     func makeNSView(context: Context) -> LiveResizeSentinelView {
-        LiveResizeSentinelView { active in
-            if isInLiveResize != active {
-                isInLiveResize = active
+        LiveResizeSentinelView(
+            onLiveResizeChanged: { active in
+                if isInLiveResize != active {
+                    isInLiveResize = active
+                }
+            },
+            onFullScreenTransitionChanged: { active in
+                if isInFullScreenTransition != active {
+                    isInFullScreenTransition = active
+                }
+            },
+            onTransitioningChanged: { active in
+                if isTransitioning != active {
+                    isTransitioning = active
+                }
             }
-        }
+        )
     }
 
     func updateNSView(_ nsView: LiveResizeSentinelView, context: Context) {
@@ -1930,16 +2130,46 @@ struct WindowLiveResizeObserver: NSViewRepresentable {
                 isInLiveResize = active
             }
         }
+        nsView.onFullScreenTransitionChanged = { active in
+            if isInFullScreenTransition != active {
+                isInFullScreenTransition = active
+            }
+        }
+        nsView.onTransitioningChanged = { active in
+            if isTransitioning != active {
+                isTransitioning = active
+            }
+        }
     }
 
     final class LiveResizeSentinelView: NSView {
         var onLiveResizeChanged: (Bool) -> Void
-        nonisolated(unsafe) private var startObserver: NSObjectProtocol?
-        nonisolated(unsafe) private var endObserver: NSObjectProtocol?
-        private var observedWindowID: ObjectIdentifier?
+        var onFullScreenTransitionChanged: (Bool) -> Void
+        var onTransitioningChanged: (Bool) -> Void
 
-        init(onLiveResizeChanged: @escaping (Bool) -> Void) {
+        nonisolated(unsafe) private var observerTokens: [NSObjectProtocol] = []
+        private var observedWindowID: ObjectIdentifier?
+        private var isLiveResizing: Bool = false
+        private var isFullScreenTransitioning: Bool = false
+        private var isAnimatedZoomBurstActive: Bool = false
+        private var lastNonLiveResizeTimestamp: CFAbsoluteTime = 0
+        private var animatedBurstSettleWorkItem: DispatchWorkItem?
+        private var lastPublishedLiveResize: Bool? = nil
+        private var lastPublishedFullScreen: Bool? = nil
+        private var lastPublishedTransitioning: Bool? = nil
+
+        /// Burst window for detecting animated Zoom/Fill resize sequences without delaying single static resizes.
+        static let animatedResizeBurstThresholdSeconds: TimeInterval = 0.12
+        static let animatedResizeSettleDelaySeconds: TimeInterval = 0.14
+
+        init(
+            onLiveResizeChanged: @escaping (Bool) -> Void,
+            onFullScreenTransitionChanged: @escaping (Bool) -> Void = { _ in },
+            onTransitioningChanged: @escaping (Bool) -> Void = { _ in }
+        ) {
             self.onLiveResizeChanged = onLiveResizeChanged
+            self.onFullScreenTransitionChanged = onFullScreenTransitionChanged
+            self.onTransitioningChanged = onTransitioningChanged
             super.init(frame: .zero)
         }
 
@@ -1949,14 +2179,10 @@ struct WindowLiveResizeObserver: NSViewRepresentable {
         }
 
         deinit {
-            let start = startObserver
-            let end = endObserver
-            let hadObservers = (start != nil || end != nil)
-            if let start {
-                NotificationCenter.default.removeObserver(start)
-            }
-            if let end {
-                NotificationCenter.default.removeObserver(end)
+            let tokens = observerTokens
+            let hadObservers = !tokens.isEmpty
+            for token in tokens {
+                NotificationCenter.default.removeObserver(token)
             }
             #if DEBUG
             if hadObservers {
@@ -1971,7 +2197,7 @@ struct WindowLiveResizeObserver: NSViewRepresentable {
             super.viewDidMoveToWindow()
             detachObservers()
             guard let win = window else {
-                onLiveResizeChanged(false)
+                resetFlagsAndPublish()
                 return
             }
             attachObservers(to: win)
@@ -1980,41 +2206,170 @@ struct WindowLiveResizeObserver: NSViewRepresentable {
         private func attachObservers(to window: NSWindow) {
             observedWindowID = ObjectIdentifier(window)
             let center = NotificationCenter.default
-            startObserver = center.addObserver(
+
+            let liveStart = center.addObserver(
                 forName: NSWindow.willStartLiveResizeNotification,
                 object: window,
                 queue: .main
             ) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    self?.onLiveResizeChanged(true)
+                    self?.isLiveResizing = true
+                    self?.clearAnimatedBurst()
+                    self?.publishState()
                 }
             }
-            endObserver = center.addObserver(
+
+            let liveEnd = center.addObserver(
                 forName: NSWindow.didEndLiveResizeNotification,
                 object: window,
                 queue: .main
             ) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    self?.onLiveResizeChanged(false)
+                    self?.isLiveResizing = false
+                    self?.publishState()
                 }
             }
+
+            let fsWillEnter = center.addObserver(
+                forName: NSWindow.willEnterFullScreenNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.isFullScreenTransitioning = true
+                    WindowTransitionStateRegistry.markFullScreenTransition(true, for: window)
+                    self?.clearAnimatedBurst()
+                    self?.publishState()
+                }
+            }
+
+            let fsDidEnter = center.addObserver(
+                forName: NSWindow.didEnterFullScreenNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.isFullScreenTransitioning = false
+                    WindowTransitionStateRegistry.markFullScreenTransition(false, for: window)
+                    self?.publishState()
+                }
+            }
+
+            let fsWillExit = center.addObserver(
+                forName: NSWindow.willExitFullScreenNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.isFullScreenTransitioning = true
+                    WindowTransitionStateRegistry.markFullScreenTransition(true, for: window)
+                    self?.clearAnimatedBurst()
+                    self?.publishState()
+                }
+            }
+
+            let fsDidExit = center.addObserver(
+                forName: NSWindow.didExitFullScreenNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.isFullScreenTransitioning = false
+                    WindowTransitionStateRegistry.markFullScreenTransition(false, for: window)
+                    self?.publishState()
+                }
+            }
+
+            let didResize = center.addObserver(
+                forName: NSWindow.didResizeNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.handleWindowDidResize()
+                }
+            }
+
+            observerTokens = [liveStart, liveEnd, fsWillEnter, fsDidEnter, fsWillExit, fsDidExit, didResize]
             #if DEBUG
             UIResizeInstrumentation.activeLiveResizeObserverCount += 1
             #endif
-            onLiveResizeChanged(window.inLiveResize)
+            isLiveResizing = window.inLiveResize
+            isFullScreenTransitioning = WindowTransitionStateRegistry.isInFullScreenTransition(window)
+            publishState()
+        }
+
+        private func handleWindowDidResize() {
+            guard !isLiveResizing, !isFullScreenTransitioning else { return }
+            let now = CFAbsoluteTimeGetCurrent()
+            let delta = now - lastNonLiveResizeTimestamp
+            lastNonLiveResizeTimestamp = now
+
+            // Rapid consecutive non-live resize ticks indicate an animated Zoom / Fill frame transition.
+            if delta <= Self.animatedResizeBurstThresholdSeconds {
+                isAnimatedZoomBurstActive = true
+                scheduleAnimatedBurstSettle()
+                publishState()
+            } else if isAnimatedZoomBurstActive {
+                scheduleAnimatedBurstSettle()
+            }
+        }
+
+        private func scheduleAnimatedBurstSettle() {
+            animatedBurstSettleWorkItem?.cancel()
+            let work = DispatchWorkItem { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.animatedBurstSettleWorkItem = nil
+                    self.isAnimatedZoomBurstActive = false
+                    self.publishState()
+                }
+            }
+            animatedBurstSettleWorkItem = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.animatedResizeSettleDelaySeconds, execute: work)
+        }
+
+        private func clearAnimatedBurst() {
+            animatedBurstSettleWorkItem?.cancel()
+            animatedBurstSettleWorkItem = nil
+            isAnimatedZoomBurstActive = false
+            lastNonLiveResizeTimestamp = 0
+        }
+
+        private func resetFlagsAndPublish() {
+            clearAnimatedBurst()
+            isLiveResizing = false
+            isFullScreenTransitioning = false
+            publishState()
+        }
+
+        private func publishState() {
+            let transitioning = isLiveResizing || isFullScreenTransitioning || isAnimatedZoomBurstActive
+            if lastPublishedLiveResize != isLiveResizing {
+                lastPublishedLiveResize = isLiveResizing
+                onLiveResizeChanged(isLiveResizing)
+            }
+            if lastPublishedFullScreen != isFullScreenTransitioning {
+                lastPublishedFullScreen = isFullScreenTransitioning
+                onFullScreenTransitionChanged(isFullScreenTransitioning)
+            }
+            if lastPublishedTransitioning != transitioning {
+                lastPublishedTransitioning = transitioning
+                onTransitioningChanged(transitioning)
+            }
         }
 
         private func detachObservers() {
-            let hadObservers = (startObserver != nil || endObserver != nil)
-            if let startObserver {
-                NotificationCenter.default.removeObserver(startObserver)
-                self.startObserver = nil
+            let hadObservers = !observerTokens.isEmpty
+            for token in observerTokens {
+                NotificationCenter.default.removeObserver(token)
             }
-            if let endObserver {
-                NotificationCenter.default.removeObserver(endObserver)
-                self.endObserver = nil
+            observerTokens.removeAll()
+            clearAnimatedBurst()
+            if let oldID = observedWindowID {
+                WindowTransitionStateRegistry.clearFullScreenTransition(for: oldID)
+                observedWindowID = nil
             }
-            observedWindowID = nil
             #if DEBUG
             if hadObservers {
                 UIResizeInstrumentation.activeLiveResizeObserverCount = max(0, UIResizeInstrumentation.activeLiveResizeObserverCount - 1)
@@ -2026,14 +2381,22 @@ struct WindowLiveResizeObserver: NSViewRepresentable {
 
 private struct WindowLiveResizeObserverModifier: ViewModifier {
     @State private var isInLiveResize: Bool = false
+    @State private var isInFullScreenTransition: Bool = false
+    @State private var isTransitioning: Bool = false
 
     func body(content: Content) -> some View {
         content
             .environment(\.isWindowInLiveResize, isInLiveResize)
+            .environment(\.isWindowInFullScreenTransition, isInFullScreenTransition)
+            .environment(\.isWindowTransitioning, isTransitioning)
             .background(
-                WindowLiveResizeObserver(isInLiveResize: $isInLiveResize)
-                    .frame(width: 0, height: 0)
-                    .allowsHitTesting(false)
+                WindowLiveResizeObserver(
+                    isInLiveResize: $isInLiveResize,
+                    isInFullScreenTransition: $isInFullScreenTransition,
+                    isTransitioning: $isTransitioning
+                )
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
             )
     }
 }
