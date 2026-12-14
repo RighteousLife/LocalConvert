@@ -53,6 +53,7 @@ enum FileChecksumCalculator {
 
 enum MetadataWorkspaceMode: String, CaseIterable, Identifiable {
     case single = "Single File"
+    case audioAlbum = "Audio Album Studio"
     case batchEXIF = "Batch & EXIF Dates"
 
     var id: String { rawValue }
@@ -60,7 +61,8 @@ enum MetadataWorkspaceMode: String, CaseIterable, Identifiable {
 
 struct MetadataView: View {
     @ObservedObject var metadataManager: MetadataManager
-    @State private var workspaceMode: MetadataWorkspaceMode = .single
+    @StateObject private var audioAlbumStore: AudioAlbumStudioStore
+    @State private var workspaceMode: MetadataWorkspaceMode
     @State private var batchURLs: [URL] = []
     @State private var isTargeted: Bool = false
     @State private var showDiscardAlert: Bool = false
@@ -70,8 +72,14 @@ struct MetadataView: View {
     @State private var isComputingChecksums: Bool = false
     @State private var copiedChecksumLabel: String? = nil
     
-    init(metadataManager: MetadataManager = .shared) {
+    init(
+        metadataManager: MetadataManager = .shared,
+        initialMode: MetadataWorkspaceMode = .single,
+        audioAlbumStore: AudioAlbumStudioStore? = nil
+    ) {
         self.metadataManager = metadataManager
+        self._workspaceMode = State(initialValue: initialMode)
+        self._audioAlbumStore = StateObject(wrappedValue: audioAlbumStore ?? AudioAlbumStudioStore())
     }
     
     var body: some View {
@@ -91,6 +99,8 @@ struct MetadataView: View {
                         } else {
                             emptyDropZone
                         }
+                    case .audioAlbum:
+                        AudioAlbumMetadataStudioView(store: audioAlbumStore)
                     case .batchEXIF:
                         BatchMetadataEditorSectionView(urls: $batchURLs)
                     }
@@ -142,7 +152,11 @@ struct MetadataView: View {
             }
             guard !droppedURLs.isEmpty else { return }
 
-            if droppedURLs.count > 1 || workspaceMode == .batchEXIF {
+            let discoveredAudio = AudioTagMetadataService.discoverAudioFiles(in: droppedURLs)
+            if workspaceMode == .audioAlbum || (!discoveredAudio.isEmpty && (discoveredAudio.count > 1 || droppedURLs.contains(where: { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }))) {
+                workspaceMode = .audioAlbum
+                await audioAlbumStore.loadURLs(droppedURLs, replace: false)
+            } else if droppedURLs.count > 1 || workspaceMode == .batchEXIF {
                 appendBatchURLs(droppedURLs)
                 workspaceMode = .batchEXIF
             } else if let firstURL = droppedURLs.first {
@@ -442,6 +456,19 @@ struct MetadataView: View {
                 .controlSize(.small)
                 .fixedSize(horizontal: true, vertical: false)
                 .accessibilityLabel("Clear all editable metadata tags from this file")
+            }
+
+            if doc.format.category == .audio, let activeURL = metadataManager.activeURL {
+                Button("Open in Album Studio") {
+                    workspaceMode = .audioAlbum
+                    Task {
+                        await audioAlbumStore.loadURLs([activeURL], replace: false)
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("metadata.openInAlbumStudio")
             }
 
             Button("Open Another...") {

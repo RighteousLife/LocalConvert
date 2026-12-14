@@ -70435,6 +70435,2709 @@
           }
         }
       }
+    },
+    "Audio Album Studio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio Album Studio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses Albüm Stüdyosu"
+          }
+        }
+      }
+    },
+    "Open in Album Studio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Album Studio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Albüm Stüdyosunda Aç"
+          }
+        }
+      }
+    },
+    "Studio Master": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio Master"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stüdyo Mastering"
+          }
+        }
+      }
+    },
+    "Audio Effects Mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio Effects Mode"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses Efekt Modu"
+          }
+        }
+      }
+    },
+    "Audio effects mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio effects mode"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses efekt modu"
+          }
+        }
+      }
+    },
+    "Audio Technical Inspector": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio Technical Inspector"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teknik Ses Denetleyici"
+          }
+        }
+      }
+    },
+    "Embedded Cover": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Embedded Cover"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gömülü Kapak"
+          }
+        }
+      }
+    },
+    "ReplayGain (Track)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ReplayGain (Track)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ReplayGain (Parça)"
+          }
+        }
+      }
+    },
+    "ReplayGain (Album)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ReplayGain (Album)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ReplayGain (Albüm)"
+          }
+        }
+      }
+    },
+    "Loudness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loudness"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses Yüksekliği"
+          }
+        }
+      }
+    },
+    "Select a track to inspect codec, sample rate, bit depth, tag standard, and artwork details.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a track to inspect codec, sample rate, bit depth, tag standard, and artwork details."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kodek, örnekleme hızı, bit derinliği, etiket standardı ve kapak ayrıntılarını görmek için bir parça seçin."
+          }
+        }
+      }
+    },
+    "Lossy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lossy"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıplı"
+          }
+        }
+      }
+    },
+    "File Size": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File Size"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya Boyutu"
+          }
+        }
+      }
+    },
+    "Tag Standard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag Standard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiket Standardı"
+          }
+        }
+      }
+    },
+    "Spotify Local Files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify Local Files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify Yerel Dosyalar"
+          }
+        }
+      }
+    },
+    "Spotify Ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify Ready"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify Uyumlu"
+          }
+        }
+      }
+    },
+    "Minor Issues": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minor Issues"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küçük Uyarılar"
+          }
+        }
+      }
+    },
+    "Incompatible Format": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incompatible Format"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyumsuz Biçim"
+          }
+        }
+      }
+    },
+    "MP3 320 kbps (Recommended)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MP3 320 kbps (Recommended)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MP3 320 kbps (Önerilen)"
+          }
+        }
+      }
+    },
+    "M4A AAC 256 kbps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "M4A AAC 256 kbps"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "M4A AAC 256 kbps"
+          }
+        }
+      }
+    },
+    "Save as New Copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as New Copy"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni Kopya Olarak Kaydet"
+          }
+        }
+      }
+    },
+    "Overwrite / Replace Original": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overwrite / Replace Original"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinalin Üzerine Yaz / Değiştir"
+          }
+        }
+      }
+    },
+    "Same extension replaces atomically; different extension moves old file safely to Trash.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same extension replaces atomically; different extension moves old file safely to Trash."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aynı uzantıda atomik değişim yapılır; farklı uzantıda eski dosya güvenle Çöp Sepeti'ne taşınır."
+          }
+        }
+      }
+    },
+    "Smart Fast Path active: audio stream will be remuxed losslessly (-c:a copy) without re-encoding.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart Fast Path active: audio stream will be remuxed losslessly (-c:a copy) without re-encoding."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akıllı Hızlı Yol etkin: ses akışı yeniden kodlanmadan kayıpsız (-c:a copy) paketlenir."
+          }
+        }
+      }
+    },
+    "Ready for Spotify Local Files playback on Mac & iPhone with clean tags and cover art.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready for Spotify Local Files playback on Mac & iPhone with clean tags and cover art."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac ve iPhone'da Spotify Yerel Dosyalar için temiz etiket ve kapak görseliyle oynatmaya hazır."
+          }
+        }
+      }
+    },
+    "Make Spotify-Ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make Spotify-Ready"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify Uyumlu Yap"
+          }
+        }
+      }
+    },
+    "Spotify target format": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify target format"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify hedef biçimi"
+          }
+        }
+      }
+    },
+    "%lld selected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld selected"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld seçili"
+          }
+        }
+      }
+    },
+    "Album Tracks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album Tracks"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Albüm Parçaları"
+          }
+        }
+      }
+    },
+    "Tracks (%lld)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracks (%lld)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parçalar (%lld)"
+          }
+        }
+      }
+    },
+    "Add audio files or album folder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add audio files or album folder"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses dosyaları veya albüm klasörü ekle"
+          }
+        }
+      }
+    },
+    "Add audio files or folder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add audio files or folder"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses dosyaları veya klasör ekle"
+          }
+        }
+      }
+    },
+    "Track list actions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track list actions"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parça listesi işlemleri"
+          }
+        }
+      }
+    },
+    "Clear All Tracks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear All Tracks"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Parçaları Temizle"
+          }
+        }
+      }
+    },
+    "Unsaved tag edits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved tag edits"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydedilmemiş etiket düzenlemeleri"
+          }
+        }
+      }
+    },
+    "Pause preview": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause preview"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önizlemeyi duraklat"
+          }
+        }
+      }
+    },
+    "Play preview": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play preview"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önizlemeyi oynat"
+          }
+        }
+      }
+    },
+    "Pause %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ duraklat"
+          }
+        }
+      }
+    },
+    "Drop an album folder or audio tracks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop an album folder or audio tracks"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Albüm klasörü veya ses parçaları bırakın"
+          }
+        }
+      }
+    },
+    "Edit tags across entire albums, inspect audio codecs & ID3 versions, optimize for Spotify Local Files, or master tracks offline.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit tags across entire albums, inspect audio codecs & ID3 versions, optimize for Spotify Local Files, or master tracks offline."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm albüm etiketlerini düzenleyin, ses kodek ve ID3 sürümlerini inceleyin, Spotify Yerel Dosyalar için optimize edin veya çevrimdışı mastering yapın."
+          }
+        }
+      }
+    },
+    "Add Audio Files or Folder...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Audio Files or Folder..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses Dosyası veya Klasör Ekle..."
+          }
+        }
+      }
+    },
+    "Add Tracks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Tracks"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parça Ekle"
+          }
+        }
+      }
+    },
+    "Select Cover": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select Cover"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapak Seç"
+          }
+        }
+      }
+    },
+    "Editing %lld tracks — only modified fields apply. Untouched fields such as Title or Track # stay unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editing %lld tracks — only modified fields apply. Untouched fields such as Title or Track # stay unchanged."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld parça düzenleniyor — yalnızca değiştirilen alanlar uygulanır. Başlık veya Parça No gibi dokunulmayan alanlar korunur."
+          }
+        }
+      }
+    },
+    "Select one or more tracks on the left to inspect and edit metadata.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select one or more tracks on the left to inspect and edit metadata."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üst verileri incelemek ve düzenlemek için soldan bir veya daha fazla parça seçin."
+          }
+        }
+      }
+    },
+    "<Multiple>": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "<Multiple>"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "<Birden Fazla>"
+          }
+        }
+      }
+    },
+    "<Multiple Cover Artworks>": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "<Multiple Cover Artworks>"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "<Birden Fazla Kapak Görseli>"
+          }
+        }
+      }
+    },
+    "<Multiple Values>": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "<Multiple Values>"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "<Birden Fazla Değer>"
+          }
+        }
+      }
+    },
+    "<Multi>": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "<Multi>"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "<Çoklu>"
+          }
+        }
+      }
+    },
+    "Drop an image, Browse, or Paste (⌘V) cover art.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop an image, Browse, or Paste (⌘V) cover art."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapak görseli bırakın, Gözat'a tıklayın veya Yapıştırın (⌘V)."
+          }
+        }
+      }
+    },
+    "Optimize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimize"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimize Et"
+          }
+        }
+      }
+    },
+    "Apply Album Info & Cover to All": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply Album Info & Cover to All"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Albüm Bilgisi ve Kapağı Tümüne Uygula"
+          }
+        }
+      }
+    },
+    "Core Tags": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core Tags"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temel Etiketler"
+          }
+        }
+      }
+    },
+    "Disc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disc"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk"
+          }
+        }
+      }
+    },
+    "Content Advisory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Content Advisory"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçerik Uyarısı"
+          }
+        }
+      }
+    },
+    "Content advisory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Content advisory"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçerik uyarısı"
+          }
+        }
+      }
+    },
+    "Explicit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explicit"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sansürsüz (Explicit)"
+          }
+        }
+      }
+    },
+    "Clean": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temiz (Clean)"
+          }
+        }
+      }
+    },
+    "Part of a Compilation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part of a Compilation"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Derleme Albüm Parçası"
+          }
+        }
+      }
+    },
+    "Extended Credits & Lyrics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extended Credits & Lyrics"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genişletilmiş Künye ve Şarkı Sözleri"
+          }
+        }
+      }
+    },
+    "Publisher": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publisher"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yayıncı / Plak Şirketi"
+          }
+        }
+      }
+    },
+    "Record Label / Publisher": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record Label / Publisher"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plak Şirketi / Yayıncı"
+          }
+        }
+      }
+    },
+    "Grouping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grouping"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruplama"
+          }
+        }
+      }
+    },
+    "Grouping / Work": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grouping / Work"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruplama / Eser"
+          }
+        }
+      }
+    },
+    "BPM": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BPM"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BPM"
+          }
+        }
+      }
+    },
+    "Key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton"
+          }
+        }
+      }
+    },
+    "ISRC": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ISRC"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ISRC"
+          }
+        }
+      }
+    },
+    "Embedded Lyrics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Embedded Lyrics"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gömülü Şarkı Sözleri"
+          }
+        }
+      }
+    },
+    "Import .lrc / .txt...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import .lrc / .txt..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ".lrc / .txt İçe Aktar..."
+          }
+        }
+      }
+    },
+    "Quick Batch Tools & Studio Mastering": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Batch Tools & Studio Mastering"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı Toplu Araçlar ve Stüdyo Mastering"
+          }
+        }
+      }
+    },
+    "Auto-Number": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Number"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik Numarala"
+          }
+        }
+      }
+    },
+    "Parse Filename": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parse Filename"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya Adından Ayıkla"
+          }
+        }
+      }
+    },
+    "Rename from Tags": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename from Tags"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiketlerden Adlandır"
+          }
+        }
+      }
+    },
+    "Clean Junk Tags": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean Junk Tags"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gereksiz Etiketleri Temizle"
+          }
+        }
+      }
+    },
+    "Studio Audio Enhancer & Lossless Mastering": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio Audio Enhancer & Lossless Mastering"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stüdyo Ses İyileştirici ve Kayıpsız Mastering"
+          }
+        }
+      }
+    },
+    "Restore clipped peaks, reduce noise, match EBU R128 loudness, and export 24-bit FLAC/ALAC/WAV or 320 kbps MP3.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore clipped peaks, reduce noise, match EBU R128 loudness, and export 24-bit FLAC/ALAC/WAV or 320 kbps MP3."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kırpılmış tepe noktalarını onarın, gürültüyü azaltın, EBU R128 ses yüksekliğini eşitleyin ve 24-bit FLAC/ALAC/WAV veya 320 kbps MP3 dışa aktarın."
+          }
+        }
+      }
+    },
+    "Studio Enhance / Master...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio Enhance / Master..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stüdyo İyileştir / Master..."
+          }
+        }
+      }
+    },
+    "Writing audio tags losslessly...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing audio tags losslessly..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses etiketleri kayıpsız yazılıyor..."
+          }
+        }
+      }
+    },
+    "1 track has unsaved tag edits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 track has unsaved tag edits"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 parçada kaydedilmemiş etiket düzenlemesi var"
+          }
+        }
+      }
+    },
+    "%lld tracks have unsaved tag edits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tracks have unsaved tag edits"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld parçada kaydedilmemiş etiket düzenlemesi var"
+          }
+        }
+      }
+    },
+    "All tags up to date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All tags up to date"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm etiketler güncel"
+          }
+        }
+      }
+    },
+    "Save Selected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Selected"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilenleri Kaydet"
+          }
+        }
+      }
+    },
+    "Save All": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save All"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümünü Kaydet"
+          }
+        }
+      }
+    },
+    "Saved tags losslessly to 1 track.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved tags losslessly to 1 track."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiketler 1 parçaya kayıpsız kaydedildi."
+          }
+        }
+      }
+    },
+    "Saved tags losslessly to %lld tracks.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved tags losslessly to %lld tracks."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiketler %lld parçaya kayıpsız kaydedildi."
+          }
+        }
+      }
+    },
+    "Applied album info & cover artwork to all %lld tracks.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applied album info & cover artwork to all %lld tracks."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Albüm bilgisi ve kapak görseli %lld parçanın tümüne uygulandı."
+          }
+        }
+      }
+    },
+    "Auto-numbered %lld tracks (1/%lld … %lld/%lld).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-numbered %lld tracks (1/%lld … %lld/%lld)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld parça otomatik numaralandı (1/%lld … %lld/%lld)."
+          }
+        }
+      }
+    },
+    "Parsed tags from filenames for %lld track(s).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parsed tags from filenames for %lld track(s)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld parça için dosya adından etiketler ayıklandı."
+          }
+        }
+      }
+    },
+    "Cleaned junk strings from %lld track(s).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleaned junk strings from %lld track(s)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld parçadan gereksiz ifadeler temizlendi."
+          }
+        }
+      }
+    },
+    "Renamed %lld file(s) safely from tags.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renamed %lld file(s) safely from tags."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dosya etiketlerden güvenle yeniden adlandırıldı."
+          }
+        }
+      }
+    },
+    "Reverted unsaved changes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverted unsaved changes."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydedilmemiş değişiklikler geri alındı."
+          }
+        }
+      }
+    },
+    "Optimized %lld track(s) for Spotify via lossless fast path (-c:a copy).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimized %lld track(s) for Spotify via lossless fast path (-c:a copy)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld parça kayıpsız hızlı yol (-c:a copy) ile Spotify için optimize edildi."
+          }
+        }
+      }
+    },
+    "Created %lld Spotify-ready track(s).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created %lld Spotify-ready track(s)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld adet Spotify uyumlu parça oluşturuldu."
+          }
+        }
+      }
+    },
+    "Optimized artwork to %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimized artwork to %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapak görseli %@ olarak optimize edildi."
+          }
+        }
+      }
+    },
+    "Exported cover artwork to %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported cover artwork to %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapak görseli %@ konumuna dışa aktarıldı."
+          }
+        }
+      }
+    },
+    "Imported lyrics from %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported lyrics from %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şarkı sözleri %@ dosyasından içe aktarıldı."
+          }
+        }
+      }
+    },
+    "Exported lyrics to %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported lyrics to %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şarkı sözleri %@ konumuna dışa aktarıldı."
+          }
+        }
+      }
+    },
+    "No supported audio files found in selection.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No supported audio files found in selection."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçimde desteklenen ses dosyası bulunamadı."
+          }
+        }
+      }
+    },
+    "Failed saving %@: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed saving %@: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kaydedilemedi: %@"
+          }
+        }
+      }
+    },
+    "Spotify optimization failed for %@: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify optimization failed for %@: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için Spotify optimizasyonu başarısız: %@"
+          }
+        }
+      }
+    },
+    "Unable to play preview for %@: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to play preview for %@: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için önizleme oynatılamadı: %@"
+          }
+        }
+      }
+    },
+    "%@ is not reliably supported by Spotify Local Files across Mac & iPhone. Convert to MP3 320 kbps or M4A AAC.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not reliably supported by Spotify Local Files across Mac & iPhone. Convert to MP3 320 kbps or M4A AAC."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ biçimi Mac ve iPhone Spotify Yerel Dosyalar tarafından güvenilir desteklenmez. MP3 320 kbps veya M4A AAC biçimine dönüştürün."
+          }
+        }
+      }
+    },
+    "MP3 uses %@ tags instead of ID3v2.3 (Spotify requires ID3v2.3 for reliable cover art & Unicode display).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MP3 uses %@ tags instead of ID3v2.3 (Spotify requires ID3v2.3 for reliable cover art & Unicode display)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MP3 dosyası ID3v2.3 yerine %@ etiketlerini kullanıyor (Spotify güvenilir kapak ve Unicode gösterimi için ID3v2.3 gerektirir)."
+          }
+        }
+      }
+    },
+    "Cover art uses CMYK color space (convert to sRGB JPEG for Spotify).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cover art uses CMYK color space (convert to sRGB JPEG for Spotify)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapak görseli CMYK renk uzayı kullanıyor (Spotify için sRGB JPEG'e dönüştürün)."
+          }
+        }
+      }
+    },
+    "Cover art is a Progressive JPEG (Spotify prefers Baseline JPEG).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cover art is a Progressive JPEG (Spotify prefers Baseline JPEG)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapak görseli Progressive JPEG biçiminde (Spotify, Baseline JPEG tercih eder)."
+          }
+        }
+      }
+    },
+    "Cover art is %@ instead of Baseline JPEG.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cover art is %@ instead of Baseline JPEG."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapak görseli Baseline JPEG yerine %@ biçiminde."
+          }
+        }
+      }
+    },
+    "Cover art is %@ (recommended ≤ 1000×1000).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cover art is %@ (recommended ≤ 1000×1000)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapak görseli %@ boyutunda (önerilen ≤ 1000×1000)."
+          }
+        }
+      }
+    },
+    "Cover art is %@ (recommended < 500 KB).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cover art is %@ (recommended < 500 KB)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapak görseli %@ boyutunda (önerilen < 500 KB)."
+          }
+        }
+      }
+    },
+    "Missing core Spotify tags: %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing core Spotify tags: %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eksik temel Spotify etiketleri: %@."
+          }
+        }
+      }
+    },
+    "Music Studio Master (Balanced)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Studio Master (Balanced)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müzik Stüdyo Master (Dengeli)"
+          }
+        }
+      }
+    },
+    "Vocal & Voice Recording Studio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vocal & Voice Recording Studio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vokal ve Ses Kaydı Stüdyosu"
+          }
+        }
+      }
+    },
+    "Restore Clipped / Dull Track": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Clipped / Dull Track"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kırpılmış / Mat Parçayı Onar"
+          }
+        }
+      }
+    },
+    "Loudness Match Only (Transparent)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loudness Match Only (Transparent)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca Ses Yüksekliği Eşitle (Şeffaf)"
+          }
+        }
+      }
+    },
+    "De-clip, gentle warmth & air EQ, subtle harmonic clarity, EBU R128 loudness, and true-peak limiter.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De-clip, gentle warmth & air EQ, subtle harmonic clarity, EBU R128 loudness, and true-peak limiter."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kırpma onarımı, yumuşak sıcaklık ve parlaklık EQ, ince harmonik netlik, EBU R128 ses yüksekliği ve true-peak sınırlayıcı."
+          }
+        }
+      }
+    },
+    "80 Hz rumble cut, FFT noise reduction, vocal presence EQ, gentle compression, and -16 LUFS broadcast loudness.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "80 Hz rumble cut, FFT noise reduction, vocal presence EQ, gentle compression, and -16 LUFS broadcast loudness."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "80 Hz dip gürültü kesimi, FFT gürültü azaltma, vokal netlik EQ, hafif sıkıştırma ve -16 LUFS yayın ses yüksekliği."
+          }
+        }
+      }
+    },
+    "De-clip peak restoration, dynamic headroom recovery, clarity EQ, and -14 LUFS loudness mastering.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De-clip peak restoration, dynamic headroom recovery, clarity EQ, and -14 LUFS loudness mastering."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kırpılmış tepe onarımı, dinamik boşluk kurtarma, netlik EQ ve -14 LUFS mastering."
+          }
+        }
+      }
+    },
+    "Pure EBU R128 loudness normalization with zero EQ or tonal coloration.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pure EBU R128 loudness normalization with zero EQ or tonal coloration."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ veya ton değişikliği olmadan saf EBU R128 ses yüksekliği normalizasyonu."
+          }
+        }
+      }
+    },
+    "Spotify (-14 LUFS)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify (-14 LUFS)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify (-14 LUFS)"
+          }
+        }
+      }
+    },
+    "Apple Music (-16 LUFS)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music (-16 LUFS)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music (-16 LUFS)"
+          }
+        }
+      }
+    },
+    "Club / CD (-11 LUFS)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Club / CD (-11 LUFS)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kulüp / CD (-11 LUFS)"
+          }
+        }
+      }
+    },
+    "Voice / Podcast (-16 LUFS)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice / Podcast (-16 LUFS)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses / Podcast (-16 LUFS)"
+          }
+        }
+      }
+    },
+    "FLAC (24-bit Lossless)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FLAC (24-bit Lossless)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FLAC (24-bit Kayıpsız)"
+          }
+        }
+      }
+    },
+    "ALAC (24-bit Apple Lossless)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ALAC (24-bit Apple Lossless)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ALAC (24-bit Apple Kayıpsız)"
+          }
+        }
+      }
+    },
+    "WAV (24-bit PCM)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAV (24-bit PCM)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAV (24-bit PCM)"
+          }
+        }
+      }
+    },
+    "AIFF (24-bit PCM)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIFF (24-bit PCM)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIFF (24-bit PCM)"
+          }
+        }
+      }
+    },
+    "MP3 320 kbps (ID3v2.3)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MP3 320 kbps (ID3v2.3)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MP3 320 kbps (ID3v2.3)"
+          }
+        }
+      }
+    },
+    "M4A AAC 320 kbps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "M4A AAC 320 kbps"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "M4A AAC 320 kbps"
+          }
+        }
+      }
+    },
+    "Opus 192 kbps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opus 192 kbps"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opus 192 kbps"
+          }
+        }
+      }
+    },
+    "Keep Original Container": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Original Container"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinal Kapsayıcıyı Koru"
+          }
+        }
+      }
+    },
+    "Keep Video Stream + Enhanced Audio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Video Stream + Enhanced Audio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video Akışını Koru + İyileştirilmiş Ses"
+          }
+        }
+      }
+    },
+    "Preserve Original": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preserve Original"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinali Koru"
+          }
+        }
+      }
+    },
+    "Source is a lossy %@ file. Exporting to %@ preserves your DSP mastering without further generation loss, but cannot recover audio frequencies already discarded during original lossy compression.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source is a lossy %@ file. Exporting to %@ preserves your DSP mastering without further generation loss, but cannot recover audio frequencies already discarded during original lossy compression."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynak kayıplı bir %@ dosyasıdır. %@ biçimine dışa aktarmak DSP mastering sonucunu ek nesil kaybı olmadan korur; ancak ilk kayıplı sıkıştırmada atılan ses frekanslarını geri getirmez."
+          }
+        }
+      }
+    },
+    "Source Audio / Video Files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source Audio / Video Files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynak Ses / Video Dosyaları"
+          }
+        }
+      }
+    },
+    "Drop audio or video files (MP3, FLAC, WAV, M4A, MP4, MOV, MKV).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop audio or video files (MP3, FLAC, WAV, M4A, MP4, MOV, MKV)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses veya video dosyaları bırakın (MP3, FLAC, WAV, M4A, MP4, MOV, MKV)."
+          }
+        }
+      }
+    },
+    "%lld file(s) ready for mastering": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld file(s) ready for mastering"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dosya mastering için hazır"
+          }
+        }
+      }
+    },
+    "Studio Mastering Preset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio Mastering Preset"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stüdyo Mastering Ön Ayarı"
+          }
+        }
+      }
+    },
+    "Studio mastering preset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio mastering preset"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stüdyo mastering ön ayarı"
+          }
+        }
+      }
+    },
+    "DSP Restoration & Loudness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DSP Restoration & Loudness"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DSP Onarım ve Ses Yüksekliği"
+          }
+        }
+      }
+    },
+    "De-Clip Peak Restoration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De-Clip Peak Restoration"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kırpılmış Tepe Onarımı (De-Clip)"
+          }
+        }
+      }
+    },
+    "Repairs clipped digital transients before EQ and limiting.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repairs clipped digital transients before EQ and limiting."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EQ ve sınırlamadan önce kırpılmış dijital tepe noktalarını onarır."
+          }
+        }
+      }
+    },
+    "Noise reduction strength": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noise reduction strength"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gürültü azaltma gücü"
+          }
+        }
+      }
+    },
+    "Harmonic Clarity & Air": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harmonic Clarity & Air"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harmonik Netlik ve Parlaklık"
+          }
+        }
+      }
+    },
+    "Adds subtle upper-harmonic sheen without harshness.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds subtle upper-harmonic sheen without harshness."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sertlik oluşturmadan ince üst harmonik parlaklık ekler."
+          }
+        }
+      }
+    },
+    "EBU R128 Loudness Target": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EBU R128 Loudness Target"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EBU R128 Ses Yüksekliği Hedefi"
+          }
+        }
+      }
+    },
+    "Loudness target": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loudness target"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses yüksekliği hedefi"
+          }
+        }
+      }
+    },
+    "Output Quality & Format": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output Quality & Format"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıktı Kalitesi ve Biçimi"
+          }
+        }
+      }
+    },
+    "Mastering Format": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mastering Format"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mastering Biçimi"
+          }
+        }
+      }
+    },
+    "Mastering output format": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mastering output format"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mastering çıktı biçimi"
+          }
+        }
+      }
+    },
+    "Output sample rate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output sample rate"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıktı örnekleme hızı"
+          }
+        }
+      }
+    },
+    "Same extension replaces atomically; different extension writes verified output and moves original to Trash.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same extension replaces atomically; different extension writes verified output and moves original to Trash."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aynı uzantıda atomik değişim yapılır; farklı uzantıda doğrulanmış çıktı yazılır ve orijinal Çöp Sepeti'ne taşınır."
+          }
+        }
+      }
+    },
+    "Mastering Summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mastering Summary"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mastering Özeti"
+          }
+        }
+      }
+    },
+    "Mastering %lld/%lld: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mastering %lld/%lld: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mastering %lld/%lld: %@"
+          }
+        }
+      }
+    },
+    "Mastered 1 file successfully.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mastered 1 file successfully."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 dosya başarıyla master edildi."
+          }
+        }
+      }
+    },
+    "Mastered %lld files successfully.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mastered %lld files successfully."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dosya başarıyla master edildi."
+          }
+        }
+      }
+    },
+    "Add audio or video files to start mastering.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add audio or video files to start mastering."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mastering başlatmak için ses veya video dosyaları ekleyin."
+          }
+        }
+      }
+    },
+    "100% offline FFmpeg DSP mastering — all tags & cover art preserved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "100% offline FFmpeg DSP mastering — all tags & cover art preserved."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%100 çevrimdışı FFmpeg DSP mastering — tüm etiketler ve kapak görselleri korunur."
+          }
+        }
+      }
+    },
+    "Master %lld Files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Master %lld Files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Dosyayı Master Et"
+          }
+        }
+      }
+    },
+    "Enhance & Master": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enhance & Master"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İyileştir ve Master Et"
+          }
+        }
+      }
+    },
+    "Failed mastering %@: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed mastering %@: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mastering başarısız: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

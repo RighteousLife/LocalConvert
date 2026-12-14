@@ -39,6 +39,13 @@ enum AudioToolboxSection: String, CaseIterable, Identifiable {
     }
 }
 
+enum AudioEffectsSubMode: String, CaseIterable, Identifiable {
+    case effectsChain = "Effects Chain"
+    case studioMaster = "Studio Master"
+
+    var id: String { rawValue }
+}
+
 // MARK: - Audio Toolbox View
 
 struct AudioToolboxView: View {
@@ -70,6 +77,7 @@ struct AudioToolboxView: View {
     @State private var transcriptExportFormat: TranscriptionExportFormat = .md
     @State private var isDropTargeted = false
     @State private var showingSaveInPlaceConfirmation = false
+    @State private var effectsSubMode: AudioEffectsSubMode = .effectsChain
 
     private var visibleSections: [AudioToolboxSection] {
         let base = hideEmbeddedAudioEditor
@@ -310,7 +318,36 @@ struct AudioToolboxView: View {
                         )
 
                     case .effects:
-                        AudioEffectsView(config: configBinding, primaryInputURL: primaryURL)
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                            HStack {
+                                Spacer(minLength: 0)
+                                AppSegmentedBar(
+                                    "Audio Effects Mode",
+                                    selection: $effectsSubMode,
+                                    controlSize: .regular,
+                                    accessibilityLabel: String(localized: "Audio effects mode"),
+                                    accessibilityIdentifier: "audio.effects.modePicker"
+                                ) {
+                                    ForEach(AudioEffectsSubMode.allCases) { mode in
+                                        Text(LocalizedStringKey(mode.rawValue))
+                                            .lineLimit(1)
+                                            .tag(mode)
+                                    }
+                                }
+                                .fixedSize(horizontal: true, vertical: false)
+                                Spacer(minLength: 0)
+                            }
+
+                            switch effectsSubMode {
+                            case .effectsChain:
+                                AudioEffectsView(config: configBinding, primaryInputURL: primaryURL)
+                            case .studioMaster:
+                                AudioStudioEnhancerView(
+                                    externalInputURLs: selectedFiles.map(\.url),
+                                    isEmbeddedInScrollView: true
+                                )
+                            }
+                        }
 
                     case .metadata:
                         embeddedMetadataSection
@@ -325,7 +362,7 @@ struct AudioToolboxView: View {
             }
 
             // Bottom Action Bar
-            if selectedSection != .spotifyCompatibility {
+            if selectedSection != .spotifyCompatibility && !(selectedSection == .effects && effectsSubMode == .studioMaster) {
                 AppBottomActionBar {
                     bottomActionBar
                         .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth, alignment: .leading)
