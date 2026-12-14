@@ -16,6 +16,20 @@ struct AudioTrackListSidebarView: View {
                     .font(AppTheme.Typography.sectionHeader)
                     .lineLimit(1)
 
+                if store.dirtyTracksCount > 0 {
+                    AppStatusBadge(
+                        text: "\(store.dirtyTracksCount)",
+                        tint: AppTheme.Colors.warning,
+                        style: .rounded
+                    )
+                    .help(
+                        store.dirtyTracksCount == 1
+                            ? String(localized: "1 track has unsaved tag edits")
+                            : String(localized: "\(store.dirtyTracksCount) tracks have unsaved tag edits")
+                    )
+                    .accessibilityIdentifier("metadata.album.sidebarDirtyCount")
+                }
+
                 Spacer(minLength: 0)
 
                 Button {

@@ -227,6 +227,38 @@ final class Milestone47AudioMetadataAndStudioEnhancerTests: XCTestCase {
             XCTAssertEqual(rec.albumArtist, "Shared Album Artist")
             XCTAssertEqual(rec.artwork?.info.width, 400)
         }
+
+        // Apply Album Info & Cover to All propagates Artist, fills empty Album Artist, and preserves explicit distinct Album Artist + unique Title & Track #
+        store.selectedIDs = [store.tracks[0].id]
+        store.lastClickedID = store.tracks[0].id
+        var artistPatch = AudioTagBatchPatch()
+        artistPatch.artist = .set("Propagated Album Artist")
+        artistPatch.albumArtist = .set("Primary Album Artist")
+        artistPatch.genre = .set("Electronic")
+        store.applyPatchToSelected(artistPatch)
+
+        // Track 2 has empty albumArtist -> should be filled; Track 3 keeps explicit distinct albumArtist
+        store.selectedIDs = [store.tracks[1].id]
+        var clearAlbumArtist = AudioTagBatchPatch()
+        clearAlbumArtist.albumArtist = .set("")
+        store.applyPatchToSelected(clearAlbumArtist)
+
+        store.selectedIDs = [store.tracks[2].id]
+        var customAlbumArtist = AudioTagBatchPatch()
+        customAlbumArtist.albumArtist = .set("Featured Guest Collab")
+        store.applyPatchToSelected(customAlbumArtist)
+
+        store.selectedIDs = [store.tracks[0].id]
+        store.lastClickedID = store.tracks[0].id
+        store.applyAlbumInfoAndCoverToAll()
+
+        XCTAssertEqual(store.tracks.map(\.draftTags.artist), ["Propagated Album Artist", "Propagated Album Artist", "Propagated Album Artist"])
+        XCTAssertEqual(store.tracks.map(\.draftTags.albumArtist), ["Primary Album Artist", "Primary Album Artist", "Featured Guest Collab"])
+        XCTAssertEqual(store.tracks.map(\.draftTags.genre), ["Electronic", "Electronic", "Electronic"])
+        XCTAssertEqual(store.tracks.map(\.draftTags.title), ["Intro", "Verse", "Finale"])
+        XCTAssertEqual(store.tracks.map(\.draftTags.trackNumber), [1, 2, 3])
+        XCTAssertEqual(store.dirtyTracksCount, 3)
+        XCTAssertNotNil(store.statusMessage)
     }
 
     // MARK: - 3. Deep Audio Technical Inspector
@@ -483,14 +515,28 @@ final class Milestone47AudioMetadataAndStudioEnhancerTests: XCTestCase {
     // MARK: - 7. UI Layout Check (820×580 EN & TR — Zero Clipping)
 
     func testMetadataAlbumStudioAndStudioEnhancerRenderCleanlyAt820x580InENAndTR() async throws {
+        let cover = try AudioArtworkHelper.makePayload(from: try makeTestImageData(width: 400, height: 400, asPNG: false))
         let trackURL = try await makeSyntheticAudio(named: "ui_layout_track.flac", codecArgs: ["-c:a", "flac"], durationSeconds: 1.0)
+        let trackURL2 = try await makeSyntheticAudio(named: "ui_layout_track2.mp3", codecArgs: ["-c:a", "libmp3lame", "-b:a", "192k"], durationSeconds: 1.0)
         try await AudioTagMetadataService.writeTags(
-            AudioTagRecord(title: "Layout Check", artist: "Studio Test", album: "Test LP"),
+            AudioTagRecord(title: "Layout Check", artist: "Studio Test", album: "Test LP", albumArtist: "Studio Test", trackNumber: 1, artwork: cover),
             to: trackURL
+        )
+        try await AudioTagMetadataService.writeTags(
+            AudioTagRecord(title: "Second Track", artist: "Studio Test", album: "Test LP", albumArtist: "Studio Test", trackNumber: 2, artwork: cover),
+            to: trackURL2
         )
 
         let store = AudioAlbumStudioStore()
-        await store.loadURLs([trackURL])
+        await store.loadURLs([trackURL, trackURL2])
+
+        // Verify store Spotify optimization & mastering status refresh immediately
+        store.selectedIDs = [store.tracks[0].id]
+        await store.makeSelectedSpotifyReady(targetFormat: .mp3_320, overwriteOriginal: false)
+        XCTAssertEqual(store.tracks.count, 3, "Save-as-copy Spotify optimization should add & select the ready MP3 track")
+        XCTAssertEqual(store.selectedTracks.first?.spotifyReport?.level, .ready)
+        XCTAssertNotNil(store.spotifyStatusMessage)
+        XCTAssertNotNil(store.statusMessage)
 
         let detailSize = NSSize(
             width: AppTheme.Layout.minWindowWidth - AppTheme.Layout.mainSidebarMin,

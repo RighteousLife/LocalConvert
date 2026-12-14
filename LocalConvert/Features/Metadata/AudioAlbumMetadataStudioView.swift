@@ -225,17 +225,30 @@ final class AudioAlbumStudioStore: NSObject, ObservableObject, AVAudioPlayerDele
     // MARK: - Patch & Batch Edits
 
     func applyPatchToSelected(_ patch: AudioTagBatchPatch) {
-        for idx in tracks.indices where selectedIDs.contains(tracks[idx].id) {
+        let affected = selectedIDs
+        for idx in tracks.indices where affected.contains(tracks[idx].id) {
             tracks[idx].draftTags = patch.applying(to: tracks[idx].draftTags)
         }
         statusMessage = nil
+        errorMessage = nil
+        Task { @MainActor [weak self] in
+            await self?.refreshDraftSpotifyEvaluations(for: affected)
+        }
     }
 
     func applyAlbumInfoAndCoverToAll() {
         guard let source = primarySelectedTrack?.draftTags else { return }
+        let trimmedSourceAlbumArtist = source.albumArtist.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fallbackAlbumArtist = trimmedSourceAlbumArtist.isEmpty ? source.artist : source.albumArtist
+
         for idx in tracks.indices {
+            tracks[idx].draftTags.artist = source.artist
             tracks[idx].draftTags.album = source.album
-            tracks[idx].draftTags.albumArtist = source.albumArtist
+            // Fill albumArtist only when empty so an explicit distinct Album Artist is never clobbered.
+            if tracks[idx].draftTags.albumArtist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               !fallbackAlbumArtist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                tracks[idx].draftTags.albumArtist = fallbackAlbumArtist
+            }
             tracks[idx].draftTags.releaseDate = source.releaseDate
             tracks[idx].draftTags.genre = source.genre
             tracks[idx].draftTags.discNumber = source.discNumber
@@ -243,7 +256,25 @@ final class AudioAlbumStudioStore: NSObject, ObservableObject, AVAudioPlayerDele
             tracks[idx].draftTags.isCompilation = source.isCompilation
             tracks[idx].draftTags.artwork = source.artwork
         }
+        errorMessage = nil
         statusMessage = String(localized: "Applied album info & cover artwork to all \(tracks.count) tracks.")
+        let allIDs = Set(tracks.map(\.id))
+        Task { @MainActor [weak self] in
+            await self?.refreshDraftSpotifyEvaluations(for: allIDs)
+        }
+    }
+
+    private func refreshDraftSpotifyEvaluations(for ids: Set<UUID>) async {
+        for idx in tracks.indices where ids.contains(tracks[idx].id) {
+            guard let tech = tracks[idx].technicalInfo else { continue }
+            let url = tracks[idx].url
+            let draft = tracks[idx].draftTags
+            if let report = try? await SpotifyLocalFilesService.evaluate(url: url, tags: draft, techInfo: tech) {
+                if let currentIdx = tracks.firstIndex(where: { $0.id == tracks[idx].id }) {
+                    tracks[currentIdx].spotifyReport = report
+                }
+            }
+        }
     }
 
     func autoNumberAll() {
@@ -371,9 +402,11 @@ final class AudioAlbumStudioStore: NSObject, ObservableObject, AVAudioPlayerDele
         isOptimizingSpotify = true
         errorMessage = nil
         spotifyStatusMessage = nil
+        statusMessage = nil
 
         var successCount = 0
         var fastPathCount = 0
+        var newlyCreatedIDs: [UUID] = []
 
         for item in targets {
             do {
@@ -386,14 +419,35 @@ final class AudioAlbumStudioStore: NSObject, ObservableObject, AVAudioPlayerDele
                 successCount += 1
                 if res.usedFastPath { fastPathCount += 1 }
 
-                if overwriteOriginal, let idx = tracks.firstIndex(where: { $0.id == item.id }) {
-                    tracks[idx].url = res.outputURL
-                    await reloadTrackMetadata(id: item.id)
+                if overwriteOriginal {
+                    if let idx = tracks.firstIndex(where: { $0.id == item.id }) {
+                        tracks[idx].url = res.outputURL
+                        tracks[idx].spotifyReport = res.reportAfter
+                        tracks[idx].technicalInfo = res.reportAfter.technicalInfo
+                        await reloadTrackMetadata(id: item.id)
+                    }
+                } else {
+                    if let idx = tracks.firstIndex(where: { $0.id == item.id }) {
+                        let currentDraft = tracks[idx].draftTags
+                        if let refreshedTech = try? await AudioTechnicalInspector.shared.inspect(url: item.url, includeArtwork: true, bypassCache: true) {
+                            tracks[idx].technicalInfo = refreshedTech
+                            tracks[idx].spotifyReport = try? await SpotifyLocalFilesService.evaluate(url: item.url, tags: currentDraft, techInfo: refreshedTech)
+                        }
+                    }
+                    let createdID = await upsertAndReloadOutputTrack(outputURL: res.outputURL, afterTrackID: item.id)
+                    if let createdID {
+                        newlyCreatedIDs.append(createdID)
+                    }
                 }
             } catch {
                 errorMessage = String(localized: "Spotify optimization failed for \(item.url.lastPathComponent): \(error.localizedDescription)")
                 break
             }
+        }
+
+        if !overwriteOriginal, let firstCreated = newlyCreatedIDs.first {
+            selectedIDs = Set(newlyCreatedIDs)
+            lastClickedID = firstCreated
         }
 
         isOptimizingSpotify = false
@@ -403,18 +457,69 @@ final class AudioAlbumStudioStore: NSObject, ObservableObject, AVAudioPlayerDele
             } else {
                 spotifyStatusMessage = String(localized: "Created \(successCount) Spotify-ready track(s).")
             }
+            statusMessage = spotifyStatusMessage
         }
     }
 
     func refreshAfterStudioEnhance(results: [AudioStudioEnhanceResult]) async {
+        guard !results.isEmpty else { return }
+        errorMessage = nil
+        var newlyCreatedIDs: [UUID] = []
+
         for res in results {
-            if let idx = tracks.firstIndex(where: { $0.url.standardizedFileURL == res.sourceURL.standardizedFileURL }) {
-                if res.outputURL.standardizedFileURL != res.sourceURL.standardizedFileURL && res.trashedOriginal {
+            let sourceStd = res.sourceURL.standardizedFileURL
+            let outputStd = res.outputURL.standardizedFileURL
+            if let idx = tracks.firstIndex(where: { $0.url.standardizedFileURL == sourceStd }) {
+                let sourceID = tracks[idx].id
+                if res.trashedOriginal || outputStd == sourceStd {
                     tracks[idx].url = res.outputURL
+                    tracks[idx].technicalInfo = res.afterInfo
+                    await reloadTrackMetadata(id: sourceID)
+                } else {
+                    let currentDraft = tracks[idx].draftTags
+                    if let refreshedTech = try? await AudioTechnicalInspector.shared.inspect(url: res.sourceURL, includeArtwork: true, bypassCache: true) {
+                        tracks[idx].technicalInfo = refreshedTech
+                        tracks[idx].spotifyReport = try? await SpotifyLocalFilesService.evaluate(url: res.sourceURL, tags: currentDraft, techInfo: refreshedTech)
+                    }
+                    let createdID = await upsertAndReloadOutputTrack(outputURL: res.outputURL, afterTrackID: sourceID)
+                    if let createdID {
+                        newlyCreatedIDs.append(createdID)
+                    }
                 }
-                await reloadTrackMetadata(id: tracks[idx].id)
+            } else {
+                let createdID = await upsertAndReloadOutputTrack(outputURL: res.outputURL, afterTrackID: nil)
+                if let createdID {
+                    newlyCreatedIDs.append(createdID)
+                }
             }
         }
+
+        if let firstCreated = newlyCreatedIDs.first {
+            selectedIDs = Set(newlyCreatedIDs)
+            lastClickedID = firstCreated
+        }
+
+        statusMessage = results.count == 1
+            ? String(localized: "Mastered 1 file successfully.")
+            : String(localized: "Mastered \(results.count) files successfully.")
+    }
+
+    @discardableResult
+    private func upsertAndReloadOutputTrack(outputURL: URL, afterTrackID: UUID?) async -> UUID? {
+        let stdOut = outputURL.standardizedFileURL
+        if let existingIdx = tracks.firstIndex(where: { $0.url.standardizedFileURL == stdOut }) {
+            let existingID = tracks[existingIdx].id
+            await reloadTrackMetadata(id: existingID)
+            return existingID
+        }
+        let newItem = AudioAlbumTrackItem(url: outputURL, isLoading: true)
+        if let afterTrackID, let anchorIdx = tracks.firstIndex(where: { $0.id == afterTrackID }) {
+            tracks.insert(newItem, at: anchorIdx + 1)
+        } else {
+            tracks.append(newItem)
+        }
+        await reloadTrackMetadata(id: newItem.id)
+        return newItem.id
     }
 
     func handleDropProviders(_ providers: [NSItemProvider]) {
@@ -723,37 +828,23 @@ struct AudioAlbumMetadataStudioView: View {
                     .foregroundStyle(.secondary)
             }
 
-            HStack(spacing: AppTheme.Spacing.xs) {
-                Button("Browse...") { chooseArtworkFile() }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .fixedSize(horizontal: true, vertical: false)
-
-                Button("Paste") { pasteArtworkFromClipboard() }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .fixedSize(horizontal: true, vertical: false)
-
-                if let payload {
-                    Button("Optimize") { optimizeArtworkForSelected(payload: payload) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .help("Resize to ≤1000×1000 Baseline sRGB JPEG (<350 KB) for Spotify")
-
-                    Button("Export...") { exportArtwork(payload: payload) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .fixedSize(horizontal: true, vertical: false)
-
-                    Button("Remove", role: .destructive) {
-                        var patch = AudioTagBatchPatch()
-                        patch.artwork = .set(nil)
-                        store.applyPatchToSelected(patch)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    artworkPrimaryButtons
+                    if let payload {
+                        artworkSecondaryButtons(payload: payload)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .fixedSize(horizontal: true, vertical: false)
+                }
+
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                    HStack(spacing: AppTheme.Spacing.xs) {
+                        artworkPrimaryButtons
+                    }
+                    if let payload {
+                        HStack(spacing: AppTheme.Spacing.xs) {
+                            artworkSecondaryButtons(payload: payload)
+                        }
+                    }
                 }
             }
 
@@ -762,6 +853,7 @@ struct AudioAlbumMetadataStudioView: View {
                     store.applyAlbumInfoAndCoverToAll()
                 } label: {
                     Label("Apply Album Info & Cover to All", systemImage: "square.stack.3d.up")
+                        .lineLimit(1)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -769,6 +861,42 @@ struct AudioAlbumMetadataStudioView: View {
                 .accessibilityIdentifier("metadata.album.applyAlbumToAll")
             }
         }
+    }
+
+    @ViewBuilder
+    private var artworkPrimaryButtons: some View {
+        Button("Browse...") { chooseArtworkFile() }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+
+        Button("Paste") { pasteArtworkFromClipboard() }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+    }
+
+    @ViewBuilder
+    private func artworkSecondaryButtons(payload: AudioArtworkPayload) -> some View {
+        Button("Optimize") { optimizeArtworkForSelected(payload: payload) }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .help("Resize to ≤1000×1000 Baseline sRGB JPEG (<350 KB) for Spotify")
+
+        Button("Export...") { exportArtwork(payload: payload) }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+
+        Button("Remove", role: .destructive) {
+            var patch = AudioTagBatchPatch()
+            patch.artwork = .set(nil)
+            store.applyPatchToSelected(patch)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     // MARK: - Core Tags Card
@@ -1043,19 +1171,22 @@ struct AudioAlbumMetadataStudioView: View {
                 SettingsRowDivider()
 
                 // Lyrics header + import/export
-                HStack {
-                    Text("Embedded Lyrics")
-                        .font(AppTheme.Typography.rowTitleMedium)
-                    Spacer()
-                    Button("Import .lrc / .txt...") { importLyricsFile() }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .fixedSize(horizontal: true, vertical: false)
-                    Button("Export...") { exportLyricsFile(summary: summary) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .disabled((summary.lyrics.uniformValue ?? "").isEmpty)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.xs) {
+                        Text("Embedded Lyrics")
+                            .font(AppTheme.Typography.rowTitleMedium)
+                            .lineLimit(1)
+                        Spacer(minLength: AppTheme.Spacing.xs)
+                        lyricsActionButtons(summary: summary)
+                    }
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        Text("Embedded Lyrics")
+                            .font(AppTheme.Typography.rowTitleMedium)
+                        HStack(spacing: AppTheme.Spacing.xs) {
+                            lyricsActionButtons(summary: summary)
+                        }
+                    }
                 }
 
                 TextEditor(
@@ -1090,6 +1221,19 @@ struct AudioAlbumMetadataStudioView: View {
         }
     }
 
+    @ViewBuilder
+    private func lyricsActionButtons(summary: AudioTagMultiSelectionSummary) -> some View {
+        Button("Import .lrc / .txt...") { importLyricsFile() }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+        Button("Export...") { exportLyricsFile(summary: summary) }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled((summary.lyrics.uniformValue ?? "").isEmpty)
+    }
+
     // MARK: - Quick Batch Tools & Studio Mastering Card
 
     private var quickBatchToolsCard: some View {
@@ -1104,52 +1248,73 @@ struct AudioAlbumMetadataStudioView: View {
                             Button("Auto-Number") { store.autoNumberAll() }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
+                                .fixedSize(horizontal: true, vertical: false)
                             Button("Parse Filename") { store.parseFilenamesForSelected() }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+                        HStack(spacing: AppTheme.Spacing.xs) {
                             Button("Rename from Tags") { store.renameSelectedFromTags() }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
-                        }
-                        HStack(spacing: AppTheme.Spacing.xs) {
+                                .fixedSize(horizontal: true, vertical: false)
                             Button("Clean Junk Tags") { store.cleanJunkTagsForSelected(applyTitleCase: applyTitleCaseOnClean) }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
+                                .fixedSize(horizontal: true, vertical: false)
                             Toggle("Title Case", isOn: $applyTitleCaseOnClean)
                                 .controlSize(.small)
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                     }
                 }
 
                 SettingsRowDivider()
 
-                HStack(spacing: AppTheme.Spacing.sm) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Studio Audio Enhancer & Lossless Mastering")
-                            .font(AppTheme.Typography.rowTitleMedium)
-                        Text("Restore clipped peaks, reduce noise, match EBU R128 loudness, and export 24-bit FLAC/ALAC/WAV or 320 kbps MP3.")
-                            .font(AppTheme.Typography.rowSubtitle)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        studioEnhancerDescription
+                        Spacer(minLength: AppTheme.Spacing.xs)
+                        studioEnhancerOpenButton
                     }
 
-                    Spacer(minLength: AppTheme.Spacing.xs)
-
-                    Button {
-                        store.stopPlayback()
-                        showStudioEnhancerSheet = true
-                    } label: {
-                        Label("Studio Enhance / Master...", systemImage: "wand.and.stars")
-                            .lineLimit(1)
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        studioEnhancerDescription
+                        HStack {
+                            Spacer(minLength: 0)
+                            studioEnhancerOpenButton
+                        }
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .disabled(store.selectedTracks.isEmpty)
-                    .accessibilityIdentifier("metadata.album.openStudioEnhancer")
                 }
             }
         }
+    }
+
+    private var studioEnhancerDescription: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Studio Audio Enhancer & Lossless Mastering")
+                .font(AppTheme.Typography.rowTitleMedium)
+            Text("Restore clipped peaks, reduce noise, match EBU R128 loudness, and export 24-bit FLAC/ALAC/WAV or 320 kbps MP3.")
+                .font(AppTheme.Typography.rowSubtitle)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var studioEnhancerOpenButton: some View {
+        Button {
+            store.stopPlayback()
+            showStudioEnhancerSheet = true
+        } label: {
+            Label("Studio Enhance / Master...", systemImage: "wand.and.stars")
+                .lineLimit(1)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(store.selectedTracks.isEmpty)
+        .accessibilityIdentifier("metadata.album.openStudioEnhancer")
     }
 
     @ViewBuilder
@@ -1185,27 +1350,50 @@ struct AudioAlbumMetadataStudioView: View {
                 Text("Writing audio tags losslessly...")
                     .font(AppTheme.Typography.rowSubtitle)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
+            .accessibilityIdentifier("metadata.album.statusBusy")
+        } else if let err = store.errorMessage {
+            Label(err, systemImage: "xmark.octagon.fill")
+                .font(AppTheme.Typography.rowSubtitle)
+                .foregroundStyle(AppTheme.Colors.error)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .accessibilityIdentifier("metadata.album.statusError")
+        } else if store.dirtyTracksCount > 0 {
+            let dirtyText = store.dirtyTracksCount == 1
+                ? String(localized: "1 track has unsaved tag edits")
+                : String(localized: "\(store.dirtyTracksCount) tracks have unsaved tag edits")
+            HStack(spacing: AppTheme.Spacing.xs) {
+                Circle()
+                    .fill(AppTheme.Colors.warning)
+                    .frame(width: 7, height: 7)
+                Text(dirtyText)
+                    .font(AppTheme.Typography.rowSubtitle.weight(.medium))
+                    .foregroundStyle(AppTheme.Colors.warning)
+                    .lineLimit(1)
+                if let msg = store.statusMessage {
+                    Text("· \(msg)")
+                        .font(AppTheme.Typography.rowSubtitle)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+            }
+            .accessibilityIdentifier("metadata.album.statusDirty")
         } else if let msg = store.statusMessage {
             Label(msg, systemImage: "checkmark.circle.fill")
                 .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(AppTheme.Colors.success)
                 .lineLimit(1)
                 .truncationMode(.tail)
-        } else if store.dirtyTracksCount > 0 {
-            Text(
-                store.dirtyTracksCount == 1
-                    ? String(localized: "1 track has unsaved tag edits")
-                    : String(localized: "\(store.dirtyTracksCount) tracks have unsaved tag edits")
-            )
-            .font(AppTheme.Typography.rowSubtitle)
-            .foregroundStyle(AppTheme.Colors.accent)
-            .lineLimit(1)
+                .accessibilityIdentifier("metadata.album.statusSuccess")
         } else {
             Text("All tags up to date")
                 .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .accessibilityIdentifier("metadata.album.statusClean")
         }
     }
 
@@ -1264,8 +1452,9 @@ struct AudioAlbumMetadataStudioView: View {
             Text(label)
                 .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
-                .frame(width: 88, alignment: .trailing)
+                .frame(width: 98, alignment: .trailing)
                 .lineLimit(1)
+                .truncationMode(.tail)
 
             TextField(effectivePrompt, text: binding)
                 .textFieldStyle(.roundedBorder)
@@ -1286,7 +1475,8 @@ struct AudioAlbumMetadataStudioView: View {
             Text(label)
                 .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
-                .frame(width: 88, alignment: .trailing)
+                .frame(width: 98, alignment: .trailing)
+                .lineLimit(1)
 
             TextField(
                 numState.isMultiple ? "<Multi>" : "#",
@@ -1340,7 +1530,8 @@ struct AudioAlbumMetadataStudioView: View {
             Text(label)
                 .font(AppTheme.Typography.rowSubtitle)
                 .foregroundStyle(.secondary)
-                .frame(width: 88, alignment: .trailing)
+                .frame(width: 98, alignment: .trailing)
+                .lineLimit(1)
 
             TextField(
                 state.isMultiple ? String(localized: "<Multiple Values>") : placeholder,
