@@ -692,20 +692,19 @@ struct ReduceFileSizeSheetView: View {
         }
     }
 
-    private var targetMBPresetsRow: some View {
-        HStack(spacing: AppTheme.Spacing.xs) {
-            ForEach(TargetSizeQuickPreset.allCases) { preset in
-                let isSelected = parsedTargetMB.map { abs($0 - preset.megabytes) < 0.01 } ?? false
-                Button(preset.localizedTitle) {
-                    targetMBInput = preset.megabytes == floor(preset.megabytes)
-                        ? String(Int(preset.megabytes))
-                        : String(preset.megabytes)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .tint(isSelected ? AppTheme.Colors.accent : nil)
+    private var targetMBBinding: Binding<Double> {
+        Binding(
+            get: { parsedTargetMB ?? 0 },
+            set: { newValue in
+                targetMBInput = newValue == floor(newValue)
+                    ? String(Int(newValue))
+                    : String(newValue)
             }
-        }
+        )
+    }
+
+    private var targetMBPresetsRow: some View {
+        PlatformTargetSizePresetBar(selectedMB: targetMBBinding)
     }
 
     private var targetMBFieldRow: some View {

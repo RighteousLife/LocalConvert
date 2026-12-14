@@ -516,35 +516,46 @@ struct DropShelfView: View {
                             .padding(.top, AppTheme.Spacing.xs)
 
                         ForEach(draggableRecentOutputs, id: \.path) { outputURL in
-                            Button {
-                                NSWorkspace.shared.activateFileViewerSelecting([outputURL])
-                            } label: {
-                                HStack(spacing: AppTheme.Spacing.xs + 2) {
-                                    Image(systemName: "doc.fill")
-                                        .font(AppTheme.Typography.caption)
-                                        .foregroundStyle(AppTheme.Colors.success)
-                                    Text(outputURL.lastPathComponent)
-                                        .font(AppTheme.Typography.caption)
-                                        .foregroundStyle(.primary)
-                                        .lineLimit(1)
-                                        .truncationMode(.middle)
-                                    Spacer(minLength: 0)
-                                    Image(systemName: "arrow.up.right.square")
-                                        .font(.system(size: 10))
-                                        .foregroundStyle(.secondary)
+                            HStack(spacing: AppTheme.Spacing.xs) {
+                                Button {
+                                    NSWorkspace.shared.activateFileViewerSelecting([outputURL])
+                                } label: {
+                                    HStack(spacing: AppTheme.Spacing.xs + 2) {
+                                        Image(systemName: "doc.fill")
+                                            .font(AppTheme.Typography.caption)
+                                            .foregroundStyle(AppTheme.Colors.success)
+                                        Text(outputURL.lastPathComponent)
+                                            .font(AppTheme.Typography.caption)
+                                            .foregroundStyle(.primary)
+                                            .lineLimit(1)
+                                            .truncationMode(.middle)
+                                        Spacer(minLength: 0)
+                                        Image(systemName: "arrow.up.right.square")
+                                            .font(.system(size: 10))
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .contentShape(Rectangle())
                                 }
-                                .padding(.horizontal, AppTheme.Spacing.sm)
-                                .padding(.vertical, AppTheme.Spacing.xs + 2)
-                                .background(AppTheme.Colors.cardBackground.opacity(0.75))
-                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
-                                        .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
-                                )
+                                .buttonStyle(.plain)
+                                .help(String(localized: "Drag out or click to reveal \(outputURL.lastPathComponent) in Finder"))
+
+                                CopyOutputButton(
+                                    url: outputURL,
+                                    compact: true,
+                                    accessibilityID: "dropShelf.copyOutput.\(outputURL.lastPathComponent)"
+                                ) {
+                                    appState.dropFeedbackText = String(localized: "Copied \"\(outputURL.lastPathComponent)\" to clipboard")
+                                }
                             }
-                            .buttonStyle(.plain)
+                            .padding(.horizontal, AppTheme.Spacing.sm)
+                            .padding(.vertical, AppTheme.Spacing.xs + 2)
+                            .background(AppTheme.Colors.cardBackground.opacity(0.75))
+                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                                    .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+                            )
                             .draggableOutputFile(outputURL)
-                            .help(String(localized: "Drag out or click to reveal \(outputURL.lastPathComponent) in Finder"))
                             .accessibilityIdentifier("dropShelf.recentOutput.\(outputURL.lastPathComponent)")
                         }
                     }

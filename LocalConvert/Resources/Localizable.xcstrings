@@ -70112,6 +70112,329 @@
           }
         }
       }
+    },
+    "No image found on clipboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No image found on clipboard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panoda görsel bulunamadı"
+          }
+        }
+      }
+    },
+    "Could not optimize clipboard image: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not optimize clipboard image: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano görseli optimize edilemedi: %@"
+          }
+        }
+      }
+    },
+    "Could not write the optimized image to the clipboard.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not write the optimized image to the clipboard."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimize edilmiş görsel panoya yazılamadı."
+          }
+        }
+      }
+    },
+    "Clipboard optimized: %@ → %@ (-%lld%%)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard optimized: %@ → %@ (-%lld%%)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano optimize edildi: %@ → %@ (-%lld%%)"
+          }
+        }
+      }
+    },
+    "Clipboard image downscaled to %lld×%lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard image downscaled to %lld×%lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano görseli %lld×%lld boyutuna küçültüldü"
+          }
+        }
+      }
+    },
+    "Clipboard image is already optimized": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard image is already optimized"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano görseli zaten optimize edilmiş"
+          }
+        }
+      }
+    },
+    "Clipboard Optimization Failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard Optimization Failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano Optimizasyonu Başarısız"
+          }
+        }
+      }
+    },
+    "Optimize Clipboard Image": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimize Clipboard Image"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano Görselini Optimize Et"
+          }
+        }
+      }
+    },
+    "Optimize & Halve Retina (2×→1×)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimize & Halve Retina (2×→1×)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimize Et ve Retina'yı Yarıya İndir (2×→1×)"
+          }
+        }
+      }
+    },
+    "Optimize Clipboard Image (2× → 1× Retina)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimize Clipboard Image (2× → 1× Retina)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano Görselini Optimize Et (2× → 1× Retina)"
+          }
+        }
+      }
+    },
+    "Compress the image on your clipboard locally and replace it when smaller": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compress the image on your clipboard locally and replace it when smaller"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panodaki görseli yerel olarak sıkıştır ve küçülürse güncelle"
+          }
+        }
+      }
+    },
+    "Halve Retina screenshot dimensions (2× → 1×) and compress on your clipboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halve Retina screenshot dimensions (2× → 1×) and compress on your clipboard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retina ekran görüntüsü boyutlarını yarıya indir (2× → 1×) ve panoda sıkıştır"
+          }
+        }
+      }
+    },
+    "Copy output to clipboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy output to clipboard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıktıyı panoya kopyala"
+          }
+        }
+      }
+    },
+    "Copied to clipboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied to clipboard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panoya kopyalandı"
+          }
+        }
+      }
+    },
+    "Copied \"%@\" to clipboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied \"%@\" to clipboard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" panoya kopyalandı"
+          }
+        }
+      }
+    },
+    "Copy to Clipboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy to Clipboard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panoya Kopyala"
+          }
+        }
+      }
+    },
+    "Web (2 MB)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web (2 MB)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web (2 MB)"
+          }
+        }
+      }
+    },
+    "Discord / GitHub (10 MB)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discord / GitHub (10 MB)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discord / GitHub (10 MB)"
+          }
+        }
+      }
+    },
+    "Email (25 MB)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email (25 MB)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-posta (25 MB)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

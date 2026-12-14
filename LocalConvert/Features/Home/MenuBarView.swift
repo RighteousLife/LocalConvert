@@ -826,8 +826,19 @@ struct MenuBarView: View {
 
                 Section(String(localized: "Recent Outputs")) {
                     ForEach(recentCompletedOutputs, id: \.path) { outputURL in
-                        Button {
-                            NSWorkspace.shared.activateFileViewerSelecting([outputURL])
+                        Menu {
+                            Button {
+                                if OutputClipboardCopyHelper.copyFileToPasteboard(outputURL) {
+                                    appState.dropFeedbackText = String(localized: "Copied \"\(outputURL.lastPathComponent)\" to clipboard")
+                                }
+                            } label: {
+                                Label("Copy to Clipboard", systemImage: "doc.on.doc")
+                            }
+                            Button {
+                                NSWorkspace.shared.activateFileViewerSelecting([outputURL])
+                            } label: {
+                                Label("Reveal in Finder", systemImage: "folder")
+                            }
                         } label: {
                             Label(outputURL.lastPathComponent, systemImage: "doc.fill")
                         }
@@ -862,7 +873,18 @@ struct MenuBarView: View {
                 triggerScreenTextOCR()
             }
 
+            Button("Optimize Clipboard Image") {
+                ClipboardImageOptimizerService.triggerOptimize(downscaleRetina: false, appState: appState)
+            }
+
             Menu("Clipboard Quick Actions") {
+                Button("Optimize Clipboard Image") {
+                    ClipboardImageOptimizerService.triggerOptimize(downscaleRetina: false, appState: appState)
+                }
+                Button("Optimize & Halve Retina (2×→1×)") {
+                    ClipboardImageOptimizerService.triggerOptimize(downscaleRetina: true, appState: appState)
+                }
+                Divider()
                 Button("Remove Background → Copy PNG") {
                     ClipboardQuickActionService.triggerRemoveBackground(appState: appState)
                 }
@@ -1325,7 +1347,9 @@ final class MenuBarManager: NSObject, NSPopoverDelegate {
         let isWatchPaused = appState.watchFolderManager.isGloballyPaused
         let isRecordingVoiceMemo = QuickVoiceRecorderService.shared.isRecording
         let isDropShelfEnabled = AppSettings.shared.dropShelfEnabled
-        let signature = "\(statusString)|\(watchSummary ?? "")|\(isWatchPaused)|\(isRecordingVoiceMemo)|\(isDropShelfEnabled)"
+        let recentOutputs = Self.collectRecentCompletedOutputs(from: appState)
+        let recentSignature = recentOutputs.map(\.path).joined(separator: ",")
+        let signature = "\(statusString)|\(watchSummary ?? "")|\(isWatchPaused)|\(isRecordingVoiceMemo)|\(isDropShelfEnabled)|\(recentSignature)"
         if !force, item.menu != nil, lastRenderedStatusSignature == signature {
             return
         }
@@ -1337,8 +1361,24 @@ final class MenuBarManager: NSObject, NSPopoverDelegate {
             watchSummary: watchSummary,
             hasWatchRules: !watchRules.isEmpty,
             isWatchPaused: isWatchPaused,
-            isRecordingVoiceMemo: isRecordingVoiceMemo
+            isRecordingVoiceMemo: isRecordingVoiceMemo,
+            recentCompletedOutputs: recentOutputs
         )
+    }
+
+    private static func collectRecentCompletedOutputs(from appState: AppState) -> [URL] {
+        var results: [URL] = []
+        var seen = Set<String>()
+        for item in appState.historyManager.items where item.status == .completed {
+            guard let url = item.outputURL?.standardizedFileURL,
+                  seen.insert(url.path).inserted,
+                  FileManager.default.fileExists(atPath: url.path) else {
+                continue
+            }
+            results.append(url)
+            if results.count >= 3 { break }
+        }
+        return results
     }
 
     func buildMenu(
@@ -1346,7 +1386,8 @@ final class MenuBarManager: NSObject, NSPopoverDelegate {
         watchSummary: String?,
         hasWatchRules: Bool,
         isWatchPaused: Bool,
-        isRecordingVoiceMemo: Bool
+        isRecordingVoiceMemo: Bool,
+        recentCompletedOutputs: [URL] = []
     ) -> NSMenu {
         let menu = NSMenu()
         
@@ -1362,6 +1403,39 @@ final class MenuBarManager: NSObject, NSPopoverDelegate {
             let watchStatusItem = NSMenuItem(title: watchSummary, action: nil, keyEquivalent: "")
             watchStatusItem.isEnabled = false
             menu.addItem(watchStatusItem)
+        }
+
+        if !recentCompletedOutputs.isEmpty {
+            menu.addItem(NSMenuItem.separator())
+            let recentHeader = NSMenuItem(title: String(localized: "Recent Outputs"), action: nil, keyEquivalent: "")
+            recentHeader.isEnabled = false
+            menu.addItem(recentHeader)
+
+            for outputURL in recentCompletedOutputs {
+                let item = NSMenuItem(title: outputURL.lastPathComponent, action: nil, keyEquivalent: "")
+                let sub = NSMenu()
+
+                let copyItem = NSMenuItem(
+                    title: String(localized: "Copy to Clipboard"),
+                    action: #selector(copyRecentOutput(_:)),
+                    keyEquivalent: ""
+                )
+                copyItem.target = self
+                copyItem.representedObject = outputURL
+                sub.addItem(copyItem)
+
+                let revealItem = NSMenuItem(
+                    title: String(localized: "Reveal in Finder"),
+                    action: #selector(revealRecentOutput(_:)),
+                    keyEquivalent: ""
+                )
+                revealItem.target = self
+                revealItem.representedObject = outputURL
+                sub.addItem(revealItem)
+
+                item.submenu = sub
+                menu.addItem(item)
+            }
         }
         
         menu.addItem(NSMenuItem.separator())
@@ -1392,8 +1466,22 @@ final class MenuBarManager: NSObject, NSPopoverDelegate {
         screenOCRItem.target = self
         menu.addItem(screenOCRItem)
 
+        let quickOptimizeClipboardItem = NSMenuItem(title: String(localized: "Optimize Clipboard Image"), action: #selector(clipboardOptimizeImage), keyEquivalent: "")
+        quickOptimizeClipboardItem.target = self
+        menu.addItem(quickOptimizeClipboardItem)
+
         let clipboardParentItem = NSMenuItem(title: String(localized: "Clipboard Quick Actions"), action: nil, keyEquivalent: "")
         let clipboardSubmenu = NSMenu()
+        let clipOptItem = NSMenuItem(title: String(localized: "Optimize Clipboard Image"), action: #selector(clipboardOptimizeImage), keyEquivalent: "")
+        clipOptItem.target = self
+        clipboardSubmenu.addItem(clipOptItem)
+
+        let clipOptRetinaItem = NSMenuItem(title: String(localized: "Optimize & Halve Retina (2×→1×)"), action: #selector(clipboardOptimizeImageRetina), keyEquivalent: "")
+        clipOptRetinaItem.target = self
+        clipboardSubmenu.addItem(clipOptRetinaItem)
+
+        clipboardSubmenu.addItem(NSMenuItem.separator())
+
         let clipBgItem = NSMenuItem(title: String(localized: "Remove Background → Copy PNG"), action: #selector(clipboardRemoveBackground), keyEquivalent: "")
         clipBgItem.target = self
         clipboardSubmenu.addItem(clipBgItem)
@@ -1490,6 +1578,28 @@ final class MenuBarManager: NSObject, NSPopoverDelegate {
     @objc private func captureScreenTextOCR() {
         guard let appState else { return }
         ScreenTextOCRService.shared.triggerCaptureFromUI(appState: appState)
+    }
+
+    @objc private func copyRecentOutput(_ sender: NSMenuItem) {
+        guard let url = sender.representedObject as? URL else { return }
+        if OutputClipboardCopyHelper.copyFileToPasteboard(url) {
+            appState?.dropFeedbackText = String(localized: "Copied \"\(url.lastPathComponent)\" to clipboard")
+        }
+    }
+
+    @objc private func revealRecentOutput(_ sender: NSMenuItem) {
+        guard let url = sender.representedObject as? URL else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+
+    @objc private func clipboardOptimizeImage() {
+        guard let appState else { return }
+        ClipboardImageOptimizerService.triggerOptimize(downscaleRetina: false, appState: appState)
+    }
+
+    @objc private func clipboardOptimizeImageRetina() {
+        guard let appState else { return }
+        ClipboardImageOptimizerService.triggerOptimize(downscaleRetina: true, appState: appState)
     }
 
     @objc private func clipboardRemoveBackground() {

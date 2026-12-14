@@ -292,17 +292,12 @@ struct JobRowView: View {
                         .help("Show output in Finder")
                         .accessibilityLabel("Show output in Finder")
                         
-                        Button {
-                            PostOutputActionHelper.copyPathToPasteboard(outputURL, appState: appState)
-                        } label: {
-                            Image(systemName: "doc.on.doc")
-                                .font(AppTheme.Typography.caption)
-                                .frame(width: 24, height: 24)
-                                .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
+                        CopyOutputButton(
+                            url: outputURL,
+                            accessibilityID: "job.copyOutput"
+                        ) {
+                            appState.dropFeedbackText = String(localized: "Copied \"\(outputURL.lastPathComponent)\" to clipboard")
                         }
-                        .buttonStyle(.borderless)
-                        .help("Copy output file path")
-                        .accessibilityLabel("Copy output path")
 
                         if let studio = PostOutputActionHelper.studioDestination(for: outputURL) {
                             Button {
@@ -320,7 +315,7 @@ struct JobRowView: View {
                         }
 
                         Menu {
-                            PostOutputQuickActionsMenuItems(url: outputURL, appState: appState)
+                            PostOutputQuickActionsMenuItems(url: outputURL, appState: appState, includeCopyPath: true)
                         } label: {
                             Image(systemName: "ellipsis.circle")
                                 .font(AppTheme.Typography.subheadline)

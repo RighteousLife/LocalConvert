@@ -14,6 +14,7 @@ struct PDFCompressOptionsView: View {
     @State private var pageIndex: Int = 0
     @State private var previewTask: Task<Void, Never>? = nil
     @State private var previewGenerationID: UUID = UUID()
+    @State private var selectedPlatformTargetMB: Double = 0
 
     private var primaryPDFURL: URL? {
         selectedFiles.first?.url
@@ -91,6 +92,7 @@ struct PDFCompressOptionsView: View {
                         .labelsHidden()
                         .onChange(of: options.profile) { _, newProfile in
                             if newProfile != .custom {
+                                selectedPlatformTargetMB = 0
                                 options = PDFCompressionOptions.forProfile(newProfile)
                             }
                         }
@@ -99,6 +101,15 @@ struct PDFCompressOptionsView: View {
                     Text(LocalizedStringKey(options.profile.summary))
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(.secondary)
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        Text("Target Size")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                        PlatformTargetSizePresetBar(selectedMB: $selectedPlatformTargetMB) { preset in
+                            applyPlatformTargetSizePreset(preset)
+                        }
+                    }
 
                     if options.profile == .custom || options.profile.isLossy {
                         AppDivider()
@@ -367,6 +378,24 @@ struct PDFCompressOptionsView: View {
         isGeneratingPreview = false
         if previewResult == nil {
             hasActivatedPreview = false
+        }
+    }
+
+    private func applyPlatformTargetSizePreset(_ preset: PlatformTargetSizePreset) {
+        options.profile = .custom
+        options.strategy = .quartzOptimized
+        options.imageCodec = .jpeg
+        options.stripMetadata = true
+        switch preset.megabytes {
+        case ...2.5:
+            options.targetDPI = 96.0
+            options.imageQuality = 0.55
+        case ...12.0:
+            options.targetDPI = 120.0
+            options.imageQuality = 0.70
+        default:
+            options.targetDPI = 150.0
+            options.imageQuality = 0.80
         }
     }
 

@@ -101,6 +101,7 @@ struct VideoCompressSectionView: View {
                             step: 1,
                             formatted: "\(Int(targetSizeMB)) MB"
                         )
+                        PlatformTargetSizePresetBar(selectedMB: $targetSizeMB)
                         if let est = estimatedBitrateText {
                             Text(est)
                                 .font(AppTheme.Typography.rowSubtitle)

@@ -61,6 +61,7 @@ enum CommandPaletteAction: Equatable, Hashable, Sendable {
     case openArchiveInspector
     case openTextAndURLUtility
     case captureScreenTextOCR
+    case clipboardOptimizeImage(downscaleRetina: Bool)
     case clipboardRemoveBackground
     case clipboardConvertImage(ClipboardImageOutputFormat)
     case clipboardExtractTextOCR
@@ -517,6 +518,32 @@ enum CommandPaletteCatalog {
                 keywords: ["Capture Screen Text (OCR)", "ocr", "screen", "text", "clipboard", "textsniper", "capture", "vision", "ekran metni", "metin yakala", "pano"],
                 shortcutHint: nil,
                 action: .captureScreenTextOCR
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
+                id: "tools.clipboard_optimize_image",
+                title: tr("Optimize Clipboard Image"),
+                subtitle: tr("Compress the image on your clipboard locally and replace it when smaller"),
+                category: .tools,
+                systemImage: "wand.and.stars",
+                keywords: ["Optimize Clipboard Image", "clipboard", "optimize", "compress", "shrink", "clop", "image", "screenshot", "pano", "pano optimize", "sıkıştır", "sikistir", "küçült"],
+                shortcutHint: nil,
+                action: .clipboardOptimizeImage(downscaleRetina: false)
+            )
+        )
+
+        items.append(
+            CommandPaletteItem(
+                id: "tools.clipboard_optimize_image_retina",
+                title: tr("Optimize Clipboard Image (2× → 1× Retina)"),
+                subtitle: tr("Halve Retina screenshot dimensions (2× → 1×) and compress on your clipboard"),
+                category: .tools,
+                systemImage: "arrow.down.right.and.arrow.up.left",
+                keywords: ["Optimize Clipboard Image (2× → 1× Retina)", "clipboard", "optimize", "retina", "2x", "1x", "halve", "downscale", "screenshot", "pano", "retina", "yarıya indir", "küçült"],
+                shortcutHint: nil,
+                action: .clipboardOptimizeImage(downscaleRetina: true)
             )
         )
 
@@ -1316,6 +1343,9 @@ enum CommandPaletteRouter {
 
         case .captureScreenTextOCR:
             ScreenTextOCRService.shared.triggerCaptureFromUI(appState: appState)
+
+        case .clipboardOptimizeImage(let downscaleRetina):
+            ClipboardImageOptimizerService.triggerOptimize(downscaleRetina: downscaleRetina, appState: appState)
 
         case .clipboardRemoveBackground:
             ClipboardQuickActionService.triggerRemoveBackground(appState: appState)
