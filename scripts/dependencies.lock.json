@@ -1,0 +1,336 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUTC": "2026-12-16T00:35:00Z",
+  "baselineGitCommit": "92b7dcd",
+  "platform": {
+    "os": "macOS",
+    "minDeploymentTarget": "15.0",
+    "arch": "arm64"
+  },
+  "dependencies": {
+    "ffmpeg": {
+      "version": "9.0.2",
+      "branch": "9.0",
+      "license": "LGPL-3.0-or-later",
+      "minos": "15.0",
+      "maxAllowedMinosMajor": 15,
+      "staticSubLibraries": {
+        "lame": {
+          "version": "4.0",
+          "license": "LGPL-2.0-or-later",
+          "role": "MP3 audio encoding (libmp3lame.a)",
+          "upstream": "https://lame.sourceforge.io/"
+        },
+        "mpg123": {
+          "version": "1.33.7",
+          "license": "LGPL-2.1-only",
+          "role": "Transitive static dependency of LAME 4.0 hip_decode* API (libmpg123.a)",
+          "upstream": "https://www.mpg123.de/"
+        },
+        "opus": {
+          "version": "1.6.1",
+          "license": "BSD-3-Clause",
+          "role": "Opus audio encoding/decoding (libopus.a)",
+          "upstream": "https://opus-codec.org/"
+        },
+        "libvpx": {
+          "version": "1.17.0",
+          "license": "BSD-3-Clause",
+          "role": "VP8/VP9 video encoding/decoding (libvpx.a)",
+          "upstream": "https://chromium.googlesource.com/webm/libvpx/"
+        }
+      },
+      "forbiddenConfigFlags": [
+        "--enable-gpl",
+        "--enable-nonfree"
+      ],
+      "requiredConfigFlags": [
+        "--enable-version3",
+        "--enable-videotoolbox",
+        "--enable-audiotoolbox",
+        "--enable-neon",
+        "--enable-libmp3lame",
+        "--enable-libopus",
+        "--enable-libvpx"
+      ],
+      "requiredEncoders": [
+        "libmp3lame",
+        "libopus",
+        "libvpx",
+        "libvpx-vp9",
+        "h264_videotoolbox",
+        "hevc_videotoolbox",
+        "prores_videotoolbox",
+        "aac",
+        "aac_at",
+        "alac",
+        "alac_at",
+        "flac",
+        "vorbis",
+        "pcm_s16le",
+        "pcm_s24le",
+        "pcm_s32le",
+        "pcm_f32le",
+        "gif",
+        "apng",
+        "png",
+        "mjpeg"
+      ],
+      "requiredFilters": [
+        "scale",
+        "crop",
+        "fps",
+        "palettegen",
+        "paletteuse",
+        "transpose",
+        "hflip",
+        "vflip",
+        "loudnorm",
+        "ebur128",
+        "volumedetect",
+        "silencedetect",
+        "silenceremove",
+        "aresample",
+        "atempo",
+        "asetrate",
+        "volume",
+        "afade",
+        "fade",
+        "amix",
+        "adelay",
+        "atrim",
+        "trim",
+        "concat",
+        "anullsrc",
+        "equalizer",
+        "highpass",
+        "lowpass",
+        "acompressor",
+        "alimiter",
+        "agate",
+        "afftdn",
+        "adeclick",
+        "dynaudnorm",
+        "pan",
+        "aformat",
+        "format",
+        "setpts",
+        "asetpts",
+        "overlay",
+        "pad",
+        "astats"
+      ],
+      "binaries": {
+        "ffmpeg": {
+          "repoPath": "LocalConvert/Resources/ffmpeg/ffmpeg",
+          "bundlePath": "Contents/Resources/ffmpeg/ffmpeg",
+          "sha256": "9a604aa0214a94a7b8ccae86b04080293435129c99536b11c1d0eaa750c261f8"
+        },
+        "ffprobe": {
+          "repoPath": "LocalConvert/Resources/ffmpeg/ffprobe",
+          "bundlePath": "Contents/Resources/ffmpeg/ffprobe",
+          "sha256": "09a3bd6e89d4862016b339266b56039041572d5e1460985ea9b370c4d47412f1"
+        }
+      },
+      "requiredNoticeFiles": [
+        "LocalConvert/Resources/ffmpeg/FFmpeg-LICENSE.txt",
+        "LocalConvert/Resources/ffmpeg/FFmpeg-BUILDCONF.txt"
+      ],
+      "provenancePath": "scripts/provenance/ffmpeg-build-provenance.json",
+      "upstream": {
+        "homepage": "https://ffmpeg.org",
+        "releasesIndexUrl": "https://ffmpeg.org/releases/",
+        "tarballUrlTemplate": "https://ffmpeg.org/releases/ffmpeg-{version}.tar.xz",
+        "signatureUrlTemplate": "https://ffmpeg.org/releases/ffmpeg-{version}.tar.xz.asc",
+        "signingKeyUrl": "https://ffmpeg.org/ffmpeg-devel.asc"
+      }
+    },
+    "libreoffice": {
+      "version": "26.8.0.3",
+      "branch": "26.8",
+      "buildHash": "bce0998afefdbc355585ca324285661a2170ba77",
+      "license": "MPL-2.0",
+      "minos": "11.0",
+      "maxAllowedMinosMajor": 15,
+      "repoRootPath": "LocalConvert/Resources/LibreOffice",
+      "bundleRootPath": "Contents/Resources/LibreOffice",
+      "platformNotes": "macOS Apple Silicon bundles ship Contents/MacOS/soffice directly as the Mach-O executable (there is no separate soffice.bin on macOS; soffice.bin is Linux/Windows-only).",
+      "requiredComponents": {
+        "soffice": {
+          "relativePath": "Contents/MacOS/soffice",
+          "kind": "executable",
+          "sha256": "9da4aacf96e35e8e4684c59dc52c800316900e57310a052b8a962f7b65b5caca"
+        },
+        "libmergedlo": {
+          "relativePath": "Contents/Frameworks/libmergedlo.dylib",
+          "kind": "dylib",
+          "sha256": "fee3f40f4840342d81eff2cf0b8988dc7f027df16e4204c1b25fb6de49f06b14"
+        },
+        "xpdfimport": {
+          "relativePath": "Contents/MacOS/xpdfimport",
+          "kind": "executable",
+          "sha256": "019b16c959e9acade6b380dde5e994ece140df84fbadfb7b6f22a7ebf8f5b5c8"
+        },
+        "poppler_data": {
+          "relativePath": "Contents/Resources/xpdfimport/poppler_data",
+          "kind": "directory"
+        },
+        "pythonFramework": {
+          "relativePath": "Contents/Frameworks/LibreOfficePython.framework",
+          "kind": "framework"
+        }
+      },
+      "optionalPlatformComponents": {
+        "soffice.bin": {
+          "relativePath": "Contents/MacOS/soffice.bin",
+          "expectedOnMacOS": false
+        }
+      },
+      "upstream": {
+        "homepage": "https://www.libreoffice.org",
+        "releasesIndexUrl": "https://download.documentfoundation.org/libreoffice/stable/",
+        "dmgUrlTemplate": "https://download.documentfoundation.org/libreoffice/stable/{version}/mac/aarch64/LibreOffice_{version}_MacOS_aarch64.dmg",
+        "sha256UrlTemplate": "https://download.documentfoundation.org/libreoffice/stable/{version}/mac/aarch64/LibreOffice_{version}_MacOS_aarch64.dmg.sha256"
+      }
+    },
+    "libjxl": {
+      "version": "0.13.0",
+      "branch": "0.13",
+      "license": "BSD-3-Clause",
+      "minos": "15.0",
+      "maxAllowedMinosMajor": 15,
+      "subLibraries": {
+        "brotli": {
+          "version": "1.2.1",
+          "license": "MIT"
+        },
+        "highway": {
+          "version": "1.2.0",
+          "license": "Apache-2.0 OR BSD-3-Clause"
+        },
+        "skcms": {
+          "version": "bundled",
+          "license": "BSD-3-Clause"
+        }
+      },
+      "requiredHeader": "LocalConvert/Frameworks/include/jxl/encode.h",
+      "staticArchives": {
+        "libjxl.a": {
+          "repoPath": "LocalConvert/Frameworks/libjxl.a",
+          "sha256": "0abf4c4f36db1c2d6721381a5dd28140f12ff78ec2c927b4fce6884827418845"
+        },
+        "libjxl_threads.a": {
+          "repoPath": "LocalConvert/Frameworks/libjxl_threads.a",
+          "sha256": "a85620265981f658602f6f14fc763cdd6412233846e8751e90f972d74b695460"
+        },
+        "libjxl_cms.a": {
+          "repoPath": "LocalConvert/Frameworks/libjxl_cms.a",
+          "sha256": "7f369c9185f1f363d6b769ca06eb9b3861eebdc4d0a3d80f4e7f54e751ba9e77"
+        },
+        "libhwy.a": {
+          "repoPath": "LocalConvert/Frameworks/libhwy.a",
+          "sha256": "c013b784bffc4a1ddbd866e9918d738b45ce309cfc1dc657e6c380a8b1e7c0bd"
+        },
+        "libbrotlienc.a": {
+          "repoPath": "LocalConvert/Frameworks/libbrotlienc.a",
+          "sha256": "8f7a767f1ccbcf43167241c8e3e5c121505a9c2f46e04070c455190d2a37df8f"
+        },
+        "libbrotlidec.a": {
+          "repoPath": "LocalConvert/Frameworks/libbrotlidec.a",
+          "sha256": "c07a12cee0717284a405c1d39b5e90e3edb6dfe676a80e88adf736570972eb04"
+        },
+        "libbrotlicommon.a": {
+          "repoPath": "LocalConvert/Frameworks/libbrotlicommon.a",
+          "sha256": "556d3ca1b8305242c9920bae8b1faa7e9875e8da4be378cbdac241bc556bd175"
+        }
+      },
+      "requiredNoticeFiles": [
+        "LocalConvert/Frameworks/LICENSE.jxl"
+      ],
+      "upstream": {
+        "homepage": "https://github.com/libjxl/libjxl",
+        "releasesApiUrl": "https://api.github.com/repos/libjxl/libjxl/releases",
+        "latestReleaseApiUrl": "https://api.github.com/repos/libjxl/libjxl/releases/latest",
+        "tarballUrlTemplate": "https://github.com/libjxl/libjxl/archive/refs/tags/v{version}.tar.gz"
+      }
+    },
+    "libwebp": {
+      "version": "1.6.0",
+      "branch": "1.6",
+      "libsharpyuvVersion": "0.1.2",
+      "license": "BSD-3-Clause",
+      "minos": "15.0",
+      "maxAllowedMinosMajor": 15,
+      "dylibs": {
+        "libwebp.dylib": {
+          "repoPath": "LocalConvert/Frameworks/libwebp.dylib",
+          "bundlePath": "Contents/Frameworks/libwebp.dylib",
+          "sha256": "7119b3688b220bcd0273d208fa7b719220f3f53bc2e391f2994cb59903841b31"
+        },
+        "libsharpyuv.dylib": {
+          "repoPath": "LocalConvert/Frameworks/libsharpyuv.dylib",
+          "bundlePath": "Contents/Frameworks/libsharpyuv.dylib",
+          "sha256": "68093d27c7b9c6ae5a1de0b3efc735db71a81d313a8a9da36b5cad91a5791507"
+        }
+      },
+      "requiredNoticeFiles": [
+        "LocalConvert/Frameworks/LICENSE.webp"
+      ],
+      "upstream": {
+        "homepage": "https://chromium.googlesource.com/webm/libwebp",
+        "releasesIndexUrl": "https://storage.googleapis.com/downloads.webmproject.org/releases/webp/index.html",
+        "tagsApiUrl": "https://api.github.com/repos/webmproject/libwebp/tags?per_page=30",
+        "tarballUrlTemplate": "https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-{version}.tar.gz",
+        "signatureUrlTemplate": "https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-{version}.tar.gz.asc"
+      }
+    }
+  },
+  "notices": {
+    "repoRequired": [
+      "LICENSE",
+      "LocalConvert/Frameworks/LICENSE.webp",
+      "LocalConvert/Frameworks/LICENSE.jxl",
+      "LocalConvert/Resources/ffmpeg/FFmpeg-LICENSE.txt",
+      "LocalConvert/Resources/ffmpeg/FFmpeg-BUILDCONF.txt",
+      "THIRD_PARTY_NOTICES.md",
+      "LocalConvert/Resources/THIRD_PARTY_NOTICES.md"
+    ],
+    "bundleResourcesRequired": [
+      "LICENSE",
+      "LICENSE.webp",
+      "LICENSE.jxl",
+      "THIRD_PARTY_NOTICES.md",
+      "ffmpeg/FFmpeg-LICENSE.txt",
+      "ffmpeg/FFmpeg-BUILDCONF.txt"
+    ],
+    "requiredNoticeSnippets": {
+      "THIRD_PARTY_NOTICES.md": [
+        "JPEG XL Project Authors"
+      ],
+      "LocalConvert/Resources/THIRD_PARTY_NOTICES.md": [
+        "JPEG XL Project Authors"
+      ]
+    }
+  },
+  "audit": {
+    "expectedArch": "arm64",
+    "allowUniversalWithArm64Slice": false,
+    "allowCoreMLWeights": false,
+    "maxMinosMajor": 15,
+    "forbiddenDynamicLinkPrefixes": [
+      "/opt/homebrew",
+      "/usr/local/Cellar",
+      "/usr/local/opt",
+      "/usr/local/lib"
+    ],
+    "machOInventory": {
+      "libreofficeMachOExcludingObjects": 214,
+      "libreofficeObjectFiles": 1,
+      "libreofficeNonMachOFiles": 6133,
+      "appBundleMachOExcludingObjects": 220,
+      "appBundleThinArm64": 220,
+      "appBundleUniversal": 0,
+      "appBundleNonArm64": 0
+    }
+  }
+}

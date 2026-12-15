@@ -62,6 +62,7 @@ __pycache__/
 # Ephemeral runtime scratch directories
 /tmp/LocalConvert-*
 *.tmp
+.localconvert-tx-staging/
 
 # Heavy External Runtimes (>100MB per-file exceeds GitHub standard push limit)
 # Distributed via GitHub Releases or Git LFS (see docs/DEPENDENCIES.md)

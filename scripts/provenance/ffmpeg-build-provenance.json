@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "recordKind": "baseline-snapshot",
+  "recordedAtUTC": "2026-12-16T00:35:00Z",
+  "baselineGitCommit": "92b7dcd",
+  "component": "ffmpeg",
+  "source": {
+    "version": "9.0.2",
+    "branch": "9.0",
+    "upstreamHomepage": "https://ffmpeg.org",
+    "tarballUrl": "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz",
+    "signatureUrl": "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz.asc",
+    "tarballSha256": "baseline-pre-provenance",
+    "tarballSha256Policy": "Mandatory 64-hex verified SHA-256 for any M48.1+ source build; 'baseline-pre-provenance' is permitted ONLY for the untouched pre-M48.0 9.0.2 baseline."
+  },
+  "staticSubLibraries": [
+    {
+      "name": "lame",
+      "archive": "libmp3lame.a",
+      "version": "4.0",
+      "license": "LGPL-2.0-or-later",
+      "upstreamUrl": "https://lame.sourceforge.io/",
+      "tarballSha256": "baseline-pre-provenance"
+    },
+    {
+      "name": "mpg123",
+      "archive": "libmpg123.a",
+      "version": "1.33.7",
+      "license": "LGPL-2.1-only",
+      "upstreamUrl": "https://www.mpg123.de/",
+      "tarballSha256": "baseline-pre-provenance"
+    },
+    {
+      "name": "opus",
+      "archive": "libopus.a",
+      "version": "1.6.1",
+      "license": "BSD-3-Clause",
+      "upstreamUrl": "https://opus-codec.org/",
+      "tarballSha256": "baseline-pre-provenance"
+    },
+    {
+      "name": "libvpx",
+      "archive": "libvpx.a",
+      "version": "1.17.0",
+      "license": "BSD-3-Clause",
+      "upstreamUrl": "https://chromium.googlesource.com/webm/libvpx/",
+      "tarballSha256": "baseline-pre-provenance"
+    }
+  ],
+  "extraLibsNotes": {
+    "flag": "--extra-libs=-lmpg123",
+    "factualCause": "FFmpeg itself does not enable or register a libmpg123 decoder (ffmpeg -decoders lists only native mp3/mp3float/mp3adu/mp3on4 and Apple mp3_at). Instead, LAME 4.0 replaced its legacy internal mpglib decoder with external libmpg123; disassembly of LocalConvert/Resources/ffmpeg/ffmpeg (`otool -tvV -p _hip_decode_init`) proves libmp3lame.a's `_hip_decode_init` directly invokes `_mpg123_init`, `_mpg123_new`, `_mpg123_param2`, `_mpg123_open_feed`, and `_mpg123_delete`. Because LAME ships no pkg-config `.pc` file declaring `Libs.private: -lmpg123` and FFmpeg's `--enable-libmp3lame` probe links only `-lmp3lame -lm`, static linking against LAME 4.0 requires `--extra-libs=-lmpg123` unless LAME is configured with `--disable-decoder` (or LAME 3.100 without external mpg123)."
+  },
+  "buildEnvironment": {
+    "arch": "arm64",
+    "deploymentTarget": "15.0",
+    "lcBuildVersionMinos": "15.0",
+    "lcBuildVersionSdk": "27.2",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "configureFlags": [
+      "--prefix=/tmp/localconvert-phase55-1-stage/ffmpeg-out",
+      "--enable-static",
+      "--disable-shared",
+      "--pkg-config-flags=--static",
+      "--enable-pthreads",
+      "--enable-version3",
+      "--cc=/usr/bin/clang",
+      "--extra-cflags=-arch arm64 -mmacosx-version-min=15.0 -I/tmp/localconvert-phase55-1-stage/prefix/include",
+      "--extra-ldflags=-arch arm64 -mmacosx-version-min=15.0 -L/tmp/localconvert-phase55-1-stage/prefix/lib",
+      "--extra-libs=-lmpg123",
+      "--enable-videotoolbox",
+      "--enable-audiotoolbox",
+      "--enable-neon",
+      "--enable-libmp3lame",
+      "--enable-libopus",
+      "--enable-libvpx",
+      "--disable-ffplay",
+      "--disable-doc",
+      "--disable-debug",
+      "--disable-xlib",
+      "--disable-sdl2",
+      "--disable-lzma"
+    ]
+  },
+  "outputs": {
+    "ffmpeg": {
+      "repoPath": "LocalConvert/Resources/ffmpeg/ffmpeg",
+      "bundlePath": "Contents/Resources/ffmpeg/ffmpeg",
+      "arch": "arm64",
+      "minos": "15.0",
+      "sizeBytes": 25746744,
+      "sha256": "9a604aa0214a94a7b8ccae86b04080293435129c99536b11c1d0eaa750c261f8"
+    },
+    "ffprobe": {
+      "repoPath": "LocalConvert/Resources/ffmpeg/ffprobe",
+      "bundlePath": "Contents/Resources/ffmpeg/ffprobe",
+      "arch": "arm64",
+      "minos": "15.0",
+      "sizeBytes": 25555160,
+      "sha256": "09a3bd6e89d4862016b339266b56039041572d5e1460985ea9b370c4d47412f1"
+    }
+  },
+  "licenseComplianceChecklist": {
+    "effectiveLicense": "LGPL-3.0-or-later",
+    "gplEnabled": false,
+    "nonfreeEnabled": false,
+    "homebrewDynamicLinkage": false,
+    "requiredBundledArtifacts": {
+      "ffmpegLicense": "LocalConvert/Resources/ffmpeg/FFmpeg-LICENSE.txt",
+      "ffmpegBuildConf": "LocalConvert/Resources/ffmpeg/FFmpeg-BUILDCONF.txt",
+      "rootThirdPartyNotices": "THIRD_PARTY_NOTICES.md",
+      "bundleThirdPartyNotices": "LocalConvert/Resources/THIRD_PARTY_NOTICES.md"
+    },
+    "redistributionNotes": "FFmpeg and ffprobe are invoked as standalone executables across OS process boundaries. LGPLv3+ compliance requires distributing FFmpeg-LICENSE.txt, FFmpeg-BUILDCONF.txt, THIRD_PARTY_NOTICES.md, and making corresponding upstream source code (matching the exact version and configure flags) available on request."
+  }
+}
