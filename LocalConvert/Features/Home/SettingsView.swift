@@ -2314,7 +2314,7 @@ struct LicensesSheetView: View {
         
         1. libwebp & libsharpyuv (v1.6.0 / v0.1.2) — BSD 3-Clause (Google LLC)
         2. libjxl (v0.13.0), brotli & highway — BSD 3-Clause / MIT / Apache-2.0
-        3. FFmpeg & ffprobe (v9.0.2) — LGPLv3+ (FFmpeg Project)
+        3. FFmpeg & ffprobe (v9.1) — LGPLv3+ (FFmpeg Project)
         4. LibreOffice Runtime (v26.8.0.3) — MPL 2.0 (The Document Foundation)
         5. Apple macOS Frameworks — Operating System Library Exception
         """

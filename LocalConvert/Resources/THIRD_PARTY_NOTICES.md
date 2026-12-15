@@ -98,7 +98,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## 2. FFmpeg & ffprobe
 
 - **Component Name**: `FFmpeg` / `ffprobe`
-- **Version**: 9.0.2 (arm64 static executable)
+- **Version**: 9.1 (arm64 static executable)
 - **License**: GNU Lesser General Public License version 3 or later (**LGPLv3+**)
 - **Role in LocalConvert**: Audio and video decoding, encoding, container repackaging, audio extraction, and media stream probing.
 - **Distribution Status**: Bundled standalone static executables (`LocalConvert/Resources/ffmpeg/ffmpeg` and `ffprobe`, copied into `LocalConvert.app/Contents/Resources/ffmpeg/`).

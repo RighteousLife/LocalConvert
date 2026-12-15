@@ -10,7 +10,7 @@ enum AudioLibraryFormatSupport {
         .wav, .aiff, .caf, .mp3, .m4a, .m4b, .aac, .alac, .flac
     ]
 
-    /// Additional audio containers decoded via bundled FFmpeg 9.0.2 (`verify-dependencies.sh` / `-decoders`).
+    /// Additional audio containers decoded via bundled FFmpeg 9.1 (`verify-dependencies.sh` / `-decoders`).
     static let ffmpegPlaybackFormats: Set<FileFormat> = [
         .ogg, .opus, .wv, .wma, .mka, .ac3, .eac3, .dts, .au, .amr, .ape
     ]

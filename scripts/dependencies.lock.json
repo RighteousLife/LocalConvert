@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAtUTC": "2026-12-16T00:35:00Z",
+  "generatedAtUTC": "2026-12-15T21:48:00Z",
   "baselineGitCommit": "92b7dcd",
   "platform": {
     "os": "macOS",
@@ -9,8 +9,8 @@
   },
   "dependencies": {
     "ffmpeg": {
-      "version": "9.0.2",
-      "branch": "9.0",
+      "version": "9.1",
+      "branch": "9.1",
       "license": "LGPL-3.0-or-later",
       "minos": "15.0",
       "maxAllowedMinosMajor": 15,
@@ -124,12 +124,12 @@
         "ffmpeg": {
           "repoPath": "LocalConvert/Resources/ffmpeg/ffmpeg",
           "bundlePath": "Contents/Resources/ffmpeg/ffmpeg",
-          "sha256": "9a604aa0214a94a7b8ccae86b04080293435129c99536b11c1d0eaa750c261f8"
+          "sha256": "de8554e26361c97ba49f06dd5a6f0c40f9350daa7ec775ca1fb5032a8867dc7f"
         },
         "ffprobe": {
           "repoPath": "LocalConvert/Resources/ffmpeg/ffprobe",
           "bundlePath": "Contents/Resources/ffmpeg/ffprobe",
-          "sha256": "09a3bd6e89d4862016b339266b56039041572d5e1460985ea9b370c4d47412f1"
+          "sha256": "d87f1b91574063b719b5c50f8ceff316d52e99ff1fc70935e6497c5638195af8"
         }
       },
       "requiredNoticeFiles": [

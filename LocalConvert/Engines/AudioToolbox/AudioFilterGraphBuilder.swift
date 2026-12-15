@@ -4,8 +4,8 @@ import Foundation
 
 enum AudioFilterGraphBuilder {
 
-    /// Builds ordered FFmpeg `-af` filter elements using only filters verified against bundled FFmpeg 9.0.2.
-    /// (NOTE: `anlmdn` segfaults in bundled FFmpeg 9.0.2; use `afftdn` + `adeclick` instead.)
+    /// Builds ordered FFmpeg `-af` filter elements using only filters verified against bundled FFmpeg 9.1.
+    /// (NOTE: avoid `anlmdn`; use `afftdn` + `adeclick`, verified on bundled FFmpeg 9.1.)
     static func buildFilterChain(
         config: AudioToolboxConfig,
         sourceInfo: MediaInfo?,

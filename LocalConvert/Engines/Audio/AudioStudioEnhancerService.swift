@@ -261,7 +261,7 @@ enum AudioStudioEnhancerService {
             guard let res = try? await AsyncProcessRunner.run(proc, stdin: .nullDevice, timeout: 15),
                   res.terminationStatus == 0,
                   let text = String(data: res.stdout, encoding: .utf8) else {
-                // Safe conservative baseline verified on bundled FFmpeg 9.0.2
+                // Safe conservative baseline verified on bundled FFmpeg 9.1
                 let baseline: Set<String> = [
                     "adeclip", "afftdn", "aexciter", "acompressor", "alimiter",
                     "highpass", "equalizer", "treble", "bass", "loudnorm", "aresample"
