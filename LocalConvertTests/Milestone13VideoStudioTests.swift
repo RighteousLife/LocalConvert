@@ -80,48 +80,8 @@ final class Milestone13VideoStudioTests: XCTestCase {
         XCTAssertTrue(writer.startWriting())
         writer.startSession(atSourceTime: .zero)
 
-        for index in 0..<frameCount {
-            while !videoInput.isReadyForMoreMediaData {
-                try await Task.sleep(nanoseconds: 5_000_000)
-            }
-
-            var maybeBuffer: CVPixelBuffer?
-            let status = CVPixelBufferCreate(
-                kCFAllocatorDefault,
-                width,
-                height,
-                kCVPixelFormatType_32BGRA,
-                pixelAttrs as CFDictionary,
-                &maybeBuffer
-            )
-            XCTAssertEqual(status, kCVReturnSuccess)
-            let pixelBuffer = try XCTUnwrap(maybeBuffer)
-
-            CVPixelBufferLockBaseAddress(pixelBuffer, [])
-            if let baseAddr = CVPixelBufferGetBaseAddress(pixelBuffer) {
-                let bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
-                let ptr = baseAddr.assumingMemoryBound(to: UInt8.self)
-                let blue = UInt8((index * 12) % 255)
-                let green: UInt8 = 110
-                let red: UInt8 = 210
-                for y in 0..<height {
-                    let row = ptr.advanced(by: y * bytesPerRow)
-                    for x in 0..<width {
-                        let offset = x * 4
-                        row[offset] = blue
-                        row[offset + 1] = green
-                        row[offset + 2] = red
-                        row[offset + 3] = 255
-                    }
-                }
-            }
-            CVPixelBufferUnlockBaseAddress(pixelBuffer, [])
-
-            let pts = CMTime(value: Int64(index), timescale: fps)
-            XCTAssertTrue(adaptor.append(pixelBuffer, withPresentationTime: pts))
-        }
-        videoInput.markAsFinished()
-
+        // Append audio up front (before finishing video) so AVAssetWriter's multi-track
+        // interleaver never stalls videoInput.isReadyForMoreMediaData waiting on audio at t=0.
         if let audioInput {
             let durationSeconds = Double(frameCount) / Double(fps)
             let totalSamples = max(4410, Int((durationSeconds * 44100.0).rounded()))
@@ -197,12 +157,56 @@ final class Milestone13VideoStudioTests: XCTestCase {
             XCTAssertEqual(sbStatus, noErr)
             let unwrappedSample = try XCTUnwrap(sampleBuffer)
 
-            while !audioInput.isReadyForMoreMediaData {
+            while !audioInput.isReadyForMoreMediaData && writer.status == .writing {
                 try await Task.sleep(nanoseconds: 5_000_000)
             }
+            XCTAssertEqual(writer.status, .writing, "AVAssetWriter failed before audio append: \(writer.error?.localizedDescription ?? "unknown")")
             XCTAssertTrue(audioInput.append(unwrappedSample))
             audioInput.markAsFinished()
         }
+
+        for index in 0..<frameCount {
+            while !videoInput.isReadyForMoreMediaData && writer.status == .writing {
+                try await Task.sleep(nanoseconds: 5_000_000)
+            }
+            XCTAssertEqual(writer.status, .writing, "AVAssetWriter failed at frame \(index): \(writer.error?.localizedDescription ?? "unknown")")
+
+            var maybeBuffer: CVPixelBuffer?
+            let status = CVPixelBufferCreate(
+                kCFAllocatorDefault,
+                width,
+                height,
+                kCVPixelFormatType_32BGRA,
+                pixelAttrs as CFDictionary,
+                &maybeBuffer
+            )
+            XCTAssertEqual(status, kCVReturnSuccess)
+            let pixelBuffer = try XCTUnwrap(maybeBuffer)
+
+            CVPixelBufferLockBaseAddress(pixelBuffer, [])
+            if let baseAddr = CVPixelBufferGetBaseAddress(pixelBuffer) {
+                let bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
+                let ptr = baseAddr.assumingMemoryBound(to: UInt8.self)
+                let blue = UInt8((index * 12) % 255)
+                let green: UInt8 = 110
+                let red: UInt8 = 210
+                for y in 0..<height {
+                    let row = ptr.advanced(by: y * bytesPerRow)
+                    for x in 0..<width {
+                        let offset = x * 4
+                        row[offset] = blue
+                        row[offset + 1] = green
+                        row[offset + 2] = red
+                        row[offset + 3] = 255
+                    }
+                }
+            }
+            CVPixelBufferUnlockBaseAddress(pixelBuffer, [])
+
+            let pts = CMTime(value: Int64(index), timescale: fps)
+            XCTAssertTrue(adaptor.append(pixelBuffer, withPresentationTime: pts))
+        }
+        videoInput.markAsFinished()
 
         await writer.finishWriting()
         XCTAssertEqual(writer.status, .completed, "AVAssetWriter failed: \(writer.error?.localizedDescription ?? "unknown")")

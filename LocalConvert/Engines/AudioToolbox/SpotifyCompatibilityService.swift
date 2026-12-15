@@ -2584,9 +2584,22 @@ enum SpotifyAudioHashUtility {
             throw ConversionError.engineExecutionFailed("Failed to compute compressed audio stream hash.", underlyingError: err)
         }
         let stdout = String(data: out.stdout, encoding: .utf8) ?? ""
-        for line in stdout.components(separatedBy: .newlines) {
+        for rawLine in stdout.components(separatedBy: .newlines) {
+            let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !line.isEmpty else { continue }
+            // FFmpeg <= 9.0 streamhash v1 format: "<stream>,<media>,SHA256=<64-hex>"
             if let range = line.range(of: "SHA256=") {
                 return String(line[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            }
+            // FFmpeg 9.1+ streamhash v2 format: "<stream#>, <size>, <64-hex>" (skipping '#' header lines)
+            if !line.hasPrefix("#") {
+                let parts = line.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                if parts.count >= 3 {
+                    let candidate = parts[2].lowercased()
+                    if candidate.count == 64 && candidate.allSatisfy(\.isHexDigit) {
+                        return candidate
+                    }
+                }
             }
         }
         throw ConversionError.engineExecutionFailed("Missing SHA256 streamhash output.", underlyingError: stdout)
