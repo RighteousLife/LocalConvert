@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "recordKind": "verified-upstream-dmg",
+  "recordedAtUTC": "2026-12-15T21:56:24Z",
+  "baselineGitCommit": "7cc2e6b",
+  "component": "libreoffice",
+  "source": {
+    "version": "26.8.3",
+    "fullVersion": "26.8.3.1",
+    "branch": "26.8",
+    "buildHash": "082986e0cae7a351ff1aec9515dba3c453aec5c0",
+    "license": "MPL-2.0",
+    "upstreamHomepage": "https://www.libreoffice.org",
+    "dmgUrl": "https://download.documentfoundation.org/libreoffice/stable/26.8.3/mac/aarch64/LibreOffice_26.8.3_MacOS_aarch64.dmg",
+    "sha256Url": "https://download.documentfoundation.org/libreoffice/stable/26.8.3/mac/aarch64/LibreOffice_26.8.3_MacOS_aarch64.dmg.sha256",
+    "dmgSha256": "66524a2350123ab7dfd48c76be86f3e8e371fb2e2acb606cd0e734e9aa455454",
+    "checksumVerification": "Verified SHA-256 against official download.documentfoundation.org .sha256 file prior to mounting."
+  },
+  "runtimeAudit": {
+    "arch": "arm64",
+    "minos": "11.0",
+    "sdk": "27.2",
+    "quarantineStripped": true,
+    "codesignVerifiedStrict": true,
+    "homebrewDynamicLinkage": false,
+    "regularFiles": 17452,
+    "symlinks": 18,
+    "nonMachOFiles": 17234,
+    "machOObjectFiles": 1,
+    "machOExcludingObjects": 217,
+    "thinArm64": 217,
+    "universal": 0,
+    "nonArm64": 0
+  },
+  "keyComponents": {
+    "soffice": {
+      "relativePath": "Contents/MacOS/soffice",
+      "sizeBytes": 53136,
+      "sha256": "9694f671bfd5e766135c461ae34a3afb0a8991d66f1f9cdc9fc7d7e02c9b16cb"
+    },
+    "libmergedlo.dylib": {
+      "relativePath": "Contents/Frameworks/libmergedlo.dylib",
+      "sizeBytes": 142866928,
+      "sha256": "1c5cc426ac8df0e715e93b876d3c90d23b509f5d81a90da89e3ac7d490c70c42"
+    },
+    "xpdfimport": {
+      "relativePath": "Contents/MacOS/xpdfimport",
+      "sizeBytes": 3788544,
+      "sha256": "1d7b3c94cfb7bc94252f79974b80142cc09ffe712f2958317ed18d569d6c2679"
+    }
+  }
+}

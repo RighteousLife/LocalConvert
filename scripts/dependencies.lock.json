@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAtUTC": "2026-12-15T21:48:00Z",
+  "generatedAtUTC": "2026-12-15T21:56:24Z",
   "baselineGitCommit": "92b7dcd",
   "platform": {
     "os": "macOS",
@@ -146,9 +146,9 @@
       }
     },
     "libreoffice": {
-      "version": "26.8.0.3",
+      "version": "26.8.3",
       "branch": "26.8",
-      "buildHash": "bce0998afefdbc355585ca324285661a2170ba77",
+      "buildHash": "082986e0cae7a351ff1aec9515dba3c453aec5c0",
       "license": "MPL-2.0",
       "minos": "11.0",
       "maxAllowedMinosMajor": 15,
@@ -159,17 +159,17 @@
         "soffice": {
           "relativePath": "Contents/MacOS/soffice",
           "kind": "executable",
-          "sha256": "9da4aacf96e35e8e4684c59dc52c800316900e57310a052b8a962f7b65b5caca"
+          "sha256": "9694f671bfd5e766135c461ae34a3afb0a8991d66f1f9cdc9fc7d7e02c9b16cb"
         },
         "libmergedlo": {
           "relativePath": "Contents/Frameworks/libmergedlo.dylib",
           "kind": "dylib",
-          "sha256": "fee3f40f4840342d81eff2cf0b8988dc7f027df16e4204c1b25fb6de49f06b14"
+          "sha256": "1c5cc426ac8df0e715e93b876d3c90d23b509f5d81a90da89e3ac7d490c70c42"
         },
         "xpdfimport": {
           "relativePath": "Contents/MacOS/xpdfimport",
           "kind": "executable",
-          "sha256": "019b16c959e9acade6b380dde5e994ece140df84fbadfb7b6f22a7ebf8f5b5c8"
+          "sha256": "1d7b3c94cfb7bc94252f79974b80142cc09ffe712f2958317ed18d569d6c2679"
         },
         "poppler_data": {
           "relativePath": "Contents/Resources/xpdfimport/poppler_data",
@@ -191,7 +191,11 @@
         "releasesIndexUrl": "https://download.documentfoundation.org/libreoffice/stable/",
         "dmgUrlTemplate": "https://download.documentfoundation.org/libreoffice/stable/{version}/mac/aarch64/LibreOffice_{version}_MacOS_aarch64.dmg",
         "sha256UrlTemplate": "https://download.documentfoundation.org/libreoffice/stable/{version}/mac/aarch64/LibreOffice_{version}_MacOS_aarch64.dmg.sha256"
-      }
+      },
+      "fullVersion": "26.8.3.1",
+      "dmgUrl": "https://download.documentfoundation.org/libreoffice/stable/26.8.3/mac/aarch64/LibreOffice_26.8.3_MacOS_aarch64.dmg",
+      "dmgSha256": "66524a2350123ab7dfd48c76be86f3e8e371fb2e2acb606cd0e734e9aa455454",
+      "provenancePath": "scripts/provenance/libreoffice-provenance.json"
     },
     "libjxl": {
       "version": "0.13.0",
@@ -324,11 +328,11 @@
       "/usr/local/lib"
     ],
     "machOInventory": {
-      "libreofficeMachOExcludingObjects": 214,
+      "libreofficeMachOExcludingObjects": 217,
       "libreofficeObjectFiles": 1,
-      "libreofficeNonMachOFiles": 6133,
-      "appBundleMachOExcludingObjects": 220,
-      "appBundleThinArm64": 220,
+      "libreofficeNonMachOFiles": 17234,
+      "appBundleMachOExcludingObjects": 223,
+      "appBundleThinArm64": 223,
       "appBundleUniversal": 0,
       "appBundleNonArm64": 0
     }

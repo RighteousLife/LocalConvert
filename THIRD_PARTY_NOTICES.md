@@ -138,7 +138,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## 3. LibreOffice Runtime
 
 - **Component Name**: `LibreOffice` (Headless Runtime)
-- **Version**: 26.8.0.3 (Build: `bce0998afefdbc355585ca324285661a2170ba77`)
+- **Version**: 26.8.3 (Build: `082986e0cae7a351ff1aec9515dba3c453aec5c0`)
 - **Primary License**: Mozilla Public License 2.0 (**MPL 2.0**)
 - **Role in LocalConvert**: Headless document conversion backend for Microsoft Office formats (`DOCX`, `XLSX`, `PPTX`, `ODT`, `ODS`, `ODP`, etc. → `PDF`) and PDF-to-Office document conversion (`PDF` → `DOCX`, `PDF` → `PPTX`, `PDF` → `XLSX`).
 - **Distribution Status**: Bundled in local workspace (`LocalConvert/Resources/LibreOffice/Contents/MacOS/soffice`). Distributed as a dedicated release archive on GitHub Releases due to size (~720 MB, containing `libmergedlo.dylib` at ~137 MB).
