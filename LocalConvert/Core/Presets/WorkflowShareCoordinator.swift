@@ -108,7 +108,7 @@ enum WorkflowShareCoordinator {
     }
 
     static func currentAppVersion() -> String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "2.1.0"
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "2.2.0"
     }
 
     // MARK: - Encoding & Decoding

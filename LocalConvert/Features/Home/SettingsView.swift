@@ -2120,7 +2120,7 @@ private struct AboutSettingsSection: View {
     }()
 
     private static let versionLine: String = {
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0"
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.2.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "4"
         return String(localized: "Version \(version) (Build \(build)) · Apple Silicon (arm64)")
     }()

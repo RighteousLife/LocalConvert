@@ -12,13 +12,15 @@ RESOURCES_DIR="${LOCALCONVERT_RESOURCES_DIR:-${REPO_ROOT}/LocalConvert/Resources
 LIBREOFFICE_DIR="${RESOURCES_DIR}/LibreOffice"
 FFMPEG_DIR="${RESOURCES_DIR}/ffmpeg"
 
-# Pinned configuration env vars (must be supplied by the caller; never hardcoded to unverified defaults):
-#   export LIBREOFFICE_RELEASE_URL="https://github.com/<owner>/LocalConvert/releases/download/<tag>/LibreOffice-runtime-arm64.tar.gz"
-#   export LIBREOFFICE_SHA256="<64-hex-sha256>"
-#   export FFMPEG_RELEASE_URL="https://github.com/<owner>/LocalConvert/releases/download/<tag>/ffmpeg-arm64-static.tar.gz"
-#   export FFMPEG_SHA256="<64-hex-sha256>"
-LIBREOFFICE_RELEASE_URL="${LIBREOFFICE_RELEASE_URL:-}"
-LIBREOFFICE_SHA256="${LIBREOFFICE_SHA256:-}"
+# Pinned default v2.2.0 LibreOffice 26.8.3 Apple Silicon runtime archive (caller env vars may override,
+# provided both *_RELEASE_URL and *_SHA256 are valid concrete https:// URL + 64-hex SHA-256):
+DEFAULT_LIBREOFFICE_RELEASE_URL="https://github.com/RighteousLife/LocalConvert/releases/download/v2.2.0/LibreOffice-26.8.3-runtime-arm64.tar.gz"
+DEFAULT_LIBREOFFICE_SHA256="39cfb4d603ef5f3a060055c6e48eb4203c8384593d97f5ead12981ca71bc3b2a"
+LIBREOFFICE_EXPECTED_VERSION="26.8.3"
+LIBREOFFICE_EXPECTED_BUILD="082986e0cae7a351ff1aec9515dba3c453aec5c0"
+
+LIBREOFFICE_RELEASE_URL="${LIBREOFFICE_RELEASE_URL:-${DEFAULT_LIBREOFFICE_RELEASE_URL}}"
+LIBREOFFICE_SHA256="${LIBREOFFICE_SHA256:-${DEFAULT_LIBREOFFICE_SHA256}}"
 FFMPEG_RELEASE_URL="${FFMPEG_RELEASE_URL:-}"
 FFMPEG_SHA256="${FFMPEG_SHA256:-}"
 
@@ -94,7 +96,7 @@ else
         TEMP_LO_DIR="$(mktemp -d "${TMPDIR:-/tmp}/localconvert-lo.XXXXXX")"
         CLEANUP_DIRS+=("${TEMP_LO_DIR}")
 
-        ARCHIVE_PATH="${TEMP_LO_DIR}/LibreOffice-runtime.tar.gz"
+        ARCHIVE_PATH="${TEMP_LO_DIR}/LibreOffice-26.8.3-runtime-arm64.tar.gz"
         echo "⬇️  Downloading LibreOffice from: ${LIBREOFFICE_RELEASE_URL}..."
         curl -fSL --proto "=https" --tlsv1.2 "${LIBREOFFICE_RELEASE_URL}" -o "${ARCHIVE_PATH}"
 
@@ -113,9 +115,29 @@ else
         mkdir -p "${RESOURCES_DIR}"
         tar -xzf "${ARCHIVE_PATH}" -C "${RESOURCES_DIR}"
 
+        for LO_REQ in \
+            "${LIBREOFFICE_DIR}/Contents/MacOS/soffice" \
+            "${LIBREOFFICE_DIR}/Contents/Frameworks/libmergedlo.dylib" \
+            "${LIBREOFFICE_DIR}/Contents/MacOS/xpdfimport" \
+            "${LIBREOFFICE_DIR}/Contents/Resources/xpdfimport/poppler_data"; do
+            if [[ ! -e "${LO_REQ}" ]]; then
+                echo "❌ Post-extraction error: Required LibreOffice component missing at ${LO_REQ}" >&2
+                exit 1
+            fi
+        done
         if [[ ! -x "${LIBREOFFICE_DIR}/Contents/MacOS/soffice" ]]; then
-            echo "❌ Post-extraction error: Expected soffice executable not found at ${LIBREOFFICE_DIR}/Contents/MacOS/soffice" >&2
+            echo "❌ Post-extraction error: soffice is not executable at ${LIBREOFFICE_DIR}/Contents/MacOS/soffice" >&2
             exit 1
+        fi
+        LO_VERIFY_PROFILE="${TEMP_LO_DIR}/lo-profile"
+        mkdir -p "${LO_VERIFY_PROFILE}"
+        LO_VER_OUT="$(PYTHONDONTWRITEBYTECODE=1 "${LIBREOFFICE_DIR}/Contents/MacOS/soffice" "-env:UserInstallation=file://${LO_VERIFY_PROFILE}" --headless --version 2>&1 | head -n 1 || true)"
+        echo "   ↳ Extracted version: ${LO_VER_OUT}"
+        if [[ "${LIBREOFFICE_RELEASE_URL}" == "${DEFAULT_LIBREOFFICE_RELEASE_URL}" ]]; then
+            if [[ "${LO_VER_OUT}" != *"${LIBREOFFICE_EXPECTED_VERSION}"* || "${LO_VER_OUT}" != *"${LIBREOFFICE_EXPECTED_BUILD}"* ]]; then
+                echo "❌ Post-extraction version mismatch: expected ${LIBREOFFICE_EXPECTED_VERSION} (${LIBREOFFICE_EXPECTED_BUILD}), got '${LO_VER_OUT}'" >&2
+                exit 1
+            fi
         fi
         echo "✅ LibreOffice extraction complete and verified."
     fi
