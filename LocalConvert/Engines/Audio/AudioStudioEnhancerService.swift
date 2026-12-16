@@ -546,7 +546,7 @@ enum AudioStudioEnhancerService {
                 noiseThresholdDB: options.silenceTrim.clampedThresholdDB,
                 minDuration: options.silenceTrim.clampedMinDurationSeconds
             )) ?? []
-            let durationSec = beforeInfo.durationSeconds ?? 0
+            let durationSec = beforeInfo.durationSeconds
             silenceTrimPlan = AudioFilterGraphBuilder.computeEdgeTrimPlan(
                 duration: durationSec,
                 intervals: intervals,
