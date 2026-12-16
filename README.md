@@ -11,7 +11,8 @@
 
 <p align="center">
   <a href="https://github.com/RighteousLife/LocalConvert/releases/latest">Latest Release</a> ·
-  <a href="https://github.com/RighteousLife/LocalConvert/releases/tag/v2.1.0">v2.1.0</a> ·
+  <a href="https://github.com/RighteousLife/LocalConvert/releases/tag/v2.3.0">v2.3.0</a> ·
+  <a href="#whats-new-in-v230">What's New</a> ·
   <a href="#showcase">Showcase</a> ·
   <a href="#features">Features</a> ·
   <a href="#supported-formats">Formats</a> ·
@@ -27,20 +28,31 @@ LocalConvert is a native macOS application built with **Swift and SwiftUI** for 
 
 Your files stay on your Mac. All file conversions, OCR, speech transcription, Vision background removal, redaction, pipelines, and metadata workflows run **100% locally offline** with **zero background telemetry or analytics**, and the released application does not require Homebrew, Python, or separate command-line tools. Network access is strictly **opt-in** and occurs only when you explicitly click **Check for Updates** or confirm rendering an `http`/`https` web page in **URL to PDF**.
 
-**LocalConvert 2.1.0 is available as a self-contained Apple Silicon DMG & ZIP**, adding Video Toolbox Studio & Offline Auto-Subtitles, zero-bloat Vision Background Removal & optional CoreML Super-Resolution, Multi-Step Automation Pipelines, Apple Shortcuts (`AppIntents`), Finder Quick Actions Pinned Favorites, Energy-Aware Queue controls, and a built-in GitHub Update Checker.
+**LocalConvert v2.3.0 (Build 6)** ships as a self-contained Apple Silicon (`arm64`, macOS 15.0+) bundle powered by **FFmpeg 9.1**, **LibreOffice 26.8.3.1**, **libjxl 0.13.0**, **libwebp 1.6.0**, and native Apple **Vision / PDFKit / CoreImage / AVFoundation**.
+
+## What's New in v2.3.0
+
+- **Queue Stage Transparency & Safe Retry**: Live conversion pipeline stages (`queued` → `validating` → `preparing` → `processing` → `finalizing` → `completed`/`failed`/`cancelled`), idempotent failed-job retry with partial-output cleanup & source verification, and safe Reveal in Finder.
+- **Audio Studio Pro**: Synchronized A/B Original vs. Processed preview (preserving playback position, loop state, and loudness-matched comparison), configurable leading/trailing silence trimming, and true two-pass EBU R128 `loudnorm` loudness normalization with true-peak ceiling compliance and mono/stereo parity.
+- **Video Studio Enhancements**: Validated video trimming (`0 <= start < end <= duration`) with stream-copy/re-encode fallback, prompt subprocess cancellation hygiene, and frame-accurate still capture to `PNG`, `JPEG`, `WebP`, or `JPEG XL (JXL)`.
+- **PDF Inspector, Security, Anti-Bloat Compression & Local Apple Vision OCR**: Quick inspection (page count, dimensions, metadata, encryption, local text summary, bounded-memory thumbnails), password/permission encryption & decryption, smart DPI/quality compression with honest anti-bloat advisories, and strictly on-device Apple Vision OCR (`en-US` + `tr-TR`) for both scanned PDFs and standalone images with atomic `.txt`/`.md` export.
+- **Smart Batch Renaming & Metadata Templates**: Reusable token engine (`{name}`, `{ext}`, `{preset}`, `{date}`, `{index}`, `{artist}`, `{title}`, `{album}`, `{width}`, `{height}`), literal/regex find-and-replace, strict macOS 255-byte UTF-8 filename sanitization, live preview, and APFS case-insensitive collision disambiguation.
+- **Image Studio Pro**: Aspect-locked batch resize & canvas padding (`doNotUpscale`, EXIF orientation & alpha preservation), non-destructive text & logo watermarking, and live cancellable multi-codec comparison (`JXL`, `WebP`, `HEIC`, `PNG`, `JPEG`) with exact byte-size and compression-delta reporting.
+- **Smart Watch Folders & Safe Automation**: Extension filtering, Phase 1 naming templates, canonical path-component infinite-loop guards, file-stability debouncing & signature deduplication, and post-success-only actions (`keepSource`, `moveToArchiveSubfolder`, `moveToTrash` — never silent permanent deletion).
+- **Office / LibreOffice Window & Lifecycle Stability**: Isolated temp-directory staging for Office inputs, full non-interactive headless `soffice` flags, a strictly scoped child-subprocess focus guard, and balanced `ProcessInfo` automatic-termination/activity assertions while conversions run or resident menu-bar mode is active.
 
 ## Download
 
-### LocalConvert 2.1.0
+### LocalConvert v2.3.0 (Build 6)
 
-- **[Download the Apple Silicon DMG](https://github.com/RighteousLife/LocalConvert/releases/download/v2.1.0/LocalConvert-2.1.0-arm64.dmg)**
-- **[Download the Apple Silicon ZIP](https://github.com/RighteousLife/LocalConvert/releases/download/v2.1.0/LocalConvert-2.1.0-arm64.zip)**
-- **[Verify the SHA-256 checksums](https://github.com/RighteousLife/LocalConvert/releases/download/v2.1.0/SHA256SUMS.txt)**
-- **[View the v2.1.0 release](https://github.com/RighteousLife/LocalConvert/releases/tag/v2.1.0)**
+- **[Download the Apple Silicon ZIP (`LocalConvert-2.3.0-arm64.zip`)](https://github.com/RighteousLife/LocalConvert/releases/download/v2.3.0/LocalConvert-2.3.0-arm64.zip)**
+- **[Verify the SHA-256 Checksum (`LocalConvert-2.3.0-arm64.zip.sha256`)](https://github.com/RighteousLife/LocalConvert/releases/download/v2.3.0/LocalConvert-2.3.0-arm64.zip.sha256)**
+- **[View the v2.3.0 Release](https://github.com/RighteousLife/LocalConvert/releases/tag/v2.3.0)**
 
-**Requirements:** Apple Silicon Mac (`arm64`), macOS 15.0 or later.
+**Requirements:** Apple Silicon Mac (`arm64`), macOS 15.0 or later.  
+**Bundled Offline Stack:** `FFmpeg 9.1` (static LGPLv3+), `LibreOffice 26.8.3.1`, `libjxl 0.13.0`, `libwebp 1.6.0` / `libsharpyuv 0.1.2`.
 
-> **Distribution note:** GitHub releases are **ad-hoc signed and not notarized by Apple**. macOS may therefore require approving the first launch (or clearing quarantine with `xattr -cr /Applications/LocalConvert.app`). See [Installation](#installation).
+> **Distribution & Signing Note:** GitHub releases are **ad-hoc signed (`NOT NOTARIZED` by Apple)**. macOS Gatekeeper may therefore prompt on first launch until you approve it via Right-Click → Open or clear quarantine with `xattr -cr /Applications/LocalConvert.app`. See [Installation](#installation).
 
 ## Showcase
 
@@ -146,12 +158,12 @@ See [docs/FORMAT_COMPATIBILITY.md](docs/FORMAT_COMPATIBILITY.md) for full read/w
 
 ## Installation
 
-1. Download `LocalConvert-2.1.0-arm64.dmg` (or `LocalConvert-2.1.0-arm64.zip`) from [GitHub Releases](https://github.com/RighteousLife/LocalConvert/releases/latest).
-2. Open the DMG.
-3. Drag **LocalConvert** to **Applications**.
+1. Download `LocalConvert-2.3.0-arm64.zip` (and optional `LocalConvert-2.3.0-arm64.zip.sha256`) from [GitHub Releases](https://github.com/RighteousLife/LocalConvert/releases/latest).
+2. *(Optional)* Verify integrity: `shasum -a 256 -c LocalConvert-2.3.0-arm64.zip.sha256`.
+3. Unzip `LocalConvert-2.3.0-arm64.zip` and move **LocalConvert.app** into **Applications** (`/Applications/LocalConvert.app`).
 4. Open LocalConvert from Applications or Spotlight.
 
-Because releases are ad-hoc signed and not notarized by Apple, macOS Gatekeeper may quarantine the downloaded bundle on first launch.
+Because releases are **ad-hoc signed and `NOT NOTARIZED` by Apple**, macOS Gatekeeper may quarantine the downloaded bundle on first launch.
 
 If that happens, either:
 
@@ -172,6 +184,8 @@ This is expected for the current open-source distribution model. The release sho
 | `⌘↩` | Start Conversion |
 | `Esc` | Cancel Active Conversion |
 | `⌘⇧R` | Repeat Last Conversion |
+| `⌥⌘R` | Retry Failed Jobs |
+| `⌥⌘B` | Batch Rename Files |
 | `⌘Z` / `⇧⌘Z` | Undo / Redo |
 | `⌥⌘Z` | Editing History |
 | `⌘K` | Command Palette |
