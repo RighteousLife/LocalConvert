@@ -730,6 +730,14 @@ struct WatchFolderEditSheetView: View {
         var id: String { rawValue }
     }
 
+    enum PostActionMode: String, CaseIterable, Identifiable {
+        case keepSource = "Keep Source File"
+        case archive = "Move to Archive Subfolder"
+        case trash = "Move to Trash"
+
+        var id: String { rawValue }
+    }
+
     let existingRule: WatchFolderRule?
     @ObservedObject var manager: WatchFolderManager
     @ObservedObject var presetManager: PresetManager
@@ -753,6 +761,10 @@ struct WatchFolderEditSheetView: View {
     @State private var collisionPolicy: ExistingFileHandling = .createUnique
     @State private var includeSubdirectories: Bool = false
     @State private var settleDelaySeconds: TimeInterval = 1.5
+    @State private var allowedExtensionsText: String = ""
+    @State private var filenameTemplateText: String = ""
+    @State private var postActionMode: PostActionMode = .keepSource
+    @State private var archiveSubfolderName: String = WatchFolderPostAction.defaultArchiveSubfolderName
     @State private var isEnabled: Bool = true
     @State private var saveErrorMessage: String?
 
@@ -782,6 +794,17 @@ struct WatchFolderEditSheetView: View {
         _collisionPolicy = State(initialValue: existingRule?.collisionPolicy ?? .createUnique)
         _includeSubdirectories = State(initialValue: existingRule?.includeSubdirectories ?? false)
         _settleDelaySeconds = State(initialValue: existingRule?.settleDelaySeconds ?? 1.5)
+        _allowedExtensionsText = State(initialValue: (existingRule?.allowedExtensions ?? []).joined(separator: ", "))
+        _filenameTemplateText = State(initialValue: existingRule?.filenameTemplate ?? "")
+        switch existingRule?.postAction ?? .keepSource {
+        case .keepSource:
+            _postActionMode = State(initialValue: .keepSource)
+        case .moveToArchiveSubfolder(let folder):
+            _postActionMode = State(initialValue: .archive)
+            _archiveSubfolderName = State(initialValue: folder)
+        case .moveToTrash:
+            _postActionMode = State(initialValue: .trash)
+        }
         _isEnabled = State(initialValue: existingRule?.isEnabled ?? true)
 
         switch existingRule?.outputDestination ?? .defaultSubfolder {
@@ -815,6 +838,21 @@ struct WatchFolderEditSheetView: View {
             ? "New Watch Folder"
             : URL(fileURLWithPath: inputDirectoryPath).lastPathComponent
 
+        let parsedExts = WatchFolderRule.normalizeExtensions(
+            allowedExtensionsText.components(separatedBy: CharacterSet(charactersIn: ",; "))
+        )
+        let resolvedPostAction: WatchFolderPostAction = {
+            switch postActionMode {
+            case .keepSource:
+                return .keepSource
+            case .archive:
+                return .moveToArchiveSubfolder(name: archiveSubfolderName)
+            case .trash:
+                return .moveToTrash
+            }
+        }()
+        let trimmedTemplate = filenameTemplateText.trimmingCharacters(in: .whitespacesAndNewlines)
+
         return WatchFolderRule(
             id: existingRule?.id ?? UUID(),
             name: trimmedName.isEmpty ? fallbackName : trimmedName,
@@ -829,6 +867,9 @@ struct WatchFolderEditSheetView: View {
             collisionPolicy: collisionPolicy,
             settleDelaySeconds: settleDelaySeconds,
             maxStabilityWaitSeconds: existingRule?.maxStabilityWaitSeconds ?? 30.0,
+            allowedExtensions: parsedExts,
+            filenameTemplate: trimmedTemplate.isEmpty ? nil : trimmedTemplate,
+            postAction: resolvedPostAction,
             createdAt: existingRule?.createdAt ?? Date(),
             modifiedAt: Date(),
             lastExecutionAt: existingRule?.lastExecutionAt,
@@ -939,6 +980,28 @@ struct WatchFolderEditSheetView: View {
                         ForEach(ExistingFileHandling.allCases, id: \.self) { policy in
                             Text(LocalizedStringKey(policy.rawValue)).tag(policy)
                         }
+                    }
+
+                    TextField("Allowed Extensions (e.g. png, jpg, wav)", text: $allowedExtensionsText)
+                        .accessibilityLabel("Allowed file extensions filter")
+                        .accessibilityIdentifier("watchfolders.sheet.allowedExtensions")
+
+                    TextField("Output Filename Template (optional, e.g. {name}_{date})", text: $filenameTemplateText)
+                        .font(AppTheme.Typography.monoCaption)
+                        .accessibilityLabel("Watch folder output filename template")
+                        .accessibilityIdentifier("watchfolders.sheet.filenameTemplate")
+
+                    Picker("After Conversion", selection: $postActionMode) {
+                        ForEach(PostActionMode.allCases) { mode in
+                            Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+                        }
+                    }
+                    .accessibilityIdentifier("watchfolders.sheet.postAction")
+
+                    if postActionMode == .archive {
+                        TextField("Archive Subfolder", text: $archiveSubfolderName)
+                            .accessibilityLabel("Archive subfolder name")
+                            .accessibilityIdentifier("watchfolders.sheet.archiveSubfolder")
                     }
                 }
 

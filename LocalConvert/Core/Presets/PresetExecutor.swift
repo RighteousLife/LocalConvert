@@ -37,6 +37,7 @@ struct PresetExecutor: Sendable {
         defaultOutputLocation: OutputLocation = .sameFolder,
         customOutputDirectory: URL? = nil,
         collisionPolicyOverride: ExistingFileHandling? = nil,
+        filenameTemplateOverride: String? = nil,
         source: ConversionSource = .manual,
         watchFolderRuleID: UUID? = nil,
         watchFolderRuleName: String? = nil,
@@ -90,6 +91,13 @@ struct PresetExecutor: Sendable {
                 }
             }
             jobOptions.customOptions["preset_name"] = preset.name
+            if let tmpl = filenameTemplateOverride?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !tmpl.isEmpty {
+                jobOptions.customOptions["filename_template"] = tmpl
+                if let ruleID = watchFolderRuleID {
+                    jobOptions.customOptions["filename_batch_scope"] = "watchfolder-\(ruleID.uuidString)"
+                }
+            }
             
             switch preset.outputNamingPolicy {
             case .addSuffix(let suffix):

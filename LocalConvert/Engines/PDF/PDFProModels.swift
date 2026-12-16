@@ -59,6 +59,20 @@ enum PDFOCRRecognitionLevel: String, CaseIterable, Identifiable, Codable, Sendab
     }
 }
 
+enum PDFOCRSidecarFormat: String, CaseIterable, Identifiable, Codable, Sendable {
+    case plainText = "Plain Text (.txt)"
+    case markdown = "Markdown (.md)"
+
+    var id: String { rawValue }
+
+    var fileExtension: String {
+        switch self {
+        case .plainText: return "txt"
+        case .markdown: return "md"
+        }
+    }
+}
+
 struct PDFOCROptions: Codable, Equatable, Sendable {
     var languageCodes: [String] = ["en-US"]
     var automaticallyDetectsLanguage: Bool = true
@@ -71,6 +85,7 @@ struct PDFOCROptions: Codable, Equatable, Sendable {
     var hybridTextImageThreshold: Int = 24
     var renderDPI: Double = 200.0
     var exportExtractedTextSidecar: Bool = false
+    var sidecarFormat: PDFOCRSidecarFormat = .plainText
     var password: String? = nil
 
     init(
@@ -85,6 +100,7 @@ struct PDFOCROptions: Codable, Equatable, Sendable {
         hybridTextImageThreshold: Int = 24,
         renderDPI: Double = 200.0,
         exportExtractedTextSidecar: Bool = false,
+        sidecarFormat: PDFOCRSidecarFormat = .plainText,
         password: String? = nil
     ) {
         self.languageCodes = languageCodes
@@ -98,6 +114,7 @@ struct PDFOCROptions: Codable, Equatable, Sendable {
         self.hybridTextImageThreshold = hybridTextImageThreshold
         self.renderDPI = renderDPI
         self.exportExtractedTextSidecar = exportExtractedTextSidecar
+        self.sidecarFormat = sidecarFormat
         self.password = password
     }
 
@@ -114,10 +131,21 @@ struct PDFOCROptions: Codable, Equatable, Sendable {
         hybridTextImageThreshold = try c.decodeIfPresent(Int.self, forKey: .hybridTextImageThreshold) ?? 24
         renderDPI = try c.decodeIfPresent(Double.self, forKey: .renderDPI) ?? 200.0
         exportExtractedTextSidecar = try c.decodeIfPresent(Bool.self, forKey: .exportExtractedTextSidecar) ?? false
+        sidecarFormat = try c.decodeIfPresent(PDFOCRSidecarFormat.self, forKey: .sidecarFormat) ?? .plainText
         password = try c.decodeIfPresent(String.self, forKey: .password)
     }
 
     static let `default` = PDFOCROptions()
+}
+
+struct ImageOCRResult: Sendable {
+    let sourceURL: URL
+    let outputTextURL: URL?
+    let extractedText: String
+    let recognizedCharacters: Int
+    let averageConfidence: Float
+    let usedLanguages: [String]
+    let warnings: [String]
 }
 
 struct PDFOCRPageSummary: Identifiable, Sendable {
@@ -369,6 +397,7 @@ struct PDFCompressionOptions: Codable, Equatable, Sendable {
     var imageCodec: PDFImageCompressionCodec = .jpeg
     var stripMetadata: Bool = false
     var grayscale: Bool = false
+    var avoidBloatedOutput: Bool = true
     var password: String? = nil
 
     init(
@@ -379,6 +408,7 @@ struct PDFCompressionOptions: Codable, Equatable, Sendable {
         imageCodec: PDFImageCompressionCodec = .jpeg,
         stripMetadata: Bool = false,
         grayscale: Bool = false,
+        avoidBloatedOutput: Bool = true,
         password: String? = nil
     ) {
         self.profile = profile
@@ -388,6 +418,7 @@ struct PDFCompressionOptions: Codable, Equatable, Sendable {
         self.imageCodec = imageCodec
         self.stripMetadata = stripMetadata
         self.grayscale = grayscale
+        self.avoidBloatedOutput = avoidBloatedOutput
         self.password = password
     }
 
@@ -400,6 +431,7 @@ struct PDFCompressionOptions: Codable, Equatable, Sendable {
         imageCodec = try c.decodeIfPresent(PDFImageCompressionCodec.self, forKey: .imageCodec) ?? .jpeg
         stripMetadata = try c.decodeIfPresent(Bool.self, forKey: .stripMetadata) ?? false
         grayscale = try c.decodeIfPresent(Bool.self, forKey: .grayscale) ?? false
+        avoidBloatedOutput = try c.decodeIfPresent(Bool.self, forKey: .avoidBloatedOutput) ?? true
         password = try c.decodeIfPresent(String.self, forKey: .password)
     }
 
@@ -440,6 +472,12 @@ struct PDFCompressionResultInfo: Sendable {
     var fontCount: Int = 0
     var fontNote: String? = nil
     var warnings: [String] = []
+    var rawCompressedBytes: Int64? = nil
+    var keptOriginalDueToBloat: Bool = false
+
+    var didIncreaseSize: Bool {
+        (rawCompressedBytes ?? compressedBytes) > originalBytes
+    }
 
     var reductionPercent: Double {
         guard originalBytes > 0 else { return 0 }

@@ -30,6 +30,7 @@ struct BatchRenamerSheetView: View {
 
     @State private var rules: BatchRenameRules = .default
     @State private var previewReferenceDate: Date = Date()
+    @State private var metadataByURL: [URL: FilenameTemplateMetadata] = [:]
     @State private var lastUndoJournal: BatchRenameUndoJournal? = nil
     @State private var statusBanner: String? = nil
     @State private var errorMessage: String? = nil
@@ -38,11 +39,22 @@ struct BatchRenamerSheetView: View {
         self.controller = controller
     }
 
+    private var templateBinding: Binding<String> {
+        Binding(
+            get: { rules.template ?? "" },
+            set: { newValue in
+                let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                rules.template = trimmed.isEmpty ? nil : newValue
+            }
+        )
+    }
+
     private var previewPlan: BatchRenamePreviewPlan {
         BatchFileRenamerEngine.preview(
             urls: appState.droppedFiles.map(\.url),
             rules: rules,
-            referenceDate: previewReferenceDate
+            referenceDate: previewReferenceDate,
+            metadataByURL: metadataByURL
         )
     }
 
@@ -104,6 +116,14 @@ struct BatchRenamerSheetView: View {
         .appWorkspaceSurface()
         .onExitCommand {
             controller.dismiss()
+        }
+        .task(id: appState.droppedFiles.map(\.url)) {
+            let urls = appState.droppedFiles.map(\.url)
+            guard !urls.isEmpty else {
+                metadataByURL = [:]
+                return
+            }
+            metadataByURL = await BatchFileRenamerEngine.loadMetadata(for: urls)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("batchRenamer.sheet")
@@ -168,6 +188,31 @@ struct BatchRenamerSheetView: View {
     private var rulesColumn: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                AppCard(title: String(localized: "Smart Template"), icon: "wand.and.stars", padding: AppTheme.Spacing.sm) {
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        TextField("{name}_{date}_{index}", text: templateBinding)
+                            .font(AppTheme.Typography.monoCaption)
+                            .textFieldStyle(.roundedBorder)
+                            .controlSize(.small)
+                            .accessibilityLabel("Batch Rename Template")
+                            .accessibilityIdentifier("batchRenamer.templateField")
+
+                        let quickTokens = ["{name}", "{date}", "{index}", "{artist}", "{title}", "{album}", "{width}", "{height}", "{preset}"]
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 4) {
+                            ForEach(quickTokens, id: \.self) { tok in
+                                Button(tok) {
+                                    templateBinding.wrappedValue = OutputManager.appendingRawToken(tok, to: templateBinding.wrappedValue)
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.mini)
+                                .font(AppTheme.Typography.monoCaption)
+                                .lineLimit(1)
+                                .accessibilityLabel("Insert \(tok) token")
+                            }
+                        }
+                    }
+                }
+
                 AppCard(title: String(localized: "Find & Replace"), icon: "magnifyingglass", padding: AppTheme.Spacing.sm) {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                         TextField("Find text", text: $rules.findText)
@@ -181,6 +226,11 @@ struct BatchRenamerSheetView: View {
                         Toggle("Case sensitive", isOn: $rules.isCaseSensitive)
                             .font(AppTheme.Typography.rowSubtitle)
                             .toggleStyle(.checkbox)
+
+                        Toggle("Use regular expression", isOn: $rules.useRegex)
+                            .font(AppTheme.Typography.rowSubtitle)
+                            .toggleStyle(.checkbox)
+                            .accessibilityIdentifier("batchRenamer.useRegexToggle")
                     }
                 }
 
@@ -268,6 +318,11 @@ struct BatchRenamerSheetView: View {
                         Toggle("Preserve file extension", isOn: $rules.preserveExtension)
                             .font(AppTheme.Typography.rowSubtitle)
                             .toggleStyle(.checkbox)
+
+                        Toggle("Auto-disambiguate collisions (_1, _2)", isOn: $rules.autoDisambiguate)
+                            .font(AppTheme.Typography.rowSubtitle)
+                            .toggleStyle(.checkbox)
+                            .accessibilityIdentifier("batchRenamer.autoDisambiguateToggle")
                     }
                 }
             }

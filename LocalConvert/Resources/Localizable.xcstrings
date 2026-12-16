@@ -74447,6 +74447,788 @@
           }
         }
       }
+    },
+    "Track or media artist": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track or media artist"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parça veya medya sanatçısı"
+          }
+        }
+      }
+    },
+    "Track or document title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track or document title"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parça veya belge başlığı"
+          }
+        }
+      }
+    },
+    "Album name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album name"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Albüm adı"
+          }
+        }
+      }
+    },
+    "Image pixel width": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image pixel width"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görüntü piksel genişliği"
+          }
+        }
+      }
+    },
+    "Image pixel height": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image pixel height"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görüntü piksel yüksekliği"
+          }
+        }
+      }
+    },
+    "Invalid regular expression: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid regular expression: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçersiz düzenli ifade: %@"
+          }
+        }
+      }
+    },
+    "Smart Template": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart Template"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akıllı Şablon"
+          }
+        }
+      }
+    },
+    "Batch Rename Template": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch Rename Template"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplu Yeniden Adlandırma Şablonu"
+          }
+        }
+      }
+    },
+    "Use regular expression": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use regular expression"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzenli ifade (regex) kullan"
+          }
+        }
+      }
+    },
+    "Auto-disambiguate collisions (_1, _2)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-disambiguate collisions (_1, _2)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çakışmaları otomatik ayır (_1, _2)"
+          }
+        }
+      }
+    },
+    "Metadata Tokens": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metadata Tokens"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta Veri Belirteçleri"
+          }
+        }
+      }
+    },
+    "Insert %@ token": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert %@ token"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ belirtecini ekle"
+          }
+        }
+      }
+    },
+    "Do not upscale smaller images": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do not upscale smaller images"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küçük görüntüleri büyütme"
+          }
+        }
+      }
+    },
+    "Live Codec Comparison": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Codec Comparison"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı Kodek Karşılaştırması"
+          }
+        }
+      }
+    },
+    "Compare actual encoded size, compression delta, and encode speed across JXL, WebP, HEIC, AVIF, PNG, and JPEG.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare actual encoded size, compression delta, and encode speed across JXL, WebP, HEIC, AVIF, PNG, and JPEG."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JXL, WebP, HEIC, AVIF, PNG ve JPEG için gerçek kodlanmış boyut, sıkıştırma farkı ve kodlama hızını karşılaştırın."
+          }
+        }
+      }
+    },
+    "Include %@ in codec comparison": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include %@ in codec comparison"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kodek karşılaştırmasına %@ biçimini dahil et"
+          }
+        }
+      }
+    },
+    "Compare Codecs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare Codecs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kodekleri Karşılaştır"
+          }
+        }
+      }
+    },
+    "Smallest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smallest"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Küçük"
+          }
+        }
+      }
+    },
+    "Unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılamıyor"
+          }
+        }
+      }
+    },
+    "%@ encoding is not available on this macOS host.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ encoding is not available on this macOS host."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu macOS sisteminde %@ kodlaması kullanılamıyor."
+          }
+        }
+      }
+    },
+    "Plain Text (.txt)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plain Text (.txt)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düz Metin (.txt)"
+          }
+        }
+      }
+    },
+    "Markdown (.md)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markdown (.md)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markdown (.md)"
+          }
+        }
+      }
+    },
+    "Preserve original bytes if compressed output is larger": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preserve original bytes if compressed output is larger"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıkıştırılmış çıktı daha büyükse özgün dosyayı koru"
+          }
+        }
+      }
+    },
+    "Also export extracted text sidecar (.txt / .md)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also export extracted text sidecar (.txt / .md)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıkarılan metni yan dosya olarak da dışa aktar (.txt / .md)"
+          }
+        }
+      }
+    },
+    "Sidecar Format:": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sidecar Format:"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yan Dosya Biçimi:"
+          }
+        }
+      }
+    },
+    "Sidecar Format": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sidecar Format"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yan Dosya Biçimi"
+          }
+        }
+      }
+    },
+    "Compressed output (%@) was larger than the original (%@); preserved original PDF bytes to avoid file bloat.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compressed output (%@) was larger than the original (%@); preserved original PDF bytes to avoid file bloat."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıkıştırılmış çıktı (%@) özgün dosyadan (%@) daha büyüktü; dosya şişmesini önlemek için özgün PDF korundu."
+          }
+        }
+      }
+    },
+    "Advisory: output size (%@) exceeded original (%@) because the source PDF is already compact.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advisory: output size (%@) exceeded original (%@) because the source PDF is already compact."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilgi: Kaynak PDF zaten kompakt olduğu için çıktı boyutu (%@) özgün boyutu (%@) aştı."
+          }
+        }
+      }
+    },
+    "Keep Source File": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Source File"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynak Dosyayı Koru"
+          }
+        }
+      }
+    },
+    "Move to Archive Subfolder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Archive Subfolder"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşiv Alt Klasörüne Taşı"
+          }
+        }
+      }
+    },
+    "Move Source to '%@'": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Source to '%@'"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynağı '%@' Klasörüne Taşı"
+          }
+        }
+      }
+    },
+    "Move Source to Trash": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Source to Trash"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynağı Çöp Sepetine Taşı"
+          }
+        }
+      }
+    },
+    "Skipped: file extension does not match Watch Folder filter.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped: file extension does not match Watch Folder filter."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlandı: Dosya uzantısı İzlenen Klasör filtresiyle eşleşmiyor."
+          }
+        }
+      }
+    },
+    "Source kept (output verification failed)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source kept (output verification failed)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynak korundu (çıktı doğrulaması başarısız)"
+          }
+        }
+      }
+    },
+    "Source kept (matches output path)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source kept (matches output path)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynak korundu (çıktı yoluyla aynı)"
+          }
+        }
+      }
+    },
+    "Archived to '%@'": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archived to '%@'"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "'%@' klasörüne arşivlendi"
+          }
+        }
+      }
+    },
+    "Source kept (archive failed)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source kept (archive failed)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynak korundu (arşivleme başarısız)"
+          }
+        }
+      }
+    },
+    "Source moved to Trash": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source moved to Trash"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynak Çöp Sepetine taşındı"
+          }
+        }
+      }
+    },
+    "Source kept (move to Trash failed)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source kept (move to Trash failed)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynak korundu (Çöp Sepetine taşıma başarısız)"
+          }
+        }
+      }
+    },
+    "Allowed Extensions (e.g. png, jpg, wav)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allowed Extensions (e.g. png, jpg, wav)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzin Verilen Uzantılar (örn. png, jpg, wav)"
+          }
+        }
+      }
+    },
+    "Allowed file extensions filter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allowed file extensions filter"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzin verilen dosya uzantısı filtresi"
+          }
+        }
+      }
+    },
+    "Output Filename Template (optional, e.g. {name}_{date})": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output Filename Template (optional, e.g. {name}_{date})"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıktı Dosya Adı Şablonu (isteğe bağlı, örn. {name}_{date})"
+          }
+        }
+      }
+    },
+    "Watch folder output filename template": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch folder output filename template"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzlenen klasör çıktı dosya adı şablonu"
+          }
+        }
+      }
+    },
+    "Archive Subfolder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive Subfolder"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşiv Alt Klasörü"
+          }
+        }
+      }
+    },
+    "Archive subfolder name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive subfolder name"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşiv alt klasörü adı"
+          }
+        }
+      }
+    },
+    "Batch Rename Files...": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch Rename Files..."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyaları Toplu Yeniden Adlandır..."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

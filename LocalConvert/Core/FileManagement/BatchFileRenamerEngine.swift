@@ -33,6 +33,10 @@ struct BatchRenameRules: Equatable, Codable, Sendable {
     var findText: String = ""
     var replaceText: String = ""
     var isCaseSensitive: Bool = false
+    var useRegex: Bool = false
+    var template: String? = nil
+    var presetName: String? = nil
+    var autoDisambiguate: Bool = false
     var prefix: String = ""
     var suffix: String = ""
     var includeNumbering: Bool = false
@@ -47,6 +51,71 @@ struct BatchRenameRules: Equatable, Codable, Sendable {
     var preserveExtension: Bool = true
 
     static let `default` = BatchRenameRules()
+
+    init(
+        findText: String = "",
+        replaceText: String = "",
+        isCaseSensitive: Bool = false,
+        useRegex: Bool = false,
+        template: String? = nil,
+        presetName: String? = nil,
+        autoDisambiguate: Bool = false,
+        prefix: String = "",
+        suffix: String = "",
+        includeNumbering: Bool = false,
+        startIndex: Int = 1,
+        step: Int = 1,
+        paddingDigits: Int = 3,
+        numberingSeparator: String = "_",
+        dateSource: BatchRenameDateSource = .none,
+        datePlacement: BatchRenameDatePlacement = .suffix,
+        dateFormat: String = "yyyy-MM-dd",
+        caseTransform: BatchRenameCaseTransform = .none,
+        preserveExtension: Bool = true
+    ) {
+        self.findText = findText
+        self.replaceText = replaceText
+        self.isCaseSensitive = isCaseSensitive
+        self.useRegex = useRegex
+        self.template = template
+        self.presetName = presetName
+        self.autoDisambiguate = autoDisambiguate
+        self.prefix = prefix
+        self.suffix = suffix
+        self.includeNumbering = includeNumbering
+        self.startIndex = startIndex
+        self.step = step
+        self.paddingDigits = paddingDigits
+        self.numberingSeparator = numberingSeparator
+        self.dateSource = dateSource
+        self.datePlacement = datePlacement
+        self.dateFormat = dateFormat
+        self.caseTransform = caseTransform
+        self.preserveExtension = preserveExtension
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        findText = try c.decode(String.self, forKey: .findText)
+        replaceText = try c.decode(String.self, forKey: .replaceText)
+        isCaseSensitive = try c.decode(Bool.self, forKey: .isCaseSensitive)
+        useRegex = try c.decodeIfPresent(Bool.self, forKey: .useRegex) ?? false
+        template = try c.decodeIfPresent(String.self, forKey: .template)
+        presetName = try c.decodeIfPresent(String.self, forKey: .presetName)
+        autoDisambiguate = try c.decodeIfPresent(Bool.self, forKey: .autoDisambiguate) ?? false
+        prefix = try c.decode(String.self, forKey: .prefix)
+        suffix = try c.decode(String.self, forKey: .suffix)
+        includeNumbering = try c.decode(Bool.self, forKey: .includeNumbering)
+        startIndex = try c.decode(Int.self, forKey: .startIndex)
+        step = try c.decode(Int.self, forKey: .step)
+        paddingDigits = try c.decode(Int.self, forKey: .paddingDigits)
+        numberingSeparator = try c.decode(String.self, forKey: .numberingSeparator)
+        dateSource = try c.decode(BatchRenameDateSource.self, forKey: .dateSource)
+        datePlacement = try c.decode(BatchRenameDatePlacement.self, forKey: .datePlacement)
+        dateFormat = try c.decode(String.self, forKey: .dateFormat)
+        caseTransform = try c.decode(BatchRenameCaseTransform.self, forKey: .caseTransform)
+        preserveExtension = try c.decode(Bool.self, forKey: .preserveExtension)
+    }
 }
 
 enum BatchRenameConflictReason: Equatable, Sendable {
@@ -55,6 +124,7 @@ enum BatchRenameConflictReason: Equatable, Sendable {
     case existingFileOnDisk(String)
     case sourceMissing
     case numberingOverflow
+    case invalidRegex(String)
 
     var localizedDescription: String {
         switch self {
@@ -68,6 +138,8 @@ enum BatchRenameConflictReason: Equatable, Sendable {
             return String(localized: "Source file is missing")
         case .numberingOverflow:
             return String(localized: "Sequential numbering value is out of range")
+        case .invalidRegex(let detail):
+            return String(localized: "Invalid regular expression: \(detail)")
         }
     }
 }
@@ -199,31 +271,58 @@ enum BatchFileRenamerEngine: Sendable {
         case success(String)
         case emptyFilename
         case numberingOverflow
+        case invalidRegex(String)
+    }
+
+    static func loadMetadata(for urls: [URL]) async -> [URL: FilenameTemplateMetadata] {
+        var result: [URL: FilenameTemplateMetadata] = [:]
+        for url in urls {
+            let std = url.standardizedFileURL
+            result[std] = await OutputManager.loadTemplateMetadata(for: std)
+        }
+        return result
     }
 
     static func preview(
         urls: [URL],
         rules: BatchRenameRules,
         referenceDate: Date = Date(),
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        metadataByURL: [URL: FilenameTemplateMetadata] = [:]
     ) -> BatchRenamePreviewPlan {
         guard !urls.isEmpty else {
             return BatchRenamePreviewPlan(rows: [])
+        }
+
+        let compiledRegex: NSRegularExpression?
+        let regexErrorMessage: String?
+        if rules.useRegex && !rules.findText.isEmpty {
+            let rxOptions: NSRegularExpression.Options = rules.isCaseSensitive ? [] : [.caseInsensitive]
+            do {
+                compiledRegex = try NSRegularExpression(pattern: rules.findText, options: rxOptions)
+                regexErrorMessage = nil
+            } catch {
+                compiledRegex = nil
+                regexErrorMessage = error.localizedDescription
+            }
+        } else {
+            compiledRegex = nil
+            regexErrorMessage = nil
         }
 
         struct DraftRow {
             let id: UUID
             let index: Int
             let sourceURL: URL
-            let destinationURL: URL
+            var destinationURL: URL
             let beforeName: String
-            let afterName: String
+            var afterName: String
             let sourceKey: String
-            let destKey: String
+            var destKey: String
             let sourceExists: Bool
             let isValidName: Bool
             let failureReason: BatchRenameConflictReason?
-            let isChanged: Bool
+            var isChanged: Bool
         }
 
         var drafts: [DraftRow] = []
@@ -234,13 +333,30 @@ enum BatchFileRenamerEngine: Sendable {
             let stdSource = url.standardizedFileURL
             let beforeName = stdSource.lastPathComponent
             let sourceExists = fileManager.fileExists(atPath: stdSource.path)
-            let transformResult = buildTransformedFilename(
-                for: stdSource,
-                index: index,
-                rules: rules,
-                referenceDate: referenceDate,
-                fileManager: fileManager
-            )
+            let resolvedMeta: FilenameTemplateMetadata? = {
+                if let explicit = metadataByURL[stdSource] ?? metadataByURL[url] {
+                    return explicit
+                }
+                if let tmpl = rules.template, OutputManager.templateReferencesMetadataTokens(tmpl) {
+                    return OutputManager.resolveLightweightMetadata(for: stdSource)
+                }
+                return nil
+            }()
+
+            let transformResult: TransformedFilenameResult
+            if let regexErrorMessage {
+                transformResult = .invalidRegex(regexErrorMessage)
+            } else {
+                transformResult = buildTransformedFilename(
+                    for: stdSource,
+                    index: index,
+                    rules: rules,
+                    referenceDate: referenceDate,
+                    fileManager: fileManager,
+                    compiledRegex: compiledRegex,
+                    metadata: resolvedMeta
+                )
+            }
             let transformed: String?
             let failureReason: BatchRenameConflictReason?
             switch transformResult {
@@ -253,6 +369,9 @@ enum BatchFileRenamerEngine: Sendable {
             case .numberingOverflow:
                 transformed = nil
                 failureReason = .numberingOverflow
+            case .invalidRegex(let msg):
+                transformed = nil
+                failureReason = .invalidRegex(msg)
             }
 
             let isValidName = transformed != nil
@@ -280,6 +399,54 @@ enum BatchFileRenamerEngine: Sendable {
                     isChanged: isValidName && afterName != beforeName
                 )
             )
+        }
+
+        // Optional deterministic collision disambiguation (_1, _2, ...) preserving extension and 240-byte UTF-8 budget.
+        if rules.autoDisambiguate {
+            var claimedKeys: Set<String> = []
+            for idx in drafts.indices where drafts[idx].sourceExists && drafts[idx].isValidName && drafts[idx].failureReason == nil {
+                var draft = drafts[idx]
+                let parentDir = draft.sourceURL.deletingLastPathComponent()
+
+                let collidesInBatch = claimedKeys.contains(draft.destKey)
+                let collidesOnDisk = draft.isChanged
+                    && draft.destKey != draft.sourceKey
+                    && !sourceKeys.contains(draft.destKey)
+                    && fileManager.fileExists(atPath: draft.destinationURL.path)
+
+                if collidesInBatch || collidesOnDisk {
+                    let ext = (rules.preserveExtension && !draft.sourceURL.pathExtension.isEmpty)
+                        ? draft.sourceURL.pathExtension
+                        : ""
+                    let baseStem: String = {
+                        if !ext.isEmpty && draft.afterName.lowercased().hasSuffix(".\(ext.lowercased())") {
+                            return String(draft.afterName.dropLast(ext.count + 1))
+                        }
+                        return draft.afterName
+                    }()
+
+                    var counter = 1
+                    while true {
+                        let candidateName = disambiguatedFilename(baseStem: baseStem, counter: counter, extension: ext)
+                        let candidateURL = parentDir.appendingPathComponent(candidateName)
+                        let candidateKey = normalizedComparisonKey(for: candidateURL)
+                        let diskTaken = candidateKey != draft.sourceKey
+                            && !sourceKeys.contains(candidateKey)
+                            && fileManager.fileExists(atPath: candidateURL.path)
+                        if !claimedKeys.contains(candidateKey) && !diskTaken {
+                            draft.afterName = candidateName
+                            draft.destinationURL = candidateURL
+                            draft.destKey = candidateKey
+                            draft.isChanged = (candidateName != draft.beforeName)
+                            break
+                        }
+                        counter += 1
+                    }
+                }
+
+                claimedKeys.insert(draft.destKey)
+                drafts[idx] = draft
+            }
         }
 
         // Count target keys across all valid rows (including unchanged files still occupying their paths)
@@ -325,6 +492,18 @@ enum BatchFileRenamerEngine: Sendable {
         }
 
         return BatchRenamePreviewPlan(rows: rows)
+    }
+
+    private static func disambiguatedFilename(baseStem: String, counter: Int, extension ext: String) -> String {
+        let cleanExt = ext.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        let extPart = cleanExt.isEmpty ? "" : ".\(cleanExt)"
+        let suffixPart = "_\(counter)"
+        let maxBytes = OutputReservationCoordinator.maxFilenameUTF8Bytes
+        let budget = max(1, maxBytes - suffixPart.utf8.count - extPart.utf8.count)
+        let clampedStem = clampUTF8Bytes(baseStem.isEmpty ? "output" : baseStem, maxBytes: budget)
+            .trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        let finalStem = clampedStem.isEmpty ? "output" : clampedStem
+        return "\(finalStem)\(suffixPart)\(extPart)"
     }
 
     static func apply(
@@ -433,18 +612,32 @@ enum BatchFileRenamerEngine: Sendable {
         index: Int,
         rules: BatchRenameRules,
         referenceDate: Date = Date(),
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        metadata: FilenameTemplateMetadata? = nil
     ) -> String? {
+        let compiledRegex: NSRegularExpression?
+        if rules.useRegex && !rules.findText.isEmpty {
+            let rxOpts: NSRegularExpression.Options = rules.isCaseSensitive ? [] : [.caseInsensitive]
+            guard let rx = try? NSRegularExpression(pattern: rules.findText, options: rxOpts) else {
+                return nil
+            }
+            compiledRegex = rx
+        } else {
+            compiledRegex = nil
+        }
+
         switch buildTransformedFilename(
             for: url,
             index: index,
             rules: rules,
             referenceDate: referenceDate,
-            fileManager: fileManager
+            fileManager: fileManager,
+            compiledRegex: compiledRegex,
+            metadata: metadata
         ) {
         case .success(let filename):
             return filename
-        case .emptyFilename, .numberingOverflow:
+        case .emptyFilename, .numberingOverflow, .invalidRegex:
             return nil
         }
     }
@@ -454,7 +647,9 @@ enum BatchFileRenamerEngine: Sendable {
         index: Int,
         rules: BatchRenameRules,
         referenceDate: Date = Date(),
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        compiledRegex: NSRegularExpression?,
+        metadata: FilenameTemplateMetadata?
     ) -> TransformedFilenameResult {
         let originalName = url.lastPathComponent
         guard !originalName.isEmpty else { return .emptyFilename }
@@ -467,22 +662,69 @@ enum BatchFileRenamerEngine: Sendable {
             stem = originalName
         }
 
-        // 1. Find & Replace
+        // 1. Find & Replace (literal or regex)
         if !rules.findText.isEmpty {
-            let options: String.CompareOptions = rules.isCaseSensitive ? [] : [.caseInsensitive]
-            stem = stem.replacingOccurrences(of: rules.findText, with: rules.replaceText, options: options)
+            if rules.useRegex {
+                guard let compiledRegex else {
+                    return .invalidRegex("Failed to compile regular expression.")
+                }
+                let nsRange = NSRange(stem.startIndex..<stem.endIndex, in: stem)
+                stem = compiledRegex.stringByReplacingMatches(
+                    in: stem,
+                    options: [],
+                    range: nsRange,
+                    withTemplate: rules.replaceText
+                )
+            } else {
+                let options: String.CompareOptions = rules.isCaseSensitive ? [] : [.caseInsensitive]
+                stem = stem.replacingOccurrences(of: rules.findText, with: rules.replaceText, options: options)
+            }
         }
 
         // 2. Case Transform
         stem = applyCaseTransform(rules.caseTransform, to: stem)
+
+        // 2B. Optional Smart Template Expansion (reusing OutputManager shared template engine)
+        let activeTemplate = rules.template?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !activeTemplate.isEmpty {
+            guard let seqVal = computeSequentialNumber(
+                startIndex: rules.startIndex,
+                index: index,
+                step: rules.step
+            ) else {
+                return .numberingOverflow
+            }
+            let clampedPadding = min(max(rules.paddingDigits, 1), 8)
+            let resolvedDate = resolveDate(
+                for: url,
+                source: rules.dateSource == .none ? .currentDate : rules.dateSource,
+                fallback: referenceDate,
+                fileManager: fileManager
+            )
+            let syntheticName = rawExtension.isEmpty ? stem : "\(stem).\(rawExtension)"
+            let syntheticURL = url.deletingLastPathComponent().appendingPathComponent(syntheticName)
+            let format = FileDetector.detectFormat(url: url) ?? .txt
+            let expanded = OutputManager.expandFilenameStem(
+                activeTemplate,
+                inputURL: syntheticURL,
+                outputFormat: format,
+                date: resolvedDate,
+                timeZone: .current,
+                presetName: rules.presetName,
+                index: seqVal,
+                indexPaddingDigits: clampedPadding,
+                metadata: metadata
+            )
+            stem = expanded
+        }
 
         // 3. Prefix & Suffix
         let safePrefix = sanitizeComponent(rules.prefix)
         let safeSuffix = sanitizeComponent(rules.suffix)
         stem = safePrefix + stem + safeSuffix
 
-        // 4. Date Stamp
-        if rules.dateSource != .none {
+        // 4. Date Stamp (skipped if template already emitted {date})
+        if rules.dateSource != .none && !activeTemplate.contains("{date}") {
             let resolvedDate = resolveDate(
                 for: url,
                 source: rules.dateSource,
@@ -500,8 +742,8 @@ enum BatchFileRenamerEngine: Sendable {
             }
         }
 
-        // 5. Sequential Numbering
-        if rules.includeNumbering {
+        // 5. Sequential Numbering (skipped if template already emitted {index}/{counter})
+        if rules.includeNumbering && !activeTemplate.contains("{index}") && !activeTemplate.contains("{counter}") {
             guard let numberValue = computeSequentialNumber(
                 startIndex: rules.startIndex,
                 index: index,
@@ -516,10 +758,17 @@ enum BatchFileRenamerEngine: Sendable {
         }
 
         // 6. Sanitize & Empty / Traversal Guard
-        stem = sanitizeComponent(stem)
+        if !activeTemplate.isEmpty {
+            stem = OutputManager.sanitizeFilenameComponent(stem)
+        } else {
+            stem = sanitizeComponent(stem)
+        }
         let trimmed = stem.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed != ".", trimmed != ".." else {
             return .emptyFilename
+        }
+        if !activeTemplate.isEmpty {
+            stem = trimmed
         }
 
         if rules.preserveExtension && !rawExtension.isEmpty {

@@ -13,7 +13,8 @@ enum ImageResizeService {
         percentage: Double,
         preserveAspectRatio: Bool,
         method: ImageResamplingMethod,
-        sharpenAmount: Double
+        sharpenAmount: Double,
+        doNotUpscale: Bool = false
     ) throws -> CGImage {
         let curW = Double(cgImage.width)
         let curH = Double(cgImage.height)
@@ -32,7 +33,8 @@ enum ImageResizeService {
             guard percentage > 0 else {
                 throw ConversionError.invalidInput("Resize percentage must be positive.")
             }
-            let factor = percentage / 100.0
+            let rawFactor = percentage / 100.0
+            let factor = doNotUpscale ? min(1.0, rawFactor) : rawFactor
             let targetW = clamp(curW * factor)
             let targetH = clamp(curH * factor)
             if targetW == cgImage.width && targetH == cgImage.height { return cgImage }
@@ -58,19 +60,28 @@ enum ImageResizeService {
             let boxW = Double(width ?? Int(curW))
             let boxH = Double(height ?? Int(curH))
             guard boxW > 0, boxH > 0 else { throw ConversionError.invalidInput("Target dimensions must be positive.") }
-            let scale = min(boxW / curW, boxH / curH)
+            let rawScale = min(boxW / curW, boxH / curH)
+            let scale = doNotUpscale ? min(1.0, rawScale) : rawScale
             let targetW = clamp(curW * scale)
             let targetH = clamp(curH * scale)
             if targetW == cgImage.width && targetH == cgImage.height { return cgImage }
             return try ImageProcessor.resampleCGImage(cgImage, width: targetW, height: targetH, method: method, sharpenAmount: sharpenAmount)
 
         case .fill:
-            let targetW = clamp(Double(width ?? Int(curW)))
-            let targetH = clamp(Double(height ?? Int(curH)))
-            let scale = max(Double(targetW) / curW, Double(targetH) / curH)
+            let reqW = clamp(Double(width ?? Int(curW)))
+            let reqH = clamp(Double(height ?? Int(curH)))
+            let targetW = doNotUpscale ? min(cgImage.width, reqW) : reqW
+            let targetH = doNotUpscale ? min(cgImage.height, reqH) : reqH
+            let rawScale = max(Double(targetW) / curW, Double(targetH) / curH)
+            let scale = doNotUpscale ? min(1.0, rawScale) : rawScale
             let scaledW = clamp(curW * scale)
             let scaledH = clamp(curH * scale)
-            let scaled = try ImageProcessor.resampleCGImage(cgImage, width: scaledW, height: scaledH, method: method, sharpenAmount: sharpenAmount)
+            let scaled: CGImage
+            if scaledW == cgImage.width && scaledH == cgImage.height {
+                scaled = cgImage
+            } else {
+                scaled = try ImageProcessor.resampleCGImage(cgImage, width: scaledW, height: scaledH, method: method, sharpenAmount: sharpenAmount)
+            }
             if scaled.width == targetW && scaled.height == targetH {
                 return scaled
             }
@@ -87,19 +98,22 @@ enum ImageResizeService {
             let targetH: Int
             if preserveAspectRatio {
                 if let width, height == nil {
-                    targetW = clamp(Double(width))
-                    targetH = clamp(Double(width) / ratio)
+                    let effW = doNotUpscale ? min(curW, Double(width)) : Double(width)
+                    targetW = clamp(effW)
+                    targetH = clamp(effW / ratio)
                 } else if let height, width == nil {
-                    targetH = clamp(Double(height))
-                    targetW = clamp(Double(height) * ratio)
+                    let effH = doNotUpscale ? min(curH, Double(height)) : Double(height)
+                    targetH = clamp(effH)
+                    targetW = clamp(effH * ratio)
                 } else {
-                    let scale = min(reqW / curW, reqH / curH)
+                    let rawScale = min(reqW / curW, reqH / curH)
+                    let scale = doNotUpscale ? min(1.0, rawScale) : rawScale
                     targetW = clamp(curW * scale)
                     targetH = clamp(curH * scale)
                 }
             } else {
-                targetW = clamp(reqW)
-                targetH = clamp(reqH)
+                targetW = clamp(doNotUpscale ? min(curW, reqW) : reqW)
+                targetH = clamp(doNotUpscale ? min(curH, reqH) : reqH)
             }
             if targetW == cgImage.width && targetH == cgImage.height { return cgImage }
             return try ImageProcessor.resampleCGImage(cgImage, width: targetW, height: targetH, method: method, sharpenAmount: sharpenAmount)

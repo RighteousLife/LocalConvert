@@ -544,6 +544,13 @@ struct LocalConvertApp: App {
                     undoCoordinator.dismissEditingHistory()
                 }
                 .keyboardShortcut(KeyboardShortcutDescriptor.swiftUIShortcut(forID: "editing_history"))
+
+                Button("Batch Rename Files...") {
+                    AppLifecycleManager.shared.restoreOrActivateMainWindow(selectTab: .convert, appState: appState)
+                    BatchRenamerSheetController.shared.open()
+                }
+                .keyboardShortcut(KeyboardShortcutDescriptor.swiftUIShortcut(forID: "batch_rename"))
+                .disabled(appState.droppedFiles.isEmpty)
             }
 
             CommandGroup(after: .pasteboard) {

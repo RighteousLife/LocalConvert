@@ -330,6 +330,7 @@ struct KeyboardShortcutDescriptor: Identifiable, Sendable {
         KeyboardShortcutDescriptor(id: "undo", action: "Undo", shortcut: "⌘Z", category: "Edit", keySpec: KeySpec(key: .character("z"), modifiers: [.command])),
         KeyboardShortcutDescriptor(id: "redo", action: "Redo", shortcut: "⇧⌘Z", category: "Edit", keySpec: KeySpec(key: .character("z"), modifiers: [.command, .shift])),
         KeyboardShortcutDescriptor(id: "editing_history", action: "Editing History", shortcut: "⌥⌘Z", category: "Edit", keySpec: KeySpec(key: .character("z"), modifiers: [.command, .option])),
+        KeyboardShortcutDescriptor(id: "batch_rename", action: "Batch Rename Files...", shortcut: "⌥⌘B", category: "Edit", keySpec: KeySpec(key: .character("b"), modifiers: [.command, .option])),
         KeyboardShortcutDescriptor(id: "add_files", action: "Add Files...", shortcut: "⌘O", category: "File", keySpec: KeySpec(key: .character("o"), modifiers: [.command])),
         KeyboardShortcutDescriptor(id: "convert_all", action: "Start Conversion", shortcut: "⌘↩", category: "Conversion", keySpec: KeySpec(key: .return, modifiers: [.command])),
         KeyboardShortcutDescriptor(id: "cancel", action: "Cancel Active Conversion", shortcut: "Esc", category: "Conversion", keySpec: KeySpec(key: .escape, modifiers: [])),

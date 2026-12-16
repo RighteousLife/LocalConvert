@@ -49,7 +49,7 @@ enum PDFCompressionService {
         guard FileManager.default.fileExists(atPath: inputURL.path) else {
             throw ConversionError.inputFileNotFound(inputURL)
         }
-        guard inputURL.standardizedFileURL != outputURL.standardizedFileURL else {
+        guard !PDFPageManagementService.pathsReferToSameFile(inputURL, outputURL) else {
             throw ConversionError.invalidInput("Compression output cannot overwrite the source PDF.")
         }
 
@@ -73,8 +73,9 @@ enum PDFCompressionService {
             throw ConversionError.invalidInput("The PDF contains no pages.")
         }
 
-        let tempOut = FileManager.default.temporaryDirectory
-            .appendingPathComponent("LocalConvert-Compress-\(UUID().uuidString).pdf")
+        let outputDir = outputURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
+        let tempOut = outputDir.appendingPathComponent(".LocalConvert-Compress-\(UUID().uuidString).pdf")
         defer { try? FileManager.default.removeItem(at: tempOut) }
 
         let preInspect = try? PDFDocumentInspector.inspect(url: inputURL, password: options.password)
@@ -229,6 +230,28 @@ enum PDFCompressionService {
             throw ConversionError.engineExecutionFailed("Compressed PDF failed post-write integrity validation.", underlyingError: nil)
         }
 
+        let rawCompressedSize = (try? FileManager.default.attributesOfItem(atPath: tempOut.path)[.size] as? Int64) ?? 0
+        var keptOriginalDueToBloat = false
+
+        if originalSize > 0 && rawCompressedSize > originalSize {
+            if options.avoidBloatedOutput && !options.stripMetadata && !options.grayscale {
+                try? FileManager.default.removeItem(at: tempOut)
+                try FileManager.default.copyItem(at: inputURL, to: tempOut)
+                keptOriginalDueToBloat = true
+                extraWarnings.append(
+                    String(
+                        localized: "Compressed output (\(ByteCountFormatter.string(fromByteCount: rawCompressedSize, countStyle: .file))) was larger than the original (\(ByteCountFormatter.string(fromByteCount: originalSize, countStyle: .file))); preserved original PDF bytes to avoid file bloat."
+                    )
+                )
+            } else {
+                extraWarnings.append(
+                    String(
+                        localized: "Advisory: output size (\(ByteCountFormatter.string(fromByteCount: rawCompressedSize, countStyle: .file))) exceeded original (\(ByteCountFormatter.string(fromByteCount: originalSize, countStyle: .file))) because the source PDF is already compact."
+                    )
+                )
+            }
+        }
+
         _ = try OutputReservationCoordinator.moveOrReplaceTempFile(tempOut, to: outputURL, policy: .overwrite)
 
         let postInspect = try? PDFDocumentInspector.inspect(url: outputURL)
@@ -324,7 +347,9 @@ enum PDFCompressionService {
             postImageCount: postInspect?.images.count ?? 0,
             fontCount: postInspect?.fonts.count ?? 0,
             fontNote: fontNote,
-            warnings: extraWarnings
+            warnings: extraWarnings,
+            rawCompressedBytes: rawCompressedSize,
+            keptOriginalDueToBloat: keptOriginalDueToBloat
         )
     }
 

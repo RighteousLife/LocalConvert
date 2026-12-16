@@ -21,7 +21,7 @@ enum PDFSecurityService {
         guard FileManager.default.fileExists(atPath: inputURL.path) else {
             throw ConversionError.inputFileNotFound(inputURL)
         }
-        guard inputURL.standardizedFileURL != outputURL.standardizedFileURL else {
+        guard !PDFPageManagementService.pathsReferToSameFile(inputURL, outputURL) else {
             throw ConversionError.invalidInput("Security operations never overwrite the source PDF directly.")
         }
 
@@ -52,8 +52,9 @@ enum PDFSecurityService {
             )
         }
 
-        let tempOut = FileManager.default.temporaryDirectory
-            .appendingPathComponent("LocalConvert-Sec-\(UUID().uuidString).pdf")
+        let outputDir = outputURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
+        let tempOut = outputDir.appendingPathComponent(".LocalConvert-Sec-\(UUID().uuidString).pdf")
         defer { try? FileManager.default.removeItem(at: tempOut) }
 
         switch options.mode {
@@ -68,8 +69,10 @@ enum PDFSecurityService {
             // Copy unlocked pages and metadata into a clean PDFDocument so encryption metadata is genuinely stripped.
             let freshDoc = PDFDocument()
             for idx in 0..<doc.pageCount {
-                if let page = doc.page(at: idx) {
-                    freshDoc.insert(page, at: freshDoc.pageCount)
+                autoreleasepool {
+                    if let page = doc.page(at: idx) {
+                        freshDoc.insert(page, at: freshDoc.pageCount)
+                    }
                 }
             }
             if let attrs = doc.documentAttributes {

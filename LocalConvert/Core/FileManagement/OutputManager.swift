@@ -60,6 +60,67 @@ enum FilenameTemplateToken: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Extended metadata tokens supported by `OutputManager`, `BatchFileRenamerEngine`, and Watch Folders.
+/// Kept separate from `FilenameTemplateToken.allCases` to preserve the 9-token primary grid contract.
+enum FilenameMetadataTemplateToken: String, CaseIterable, Identifiable, Sendable {
+    case artist = "{artist}"
+    case title = "{title}"
+    case album = "{album}"
+    case width = "{width}"
+    case height = "{height}"
+
+    var id: String { rawValue }
+
+    var chipLabel: String {
+        "+ \(rawValue)"
+    }
+
+    var accessibilityKey: String {
+        switch self {
+        case .artist: return "artist"
+        case .title: return "title"
+        case .album: return "album"
+        case .width: return "width"
+        case .height: return "height"
+        }
+    }
+
+    var shortDescription: String {
+        switch self {
+        case .artist: return String(localized: "Track or media artist")
+        case .title: return String(localized: "Track or document title")
+        case .album: return String(localized: "Album name")
+        case .width: return String(localized: "Image pixel width")
+        case .height: return String(localized: "Image pixel height")
+        }
+    }
+}
+
+/// Lightweight per-file metadata snapshot resolved for smart filename templates.
+struct FilenameTemplateMetadata: Equatable, Sendable {
+    var artist: String?
+    var title: String?
+    var album: String?
+    var width: Int?
+    var height: Int?
+
+    static let empty = FilenameTemplateMetadata()
+
+    init(
+        artist: String? = nil,
+        title: String? = nil,
+        album: String? = nil,
+        width: Int? = nil,
+        height: Int? = nil
+    ) {
+        self.artist = artist
+        self.title = title
+        self.album = album
+        self.width = width
+        self.height = height
+    }
+}
+
 // MARK: - Output Manager
 
 struct OutputManager: Sendable {
@@ -357,14 +418,62 @@ struct OutputManager: Sendable {
     }
 
     static func appendingToken(_ token: FilenameTemplateToken, to template: String) -> String {
+        appendingRawToken(token.rawValue, to: template)
+    }
+
+    static func appendingMetadataToken(_ token: FilenameMetadataTemplateToken, to template: String) -> String {
+        appendingRawToken(token.rawValue, to: template)
+    }
+
+    static func appendingRawToken(_ rawToken: String, to template: String) -> String {
         let trimmed = template.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            return token.rawValue
+            return rawToken
         }
         if let last = template.last, last == "_" || last == "-" || last == "." || last == " " {
-            return "\(template)\(token.rawValue)"
+            return "\(template)\(rawToken)"
         }
-        return "\(template)_\(token.rawValue)"
+        return "\(template)_\(rawToken)"
+    }
+
+    static func templateReferencesMetadataTokens(_ template: String) -> Bool {
+        let lowered = template.lowercased()
+        return lowered.contains("{artist}")
+            || lowered.contains("{title}")
+            || lowered.contains("{album}")
+            || lowered.contains("{width}")
+            || lowered.contains("{height}")
+            || lowered.contains("{resolution}")
+    }
+
+    /// Synchronously extracts lightweight image pixel dimensions (EXIF-orientation aware) without spawning subprocesses.
+    static func resolveLightweightMetadata(for url: URL) -> FilenameTemplateMetadata {
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            return .empty
+        }
+        if let dims = ImageProcessingService.inspectSourceDimensions(url: url), dims.width > 0, dims.height > 0 {
+            return FilenameTemplateMetadata(width: dims.width, height: dims.height)
+        }
+        return .empty
+    }
+
+    /// Asynchronously resolves image dimensions and audio/media tags by reusing existing authoritative providers.
+    static func loadTemplateMetadata(for url: URL) async -> FilenameTemplateMetadata {
+        var meta = resolveLightweightMetadata(for: url)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            return meta
+        }
+        if let format = FileDetector.detectFormat(url: url),
+           let provider = MetadataRegistry.shared.provider(for: format),
+           let doc = try? await provider.readMetadata(from: url) {
+            let trimmedArtist = doc.common.artist?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmedTitle = doc.common.title?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmedAlbum = doc.common.album?.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let a = trimmedArtist, !a.isEmpty { meta.artist = a }
+            if let t = trimmedTitle, !t.isEmpty { meta.title = t }
+            if let al = trimmedAlbum, !al.isEmpty { meta.album = al }
+        }
+        return meta
     }
 
     static func previewFilename(
@@ -381,7 +490,14 @@ struct OutputManager: Sendable {
             width: 1920,
             height: 1080,
             presetName: "Web Optimized",
-            index: 1
+            index: 1,
+            metadata: FilenameTemplateMetadata(
+                artist: "LocalConvert",
+                title: "Sample Track",
+                album: "Studio Master",
+                width: 1920,
+                height: 1080
+            )
         )
     }
 
@@ -396,6 +512,8 @@ struct OutputManager: Sendable {
         height: Int? = nil,
         presetName: String? = nil,
         index: Int? = 1,
+        indexPaddingDigits: Int = 1,
+        metadata: FilenameTemplateMetadata? = nil,
         maxUTF8Bytes: Int = maxFilenameUTF8Bytes
     ) -> String {
         let stem = expandFilenameStem(
@@ -408,7 +526,9 @@ struct OutputManager: Sendable {
             width: width,
             height: height,
             presetName: presetName,
-            index: index
+            index: index,
+            indexPaddingDigits: indexPaddingDigits,
+            metadata: metadata
         )
         return clampFilename(
             stem: stem,
@@ -427,7 +547,9 @@ struct OutputManager: Sendable {
         width: Int? = nil,
         height: Int? = nil,
         presetName: String? = nil,
-        index: Int? = 1
+        index: Int? = 1,
+        indexPaddingDigits: Int = 1,
+        metadata: FilenameTemplateMetadata? = nil
     ) -> String {
         let trimmedTemplate = template.trimmingCharacters(in: .whitespacesAndNewlines)
         var effectiveTemplate = trimmedTemplate.isEmpty ? defaultFilenameTemplate : trimmedTemplate
@@ -514,10 +636,14 @@ struct OutputManager: Sendable {
             }
         }
 
-        let resolvedWidth = width ?? optionWidth
-        let resolvedHeight = height ?? optionHeight
+        let resolvedWidth = width ?? metadata?.width ?? optionWidth
+        let resolvedHeight = height ?? metadata?.height ?? optionHeight
         let validWidth = resolvedWidth.flatMap { $0 > 0 ? $0 : nil }
         let validHeight = resolvedHeight.flatMap { $0 > 0 ? $0 : nil }
+
+        let artistTokenValue = sanitizeFilenameComponent(metadata?.artist ?? "")
+        let titleTokenValue = sanitizeFilenameComponent(metadata?.title ?? "")
+        let albumTokenValue = sanitizeFilenameComponent(metadata?.album ?? "")
 
         let widthHeightTokenValue: String = {
             if let w = validWidth, let h = validHeight {
@@ -542,8 +668,15 @@ struct OutputManager: Sendable {
             .first { !$0.isEmpty } ?? ""
         let presetTokenValue = sanitizeFilenameComponent(rawPreset)
 
-        let validIndex = index.flatMap { $0 > 0 ? $0 : nil }
-        let indexTokenValue = validIndex.map(String.init) ?? ""
+        let validIndex = index.flatMap { $0 >= 0 ? $0 : nil }
+        let clampedPad = max(1, min(8, indexPaddingDigits))
+        let indexTokenValue: String = {
+            guard let validIndex else { return "" }
+            if clampedPad > 1 {
+                return String(format: "%0\(clampedPad)d", validIndex)
+            }
+            return String(validIndex)
+        }()
         let counterTokenValue = validIndex.map { String(format: "%03d", $0) } ?? ""
 
         let emptySentinel = "\u{0000}"
@@ -555,9 +688,12 @@ struct OutputManager: Sendable {
             ("{format}", resolvedFormat.isEmpty ? emptySentinel : resolvedFormat),
             ("{preset}", presetTokenValue.isEmpty ? emptySentinel : presetTokenValue),
             ("{counter}", counterTokenValue.isEmpty ? emptySentinel : counterTokenValue),
-            ("{index}", indexTokenValue.isEmpty ? emptySentinel : indexTokenValue),
-            ("{width}", validWidth.map(String.init) ?? emptySentinel),
+            ("{artist}", artistTokenValue.isEmpty ? emptySentinel : artistTokenValue),
             ("{height}", validHeight.map(String.init) ?? emptySentinel),
+            ("{index}", indexTokenValue.isEmpty ? emptySentinel : indexTokenValue),
+            ("{title}", titleTokenValue.isEmpty ? emptySentinel : titleTokenValue),
+            ("{album}", albumTokenValue.isEmpty ? emptySentinel : albumTokenValue),
+            ("{width}", validWidth.map(String.init) ?? emptySentinel),
             ("{name}", sanitizedBaseName),
             ("{date}", dateTokenValue),
             ("{time}", timeTokenValue),
@@ -676,17 +812,30 @@ struct OutputManager: Sendable {
         var chars = Array(text)
 
         while let idx = chars.firstIndex(of: sentinel) {
-            let hasPrevSep = idx > 0 && separators.contains(chars[idx - 1])
-            let hasNextSep = (idx + 1) < chars.count && separators.contains(chars[idx + 1])
+            // Find the full contiguous separator run immediately preceding and following this sentinel.
+            var leftStart = idx
+            while leftStart > 0 && separators.contains(chars[leftStart - 1]) {
+                leftStart -= 1
+            }
+            var rightEnd = idx
+            while (rightEnd + 1) < chars.count && separators.contains(chars[rightEnd + 1]) {
+                rightEnd += 1
+            }
 
-            if hasPrevSep && hasNextSep {
-                chars.removeSubrange((idx - 1)...idx)
-            } else if hasPrevSep {
-                chars.removeSubrange((idx - 1)...idx)
-            } else if hasNextSep {
-                chars.removeSubrange(idx...(idx + 1))
+            let hasLeftContent = leftStart > 0
+            let hasRightContent = (rightEnd + 1) < chars.count
+
+            if hasLeftContent && hasRightContent {
+                // Keep a single clean separator run between surviving tokens (prefer right run so " - " stays intact).
+                chars.removeSubrange(leftStart...idx)
+            } else if hasLeftContent {
+                // Trailing empty token: drop the trailing separator run plus the sentinel.
+                chars.removeSubrange(leftStart...rightEnd)
+            } else if hasRightContent {
+                // Leading empty token: drop the sentinel plus the leading separator run.
+                chars.removeSubrange(leftStart...rightEnd)
             } else {
-                chars.remove(at: idx)
+                chars.removeSubrange(leftStart...rightEnd)
             }
         }
 

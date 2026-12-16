@@ -55,11 +55,57 @@ enum WatchFolderOutputDestination: Codable, Sendable, Equatable, Hashable {
     }
 
     static func sanitizeSubfolderName(_ rawName: String) -> String {
-        let trimmed = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let stripped = String(rawName.unicodeScalars.filter { $0.value != 0 && !CharacterSet.controlCharacters.contains($0) })
+        var cleaned = stripped.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "\\", with: "_")
             .replacingOccurrences(of: ":", with: "_")
-            .replacingOccurrences(of: "..", with: "")
-        return trimmed.isEmpty ? "Converted" : trimmed
+        while cleaned.contains("..") {
+            cleaned = cleaned.replacingOccurrences(of: "..", with: "")
+        }
+        cleaned = cleaned.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        return cleaned.isEmpty ? "Converted" : cleaned
+    }
+}
+
+// MARK: - Watch Folder Post-Processing Source Action
+
+enum WatchFolderPostAction: Codable, Sendable, Equatable, Hashable {
+    case keepSource
+    case moveToArchiveSubfolder(name: String)
+    case moveToTrash
+
+    static let defaultArchiveSubfolderName = "Archive"
+
+    static func sanitizedArchiveSubfolderName(_ rawName: String) -> String {
+        let stripped = String(rawName.unicodeScalars.filter { $0.value != 0 && !CharacterSet.controlCharacters.contains($0) })
+        var cleaned = stripped.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "\\", with: "_")
+            .replacingOccurrences(of: ":", with: "_")
+        while cleaned.contains("..") {
+            cleaned = cleaned.replacingOccurrences(of: "..", with: "")
+        }
+        cleaned = cleaned.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        return cleaned.isEmpty ? defaultArchiveSubfolderName : cleaned
+    }
+
+    func resolvedArchiveDirectory(for inputDirectory: URL) -> URL? {
+        guard case .moveToArchiveSubfolder(let rawName) = self else { return nil }
+        let safeName = Self.sanitizedArchiveSubfolderName(rawName)
+        return inputDirectory.appendingPathComponent(safeName, isDirectory: true).standardizedFileURL
+    }
+
+    var displayName: String {
+        switch self {
+        case .keepSource:
+            return String(localized: "Keep Source File")
+        case .moveToArchiveSubfolder(let name):
+            let safe = Self.sanitizedArchiveSubfolderName(name)
+            return String(localized: "Move Source to '\(safe)'")
+        case .moveToTrash:
+            return String(localized: "Move Source to Trash")
+        }
     }
 }
 
@@ -245,6 +291,9 @@ struct WatchFolderRule: Identifiable, Codable, Sendable, Equatable {
     var collisionPolicy: ExistingFileHandling
     var settleDelaySeconds: TimeInterval
     var maxStabilityWaitSeconds: TimeInterval
+    var allowedExtensions: [String]
+    var filenameTemplate: String?
+    var postAction: WatchFolderPostAction
     var createdAt: Date
     var modifiedAt: Date
     var lastExecutionAt: Date?
@@ -265,6 +314,9 @@ struct WatchFolderRule: Identifiable, Codable, Sendable, Equatable {
         collisionPolicy: ExistingFileHandling = .createUnique,
         settleDelaySeconds: TimeInterval = 1.5,
         maxStabilityWaitSeconds: TimeInterval = 30.0,
+        allowedExtensions: [String] = [],
+        filenameTemplate: String? = nil,
+        postAction: WatchFolderPostAction = .keepSource,
         createdAt: Date = Date(),
         modifiedAt: Date = Date(),
         lastExecutionAt: Date? = nil,
@@ -284,6 +336,10 @@ struct WatchFolderRule: Identifiable, Codable, Sendable, Equatable {
         self.collisionPolicy = collisionPolicy
         self.settleDelaySeconds = min(max(settleDelaySeconds, 0.05), 30.0)
         self.maxStabilityWaitSeconds = min(max(maxStabilityWaitSeconds, 0.2), 300.0)
+        self.allowedExtensions = Self.normalizeExtensions(allowedExtensions)
+        let trimmedTemplate = filenameTemplate?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.filenameTemplate = (trimmedTemplate?.isEmpty ?? true) ? nil : trimmedTemplate
+        self.postAction = postAction
         self.createdAt = createdAt
         self.modifiedAt = modifiedAt
         self.lastExecutionAt = lastExecutionAt
@@ -306,6 +362,11 @@ struct WatchFolderRule: Identifiable, Codable, Sendable, Equatable {
         collisionPolicy = try c.decodeIfPresent(ExistingFileHandling.self, forKey: .collisionPolicy) ?? .createUnique
         settleDelaySeconds = min(max(try c.decodeIfPresent(TimeInterval.self, forKey: .settleDelaySeconds) ?? 1.5, 0.05), 30.0)
         maxStabilityWaitSeconds = min(max(try c.decodeIfPresent(TimeInterval.self, forKey: .maxStabilityWaitSeconds) ?? 30.0, 0.2), 300.0)
+        let decodedExts = try c.decodeIfPresent([String].self, forKey: .allowedExtensions) ?? []
+        allowedExtensions = Self.normalizeExtensions(decodedExts)
+        let decodedTemplate = try c.decodeIfPresent(String.self, forKey: .filenameTemplate)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        filenameTemplate = (decodedTemplate?.isEmpty ?? true) ? nil : decodedTemplate
+        postAction = try c.decodeIfPresent(WatchFolderPostAction.self, forKey: .postAction) ?? .keepSource
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         modifiedAt = try c.decodeIfPresent(Date.self, forKey: .modifiedAt) ?? Date()
         lastExecutionAt = try c.decodeIfPresent(Date.self, forKey: .lastExecutionAt)
@@ -315,6 +376,27 @@ struct WatchFolderRule: Identifiable, Codable, Sendable, Equatable {
 
     var inputDirectoryURL: URL {
         URL(fileURLWithPath: inputDirectoryPath, isDirectory: true).standardizedFileURL
+    }
+
+    static func normalizeExtensions(_ raw: [String]) -> [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for item in raw {
+            let cleaned = item
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .trimmingCharacters(in: CharacterSet(charactersIn: "."))
+                .lowercased()
+            guard !cleaned.isEmpty, seen.insert(cleaned).inserted else { continue }
+            result.append(cleaned)
+        }
+        return result
+    }
+
+    func matchesExtensionFilter(url: URL) -> Bool {
+        guard !allowedExtensions.isEmpty else { return true }
+        let ext = url.pathExtension.lowercased()
+        guard !ext.isEmpty else { return false }
+        return allowedExtensions.contains(ext)
     }
 }
 
@@ -327,17 +409,37 @@ enum WatchFolderPathSafety: Sendable {
     ]
 
     static func canonicalPath(for url: URL) -> String {
-        let resolved = url.standardizedFileURL.resolvingSymlinksInPath().path
+        let resolved = url.resolvingSymlinksInPath().standardizedFileURL.path
         if resolved.count > 1 && resolved.hasSuffix("/") {
             return String(resolved.dropLast())
         }
         return resolved
     }
 
+    static func canonicalPathComponents(for path: String) -> [String] {
+        URL(fileURLWithPath: path)
+            .resolvingSymlinksInPath()
+            .standardizedFileURL
+            .pathComponents
+            .filter { $0 != "/" || path == "/" }
+    }
+
+    /// Strict path-component boundary containment check (never naive string `hasPrefix`).
+    /// Guarantees `/Archive` never matches `/ArchiveBackup` and accounts for symlink escapes.
     static func isPath(_ child: String, equalToOrInside parent: String) -> Bool {
-        if child == parent { return true }
-        let prefix = parent == "/" ? "/" : parent + "/"
-        return child.hasPrefix(prefix)
+        let childURL = URL(fileURLWithPath: child).resolvingSymlinksInPath().standardizedFileURL
+        let parentURL = URL(fileURLWithPath: parent).resolvingSymlinksInPath().standardizedFileURL
+        let childComps = childURL.pathComponents
+        let parentComps = parentURL.pathComponents
+        guard childComps.count >= parentComps.count else { return false }
+
+        let caseSensitive = (try? parentURL.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]).volumeSupportsCaseSensitiveNames) ?? false
+        for idx in 0..<parentComps.count {
+            let a = caseSensitive ? childComps[idx] : childComps[idx].lowercased()
+            let b = caseSensitive ? parentComps[idx] : parentComps[idx].lowercased()
+            if a != b { return false }
+        }
+        return true
     }
 
     static func isTemporaryOrHiddenFile(_ url: URL) -> Bool {
@@ -491,6 +593,25 @@ enum WatchFolderValidator: Sendable {
                 errorMessage: "Watched folder cannot be nested inside its own output folder.",
                 warningMessage: nil
             )
+        }
+
+        // Loop prevention for archive post-action subfolder
+        if let archiveDir = rule.postAction.resolvedArchiveDirectory(for: inputURL) {
+            let archiveCanonical = WatchFolderPathSafety.canonicalPath(for: archiveDir)
+            if archiveCanonical == inCanonical || WatchFolderPathSafety.isPath(inCanonical, equalToOrInside: archiveCanonical) {
+                return WatchFolderValidationResult(
+                    isValid: false,
+                    errorMessage: "Archive subfolder must be a dedicated folder distinct from the watched root.",
+                    warningMessage: nil
+                )
+            }
+            if archiveCanonical == outCanonical {
+                return WatchFolderValidationResult(
+                    isValid: false,
+                    errorMessage: "Archive subfolder cannot be the same folder as the conversion output folder.",
+                    warningMessage: nil
+                )
+            }
         }
 
         var warning: String? = nil

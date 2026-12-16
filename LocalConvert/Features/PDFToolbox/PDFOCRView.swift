@@ -109,7 +109,27 @@ struct PDFOCRView: View {
                         Toggle("Auto-detect document languages (multi-script)", isOn: ocrBinding(title: "Toggle OCR Language Detection", get: \.automaticallyDetectsLanguage, set: { $0.automaticallyDetectsLanguage = $1 }))
                         Toggle("Sort multi-column reading order (left column then right)", isOn: ocrBinding(title: "Toggle Multi-Column OCR", get: \.multiColumnReadingOrder, set: { $0.multiColumnReadingOrder = $1 }))
                         Toggle("Auto-deskew tilted scanned pages", isOn: ocrBinding(title: "Toggle OCR Deskew", get: \.deskewPages, set: { $0.deskewPages = $1 }))
-                        Toggle("Also export extracted text as a separate .txt file", isOn: ocrBinding(title: "Toggle OCR Text Sidecar", get: \.exportExtractedTextSidecar, set: { $0.exportExtractedTextSidecar = $1 }))
+                        Toggle("Also export extracted text sidecar (.txt / .md)", isOn: ocrBinding(title: "Toggle OCR Text Sidecar", get: \.exportExtractedTextSidecar, set: { $0.exportExtractedTextSidecar = $1 }))
+                            .accessibilityIdentifier("pdfOCR.exportSidecarToggle")
+
+                        if options.exportExtractedTextSidecar {
+                            HStack(spacing: AppTheme.Spacing.sm) {
+                                Text("Sidecar Format:")
+                                    .font(AppTheme.Typography.rowSubtitle)
+                                    .foregroundStyle(.secondary)
+                                AppSegmentedBar(
+                                    "Sidecar Format",
+                                    selection: ocrBinding(title: "Change OCR Sidecar Format", get: \.sidecarFormat, set: { $0.sidecarFormat = $1 }),
+                                    controlSize: .small
+                                ) {
+                                    ForEach(PDFOCRSidecarFormat.allCases) { fmt in
+                                        Text(LocalizedStringKey(fmt.rawValue)).tag(fmt)
+                                    }
+                                }
+                                .frame(maxWidth: 280)
+                                .accessibilityIdentifier("pdfOCR.sidecarFormatPicker")
+                            }
+                        }
                     }
                     .font(AppTheme.Typography.body)
                 }

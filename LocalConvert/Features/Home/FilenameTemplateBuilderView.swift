@@ -71,8 +71,46 @@ struct FilenameTemplateBuilderView: View {
                         let endIndex = min(startIndex + columnCount, allTokens.count)
                         HStack(spacing: AppTheme.Spacing.xs) {
                             ForEach(allTokens[startIndex..<endIndex]) { token in
-                                FilenameTokenChipButton(token: token) {
+                                FilenameTokenChipButton(
+                                    label: token.chipLabel,
+                                    rawValue: token.rawValue,
+                                    description: token.shortDescription,
+                                    accessibilityKey: token.accessibilityKey
+                                ) {
                                     templateBinding.wrappedValue = OutputManager.appendingToken(
+                                        token,
+                                        to: currentTemplate
+                                    )
+                                }
+                            }
+                            if endIndex - startIndex < columnCount {
+                                ForEach(0..<(columnCount - (endIndex - startIndex)), id: \.self) { _ in
+                                    Color.clear
+                                        .frame(maxWidth: .infinity, maxHeight: 1)
+                                        .accessibilityHidden(true)
+                                }
+                            }
+                        }
+                    }
+
+                    Text("Metadata Tokens")
+                        .font(AppTheme.Typography.rowSubtitle)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, AppTheme.Spacing.xxs)
+
+                    let metaTokens = FilenameMetadataTemplateToken.allCases
+                    let metaRowStarts = Array(stride(from: 0, to: metaTokens.count, by: columnCount))
+                    ForEach(metaRowStarts, id: \.self) { startIndex in
+                        let endIndex = min(startIndex + columnCount, metaTokens.count)
+                        HStack(spacing: AppTheme.Spacing.xs) {
+                            ForEach(metaTokens[startIndex..<endIndex]) { token in
+                                FilenameTokenChipButton(
+                                    label: token.chipLabel,
+                                    rawValue: token.rawValue,
+                                    description: token.shortDescription,
+                                    accessibilityKey: token.accessibilityKey
+                                ) {
+                                    templateBinding.wrappedValue = OutputManager.appendingMetadataToken(
                                         token,
                                         to: currentTemplate
                                     )
@@ -140,14 +178,17 @@ struct FilenameTemplateBuilderView: View {
 }
 
 private struct FilenameTokenChipButton: View {
-    let token: FilenameTemplateToken
+    let label: String
+    let rawValue: String
+    let description: String
+    let accessibilityKey: String
     let action: () -> Void
 
     @State private var isHovered: Bool = false
 
     var body: some View {
         Button(action: action) {
-            Text(token.chipLabel)
+            Text(label)
                 .font(AppTheme.Typography.monoCaption)
                 .foregroundStyle(.primary)
                 .lineLimit(1)
@@ -166,9 +207,9 @@ private struct FilenameTokenChipButton: View {
         .onHover { hovering in
             isHovered = hovering
         }
-        .help(token.shortDescription)
-        .accessibilityLabel("Insert \(token.rawValue) token")
-        .accessibilityHint(token.shortDescription)
-        .accessibilityIdentifier("settings.filenameTemplate.chip.\(token.accessibilityKey)")
+        .help(description)
+        .accessibilityLabel("Insert \(rawValue) token")
+        .accessibilityHint(description)
+        .accessibilityIdentifier("settings.filenameTemplate.chip.\(accessibilityKey)")
     }
 }

@@ -454,7 +454,7 @@ final class PDFToolboxEngine: ConversionEngine, @unchecked Sendable {
             ? try ConversionManager.reserveUniqueOutputURL(
                 directory: outputDirectory,
                 baseName: sidecarBase,
-                extension: "txt",
+                extension: ocrConfig.sidecarFormat.fileExtension,
                 sourceURL: input,
                 policy: .createUnique
             )

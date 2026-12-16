@@ -724,6 +724,7 @@ struct ImageToolboxConfig: Codable, Sendable, Equatable, Hashable {
     var resizeHeight: Int? = nil
     var resizePercentage: Double = 100.0
     var preserveAspectRatio: Bool = true
+    var doNotUpscale: Bool = false
     var resamplingMethod: ImageResamplingMethod = .lanczos
     var postResizeSharpen: Double = 0.0
     var multiSizePresets: [ImageBatchSizePreset] = []
@@ -804,6 +805,7 @@ struct ImageToolboxConfig: Codable, Sendable, Equatable, Hashable {
         resizeHeight = try c.decodeIfPresent(Int.self, forKey: .resizeHeight)
         resizePercentage = try c.decodeIfPresent(Double.self, forKey: .resizePercentage) ?? 100.0
         preserveAspectRatio = try c.decodeIfPresent(Bool.self, forKey: .preserveAspectRatio) ?? true
+        doNotUpscale = try c.decodeIfPresent(Bool.self, forKey: .doNotUpscale) ?? false
         resamplingMethod = try c.decodeIfPresent(ImageResamplingMethod.self, forKey: .resamplingMethod) ?? .lanczos
         postResizeSharpen = try c.decodeIfPresent(Double.self, forKey: .postResizeSharpen) ?? 0.0
         multiSizePresets = try c.decodeIfPresent([ImageBatchSizePreset].self, forKey: .multiSizePresets) ?? []
@@ -1004,7 +1006,8 @@ enum ImageDimensionCalculator {
         width: Int?,
         height: Int?,
         percentage: Double,
-        preserveAspectRatio: Bool
+        preserveAspectRatio: Bool,
+        doNotUpscale: Bool = false
     ) -> (width: Int, height: Int) {
         let curW = Double(max(1, currentWidth))
         let curH = Double(max(1, currentHeight))
@@ -1015,7 +1018,8 @@ enum ImageDimensionCalculator {
         case .none:
             return (currentWidth, currentHeight)
         case .percentage:
-            let factor = max(0.01, percentage / 100.0)
+            let rawFactor = max(0.01, percentage / 100.0)
+            let factor = doNotUpscale ? min(1.0, rawFactor) : rawFactor
             return (clamp(curW * factor), clamp(curH * factor))
         case .maxWidth:
             let maxW = Double(max(1, width ?? currentWidth))
@@ -1028,22 +1032,34 @@ enum ImageDimensionCalculator {
         case .fitInside:
             let boxW = Double(max(1, width ?? currentWidth))
             let boxH = Double(max(1, height ?? currentHeight))
-            let scale = min(boxW / curW, boxH / curH)
+            let rawScale = min(boxW / curW, boxH / curH)
+            let scale = doNotUpscale ? min(1.0, rawScale) : rawScale
             return (clamp(curW * scale), clamp(curH * scale))
         case .fill:
-            return (clamp(Double(max(1, width ?? currentWidth))), clamp(Double(max(1, height ?? currentHeight))))
+            let rawW = clamp(Double(max(1, width ?? currentWidth)))
+            let rawH = clamp(Double(max(1, height ?? currentHeight)))
+            if doNotUpscale {
+                return (min(currentWidth, rawW), min(currentHeight, rawH))
+            }
+            return (rawW, rawH)
         case .exactDimensions:
             let reqW = Double(max(1, width ?? currentWidth))
             let reqH = Double(max(1, height ?? currentHeight))
             if preserveAspectRatio {
                 if let w = width, height == nil {
-                    return (clamp(Double(max(1, w))), clamp(Double(max(1, w)) / ratio))
+                    let effW = doNotUpscale ? min(curW, Double(max(1, w))) : Double(max(1, w))
+                    return (clamp(effW), clamp(effW / ratio))
                 } else if let h = height, width == nil {
-                    return (clamp(Double(max(1, h)) * ratio), clamp(Double(max(1, h))))
+                    let effH = doNotUpscale ? min(curH, Double(max(1, h))) : Double(max(1, h))
+                    return (clamp(effH * ratio), clamp(effH))
                 } else {
-                    let scale = min(reqW / curW, reqH / curH)
+                    let rawScale = min(reqW / curW, reqH / curH)
+                    let scale = doNotUpscale ? min(1.0, rawScale) : rawScale
                     return (clamp(curW * scale), clamp(curH * scale))
                 }
+            }
+            if doNotUpscale {
+                return (clamp(min(curW, reqW)), clamp(min(curH, reqH)))
             }
             return (clamp(reqW), clamp(reqH))
         }
@@ -1166,7 +1182,8 @@ enum ImageDimensionCalculator {
                 width: config.resizeWidth,
                 height: config.resizeHeight,
                 percentage: config.resizePercentage,
-                preserveAspectRatio: config.preserveAspectRatio
+                preserveAspectRatio: config.preserveAspectRatio,
+                doNotUpscale: config.doNotUpscale
             )
         }
         if config.upscale.enabled {

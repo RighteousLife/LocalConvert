@@ -14,6 +14,11 @@ struct ImageComparisonView: View {
     let onCancel: () -> Void
 
     @State private var showDifferenceMap: Bool = false
+    @State private var selectedComparisonCodecs: Set<FileFormat> = [.jxl, .webp, .heic, .png, .jpg]
+    @State private var codecReport: ImageCodecComparisonReport? = nil
+    @State private var isComparingCodecs: Bool = false
+    @State private var codecComparisonError: String? = nil
+    @State private var codecComparisonTask: Task<Void, Never>? = nil
 
     var body: some View {
         ScrollView {
@@ -113,12 +118,193 @@ struct ImageComparisonView: View {
                 if let note = snapshot?.telemetry.note, !note.isEmpty {
                     AppInfoBanner(style: .info, message: note)
                 }
+
+                liveCodecComparisonCard
             }
             .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
             .padding(AppTheme.Spacing.lg)
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onDisappear {
+            codecComparisonTask?.cancel()
+            codecComparisonTask = nil
+        }
+    }
+
+    private var liveCodecComparisonCard: some View {
+        AppCard(title: String(localized: "Live Codec Comparison"), icon: "square.grid.2x2") {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        codecSelectionChips
+                        Spacer(minLength: AppTheme.Spacing.xs)
+                        codecCompareActionButtons
+                    }
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        codecSelectionChips
+                        codecCompareActionButtons
+                    }
+                }
+
+                if let codecComparisonError {
+                    AppInfoBanner(style: .error, message: codecComparisonError)
+                }
+
+                if let report = codecReport {
+                    let smallestID = report.smallestSuccessfulEntry?.id
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 165), spacing: AppTheme.Spacing.sm)],
+                        alignment: .leading,
+                        spacing: AppTheme.Spacing.sm
+                    ) {
+                        ForEach(report.entries) { entry in
+                            codecComparisonTile(entry: entry, isSmallest: entry.id == smallestID)
+                        }
+                    }
+                } else if !isComparingCodecs {
+                    Text("Compare actual encoded size, compression delta, and encode speed across JXL, WebP, HEIC, AVIF, PNG, and JPEG.")
+                        .font(AppTheme.Typography.rowSubtitle)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("imageComparison.liveCodecComparisonCard")
+    }
+
+    private var codecSelectionChips: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            ForEach(ImageComparisonService.defaultComparisonCodecs, id: \.self) { fmt in
+                let isSelected = selectedComparisonCodecs.contains(fmt)
+                Button(fmt.shortExtensionLabel) {
+                    if isSelected && selectedComparisonCodecs.count > 1 {
+                        selectedComparisonCodecs.remove(fmt)
+                    } else {
+                        selectedComparisonCodecs.insert(fmt)
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .tint(isSelected ? AppTheme.Colors.accent : .secondary)
+                .accessibilityLabel("Include \(fmt.shortExtensionLabel) in codec comparison")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var codecCompareActionButtons: some View {
+        if isComparingCodecs {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                ProgressView()
+                    .controlSize(.small)
+                Button("Cancel") {
+                    codecComparisonTask?.cancel()
+                    codecComparisonTask = nil
+                    isComparingCodecs = false
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+        } else {
+            Button {
+                runLiveCodecComparison()
+            } label: {
+                Label("Compare Codecs", systemImage: "chart.bar.doc.horizontal")
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .disabled(sourceURL == nil || selectedComparisonCodecs.isEmpty)
+            .accessibilityIdentifier("imageComparison.compareCodecsButton")
+        }
+    }
+
+    private func codecComparisonTile(entry: ImageCodecComparisonEntry, isSmallest: Bool) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                Text(entry.format.shortExtensionLabel)
+                    .font(AppTheme.Typography.rowTitle)
+                Spacer(minLength: 4)
+                if isSmallest {
+                    AppStatusBadge(text: String(localized: "Smallest"), tint: AppTheme.Colors.success, style: .rounded)
+                }
+            }
+
+            switch entry.status {
+            case .success(let metrics):
+                if let thumb = metrics.thumbnailImage {
+                    Image(nsImage: thumb)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity, maxHeight: 72)
+                        .background(AppTheme.Colors.subtleSurface)
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
+                }
+                Text(ByteCountFormatter.string(fromByteCount: metrics.outputBytes, countStyle: .file))
+                    .font(AppTheme.Typography.sectionHeader.monospacedDigit())
+                    .lineLimit(1)
+                let sign = metrics.compressionDeltaPercent <= 0 ? "" : "+"
+                Text("\(sign)\(String(format: "%.1f", metrics.compressionDeltaPercent))% · \(String(format: "%.0f", metrics.encodingDurationMs)) ms")
+                    .font(AppTheme.Typography.monoCaption)
+                    .foregroundStyle(metrics.compressionDeltaPercent <= 0 ? AppTheme.Colors.success : AppTheme.Colors.warning)
+                    .lineLimit(1)
+
+            case .unavailable(let reason):
+                AppStatusBadge(text: String(localized: "Unavailable"), tint: AppTheme.Colors.warning, style: .rounded)
+                Text(reason)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+
+            case .failed(let errorMessage):
+                AppStatusBadge(text: String(localized: "Failed"), tint: AppTheme.Colors.error, style: .rounded)
+                Text(errorMessage)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Colors.error)
+                    .lineLimit(2)
+            }
+        }
+        .padding(AppTheme.Spacing.sm)
+        .background(AppTheme.Colors.elevatedSurface)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                .strokeBorder(isSmallest ? AppTheme.Colors.success.opacity(0.45) : AppTheme.Colors.cardBorder, lineWidth: 1)
+        )
+    }
+
+    private func runLiveCodecComparison() {
+        guard let url = sourceURL else { return }
+        codecComparisonTask?.cancel()
+        isComparingCodecs = true
+        codecComparisonError = nil
+        let orderedCodecs = ImageComparisonService.defaultComparisonCodecs.filter { selectedComparisonCodecs.contains($0) }
+        let snapshotConfig = config
+
+        codecComparisonTask = Task {
+            do {
+                let report = try await ImageComparisonService.compareCodecs(
+                    sourceURL: url,
+                    codecs: orderedCodecs,
+                    config: snapshotConfig
+                )
+                guard !Task.isCancelled else { return }
+                await MainActor.run {
+                    codecReport = report
+                    isComparingCodecs = false
+                }
+            } catch is CancellationError {
+                await MainActor.run {
+                    isComparingCodecs = false
+                }
+            } catch {
+                await MainActor.run {
+                    codecComparisonError = ErrorDetailsFormatter.sanitize(error.localizedDescription)
+                    isComparingCodecs = false
+                }
+            }
+        }
     }
 
     private var comparisonModePicker: some View {

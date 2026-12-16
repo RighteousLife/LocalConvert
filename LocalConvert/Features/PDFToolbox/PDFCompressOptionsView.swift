@@ -136,6 +136,10 @@ struct PDFCompressOptionsView: View {
                             .font(AppTheme.Typography.body)
                             .onChange(of: options.stripMetadata) { _, _ in options.profile = .custom }
 
+                        Toggle("Preserve original bytes if compressed output is larger", isOn: $options.avoidBloatedOutput)
+                            .font(AppTheme.Typography.body)
+                            .accessibilityIdentifier("pdfCompress.avoidBloatedOutputToggle")
+
                         if options.strategy == .rasterizePages {
                             Toggle("Convert rasterized pages to Grayscale", isOn: $options.grayscale)
                                 .font(AppTheme.Typography.body)

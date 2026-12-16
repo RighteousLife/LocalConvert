@@ -520,6 +520,9 @@ struct ImageResizeSectionView: View {
                                 }
                             }
                         }
+
+                        Toggle("Do not upscale smaller images", isOn: $config.doNotUpscale)
+                            .accessibilityIdentifier("imageToolbox.resize.doNotUpscaleToggle")
                     }
 
                     AppDivider()

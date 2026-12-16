@@ -8,12 +8,64 @@ enum OutputReservationCoordinator {
         static let shared = Registry()
         private let lock = NSLock()
         private var reservedPaths: Set<String> = []
+        private var batchIndexCounters: [String: Int] = [:]
 
         private func reservationKey(for url: URL) -> String {
             let std = url.standardizedFileURL
             let parent = std.deletingLastPathComponent()
             let caseSensitive = (try? parent.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]).volumeSupportsCaseSensitiveNames) ?? false
             return caseSensitive ? std.path : std.path.lowercased()
+        }
+
+        func reserveWithTemplate(
+            inputURL: URL,
+            format: FileFormat,
+            directory: URL,
+            template: String,
+            options: ConversionOptions,
+            batchScopeKey: String,
+            startIndex: Int,
+            indexPaddingDigits: Int,
+            metadata: FilenameTemplateMetadata?,
+            date: Date,
+            timeZone: TimeZone,
+            presetName: String?,
+            suffix: String = ""
+        ) throws -> (url: URL, allocatedIndex: Int?) {
+            lock.lock()
+            defer { lock.unlock() }
+
+            let needsIndex = template.contains("{index}") || template.contains("{counter}")
+            let allocatedIndex: Int?
+            if needsIndex {
+                let nextVal = batchIndexCounters[batchScopeKey] ?? startIndex
+                batchIndexCounters[batchScopeKey] = nextVal + 1
+                allocatedIndex = nextVal
+            } else {
+                allocatedIndex = nil
+            }
+
+            let safeBase = OutputManager.expandFilenameStem(
+                template,
+                inputURL: inputURL,
+                outputFormat: format,
+                options: options,
+                date: date,
+                timeZone: timeZone,
+                presetName: presetName,
+                index: allocatedIndex ?? startIndex,
+                indexPaddingDigits: indexPaddingDigits,
+                metadata: metadata
+            )
+            let reserved = try reserveLocked(
+                directory: directory,
+                baseName: safeBase,
+                suffix: suffix,
+                extension: format.fileExtension,
+                sourceURL: inputURL,
+                policy: options.resolvedExistingFileHandling
+            )
+            return (url: reserved, allocatedIndex: allocatedIndex)
         }
 
         func reserve(
@@ -26,6 +78,24 @@ enum OutputReservationCoordinator {
         ) throws -> URL {
             lock.lock()
             defer { lock.unlock() }
+            return try reserveLocked(
+                directory: directory,
+                baseName: baseName,
+                suffix: suffix,
+                extension: ext,
+                sourceURL: sourceURL,
+                policy: policy
+            )
+        }
+
+        private func reserveLocked(
+            directory: URL,
+            baseName: String,
+            suffix: String = "",
+            extension ext: String,
+            sourceURL: URL?,
+            policy: ExistingFileHandling
+        ) throws -> URL {
 
             let candidateName = OutputReservationCoordinator.makeOutputFilename(
                 baseName: baseName,
@@ -106,10 +176,17 @@ enum OutputReservationCoordinator {
             reservedPaths.remove(reservationKey(for: url))
         }
 
+        func resetBatchIndexCounter(forScope scopeKey: String) {
+            lock.lock()
+            defer { lock.unlock() }
+            batchIndexCounters.removeValue(forKey: scopeKey)
+        }
+
         func clearAll() {
             lock.lock()
             defer { lock.unlock() }
             reservedPaths.removeAll()
+            batchIndexCounters.removeAll()
         }
     }
 
@@ -137,6 +214,29 @@ enum OutputReservationCoordinator {
         in directory: URL,
         options: ConversionOptions = .default
     ) throws -> URL {
+        if let rawTemplate = options.customOptions["filename_template"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !rawTemplate.isEmpty {
+            let scopeKey = options.customOptions["filename_batch_scope"]
+                ?? "\(directory.standardizedFileURL.path)|\(rawTemplate)"
+            let startIdx = Int(options.customOptions["filename_index_start"] ?? "") ?? 1
+            let padDigits = Int(options.customOptions["filename_index_padding"] ?? "") ?? 1
+            let metadata = resolvedMetadataForTemplate(inputURL: inputURL, template: rawTemplate, options: options)
+            return try Registry.shared.reserveWithTemplate(
+                inputURL: inputURL,
+                format: format,
+                directory: directory,
+                template: rawTemplate,
+                options: options,
+                batchScopeKey: scopeKey,
+                startIndex: startIdx,
+                indexPaddingDigits: padDigits,
+                metadata: metadata,
+                date: Date(),
+                timeZone: .current,
+                presetName: options.customOptions["preset_name"]
+            ).url
+        }
+
         let safeBase = sanitizedOutputBaseName(for: inputURL, options: options)
         return try Registry.shared.reserve(
             directory: directory,
@@ -145,6 +245,61 @@ enum OutputReservationCoordinator {
             sourceURL: inputURL,
             policy: options.resolvedExistingFileHandling
         )
+    }
+
+    /// Concurrency-safe, atomic reservation that allocates a monotonic `{index}` and reserves the
+    /// collision-free output URL in a single critical section.
+    /// Failed jobs releasing their URL never reallocate their index to other active jobs.
+    static func reserveTemplateOutputURL(
+        for inputURL: URL,
+        format: FileFormat,
+        in directory: URL,
+        template: String,
+        options: ConversionOptions = .default,
+        batchScopeKey: String,
+        startIndex: Int = 1,
+        indexPaddingDigits: Int = 1,
+        metadata: FilenameTemplateMetadata? = nil,
+        date: Date = Date(),
+        timeZone: TimeZone = .current,
+        presetName: String? = nil
+    ) throws -> (url: URL, allocatedIndex: Int?) {
+        let resolvedMeta = metadata ?? resolvedMetadataForTemplate(inputURL: inputURL, template: template, options: options)
+        return try Registry.shared.reserveWithTemplate(
+            inputURL: inputURL,
+            format: format,
+            directory: directory,
+            template: template,
+            options: options,
+            batchScopeKey: batchScopeKey,
+            startIndex: startIndex,
+            indexPaddingDigits: indexPaddingDigits,
+            metadata: resolvedMeta,
+            date: date,
+            timeZone: timeZone,
+            presetName: presetName ?? options.customOptions["preset_name"]
+        )
+    }
+
+    static func resetBatchIndexCounter(forScope scopeKey: String) {
+        Registry.shared.resetBatchIndexCounter(forScope: scopeKey)
+    }
+
+    private static func resolvedMetadataForTemplate(
+        inputURL: URL,
+        template: String,
+        options: ConversionOptions
+    ) -> FilenameTemplateMetadata? {
+        guard OutputManager.templateReferencesMetadataTokens(template) else {
+            return nil
+        }
+        var meta = OutputManager.resolveLightweightMetadata(for: inputURL)
+        if let artist = options.customOptions["meta_artist"], !artist.isEmpty { meta.artist = artist }
+        if let title = options.customOptions["meta_title"], !title.isEmpty { meta.title = title }
+        if let album = options.customOptions["meta_album"], !album.isEmpty { meta.album = album }
+        if let w = Int(options.customOptions["meta_width"] ?? ""), w > 0 { meta.width = w }
+        if let h = Int(options.customOptions["meta_height"] ?? ""), h > 0 { meta.height = h }
+        return meta
     }
 
     static func reserveUniqueOutputURL(

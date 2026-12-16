@@ -39,8 +39,11 @@ enum PDFOCRService {
         guard FileManager.default.fileExists(atPath: inputURL.path) else {
             throw ConversionError.inputFileNotFound(inputURL)
         }
+        guard !PDFPageManagementService.pathsReferToSameFile(inputURL, outputPDFURL) else {
+            throw ConversionError.invalidInput("OCR output cannot overwrite the source PDF.")
+        }
 
-        // Write atomically to a temporary PDF and move cleanly on success (never overwrite source)
+        // Write atomically to a same-directory temporary PDF and move cleanly on success (never overwrite source)
         guard let pdfDoc = PDFDocument(url: inputURL) else {
             throw ConversionError.invalidInput("Unable to open PDF document at '\(inputURL.lastPathComponent)'.")
         }
@@ -72,10 +75,10 @@ enum PDFOCRService {
         }
         let targetSet = Set(targetIndices)
 
-        let tempOut = FileManager.default.temporaryDirectory
-            .appendingPathComponent("LocalConvert-OCR-\(UUID().uuidString).pdf")
-        let ocrStreamTempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("LocalConvert-OCRStream-\(UUID().uuidString).pdf")
+        let outputDir = outputPDFURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
+        let tempOut = outputDir.appendingPathComponent(".LocalConvert-OCR-\(UUID().uuidString).pdf")
+        let ocrStreamTempURL = outputDir.appendingPathComponent(".LocalConvert-OCRStream-\(UUID().uuidString).pdf")
         defer {
             try? FileManager.default.removeItem(at: tempOut)
             try? FileManager.default.removeItem(at: ocrStreamTempURL)
@@ -88,7 +91,7 @@ enum PDFOCRService {
 
         var pageMappings: [PageSourceMapping] = []
         var pageSummaries: [PDFOCRPageSummary] = []
-        var fullTextChunks: [String] = []
+        var pageTextEntries: [(pageNumber: Int, text: String)] = []
         var processedCount = 0
         var skippedCount = 0
         var warnings: [String] = []
@@ -132,7 +135,7 @@ enum PDFOCRService {
                     recognizedCharacters: existingText.count,
                     confidenceAverage: 1.0
                 ))
-                if !existingText.isEmpty { fullTextChunks.append("--- Page \(pageIndex + 1) ---\n\(existingText)") }
+                if !existingText.isEmpty { pageTextEntries.append((pageNumber: pageIndex + 1, text: existingText)) }
                 continue
             }
 
@@ -148,7 +151,7 @@ enum PDFOCRService {
                     recognizedCharacters: existingText.count,
                     confidenceAverage: 1.0
                 ))
-                fullTextChunks.append("--- Page \(pageIndex + 1) ---\n\(existingText)")
+                pageTextEntries.append((pageNumber: pageIndex + 1, text: existingText))
                 continue
             }
 
@@ -278,7 +281,7 @@ enum PDFOCRService {
                 confidenceAverage: pageOutcome.avgConf
             ))
             if !pageOutcome.pageJoined.isEmpty {
-                fullTextChunks.append("--- Page \(pageIndex + 1) ---\n\(pageOutcome.pageJoined)")
+                pageTextEntries.append((pageNumber: pageIndex + 1, text: pageOutcome.pageJoined))
             }
 
             if (pageIndex + 1) % 8 == 0 {
@@ -394,10 +397,20 @@ enum PDFOCRService {
         try Task.checkCancellation()
         _ = try OutputReservationCoordinator.moveOrReplaceTempFile(tempOut, to: outputPDFURL, policy: .overwrite)
 
-        let combinedText = sanitizeBidiControls(fullTextChunks.joined(separator: "\n\n"))
+        let combinedText = sanitizeBidiControls(
+            formatExtractedText(
+                pages: pageTextEntries,
+                documentTitle: inputURL.deletingPathExtension().lastPathComponent,
+                format: options.sidecarFormat
+            )
+        )
         var createdSidecar: URL? = nil
         if options.exportExtractedTextSidecar, let sidecarTextURL {
-            try combinedText.write(to: sidecarTextURL, atomically: true, encoding: .utf8)
+            try writeTextAtomically(
+                combinedText,
+                to: sidecarTextURL,
+                rejectingSourceURLs: [inputURL, outputPDFURL]
+            )
             createdSidecar = sidecarTextURL
         }
 
@@ -411,6 +424,161 @@ enum PDFOCRService {
             pageSummaries: pageSummaries,
             warnings: warnings
         )
+    }
+
+    // MARK: - Standalone Image On-Device Apple Vision OCR
+
+    /// Runs strictly on-device Apple Vision OCR on any standalone image supported by `ImageProcessingService`
+    /// (PNG, JPEG, HEIC, TIFF, WebP, JXL, etc.) and optionally exports UTF-8 `.txt` or `.md` atomically.
+    static func recognizeImage(
+        inputURL: URL,
+        outputTextURL: URL? = nil,
+        format: PDFOCRSidecarFormat? = nil,
+        options: PDFOCROptions = .default,
+        progress: @Sendable (ConversionProgress) -> Void = { _ in }
+    ) async throws -> ImageOCRResult {
+        try Task.checkCancellation()
+
+        guard FileManager.default.fileExists(atPath: inputURL.path) else {
+            throw ConversionError.inputFileNotFound(inputURL)
+        }
+        if let outputTextURL, PDFPageManagementService.pathsReferToSameFile(inputURL, outputTextURL) {
+            throw ConversionError.invalidInput("OCR text output cannot overwrite the source image.")
+        }
+
+        let effectiveFormat: PDFOCRSidecarFormat = {
+            if let format { return format }
+            if outputTextURL?.pathExtension.lowercased() == "md" { return .markdown }
+            return options.sidecarFormat
+        }()
+
+        progress(.determinate(0.15, message: "Decoding image for on-device OCR..."))
+        let decoded = try await ImageProcessingService.decodeInputImage(url: inputURL)
+        try Task.checkCancellation()
+
+        let supportedLangSet = Set(supportedLanguages(for: options.recognitionLevel))
+        let requestedLangs = options.languageCodes.filter { supportedLangSet.contains($0) }
+        let effectiveLangs = requestedLangs.isEmpty ? ["en-US"] : requestedLangs
+        var warnings: [String] = []
+        if requestedLangs.count < options.languageCodes.count {
+            let unsupported = Set(options.languageCodes).subtracting(supportedLangSet).sorted()
+            warnings.append("Unsupported OCR language(s) ignored: \(unsupported.joined(separator: ", ")).")
+        }
+
+        progress(.determinate(0.50, message: "Running Apple Vision OCR..."))
+        let outcome: (text: String, avgConf: Float) = try autoreleasepool {
+            let observations = try recognizeTextObservations(
+                in: decoded.cgImage,
+                languages: effectiveLangs,
+                level: options.recognitionLevel,
+                usesLanguageCorrection: options.usesLanguageCorrection,
+                automaticallyDetectsLanguage: options.automaticallyDetectsLanguage
+            )
+            let sortedObs = options.multiColumnReadingOrder
+                ? sortObservationsForReadingOrder(observations)
+                : observations.sorted {
+                    if abs($0.boundingBox.midY - $1.boundingBox.midY) > 0.015 {
+                        return $0.boundingBox.midY > $1.boundingBox.midY
+                    }
+                    return $0.boundingBox.minX < $1.boundingBox.minX
+                }
+
+            var lines: [String] = []
+            var confSum: Float = 0
+            var confCount = 0
+            for obs in sortedObs {
+                guard let candidate = obs.topCandidates(1).first else { continue }
+                let trimmed = candidate.string.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else { continue }
+                lines.append(trimmed)
+                confSum += candidate.confidence
+                confCount += 1
+            }
+            let joined = lines.joined(separator: "\n")
+            let avg = confCount > 0 ? (confSum / Float(confCount)) : 0
+            return (joined, avg)
+        }
+
+        try Task.checkCancellation()
+
+        let rawText = sanitizeBidiControls(outcome.text)
+        if rawText.isEmpty {
+            warnings.append("No recognizable text detected by Vision OCR.")
+        }
+
+        let formattedOutput: String
+        switch effectiveFormat {
+        case .plainText:
+            formattedOutput = rawText
+        case .markdown:
+            let title = inputURL.deletingPathExtension().lastPathComponent
+            formattedOutput = rawText.isEmpty ? "# \(title)\n" : "# \(title)\n\n\(rawText)\n"
+        }
+
+        var writtenURL: URL? = nil
+        if let outputTextURL {
+            try writeTextAtomically(
+                formattedOutput,
+                to: outputTextURL,
+                rejectingSourceURLs: [inputURL]
+            )
+            writtenURL = outputTextURL
+        }
+
+        progress(.determinate(1.0, message: "OCR Complete"))
+        return ImageOCRResult(
+            sourceURL: inputURL,
+            outputTextURL: writtenURL,
+            extractedText: formattedOutput,
+            recognizedCharacters: rawText.count,
+            averageConfidence: outcome.avgConf,
+            usedLanguages: effectiveLangs,
+            warnings: warnings
+        )
+    }
+
+    static func formatExtractedText(
+        pages: [(pageNumber: Int, text: String)],
+        documentTitle: String,
+        format: PDFOCRSidecarFormat
+    ) -> String {
+        switch format {
+        case .plainText:
+            return pages.map { "--- Page \($0.pageNumber) ---\n\($0.text)" }.joined(separator: "\n\n")
+        case .markdown:
+            var sections: [String] = ["# \(documentTitle)"]
+            for entry in pages {
+                sections.append("## Page \(entry.pageNumber)\n\n\(entry.text)")
+            }
+            return sections.joined(separator: "\n\n") + "\n"
+        }
+    }
+
+    /// Writes UTF-8 text via same-directory temp staging and true atomic replacement (`replaceItemAt` / move),
+    /// ensuring the target path never disappears mid-write, source files are never overwritten, and temp files
+    /// are always cleaned up on failure or cancellation.
+    static func writeTextAtomically(
+        _ text: String,
+        to outputURL: URL,
+        rejectingSourceURLs: [URL] = []
+    ) throws {
+        for source in rejectingSourceURLs {
+            if PDFPageManagementService.pathsReferToSameFile(source, outputURL) {
+                throw ConversionError.invalidInput("OCR text output cannot overwrite a source file.")
+            }
+        }
+        let parentDir = outputURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
+        let tempURL = parentDir.appendingPathComponent(".LocalConvert-OCRText-\(UUID().uuidString).tmp")
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+
+        try Task.checkCancellation()
+        guard let data = text.data(using: .utf8) else {
+            throw ConversionError.engineExecutionFailed("Failed to encode OCR text as UTF-8.", underlyingError: nil)
+        }
+        try data.write(to: tempURL, options: .atomic)
+        try Task.checkCancellation()
+        _ = try OutputReservationCoordinator.moveOrReplaceTempFile(tempURL, to: outputURL, policy: .overwrite)
     }
 
     // MARK: - Helpers

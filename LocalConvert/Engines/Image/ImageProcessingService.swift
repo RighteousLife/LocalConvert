@@ -543,7 +543,8 @@ enum ImageProcessingService {
                     width: config.resizeWidth,
                     height: config.resizeHeight,
                     percentage: config.resizePercentage,
-                    preserveAspectRatio: config.preserveAspectRatio
+                    preserveAspectRatio: config.preserveAspectRatio,
+                    doNotUpscale: config.doNotUpscale
                 )
                 let boundScale = min(1.0, Double(maxPrev) / Double(max(1, max(resizeTarget.width, resizeTarget.height))))
                 let prevW = max(1, Int((Double(resizeTarget.width) * boundScale).rounded()))
@@ -564,7 +565,8 @@ enum ImageProcessingService {
                     percentage: config.resizePercentage,
                     preserveAspectRatio: config.preserveAspectRatio,
                     method: config.resamplingMethod,
-                    sharpenAmount: config.postResizeSharpen
+                    sharpenAmount: config.postResizeSharpen,
+                    doNotUpscale: config.doNotUpscale
                 )
             }
         }
@@ -1118,6 +1120,37 @@ enum ImageProcessingService {
 
     // MARK: - Private Helpers
 
+    /// Processes a batch of images sequentially inside bounded memory scopes with canonical
+    /// source-overwrite protection and cancellation checks between items.
+    static func processBatch(
+        inputURLs: [URL],
+        outputFormat: FileFormat,
+        outputDirectory: URL,
+        config: ImageToolboxConfig,
+        existingFileHandling: ExistingFileHandling = .createUnique,
+        progress: @Sendable (Int, Int, ConversionProgress) -> Void = { _, _, _ in }
+    ) async throws -> [ConversionResult] {
+        guard !inputURLs.isEmpty else { return [] }
+        var results: [ConversionResult] = []
+        results.reserveCapacity(inputURLs.count)
+
+        for (idx, url) in inputURLs.enumerated() {
+            try Task.checkCancellation()
+            let itemResult = try await processToFile(
+                inputURL: url,
+                outputFormat: outputFormat,
+                outputDirectory: outputDirectory,
+                config: config,
+                overwriteExisting: false,
+                existingFileHandling: existingFileHandling
+            ) { prog in
+                progress(idx, inputURLs.count, prog)
+            }
+            results.append(itemResult)
+        }
+        return results
+    }
+
     private static func reserveSafeOutputURL(
         directory: URL,
         baseName: String,
@@ -1126,7 +1159,9 @@ enum ImageProcessingService {
         policy: ExistingFileHandling
     ) throws -> URL {
         let candidate = directory.appendingPathComponent("\(baseName).\(ext)")
-        if candidate.standardizedFileURL == sourceURL.standardizedFileURL && policy != .overwrite {
+        let candidateCanonical = candidate.resolvingSymlinksInPath().standardizedFileURL.path.lowercased()
+        let sourceCanonical = sourceURL.resolvingSymlinksInPath().standardizedFileURL.path.lowercased()
+        if candidateCanonical == sourceCanonical && policy != .overwrite {
             let fallbackBase = baseName.hasSuffix("_processed") ? baseName : "\(baseName)_processed"
             return try ConversionManager.reserveUniqueOutputURL(
                 directory: directory,
