@@ -485,13 +485,15 @@ enum VideoSubtitleEngine: Sendable {
             let maxFontForStrip = max(8.0, availH * 0.75)
             let fontSize = CGFloat(min(maxFontForStrip, max(14.0, min(44.0, Double(height) * 0.22))))
             let font = CTFontCreateWithName("HelveticaNeue-Bold" as CFString, fontSize, nil)
-            var alignment = CTTextAlignment.center
-            let alignSetting = CTParagraphStyleSetting(
-                spec: .alignment,
-                valueSize: MemoryLayout<CTTextAlignment>.size,
-                value: &alignment
-            )
-            let paragraphStyle = CTParagraphStyleCreate([alignSetting], 1)
+            let alignment = CTTextAlignment.center
+            let paragraphStyle: CTParagraphStyle = withUnsafeBytes(of: alignment) { rawBuf in
+                var alignSetting = CTParagraphStyleSetting(
+                    spec: .alignment,
+                    valueSize: MemoryLayout<CTTextAlignment>.size,
+                    value: rawBuf.baseAddress!
+                )
+                return CTParagraphStyleCreate(&alignSetting, 1)
+            }
 
             var attrs: [CFString: Any] = [
                 kCTFontAttributeName: font,

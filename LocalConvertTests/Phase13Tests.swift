@@ -96,7 +96,6 @@ extension Phase13Tests {
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         
-        let avifInput = tempDir.appendingPathComponent("test.avif")
         let pngInput = tempDir.appendingPathComponent("test.png")
         
         // Use swift script to generate a small png using CoreGraphics

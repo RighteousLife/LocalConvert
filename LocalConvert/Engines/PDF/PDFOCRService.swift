@@ -8,6 +8,139 @@ import Darwin
 
 // MARK: - PDF OCR Service (Apple Vision + Invisible CoreText Layer)
 
+struct PDFExtractedTextResult: Sendable, Equatable {
+    let sourceURL: URL
+    let extractedText: String
+    let recognizedCharacters: Int
+    let processedPages: Int
+    let totalPages: Int
+    let usedLanguages: [String]
+    let warnings: [String]
+}
+
+/// Manages cancellable on-device "Extract & Copy Text" OCR operations with monotonic
+/// generation-token and source-URL identity guards. Preserves `NSPasteboard.general`
+/// untouched whenever OCR recognizes no text, and distinguishes empty results from errors.
+@MainActor
+final class PDFQuickTextExtractorController: ObservableObject {
+    enum State: Equatable, Sendable {
+        case idle
+        case extracting(progressText: String)
+        case copied(characters: Int, pages: Int)
+        case empty(pages: Int)
+        case failed(message: String)
+    }
+
+    typealias Extractor = @Sendable (URL, PDFOCROptions, @Sendable (ConversionProgress) -> Void) async throws -> PDFExtractedTextResult
+    typealias ClipboardWriter = @MainActor (String) -> Void
+
+    @Published private(set) var state: State = .idle
+
+    private(set) var generationToken: UInt64 = 0
+    private(set) var activeSourceURL: URL? = nil
+    private var activeTask: Task<Void, Never>? = nil
+
+    private let extractor: Extractor
+    private let clipboardWriter: ClipboardWriter
+
+    init(
+        extractor: @escaping Extractor = { url, options, progress in
+            try await PDFOCRService.extractText(from: url, options: options, progress: progress)
+        },
+        clipboardWriter: @escaping ClipboardWriter = { text in
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+        }
+    ) {
+        self.extractor = extractor
+        self.clipboardWriter = clipboardWriter
+    }
+
+    var isExtracting: Bool {
+        if case .extracting = state { return true }
+        return false
+    }
+
+    func handleSourceChange(to newSourceURL: URL?) {
+        let normalized = newSourceURL?.standardizedFileURL
+        guard normalized != activeSourceURL else { return }
+        generationToken &+= 1
+        activeSourceURL = normalized
+        activeTask?.cancel()
+        activeTask = nil
+        state = .idle
+    }
+
+    func cancelAndInvalidate() {
+        generationToken &+= 1
+        activeTask?.cancel()
+        activeTask = nil
+        if isExtracting {
+            state = .idle
+        }
+    }
+
+    func startExtractAndCopy(sourceURL: URL, options: PDFOCROptions) {
+        let normalized = sourceURL.standardizedFileURL
+        generationToken &+= 1
+        let requestToken = generationToken
+        activeSourceURL = normalized
+        activeTask?.cancel()
+        state = .extracting(progressText: String(localized: "Running on-device OCR..."))
+
+        let runExtractor = extractor
+        activeTask = Task { [weak self] in
+            do {
+                let result = try await runExtractor(normalized, options) { [weak self] prog in
+                    let msg = prog.statusMessage
+                    Task { @MainActor [weak self] in
+                        guard let self,
+                              self.generationToken == requestToken,
+                              self.activeSourceURL == normalized,
+                              !msg.isEmpty else {
+                            return
+                        }
+                        self.state = .extracting(progressText: msg)
+                    }
+                }
+                guard !Task.isCancelled else { return }
+                await MainActor.run { [weak self] in
+                    guard let self,
+                          self.generationToken == requestToken,
+                          self.activeSourceURL == normalized else {
+                        return
+                    }
+                    let trimmed = result.extractedText.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if result.recognizedCharacters == 0 || trimmed.isEmpty {
+                        // Preserve existing NSPasteboard contents untouched when no text is recognized
+                        self.state = .empty(pages: result.processedPages)
+                    } else {
+                        self.clipboardWriter(result.extractedText)
+                        self.state = .copied(characters: result.recognizedCharacters, pages: result.processedPages)
+                    }
+                    self.activeTask = nil
+                }
+            } catch is CancellationError {
+                await MainActor.run { [weak self] in
+                    guard let self, self.generationToken == requestToken else { return }
+                    self.state = .idle
+                    self.activeTask = nil
+                }
+            } catch {
+                await MainActor.run { [weak self] in
+                    guard let self,
+                          self.generationToken == requestToken,
+                          self.activeSourceURL == normalized else {
+                        return
+                    }
+                    self.state = .failed(message: ErrorDetailsFormatter.sanitize(error.localizedDescription))
+                    self.activeTask = nil
+                }
+            }
+        }
+    }
+}
+
 enum PDFOCRService {
 
     /// Queries the macOS Vision framework for actual installed & supported recognition languages.
@@ -532,6 +665,173 @@ enum PDFOCRService {
             extractedText: formattedOutput,
             recognizedCharacters: rawText.count,
             averageConfidence: outcome.avgConf,
+            usedLanguages: effectiveLangs,
+            warnings: warnings
+        )
+    }
+
+    /// Extracts recognized text strictly on-device from a PDF or image without writing any PDF or file to disk.
+    /// Wraps every page in `autoreleasepool` and honors task cancellation between pages.
+    static func extractText(
+        from inputURL: URL,
+        options: PDFOCROptions = .default,
+        progress: @Sendable (ConversionProgress) -> Void = { _ in }
+    ) async throws -> PDFExtractedTextResult {
+        try Task.checkCancellation()
+        guard FileManager.default.fileExists(atPath: inputURL.path) else {
+            throw ConversionError.inputFileNotFound(inputURL)
+        }
+
+        if inputURL.pathExtension.lowercased() != "pdf" {
+            let imgResult = try await recognizeImage(
+                inputURL: inputURL,
+                outputTextURL: nil,
+                format: options.sidecarFormat,
+                options: options,
+                progress: progress
+            )
+            return PDFExtractedTextResult(
+                sourceURL: inputURL,
+                extractedText: imgResult.recognizedCharacters > 0 ? imgResult.extractedText : "",
+                recognizedCharacters: imgResult.recognizedCharacters,
+                processedPages: 1,
+                totalPages: 1,
+                usedLanguages: imgResult.usedLanguages,
+                warnings: imgResult.warnings
+            )
+        }
+
+        guard let doc = PDFDocument(url: inputURL) else {
+            throw ConversionError.invalidInput("Unable to open PDF document for text extraction.")
+        }
+        if doc.isLocked {
+            if let pwd = options.password, !pwd.isEmpty {
+                guard doc.unlock(withPassword: pwd) else {
+                    throw ConversionError.invalidInput("Incorrect password for encrypted PDF.")
+                }
+            } else {
+                throw ConversionError.invalidInput("PDF is password-protected. Enter the password first.")
+            }
+        }
+
+        let totalPages = doc.pageCount
+        guard totalPages > 0 else {
+            return PDFExtractedTextResult(
+                sourceURL: inputURL,
+                extractedText: "",
+                recognizedCharacters: 0,
+                processedPages: 0,
+                totalPages: 0,
+                usedLanguages: options.languageCodes,
+                warnings: []
+            )
+        }
+
+        let selectedPages: [Int]
+        let trimmedRange = options.pageRanges.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedRange.isEmpty {
+            selectedPages = Array(1...totalPages)
+        } else {
+            let parsed = PageRangeParser.parse(trimmedRange, maxPages: totalPages)
+            guard !parsed.isEmpty else {
+                throw ConversionError.invalidInput("No valid page numbers matched range '\(options.pageRanges)'.")
+            }
+            selectedPages = parsed
+        }
+
+        let supportedLangSet = Set(supportedLanguages(for: options.recognitionLevel))
+        let requestedLangs = options.languageCodes.filter { supportedLangSet.contains($0) }
+        let effectiveLangs = requestedLangs.isEmpty ? ["en-US"] : requestedLangs
+        var warnings: [String] = []
+        if requestedLangs.count < options.languageCodes.count {
+            let unsupported = Set(options.languageCodes).subtracting(supportedLangSet).sorted()
+            warnings.append("Unsupported OCR language(s) ignored: \(unsupported.joined(separator: ", ")).")
+        }
+
+        let scale = max(1.0, min(4.0, options.renderDPI / 72.0))
+        var pageEntries: [(pageNumber: Int, text: String)] = []
+        var totalChars = 0
+
+        for (idx, pageNum) in selectedPages.enumerated() {
+            try Task.checkCancellation()
+            let frac = Double(idx) / Double(max(1, selectedPages.count))
+            progress(.determinate(frac, message: String(localized: "Extracting text from page \(pageNum) of \(totalPages)...")))
+
+            guard let page = doc.page(at: pageNum - 1) else { continue }
+
+            let pageText: String = try autoreleasepool {
+                let existing = (page.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                if options.skipExistingTextPages && existing.count >= 12 {
+                    return sanitizeBidiControls(existing)
+                }
+
+                let bounds = page.bounds(for: .mediaBox)
+                let rotation = ((page.rotation % 360) + 360) % 360
+                let uprightSize: CGSize = (rotation == 90 || rotation == 270)
+                    ? CGSize(width: bounds.height, height: bounds.width)
+                    : bounds.size
+                let rawImage = try renderPageImage(page: page, uprightSize: uprightSize, scale: scale)
+                let ocrImage: CGImage
+                if options.deskewPages, let deskewed = try detectAndDeskewIfNeeded(rawImage) {
+                    ocrImage = deskewed
+                } else {
+                    ocrImage = rawImage
+                }
+                let observations = try recognizeTextObservations(
+                    in: ocrImage,
+                    languages: effectiveLangs,
+                    level: options.recognitionLevel,
+                    usesLanguageCorrection: options.usesLanguageCorrection,
+                    automaticallyDetectsLanguage: options.automaticallyDetectsLanguage
+                )
+                let sortedObs = options.multiColumnReadingOrder
+                    ? sortObservationsForReadingOrder(observations)
+                    : observations.sorted {
+                        if abs($0.boundingBox.midY - $1.boundingBox.midY) > 0.015 {
+                            return $0.boundingBox.midY > $1.boundingBox.midY
+                        }
+                        return $0.boundingBox.minX < $1.boundingBox.minX
+                    }
+                let lines = sortedObs.compactMap { obs -> String? in
+                    guard let candidate = obs.topCandidates(1).first else { return nil }
+                    let trimmed = candidate.string.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return trimmed.isEmpty ? nil : trimmed
+                }
+                let recognized = sanitizeBidiControls(lines.joined(separator: "\n"))
+                if recognized.isEmpty && !existing.isEmpty {
+                    return sanitizeBidiControls(existing)
+                }
+                return recognized
+            }
+
+            if !pageText.isEmpty {
+                totalChars += pageText.count
+                pageEntries.append((pageNumber: pageNum, text: pageText))
+            }
+        }
+
+        try Task.checkCancellation()
+        progress(.determinate(1.0, message: String(localized: "Text extraction complete")))
+
+        let formatted: String
+        if pageEntries.isEmpty {
+            formatted = ""
+        } else if selectedPages.count == 1 && options.sidecarFormat == .plainText {
+            formatted = pageEntries[0].text
+        } else {
+            formatted = formatExtractedText(
+                pages: pageEntries,
+                documentTitle: inputURL.deletingPathExtension().lastPathComponent,
+                format: options.sidecarFormat
+            )
+        }
+
+        return PDFExtractedTextResult(
+            sourceURL: inputURL,
+            extractedText: formatted,
+            recognizedCharacters: totalChars,
+            processedPages: selectedPages.count,
+            totalPages: totalPages,
             usedLanguages: effectiveLangs,
             warnings: warnings
         )

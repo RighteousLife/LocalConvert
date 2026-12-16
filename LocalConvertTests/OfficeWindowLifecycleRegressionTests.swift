@@ -61,13 +61,13 @@ final class OfficeWindowLifecycleRegressionTests: XCTestCase {
 
     private var tempDirs: [URL] = []
 
-    override func tearDown() {
+    override func tearDown() async throws {
         for dir in tempDirs {
             try? FileManager.default.removeItem(at: dir)
         }
         tempDirs.removeAll()
         AppLifecycleManager.shared.clearBackgroundSubprocessSessions()
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func makeTempDir(prefix: String = "LocalConvert-BugfixTest") throws -> URL {

@@ -50,6 +50,14 @@ struct ImageCodecComparisonEntry: Identifiable, Sendable {
     var id: String { format.rawValue }
 }
 
+enum ImageCodecComparisonSortOrder: String, CaseIterable, Identifiable, Sendable {
+    case `default` = "Default"
+    case smallest = "Smallest"
+    case fastest = "Fastest"
+
+    var id: String { rawValue }
+}
+
 struct ImageCodecComparisonReport: Sendable {
     let sourceURL: URL
     let originalBytes: Int64
@@ -64,6 +72,154 @@ struct ImageCodecComparisonReport: Sendable {
                 return (entry, m.outputBytes)
             }
             .min { $0.1 < $1.1 }?.0
+    }
+
+    var fastestSuccessfulEntry: ImageCodecComparisonEntry? {
+        entries
+            .compactMap { entry -> (ImageCodecComparisonEntry, Double)? in
+                guard let m = entry.status.metrics else { return nil }
+                return (entry, m.encodingDurationMs)
+            }
+            .min { $0.1 < $1.1 }?.0
+    }
+
+    func sortedEntries(by sortOrder: ImageCodecComparisonSortOrder) -> [ImageCodecComparisonEntry] {
+        switch sortOrder {
+        case .default:
+            return entries
+        case .smallest:
+            let indexed = Array(entries.enumerated())
+            return indexed.sorted { lhs, rhs in
+                switch (lhs.element.status.metrics, rhs.element.status.metrics) {
+                case let (lm?, rm?):
+                    if lm.outputBytes != rm.outputBytes {
+                        return lm.outputBytes < rm.outputBytes
+                    }
+                    return lhs.offset < rhs.offset
+                case (_?, nil):
+                    return true
+                case (nil, _?):
+                    return false
+                case (nil, nil):
+                    return lhs.offset < rhs.offset
+                }
+            }.map(\.element)
+        case .fastest:
+            let indexed = Array(entries.enumerated())
+            return indexed.sorted { lhs, rhs in
+                switch (lhs.element.status.metrics, rhs.element.status.metrics) {
+                case let (lm?, rm?):
+                    if lm.encodingDurationMs != rm.encodingDurationMs {
+                        return lm.encodingDurationMs < rm.encodingDurationMs
+                    }
+                    return lhs.offset < rhs.offset
+                case (_?, nil):
+                    return true
+                case (nil, _?):
+                    return false
+                case (nil, nil):
+                    return lhs.offset < rhs.offset
+                }
+            }.map(\.element)
+        }
+    }
+}
+
+/// Manages cancellable multi-codec comparison runs with monotonic generation-token
+/// and source-URL identity guards so late-completing tasks from prior sources or
+/// dismissed views can never overwrite active UI state.
+@MainActor
+final class ImageCodecComparisonController: ObservableObject {
+    typealias Evaluator = @Sendable (URL, [FileFormat], ImageToolboxConfig) async throws -> ImageCodecComparisonReport
+
+    @Published var sortOrder: ImageCodecComparisonSortOrder = .default
+    @Published private(set) var report: ImageCodecComparisonReport? = nil
+    @Published private(set) var isComparing: Bool = false
+    @Published private(set) var errorMessage: String? = nil
+
+    private(set) var generationToken: UInt64 = 0
+    private(set) var activeSourceURL: URL? = nil
+    private var activeTask: Task<Void, Never>? = nil
+    private let evaluator: Evaluator
+
+    init(
+        evaluator: @escaping Evaluator = { url, codecs, config in
+            try await ImageComparisonService.compareCodecs(
+                sourceURL: url,
+                codecs: codecs,
+                config: config
+            )
+        }
+    ) {
+        self.evaluator = evaluator
+    }
+
+    func handleSourceChange(to newSourceURL: URL?) {
+        let normalized = newSourceURL?.standardizedFileURL
+        guard normalized != activeSourceURL else { return }
+        generationToken &+= 1
+        activeSourceURL = normalized
+        activeTask?.cancel()
+        activeTask = nil
+        report = nil
+        errorMessage = nil
+        isComparing = false
+    }
+
+    func cancelAndInvalidate() {
+        generationToken &+= 1
+        activeTask?.cancel()
+        activeTask = nil
+        isComparing = false
+    }
+
+    func startComparison(
+        sourceURL: URL,
+        codecs: [FileFormat],
+        config: ImageToolboxConfig
+    ) {
+        let normalized = sourceURL.standardizedFileURL
+        generationToken &+= 1
+        let requestToken = generationToken
+        activeSourceURL = normalized
+        activeTask?.cancel()
+        isComparing = true
+        errorMessage = nil
+
+        let runEvaluator = evaluator
+        activeTask = Task { [weak self] in
+            do {
+                let result = try await runEvaluator(normalized, codecs, config)
+                guard !Task.isCancelled else { return }
+                await MainActor.run { [weak self] in
+                    guard let self,
+                          self.generationToken == requestToken,
+                          self.activeSourceURL == normalized else {
+                        return
+                    }
+                    self.report = result
+                    self.isComparing = false
+                    self.activeTask = nil
+                }
+            } catch is CancellationError {
+                await MainActor.run { [weak self] in
+                    guard let self, self.generationToken == requestToken else { return }
+                    self.isComparing = false
+                    self.activeTask = nil
+                }
+            } catch {
+                await MainActor.run { [weak self] in
+                    guard let self,
+                          self.generationToken == requestToken,
+                          self.activeSourceURL == normalized else {
+                        return
+                    }
+                    self.errorMessage = ErrorDetailsFormatter.sanitize(error.localizedDescription)
+                    self.isComparing = false
+                    self.activeTask = nil
+                }
+            }
+        }
     }
 }
 

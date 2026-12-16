@@ -2,6 +2,12 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
+private enum AudioWorkspaceLayoutRules {
+    nonisolated static func shouldShowLibraryInspector(userRequested: Bool, availableWidth: CGFloat) -> Bool {
+        userRequested && availableWidth >= 680
+    }
+}
+
 struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
     @ObservedObject var coordinator: AudioWorkspaceCoordinator
     @ObservedObject var editorStore: AudioEditorStore
@@ -12,8 +18,8 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
     @State private var localMode: AudioWorkspaceMode = .library
     @State private var hasLibraryInspectorWidth: Bool = true
 
-    static func shouldShowLibraryInspector(userRequested: Bool, availableWidth: CGFloat) -> Bool {
-        userRequested && availableWidth >= 680
+    nonisolated static func shouldShowLibraryInspector(userRequested: Bool, availableWidth: CGFloat) -> Bool {
+        AudioWorkspaceLayoutRules.shouldShowLibraryInspector(userRequested: userRequested, availableWidth: availableWidth)
     }
     @State private var searchFocusRequestToken: UInt64 = 0
     @State private var editorInspectorToggleToken: UInt64 = 0
@@ -78,7 +84,7 @@ struct AudioWorkspaceRootView<AudioToolsContent: View>: View {
                         }
                     }
                     .onGeometryChange(for: Bool.self) {
-                        Self.shouldShowLibraryInspector(userRequested: true, availableWidth: $0.size.width)
+                        AudioWorkspaceLayoutRules.shouldShowLibraryInspector(userRequested: true, availableWidth: $0.size.width)
                     } action: { canShow in
                         if hasLibraryInspectorWidth != canShow {
                             hasLibraryInspectorWidth = canShow

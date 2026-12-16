@@ -80,7 +80,6 @@ final class Milestone34SpeedAndPersonalizationTests: XCTestCase {
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = nsCtx
         let cg = nsCtx.cgContext
-        let fullRect = CGRect(x: 0, y: 0, width: width, height: height)
 
         // Studio background gradient
         let cs = CGColorSpace(name: CGColorSpace.sRGB)!

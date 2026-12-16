@@ -217,7 +217,7 @@ struct Phase44UndoRedoTests {
         let plainURL = dir.appendingPathComponent("plain.pdf")
         let lockedURL = dir.appendingPathComponent("locked.pdf")
         try makeSamplePDF(at: plainURL, pageCount: 2, labelPrefix: "Classified")
-        _ = try await PDFSecurityService.applySecurity(
+        _ = try PDFSecurityService.applySecurity(
             inputURL: plainURL,
             outputURL: lockedURL,
             options: PDFSecurityOptions(userPassword: "open123", ownerPassword: "owner456")

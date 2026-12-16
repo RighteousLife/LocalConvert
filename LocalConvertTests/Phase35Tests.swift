@@ -237,7 +237,7 @@ struct Phase35Tests {
         // Check corrupt JXL handling fails cleanly without crash
         let corruptURL = dir.appendingPathComponent("corrupt.jxl")
         try Data([0x00, 0x01, 0x02, 0x03]).write(to: corruptURL)
-        await #expect(throws: Error.self) {
+        #expect(throws: Error.self) {
             _ = try JPEGXLCodec.decode(url: corruptURL)
         }
     }
@@ -404,7 +404,7 @@ struct Phase35Tests {
             ImageBatchSizePreset(label: "md", width: 200, height: 200),
             ImageBatchSizePreset(label: "lg", width: 300, height: 300)
         ]
-        var multiOpts = multiCfg.applying(to: .default, outputFormat: .jxl)
+        let multiOpts = multiCfg.applying(to: .default, outputFormat: .jxl)
         let multiOut = try await imageEngine.convert(inputs: [srcURL], to: .jxl, outputDirectory: dir, options: multiOpts) { _ in }
         let allMulti = [multiOut.outputURL] + multiOut.additionalOutputURLs
         #expect(allMulti.count == 3)

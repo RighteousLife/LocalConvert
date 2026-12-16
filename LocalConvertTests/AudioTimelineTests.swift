@@ -108,6 +108,7 @@ struct AudioTimelineTests {
 
         let gid = try #require(store.project.trackGroups.first?.id)
         #expect(store.project.tracks[0].groupID == gid)
+        #expect(store.project.tracks.contains { $0.id == t3ID && $0.groupID == nil })
         #expect(store.project.tracks[1].groupID == gid)
         #expect(store.project.tracks[2].groupID == nil)
 

@@ -254,7 +254,14 @@ final class WatchFolderMonitor: @unchecked Sendable {
         scanVisibleFilesWithStatus(excludedPrefixes: excludedPrefixes, maxFiles: maxFiles).urls
     }
 
-    func scanVisibleFilesWithStatus(excludedPrefixes: [String], maxFiles: Int = 500) -> WatchFolderScanResult {
+    /// Strictly read-only directory enumeration used by both live scans and dry-run previews.
+    /// Performs zero disk writes, zero diagnostics logging, and zero state mutations.
+    static func enumerateVisibleFilesReadOnly(
+        in directoryURL: URL,
+        includeSubdirectories: Bool,
+        excludedPrefixes: [String],
+        maxFiles: Int = 500
+    ) -> WatchFolderScanResult {
         guard maxFiles > 0 else {
             return WatchFolderScanResult(urls: [], wasTruncated: false, maxFiles: maxFiles, warningMessage: nil)
         }
@@ -315,10 +322,26 @@ final class WatchFolderMonitor: @unchecked Sendable {
         }
 
         let sorted = results.sorted { $0.path < $1.path }
-        let warning: String?
-        if wasTruncated {
-            let msg = "Watch Folder scan for '\(directoryURL.lastPathComponent)' reached the \(maxFiles)-file limit; remaining files were not queued."
-            warning = msg
+        let warning: String? = wasTruncated
+            ? "Watch Folder scan for '\(directoryURL.lastPathComponent)' reached the \(maxFiles)-file limit; remaining files were not queued."
+            : nil
+
+        return WatchFolderScanResult(
+            urls: sorted,
+            wasTruncated: wasTruncated,
+            maxFiles: maxFiles,
+            warningMessage: warning
+        )
+    }
+
+    func scanVisibleFilesWithStatus(excludedPrefixes: [String], maxFiles: Int = 500) -> WatchFolderScanResult {
+        let result = Self.enumerateVisibleFilesReadOnly(
+            in: directoryURL,
+            includeSubdirectories: includeSubdirectories,
+            excludedPrefixes: excludedPrefixes,
+            maxFiles: maxFiles
+        )
+        if let msg = result.warningMessage {
             StructuredDiagnostics.record(
                 category: .watchFolder,
                 severity: .validation,
@@ -327,15 +350,7 @@ final class WatchFolderMonitor: @unchecked Sendable {
                 message: msg
             )
             onWarning?(msg)
-        } else {
-            warning = nil
         }
-
-        return WatchFolderScanResult(
-            urls: sorted,
-            wasTruncated: wasTruncated,
-            maxFiles: maxFiles,
-            warningMessage: warning
-        )
+        return result
     }
 }

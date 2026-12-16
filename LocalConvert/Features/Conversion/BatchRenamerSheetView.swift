@@ -34,9 +34,19 @@ struct BatchRenamerSheetView: View {
     @State private var lastUndoJournal: BatchRenameUndoJournal? = nil
     @State private var statusBanner: String? = nil
     @State private var errorMessage: String? = nil
+    @State private var customPresets: [BatchRenameTemplatePreset] = BatchRenameTemplatePresetStore().loadCustomPresets()
+    @State private var isShowingSavePresetPopover: Bool = false
+    @State private var newPresetName: String = ""
 
-    init(controller: BatchRenamerSheetController = .shared) {
+    private let presetStore: BatchRenameTemplatePresetStore
+
+    init(
+        controller: BatchRenamerSheetController = .shared,
+        presetStore: BatchRenameTemplatePresetStore = BatchRenameTemplatePresetStore()
+    ) {
         self.controller = controller
+        self.presetStore = presetStore
+        _customPresets = State(initialValue: presetStore.loadCustomPresets())
     }
 
     private var templateBinding: Binding<String> {
@@ -190,6 +200,81 @@ struct BatchRenamerSheetView: View {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                 AppCard(title: String(localized: "Smart Template"), icon: "wand.and.stars", padding: AppTheme.Spacing.sm) {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        HStack(spacing: AppTheme.Spacing.xs) {
+                            Menu {
+                                Section(String(localized: "Built-In Presets")) {
+                                    ForEach(BatchRenameTemplatePresetStore.builtInPresets) { preset in
+                                        Button(preset.name) {
+                                            rules = preset.rules
+                                        }
+                                    }
+                                }
+                                if !customPresets.isEmpty {
+                                    Section(String(localized: "Saved Presets")) {
+                                        ForEach(customPresets) { preset in
+                                            Button(preset.name) {
+                                                rules = preset.rules
+                                            }
+                                        }
+                                    }
+                                    Menu(String(localized: "Delete Saved Preset")) {
+                                        ForEach(customPresets) { preset in
+                                            Button(preset.name, role: .destructive) {
+                                                presetStore.deleteCustomPreset(id: preset.id)
+                                                customPresets = presetStore.loadCustomPresets()
+                                            }
+                                        }
+                                    }
+                                }
+                            } label: {
+                                Label("Template Presets", systemImage: "bookmark")
+                                    .lineLimit(1)
+                            }
+                            .menuStyle(.borderedButton)
+                            .controlSize(.small)
+                            .accessibilityIdentifier("batchRenamer.presetsMenu")
+
+                            Button {
+                                newPresetName = ""
+                                isShowingSavePresetPopover = true
+                            } label: {
+                                Image(systemName: "plus.circle")
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .help(String(localized: "Save current rules as a reusable preset"))
+                            .accessibilityLabel(String(localized: "Save template preset"))
+                            .accessibilityIdentifier("batchRenamer.savePresetButton")
+                            .popover(isPresented: $isShowingSavePresetPopover, arrowEdge: .bottom) {
+                                VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                                    Text("Save Template Preset")
+                                        .font(AppTheme.Typography.sectionHeader)
+                                    TextField("Preset name", text: $newPresetName)
+                                        .textFieldStyle(.roundedBorder)
+                                        .controlSize(.small)
+                                        .frame(width: 200)
+                                    HStack {
+                                        Spacer(minLength: 0)
+                                        Button("Cancel") {
+                                            isShowingSavePresetPopover = false
+                                        }
+                                        .controlSize(.small)
+                                        Button("Save") {
+                                            if let saved = presetStore.saveCustomPreset(name: newPresetName, rules: rules) {
+                                                customPresets = presetStore.loadCustomPresets()
+                                                statusBanner = String(localized: "Saved template preset \"\(saved.name)\".")
+                                            }
+                                            isShowingSavePresetPopover = false
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                        .controlSize(.small)
+                                        .disabled(newPresetName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                                    }
+                                }
+                                .padding(AppTheme.Spacing.md)
+                            }
+                        }
+
                         TextField("{name}_{date}_{index}", text: templateBinding)
                             .font(AppTheme.Typography.monoCaption)
                             .textFieldStyle(.roundedBorder)

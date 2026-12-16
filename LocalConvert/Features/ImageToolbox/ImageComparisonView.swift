@@ -12,13 +12,11 @@ struct ImageComparisonView: View {
     let statusText: String
     let onRefresh: () -> Void
     let onCancel: () -> Void
+    var onSelectOutputFormat: ((FileFormat) -> Void)? = nil
 
     @State private var showDifferenceMap: Bool = false
     @State private var selectedComparisonCodecs: Set<FileFormat> = [.jxl, .webp, .heic, .png, .jpg]
-    @State private var codecReport: ImageCodecComparisonReport? = nil
-    @State private var isComparingCodecs: Bool = false
-    @State private var codecComparisonError: String? = nil
-    @State private var codecComparisonTask: Task<Void, Never>? = nil
+    @StateObject private var codecController = ImageCodecComparisonController()
 
     var body: some View {
         ScrollView {
@@ -126,9 +124,14 @@ struct ImageComparisonView: View {
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear {
+            codecController.handleSourceChange(to: sourceURL)
+        }
+        .onChange(of: sourceURL) { _, newURL in
+            codecController.handleSourceChange(to: newURL)
+        }
         .onDisappear {
-            codecComparisonTask?.cancel()
-            codecComparisonTask = nil
+            codecController.cancelAndInvalidate()
         }
     }
 
@@ -147,22 +150,52 @@ struct ImageComparisonView: View {
                     }
                 }
 
-                if let codecComparisonError {
+                if let codecComparisonError = codecController.errorMessage {
                     AppInfoBanner(style: .error, message: codecComparisonError)
                 }
 
-                if let report = codecReport {
+                if let report = codecController.report {
                     let smallestID = report.smallestSuccessfulEntry?.id
+                    let fastestID = report.fastestSuccessfulEntry?.id
+                    let displayedEntries = report.sortedEntries(by: codecController.sortOrder)
+
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            Text("Sort by:")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                            AppSegmentedBar("Sort Codecs", selection: $codecController.sortOrder, controlSize: .small) {
+                                ForEach(ImageCodecComparisonSortOrder.allCases) { order in
+                                    Text(LocalizedStringKey(order.rawValue)).tag(order)
+                                }
+                            }
+                            .frame(maxWidth: 260)
+                            .accessibilityIdentifier("imageComparison.codecSortBar")
+                            Spacer(minLength: 0)
+                        }
+
+                        AppSegmentedBar("Sort Codecs", selection: $codecController.sortOrder, controlSize: .small) {
+                            ForEach(ImageCodecComparisonSortOrder.allCases) { order in
+                                Text(LocalizedStringKey(order.rawValue)).tag(order)
+                            }
+                        }
+                        .accessibilityIdentifier("imageComparison.codecSortBar")
+                    }
+
                     LazyVGrid(
                         columns: [GridItem(.adaptive(minimum: 165), spacing: AppTheme.Spacing.sm)],
                         alignment: .leading,
                         spacing: AppTheme.Spacing.sm
                     ) {
-                        ForEach(report.entries) { entry in
-                            codecComparisonTile(entry: entry, isSmallest: entry.id == smallestID)
+                        ForEach(displayedEntries) { entry in
+                            codecComparisonTile(
+                                entry: entry,
+                                isSmallest: entry.id == smallestID,
+                                isFastest: entry.id == fastestID
+                            )
                         }
                     }
-                } else if !isComparingCodecs {
+                } else if !codecController.isComparing {
                     Text("Compare actual encoded size, compression delta, and encode speed across JXL, WebP, HEIC, AVIF, PNG, and JPEG.")
                         .font(AppTheme.Typography.rowSubtitle)
                         .foregroundStyle(.secondary)
@@ -195,14 +228,12 @@ struct ImageComparisonView: View {
 
     @ViewBuilder
     private var codecCompareActionButtons: some View {
-        if isComparingCodecs {
+        if codecController.isComparing {
             HStack(spacing: AppTheme.Spacing.xs) {
                 ProgressView()
                     .controlSize(.small)
                 Button("Cancel") {
-                    codecComparisonTask?.cancel()
-                    codecComparisonTask = nil
-                    isComparingCodecs = false
+                    codecController.cancelAndInvalidate()
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -220,7 +251,7 @@ struct ImageComparisonView: View {
         }
     }
 
-    private func codecComparisonTile(entry: ImageCodecComparisonEntry, isSmallest: Bool) -> some View {
+    private func codecComparisonTile(entry: ImageCodecComparisonEntry, isSmallest: Bool, isFastest: Bool) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
             HStack(spacing: AppTheme.Spacing.xs) {
                 Text(entry.format.shortExtensionLabel)
@@ -228,6 +259,8 @@ struct ImageComparisonView: View {
                 Spacer(minLength: 4)
                 if isSmallest {
                     AppStatusBadge(text: String(localized: "Smallest"), tint: AppTheme.Colors.success, style: .rounded)
+                } else if isFastest {
+                    AppStatusBadge(text: String(localized: "Fastest"), tint: AppTheme.Colors.accent, style: .rounded)
                 }
             }
 
@@ -249,6 +282,20 @@ struct ImageComparisonView: View {
                     .font(AppTheme.Typography.monoCaption)
                     .foregroundStyle(metrics.compressionDeltaPercent <= 0 ? AppTheme.Colors.success : AppTheme.Colors.warning)
                     .lineLimit(1)
+
+                if let onSelectOutputFormat {
+                    if entry.format == outputFormat {
+                        AppStatusBadge(text: String(localized: "Active Format"), tint: AppTheme.Colors.accent, style: .rounded)
+                    } else {
+                        Button("Use Format") {
+                            onSelectOutputFormat(entry.format)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                        .accessibilityLabel(String(localized: "Use \(entry.format.shortExtensionLabel) as output format"))
+                        .accessibilityIdentifier("imageComparison.useFormat.\(entry.format.rawValue)")
+                    }
+                }
 
             case .unavailable(let reason):
                 AppStatusBadge(text: String(localized: "Unavailable"), tint: AppTheme.Colors.warning, style: .rounded)
@@ -276,35 +323,12 @@ struct ImageComparisonView: View {
 
     private func runLiveCodecComparison() {
         guard let url = sourceURL else { return }
-        codecComparisonTask?.cancel()
-        isComparingCodecs = true
-        codecComparisonError = nil
         let orderedCodecs = ImageComparisonService.defaultComparisonCodecs.filter { selectedComparisonCodecs.contains($0) }
-        let snapshotConfig = config
-
-        codecComparisonTask = Task {
-            do {
-                let report = try await ImageComparisonService.compareCodecs(
-                    sourceURL: url,
-                    codecs: orderedCodecs,
-                    config: snapshotConfig
-                )
-                guard !Task.isCancelled else { return }
-                await MainActor.run {
-                    codecReport = report
-                    isComparingCodecs = false
-                }
-            } catch is CancellationError {
-                await MainActor.run {
-                    isComparingCodecs = false
-                }
-            } catch {
-                await MainActor.run {
-                    codecComparisonError = ErrorDetailsFormatter.sanitize(error.localizedDescription)
-                    isComparingCodecs = false
-                }
-            }
-        }
+        codecController.startComparison(
+            sourceURL: url,
+            codecs: orderedCodecs,
+            config: config
+        )
     }
 
     private var comparisonModePicker: some View {

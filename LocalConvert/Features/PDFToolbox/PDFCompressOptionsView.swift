@@ -70,6 +70,18 @@ struct PDFCompressOptionsView: View {
         }
     }
 
+    /// Returns an inline advisory when `avoidBloatedOutput` is enabled alongside transforms
+    /// (`stripMetadata` or `grayscale`) that intentionally require rewriting the PDF rather than
+    /// falling back to unmodified original bytes.
+    static func bloatFallbackAdvisory(for options: PDFCompressionOptions) -> String? {
+        guard options.avoidBloatedOutput, (options.stripMetadata || options.grayscale) else {
+            return nil
+        }
+        return String(
+            localized: "Original-byte fallback is skipped when stripping metadata or converting to grayscale, because those transforms must rewrite the PDF."
+        )
+    }
+
     private var estimatedRangeText: String {
         guard let range = PDFCompressionService.estimateSizeRange(originalBytes: totalOriginalBytes, options: options) else {
             return "—"
@@ -136,15 +148,20 @@ struct PDFCompressOptionsView: View {
                             .font(AppTheme.Typography.body)
                             .onChange(of: options.stripMetadata) { _, _ in options.profile = .custom }
 
-                        Toggle("Preserve original bytes if compressed output is larger", isOn: $options.avoidBloatedOutput)
-                            .font(AppTheme.Typography.body)
-                            .accessibilityIdentifier("pdfCompress.avoidBloatedOutputToggle")
-
                         if options.strategy == .rasterizePages {
                             Toggle("Convert rasterized pages to Grayscale", isOn: $options.grayscale)
                                 .font(AppTheme.Typography.body)
                                 .onChange(of: options.grayscale) { _, _ in options.profile = .custom }
                         }
+                    }
+
+                    Toggle("Preserve original bytes if compressed output is larger", isOn: $options.avoidBloatedOutput)
+                        .font(AppTheme.Typography.body)
+                        .accessibilityIdentifier("pdfCompress.avoidBloatedOutputToggle")
+
+                    if let advisory = Self.bloatFallbackAdvisory(for: options) {
+                        AppInfoBanner(style: .info, message: advisory)
+                            .accessibilityIdentifier("pdfCompress.bloatFallbackAdvisory")
                     }
                 }
             }

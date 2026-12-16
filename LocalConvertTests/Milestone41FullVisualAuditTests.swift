@@ -1252,7 +1252,7 @@ final class Milestone41FullVisualAuditTests: XCTestCase {
         try makePNG(at: pngURL, width: 400, height: 300)
         try makePNG(at: webpURL, width: 400, height: 300)
         try makeJPEGWithEXIF(at: jpgURL)
-        try await SyntheticAudioFixtureWriter.writeAudioFixture(
+        _ = try await SyntheticAudioFixtureWriter.writeAudioFixture(
             to: wavURL,
             spec: SyntheticAudioFixtureWriter.Spec(format: .wav, sampleRate: 44_100, channelCount: 2, frameCount: 44_100)
         )

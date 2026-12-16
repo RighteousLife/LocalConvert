@@ -85,11 +85,11 @@ struct Phase422ClosureTests {
 
     private func settleMemoryForMeasurement() async {
         autoreleasepool {
-            malloc_zone_pressure_relief(nil, 0)
+            _ = malloc_zone_pressure_relief(nil, 0)
         }
         try? await Task.sleep(for: .milliseconds(250))
         autoreleasepool {
-            malloc_zone_pressure_relief(nil, 0)
+            _ = malloc_zone_pressure_relief(nil, 0)
         }
     }
 

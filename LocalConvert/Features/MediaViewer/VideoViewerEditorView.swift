@@ -1736,7 +1736,7 @@ struct VideoViewerEditorView: View {
         controller.quickActionStatusMessage = String(localized: "Extracting \(format.rawValue) audio...")
 
         quickActionTask?.cancel()
-        quickActionTask = Task {
+        quickActionTask = Task { [weak controller] in
             do {
                 let outputURL = try await QuickVideoCutterEngine.extractAudio(
                     from: inputURL,
@@ -1788,7 +1788,7 @@ struct VideoViewerEditorView: View {
         controller.quickActionStatusMessage = String(localized: "Rendering 3×3 contact sheet...")
 
         quickActionTask?.cancel()
-        quickActionTask = Task {
+        quickActionTask = Task { [weak controller] in
             do {
                 let outputURL = try await QuickVideoCutterEngine.generateContactSheet(
                     from: inputURL,
@@ -1842,7 +1842,7 @@ struct VideoViewerEditorView: View {
         controller.quickActionStatusMessage = String(localized: "Joining \(concatClips.count) clips...")
 
         quickActionTask?.cancel()
-        quickActionTask = Task {
+        quickActionTask = Task { [weak controller] in
             do {
                 let outputURL = try await QuickVideoCutterEngine.joinClips(request) { [weak controller] prog in
                     Task { @MainActor [weak controller] in
@@ -2004,7 +2004,7 @@ struct VideoViewerEditorView: View {
 
         let controller = playerController
         exportTask?.cancel()
-        exportTask = Task {
+        exportTask = Task { [weak controller] in
             do {
                 let outputURL = try await QuickVideoCutterEngine.export(request) { [weak controller] prog in
                     Task { @MainActor [weak controller] in

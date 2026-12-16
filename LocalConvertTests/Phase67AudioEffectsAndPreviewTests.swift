@@ -352,7 +352,7 @@ final class Phase67AudioEffectsAndPreviewTests: XCTestCase {
                     }
                     flat.withUnsafeMutableBufferPointer { buf in
                         let base = buf.baseAddress!
-                        var ptrs = (0..<chCount).map { base.advanced(by: $0 * frameCount) }
+                        let ptrs = (0..<chCount).map { base.advanced(by: $0 * frameCount) }
                         ptrs.withUnsafeBufferPointer { ptrBuf in
                             proc.processMultichannel(slots: slots, channels: ptrBuf.baseAddress!, channelCount: chCount, frameCount: frameCount)
                         }
@@ -372,13 +372,13 @@ final class Phase67AudioEffectsAndPreviewTests: XCTestCase {
                     flat[1] = .infinity
                     flat.withUnsafeMutableBufferPointer { buf in
                         let base = buf.baseAddress!
-                        var ptrs = (0..<chCount).map { base.advanced(by: $0 * frameCount) }
+                        let ptrs = (0..<chCount).map { base.advanced(by: $0 * frameCount) }
                         ptrs.withUnsafeBufferPointer { ptrBuf in
                             proc.processMultichannel(slots: slots, channels: ptrBuf.baseAddress!, channelCount: chCount, frameCount: frameCount)
                         }
                     }
                     XCTAssertTrue(flat.allSatisfy(\.isFinite), "NaN/Inf escaped sanitization at \(sr)Hz/\(chCount)ch")
-                    _ = planes.removeAll()
+                    planes.removeAll()
                 }
             }
         }
@@ -391,16 +391,16 @@ final class Phase67AudioEffectsAndPreviewTests: XCTestCase {
         let frameCount = 48_000 // 1.0s
 
         // Compare Peak vs LUFS normalization on a quiet 1 kHz + low-bass mix
-        var ch0 = (0..<frameCount).map { i in
+        let ch0 = (0..<frameCount).map { i in
             Float(0.1 * sin(2.0 * .pi * 1000.0 * Double(i) / sr))
         }
-        var ch1 = ch0
+        let ch1 = ch0
 
         var peakL = ch0
         var peakR = ch1
         let appliedPeakGain = peakL.withUnsafeMutableBufferPointer { lb in
             peakR.withUnsafeMutableBufferPointer { rb in
-                var ptrs = [lb.baseAddress!, rb.baseAddress!]
+                let ptrs = [lb.baseAddress!, rb.baseAddress!]
                 return ptrs.withUnsafeBufferPointer {
                     AudioNormalizer.applyPeakNormalization(channels: $0.baseAddress!, channelCount: 2, frameCount: frameCount, targetPeakDBFS: -2.0)
                 }
@@ -416,7 +416,7 @@ final class Phase67AudioEffectsAndPreviewTests: XCTestCase {
         var lufsR = ch1
         let lufsGain = lufsL.withUnsafeMutableBufferPointer { lb in
             lufsR.withUnsafeMutableBufferPointer { rb in
-                var ptrs = [lb.baseAddress!, rb.baseAddress!]
+                let ptrs = [lb.baseAddress!, rb.baseAddress!]
                 return ptrs.withUnsafeBufferPointer {
                     AudioNormalizer.applyLUFSNormalization(
                         channels: $0.baseAddress!,
@@ -434,7 +434,7 @@ final class Phase67AudioEffectsAndPreviewTests: XCTestCase {
 
         let reportAfter = lufsL.withUnsafeMutableBufferPointer { lb in
             lufsR.withUnsafeMutableBufferPointer { rb in
-                var ptrs = [lb.baseAddress!, rb.baseAddress!]
+                let ptrs = [lb.baseAddress!, rb.baseAddress!]
                 return ptrs.withUnsafeBufferPointer {
                     AudioNormalizer.measureLoudness(channels: $0.baseAddress!, channelCount: 2, frameCount: frameCount, sampleRate: sr)
                 }
@@ -452,7 +452,7 @@ final class Phase67AudioEffectsAndPreviewTests: XCTestCase {
         var silentR = silentL
         let silentGain = silentL.withUnsafeMutableBufferPointer { lb in
             silentR.withUnsafeMutableBufferPointer { rb in
-                var ptrs = [lb.baseAddress!, rb.baseAddress!]
+                let ptrs = [lb.baseAddress!, rb.baseAddress!]
                 return ptrs.withUnsafeBufferPointer {
                     AudioNormalizer.applyLUFSNormalization(channels: $0.baseAddress!, channelCount: 2, frameCount: 8192, sampleRate: sr, targetLUFS: -14.0)
                 }
@@ -546,8 +546,8 @@ final class Phase67AudioEffectsAndPreviewTests: XCTestCase {
         // Long offset where Float32/time accumulation might drift: 100_000_000 frames (~34 min @ 48k)
         let ring = AudioRingBuffer(capacity: 8192)
         let startTimelineFrame: Int64 = 100_000_003
-        var chunkA = [Float](repeating: 0.25, count: 1024)
-        var chunkB = [Float](repeating: -0.25, count: 1024)
+        let chunkA = [Float](repeating: 0.25, count: 1024)
+        let chunkB = [Float](repeating: -0.25, count: 1024)
 
         chunkA.withUnsafeBufferPointer { lb in
             chunkB.withUnsafeBufferPointer { rb in
@@ -558,7 +558,7 @@ final class Phase67AudioEffectsAndPreviewTests: XCTestCase {
 
         var outL = [Float](repeating: 0, count: 1300)
         var outR = [Float](repeating: 0, count: 1300)
-        outL.withUnsafeMutableBufferPointer { lb in
+        _ = outL.withUnsafeMutableBufferPointer { lb in
             outR.withUnsafeMutableBufferPointer { rb in
                 ring.read(left: lb.baseAddress!, right: rb.baseAddress!, count: 1300)
             }

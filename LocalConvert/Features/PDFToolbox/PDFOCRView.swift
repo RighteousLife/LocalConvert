@@ -10,6 +10,9 @@ struct PDFOCRView: View {
     @State private var supportedLanguages: [String] = []
     @State private var previewStatus: String? = nil
     @State private var isAnalyzingPreview: Bool = false
+    @State private var previewTask: Task<Void, Never>? = nil
+    @State private var previewGeneration: UInt64 = 0
+    @StateObject private var quickExtractController = PDFQuickTextExtractorController()
 
     private var ocrConfigKey: String {
         PDFToolboxStore.configKey(for: selectedFiles.map(\.url))
@@ -137,20 +140,24 @@ struct PDFOCRView: View {
 
             if selectedFiles.count == 1, let file = selectedFiles.first {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        Button {
-                            inspectExistingText(url: file.url)
-                        } label: {
-                            Label(isAnalyzingPreview ? "Inspecting..." : "Preview / Check Searchable Text", systemImage: "doc.text.magnifyingglass")
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AppTheme.Spacing.sm) {
+                            inspectSearchableTextButton(url: file.url)
+                            extractAndCopyTextButton(url: file.url)
+                            Spacer(minLength: 0)
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .disabled(isAnalyzingPreview)
+
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                            inspectSearchableTextButton(url: file.url)
+                            extractAndCopyTextButton(url: file.url)
+                        }
                     }
 
                     if let previewStatus {
                         AppInfoBanner(style: .info, message: previewStatus)
                     }
+
+                    quickExtractStatusBanner
                 }
             }
 
@@ -177,9 +184,94 @@ struct PDFOCRView: View {
         }
         .onAppear {
             loadLanguages()
+            quickExtractController.handleSourceChange(to: selectedFiles.first?.url)
         }
         .onChange(of: options.recognitionLevel) {
             loadLanguages()
+        }
+        .onChange(of: selectedFiles.first?.url) { _, newURL in
+            previewGeneration &+= 1
+            previewTask?.cancel()
+            previewTask = nil
+            isAnalyzingPreview = false
+            previewStatus = nil
+            quickExtractController.handleSourceChange(to: newURL)
+        }
+        .onDisappear {
+            previewGeneration &+= 1
+            previewTask?.cancel()
+            previewTask = nil
+            isAnalyzingPreview = false
+            quickExtractController.cancelAndInvalidate()
+        }
+    }
+
+    private func inspectSearchableTextButton(url: URL) -> some View {
+        Button {
+            inspectExistingText(url: url)
+        } label: {
+            Label(isAnalyzingPreview ? "Inspecting..." : "Preview / Check Searchable Text", systemImage: "doc.text.magnifyingglass")
+                .lineLimit(1)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .disabled(isAnalyzingPreview)
+    }
+
+    @ViewBuilder
+    private func extractAndCopyTextButton(url: URL) -> some View {
+        if quickExtractController.isExtracting {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                ProgressView()
+                    .controlSize(.small)
+                Button("Cancel") {
+                    quickExtractController.cancelAndInvalidate()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityIdentifier("pdfOCR.cancelExtractCopyButton")
+            }
+        } else {
+            Button {
+                quickExtractController.startExtractAndCopy(sourceURL: url, options: resolvedOptions())
+            } label: {
+                Label("Extract & Copy Text", systemImage: "doc.on.clipboard")
+                    .lineLimit(1)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .accessibilityLabel("Extract text on-device and copy to clipboard")
+            .accessibilityIdentifier("pdfOCR.extractAndCopyButton")
+        }
+    }
+
+    @ViewBuilder
+    private var quickExtractStatusBanner: some View {
+        switch quickExtractController.state {
+        case .idle:
+            EmptyView()
+        case .extracting(let progressText):
+            AppInfoBanner(style: .info, message: progressText)
+                .accessibilityIdentifier("pdfOCR.extractStatus.extracting")
+        case .copied(let characters, let pages):
+            AppInfoBanner(
+                style: .success,
+                message: pages == 1
+                    ? String(localized: "Copied \(characters) characters from 1 page to clipboard.")
+                    : String(localized: "Copied \(characters) characters from \(pages) pages to clipboard.")
+            )
+            .accessibilityIdentifier("pdfOCR.extractStatus.copied")
+        case .empty(let pages):
+            AppInfoBanner(
+                style: .warning,
+                message: pages == 1
+                    ? String(localized: "No recognizable text was found on 1 page. Your clipboard was left unchanged.")
+                    : String(localized: "No recognizable text was found across \(pages) pages. Your clipboard was left unchanged.")
+            )
+            .accessibilityIdentifier("pdfOCR.extractStatus.empty")
+        case .failed(let message):
+            AppInfoBanner(style: .error, message: message)
+                .accessibilityIdentifier("pdfOCR.extractStatus.failed")
         }
     }
 
@@ -278,16 +370,20 @@ struct PDFOCRView: View {
     }
 
     private func inspectExistingText(url: URL) {
+        previewGeneration &+= 1
+        let token = previewGeneration
+        let targetURL = url.standardizedFileURL
+        previewTask?.cancel()
         isAnalyzingPreview = true
         previewStatus = nil
         let pwd = password.isEmpty ? nil : password
-        Task.detached {
+        previewTask = Task.detached {
             do {
-                let sample = try PDFRedactionService.findSearchRegions(in: url, searchTerms: [], password: pwd)
-                _ = sample
-                let report = try PDFDocumentInspector.inspect(url: url, password: pwd)
+                try Task.checkCancellation()
+                let report = try PDFDocumentInspector.inspect(url: targetURL, password: pwd)
+                try Task.checkCancellation()
                 let summary: String
-                if let doc = PDFDocument(url: url) {
+                if let doc = PDFDocument(url: targetURL) {
                     if doc.isLocked, let pwd { _ = doc.unlock(withPassword: pwd) }
                     let charCount = (doc.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).count
                     summary = charCount >= 12
@@ -297,11 +393,18 @@ struct PDFOCRView: View {
                     summary = "Unable to inspect text."
                 }
                 await MainActor.run {
+                    guard previewGeneration == token else { return }
                     previewStatus = summary
+                    isAnalyzingPreview = false
+                }
+            } catch is CancellationError {
+                await MainActor.run {
+                    guard previewGeneration == token else { return }
                     isAnalyzingPreview = false
                 }
             } catch {
                 await MainActor.run {
+                    guard previewGeneration == token else { return }
                     previewStatus = error.localizedDescription
                     isAnalyzingPreview = false
                 }

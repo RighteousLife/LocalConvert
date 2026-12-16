@@ -109,7 +109,7 @@ struct Phase42ContainerAndBitstreamTests {
     }
 
     private func makeDataAtom(fourCC: [UInt8], typeCode: UInt32 = 1, value: Data) -> Data {
-        var inner = be32(typeCode) + Data([0, 0, 0, 0]) + value
+        let inner = be32(typeCode) + Data([0, 0, 0, 0]) + value
         let dataBox = makeBox("data", payload: inner)
         _ = inner.count
         return makeBox(fourCC, payload: dataBox)
@@ -503,12 +503,12 @@ struct Phase42ContainerAndBitstreamTests {
         // C1a: ID3v2.4 with 10-byte "3DI" footer (flags = 0x50: extHeader 0x40 + footer 0x10) + tag unsync (0x80)
         // Extended header: synchsafe length 6 [0,0,0,6] + 1 flag byte [0] + flag byte [0]
         let extHdr24 = Data([0x00, 0x00, 0x00, 0x06, 0x01, 0x00])
-        var usltEng = Data([0x03]) + Data("eng".utf8) + Data([0x00]) + Data("English Line\nTurkish ŞÇĞ\n日本語".utf8)
-        var usltJpn = Data([0x03]) + Data("jpn".utf8) + Data("Romaji".utf8) + Data([0x00]) + Data("こんにちは 🎵".utf8)
-        var comm1 = Data([0x03]) + Data("eng".utf8) + Data("Note".utf8) + Data([0x00]) + Data("First Comment".utf8)
-        var comm2 = Data([0x03]) + Data("tur".utf8) + Data("Açıklama".utf8) + Data([0x00]) + Data("İkinci Yorum العربية".utf8)
-        var apicFrontEmptyDesc = Data([0x03]) + Data("image/jpeg".utf8) + Data([0x00, 0x03, 0x00]) + validJPEG
-        var apicBack = Data([0x03]) + Data("image/png".utf8) + Data([0x00, 0x04]) + Data("Back Sleeve".utf8) + Data([0x00]) + validPNG
+        let usltEng = Data([0x03]) + Data("eng".utf8) + Data([0x00]) + Data("English Line\nTurkish ŞÇĞ\n日本語".utf8)
+        let usltJpn = Data([0x03]) + Data("jpn".utf8) + Data("Romaji".utf8) + Data([0x00]) + Data("こんにちは 🎵".utf8)
+        let comm1 = Data([0x03]) + Data("eng".utf8) + Data("Note".utf8) + Data([0x00]) + Data("First Comment".utf8)
+        let comm2 = Data([0x03]) + Data("tur".utf8) + Data("Açıklama".utf8) + Data([0x00]) + Data("İkinci Yorum العربية".utf8)
+        let apicFrontEmptyDesc = Data([0x03]) + Data("image/jpeg".utf8) + Data([0x00, 0x03, 0x00]) + validJPEG
+        let apicBack = Data([0x03]) + Data("image/png".utf8) + Data([0x00, 0x04]) + Data("Back Sleeve".utf8) + Data([0x00]) + validPNG
 
         let richV24 = buildID3v24Tag(
             frames: [

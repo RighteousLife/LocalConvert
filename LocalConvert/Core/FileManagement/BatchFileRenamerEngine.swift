@@ -118,6 +118,141 @@ struct BatchRenameRules: Equatable, Codable, Sendable {
     }
 }
 
+// MARK: - Batch Rename Template Presets & Resilient Store
+
+struct BatchRenameTemplatePreset: Identifiable, Equatable, Codable, Sendable {
+    let id: UUID
+    var name: String
+    var rules: BatchRenameRules
+    var isBuiltIn: Bool
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        rules: BatchRenameRules,
+        isBuiltIn: Bool = false
+    ) {
+        self.id = id
+        self.name = name
+        self.rules = rules
+        self.isBuiltIn = isBuiltIn
+    }
+}
+
+/// Persists reusable user Batch Rename template presets in an injectable `UserDefaults`
+/// (defaulting to `AppStoragePaths.userDefaults`) with resilient per-entry decoding so
+/// corrupted payloads never crash or wipe valid existing presets.
+final class BatchRenameTemplatePresetStore {
+    static let storageKey = "localconvert.batchRename.customTemplatePresets.v1"
+
+    static var builtInPresets: [BatchRenameTemplatePreset] {
+        [
+            BatchRenameTemplatePreset(
+                id: UUID(uuidString: "A1000001-5200-4000-8000-000000000001")!,
+                name: String(localized: "Date + Name"),
+                rules: BatchRenameRules(template: "{date}_{name}", autoDisambiguate: true),
+                isBuiltIn: true
+            ),
+            BatchRenameTemplatePreset(
+                id: UUID(uuidString: "A1000001-5200-4000-8000-000000000002")!,
+                name: String(localized: "Music Track"),
+                rules: BatchRenameRules(template: "{artist} - {title}", autoDisambiguate: true),
+                isBuiltIn: true
+            ),
+            BatchRenameTemplatePreset(
+                id: UUID(uuidString: "A1000001-5200-4000-8000-000000000003")!,
+                name: String(localized: "Photo Dimensions"),
+                rules: BatchRenameRules(template: "{name}_{width}x{height}", autoDisambiguate: true),
+                isBuiltIn: true
+            ),
+            BatchRenameTemplatePreset(
+                id: UUID(uuidString: "A1000001-5200-4000-8000-000000000004")!,
+                name: String(localized: "Sequential"),
+                rules: BatchRenameRules(template: "{name}_{index}", autoDisambiguate: true, startIndex: 1, paddingDigits: 3),
+                isBuiltIn: true
+            )
+        ]
+    }
+
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = AppStoragePaths.userDefaults) {
+        self.defaults = defaults
+    }
+
+    var allPresets: [BatchRenameTemplatePreset] {
+        Self.builtInPresets + loadCustomPresets()
+    }
+
+    /// Loads custom presets resiliently. Skips individual corrupted entries and falls back
+    /// safely on malformed payloads WITHOUT mutating or wiping `UserDefaults`.
+    func loadCustomPresets() -> [BatchRenameTemplatePreset] {
+        guard let data = defaults.data(forKey: Self.storageKey), !data.isEmpty else {
+            return []
+        }
+        guard let rawElements = try? JSONSerialization.jsonObject(with: data) as? [Any] else {
+            return []
+        }
+        let decoder = JSONDecoder()
+        var decoded: [BatchRenameTemplatePreset] = []
+        decoded.reserveCapacity(rawElements.count)
+        for element in rawElements {
+            guard JSONSerialization.isValidJSONObject(element),
+                  let elemData = try? JSONSerialization.data(withJSONObject: element),
+                  var preset = try? decoder.decode(BatchRenameTemplatePreset.self, from: elemData) else {
+                continue
+            }
+            let trimmedName = preset.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmedName.isEmpty else { continue }
+            preset.name = trimmedName
+            preset.isBuiltIn = false
+            decoded.append(preset)
+        }
+        return decoded
+    }
+
+    @discardableResult
+    func saveCustomPreset(name: String, rules: BatchRenameRules) -> BatchRenameTemplatePreset? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        var current = loadCustomPresets()
+        let saved: BatchRenameTemplatePreset
+        if let idx = current.firstIndex(where: { $0.name.localizedCaseInsensitiveCompare(trimmed) == .orderedSame }) {
+            let updated = BatchRenameTemplatePreset(
+                id: current[idx].id,
+                name: trimmed,
+                rules: rules,
+                isBuiltIn: false
+            )
+            current[idx] = updated
+            saved = updated
+        } else {
+            let created = BatchRenameTemplatePreset(
+                name: trimmed,
+                rules: rules,
+                isBuiltIn: false
+            )
+            current.append(created)
+            saved = created
+        }
+        persistCustomPresets(current)
+        return saved
+    }
+
+    func deleteCustomPreset(id: UUID) {
+        var current = loadCustomPresets()
+        let beforeCount = current.count
+        current.removeAll { $0.id == id }
+        guard current.count != beforeCount else { return }
+        persistCustomPresets(current)
+    }
+
+    private func persistCustomPresets(_ presets: [BatchRenameTemplatePreset]) {
+        guard let data = try? JSONEncoder().encode(presets) else { return }
+        defaults.set(data, forKey: Self.storageKey)
+    }
+}
+
 enum BatchRenameConflictReason: Equatable, Sendable {
     case emptyFilename
     case duplicateInBatch(String)

@@ -192,7 +192,7 @@ final class Milestone27ResizeMatrixTests: XCTestCase {
 
         // Synthetic WAV audio fixture
         let wavURL = folder.appendingPathComponent("Sample_Track_Master.wav")
-        try await SyntheticAudioFixtureWriter.writeAudioFixture(
+        _ = try await SyntheticAudioFixtureWriter.writeAudioFixture(
             to: wavURL,
             spec: SyntheticAudioFixtureWriter.Spec(format: .wav, sampleRate: 44_100, channelCount: 2, frameCount: 44_100)
         )

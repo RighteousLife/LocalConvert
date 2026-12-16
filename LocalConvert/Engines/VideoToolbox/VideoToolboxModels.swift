@@ -582,9 +582,8 @@ final class VideoToolboxStore: ObservableObject {
         lastResult = nil
 
         activeTask = Task { @MainActor [weak self] in
-            guard let self else { return }
             do {
-                let result = try await work { prog in
+                let result = try await work { [weak self] prog in
                     Task { @MainActor [weak self] in
                         guard let self, self.isRunning else { return }
                         if let frac = prog.fractionCompleted {
@@ -595,21 +594,25 @@ final class VideoToolboxStore: ObservableObject {
                         }
                     }
                 }
+                guard let self else { return }
                 self.isRunning = false
                 self.progressFraction = 1.0
                 self.lastResult = result
                 self.activeTask = nil
             } catch is CancellationError {
+                guard let self else { return }
                 self.isRunning = false
                 self.progressFraction = 0
                 self.progressMessage = String(localized: "Operation cancelled.")
                 self.activeTask = nil
             } catch let convErr as ConversionError where convErr == .cancelled {
+                guard let self else { return }
                 self.isRunning = false
                 self.progressFraction = 0
                 self.progressMessage = String(localized: "Operation cancelled.")
                 self.activeTask = nil
             } catch {
+                guard let self else { return }
                 self.isRunning = false
                 self.progressFraction = 0
                 self.errorMessage = error.localizedDescription

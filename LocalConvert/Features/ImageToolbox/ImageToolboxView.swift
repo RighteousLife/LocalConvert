@@ -333,6 +333,9 @@ struct ImageToolboxView: View {
                     onCancel: {
                         previewTask?.cancel()
                         isGeneratingPreview = false
+                    },
+                    onSelectOutputFormat: { chosenFormat in
+                        targetFormatBinding.wrappedValue = chosenFormat
                     }
                 )
             } else {

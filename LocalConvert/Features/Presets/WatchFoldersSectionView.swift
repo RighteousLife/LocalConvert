@@ -14,6 +14,7 @@ struct WatchFoldersSectionView: View {
     @State private var ruleToDelete: WatchFolderRule?
     @State private var showDeleteConfirmation = false
     @State private var actionFeedbackMessage: String?
+    @State private var dryRunPreview: WatchFolderDryRunPreview?
 
     private var selectedRule: WatchFolderRule? {
         guard let selectedRuleID else { return manager.rules.first }
@@ -76,6 +77,9 @@ struct WatchFoldersSectionView: View {
             if selectedRuleID == nil {
                 selectedRuleID = manager.rules.first?.id
             }
+        }
+        .onChange(of: selectedRuleID) { _, _ in
+            dryRunPreview = nil
         }
         .onChange(of: manager.rules) { _, newRules in
             if let id = selectedRuleID, !newRules.contains(where: { $0.id == id }) {
@@ -223,6 +227,15 @@ struct WatchFoldersSectionView: View {
                         AppInfoBanner(style: .warning, message: warning)
                     }
 
+                    if let scanWarning = manager.scanWarningsByRuleID[rule.id] {
+                        AppInfoBanner(
+                            style: .warning,
+                            message: scanWarning,
+                            onDismiss: { manager.clearScanWarning(for: rule.id) }
+                        )
+                        .accessibilityIdentifier("watchfolders.scanWarningBanner")
+                    }
+
                     if let feedback = actionFeedbackMessage {
                         AppInfoBanner(
                             style: .info,
@@ -232,6 +245,9 @@ struct WatchFoldersSectionView: View {
                     }
 
                     configurationCard(rule: rule)
+                    if let preview = dryRunPreview, preview.ruleID == rule.id {
+                        dryRunPreviewCard(preview: preview)
+                    }
                     activitySection(rule: rule, records: ruleRecords)
                 }
                 .frame(maxWidth: AppTheme.Layout.readableDetailMaxWidth)
@@ -417,8 +433,118 @@ struct WatchFoldersSectionView: View {
                         value: lastExec.formatted(date: .abbreviated, time: .shortened)
                     )
                 }
+
+                AppDivider()
+
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    Button {
+                        dryRunPreview = manager.dryRunPreview(for: rule)
+                    } label: {
+                        Label("Preview Matches", systemImage: "eye")
+                            .lineLimit(1)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityLabel("Preview matching files for \(rule.name)")
+                    .accessibilityIdentifier("watchfolders.previewMatchesButton")
+
+                    if dryRunPreview?.ruleID == rule.id {
+                        Button("Hide Preview") {
+                            dryRunPreview = nil
+                        }
+                        .buttonStyle(.borderless)
+                        .controlSize(.small)
+                    }
+
+                    Spacer(minLength: 0)
+                }
             }
         }
+    }
+
+    private func dryRunPreviewCard(preview: WatchFolderDryRunPreview) -> some View {
+        let matches = preview.matchingItems
+        return AppCard(
+            title: String(localized: "Dry-Run Preview (\(matches.count) ready)"),
+            icon: "eye"
+        ) {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    AppStatusBadge(
+                        text: String(localized: "\(matches.count) ready"),
+                        tint: matches.isEmpty ? .secondary : AppTheme.Colors.success,
+                        style: .rounded
+                    )
+                    if preview.alreadyProcessedCount > 0 {
+                        AppStatusBadge(
+                            text: String(localized: "\(preview.alreadyProcessedCount) processed"),
+                            tint: .secondary,
+                            style: .rounded
+                        )
+                    }
+                    if preview.skippedExtensionCount > 0 {
+                        AppStatusBadge(
+                            text: String(localized: "\(preview.skippedExtensionCount) filtered"),
+                            tint: .secondary,
+                            style: .rounded
+                        )
+                    }
+                    Spacer(minLength: 0)
+                    Text(preview.postAction.displayName)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                if preview.wasTruncated {
+                    AppInfoBanner(
+                        style: .info,
+                        message: String(localized: "Preview limited to the first \(preview.maxFiles) visible files. No files were modified or queued.")
+                    )
+                }
+
+                if matches.isEmpty {
+                    Text("No new matching files would be queued right now.")
+                        .font(AppTheme.Typography.rowSubtitle)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, AppTheme.Spacing.xs)
+                } else {
+                    VStack(spacing: AppTheme.Spacing.xs) {
+                        ForEach(matches.prefix(20)) { item in
+                            HStack(spacing: AppTheme.Spacing.sm) {
+                                Text(item.sourceFileName)
+                                    .font(AppTheme.Typography.rowSubtitle)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                                Image(systemName: "arrow.right")
+                                    .font(.caption2)
+                                    .foregroundStyle(.tertiary)
+                                    .accessibilityHidden(true)
+
+                                Text(item.predictedOutputFileName ?? item.sourceFileName)
+                                    .font(AppTheme.Typography.rowSubtitle.weight(.medium))
+                                    .foregroundStyle(AppTheme.Colors.accent)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            if item.id != matches.prefix(20).last?.id {
+                                AppDivider()
+                            }
+                        }
+                        if matches.count > 20 {
+                            Text(String(localized: "…and \(matches.count - 20) more matching files"))
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier("watchfolders.dryRunPreviewCard")
     }
 
 

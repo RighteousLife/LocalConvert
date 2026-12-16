@@ -2072,7 +2072,7 @@ struct OpaqueWindowChromeHost: NSViewRepresentable {
 /// zero root environment invalidations during `performZoom:`, `_zoomFill:`, live resize, or Full Screen.
 @MainActor
 final class WindowTransitionState {
-    nonisolated(unsafe) static let idle = WindowTransitionState()
+    nonisolated static let idle = WindowTransitionState()
 
     nonisolated init() {}
 

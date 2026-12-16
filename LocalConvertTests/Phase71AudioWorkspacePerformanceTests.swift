@@ -94,12 +94,14 @@ final class Phase71AudioWorkspacePerformanceTests: XCTestCase {
     }
 
     private func settleMemory() async {
+        await Task.yield()
         autoreleasepool {
-            malloc_zone_pressure_relief(nil, 0)
+            _ = malloc_zone_pressure_relief(nil, 0)
         }
         try? await Task.sleep(for: .milliseconds(150))
+        await Task.yield()
         autoreleasepool {
-            malloc_zone_pressure_relief(nil, 0)
+            _ = malloc_zone_pressure_relief(nil, 0)
         }
     }
 
@@ -1026,7 +1028,7 @@ final class Phase71AudioWorkspacePerformanceTests: XCTestCase {
         var samples: [Double] = []
         for cycle in 1...50 {
             await MainActor.run {
-                _ = editorStore.performMutation(type: .clipMove, title: "Move \(cycle)") { p in
+                editorStore.performMutation(type: .clipMove, title: "Move \(cycle)") { p in
                     AudioEditingService.moveClip(&p, clipID: clipID, toStart: Double(cycle % 5) * 0.1)
                 }
             }
@@ -1037,6 +1039,7 @@ final class Phase71AudioWorkspacePerformanceTests: XCTestCase {
                 _ = try await db.searchAssets(query: "sustained")
             }
             if cycle == 10 || cycle == 50 {
+                await editorStore.flushPendingUndoRecords()
                 await settleMemory()
                 samples.append(Self.memorySnapshotMB().nonVolatileInternalMB)
             }

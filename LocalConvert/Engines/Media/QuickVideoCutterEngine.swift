@@ -1240,7 +1240,7 @@ enum QuickVideoCutterEngine: Sendable {
             filterParts.append("\(concatInputs.joined())concat=n=\(inputURLs.count):v=1:a=0[vcat]")
         }
 
-        if let subtitleOverlayConcatURL {
+        if subtitleOverlayConcatURL != nil {
             let subInputIndex = inputURLs.count
             filterParts.append("[vcat][\(subInputIndex):v]overlay=0:H-h:eof_action=pass[vout]")
         } else if let subtitleURL {
@@ -2219,13 +2219,15 @@ enum QuickVideoCutterEngine: Sendable {
         if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let fontSize = CGFloat(max(14.0, min(40.0, Double(height) * 0.20)))
             let font = CTFontCreateWithName("HelveticaNeue-Bold" as CFString, fontSize, nil)
-            var alignment = CTTextAlignment.center
-            let alignSetting = CTParagraphStyleSetting(
-                spec: .alignment,
-                valueSize: MemoryLayout<CTTextAlignment>.size,
-                value: &alignment
-            )
-            let paragraphStyle = CTParagraphStyleCreate([alignSetting], 1)
+            let alignment = CTTextAlignment.center
+            let paragraphStyle: CTParagraphStyle = withUnsafeBytes(of: alignment) { rawBuf in
+                var alignSetting = CTParagraphStyleSetting(
+                    spec: .alignment,
+                    valueSize: MemoryLayout<CTTextAlignment>.size,
+                    value: rawBuf.baseAddress!
+                )
+                return CTParagraphStyleCreate(&alignSetting, 1)
+            }
 
             let attrs: [CFString: Any] = [
                 kCTFontAttributeName: font,

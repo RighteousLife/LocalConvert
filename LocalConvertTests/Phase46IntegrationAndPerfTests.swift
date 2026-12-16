@@ -273,11 +273,11 @@ struct Phase46IntegrationAndPerfTests {
 
     private func settleMemory() async {
         autoreleasepool {
-            malloc_zone_pressure_relief(nil, 0)
+            _ = malloc_zone_pressure_relief(nil, 0)
         }
         try? await Task.sleep(for: .milliseconds(250))
         autoreleasepool {
-            malloc_zone_pressure_relief(nil, 0)
+            _ = malloc_zone_pressure_relief(nil, 0)
         }
     }
 

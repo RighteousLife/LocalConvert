@@ -2249,6 +2249,7 @@ struct Phase5QualityAndUXTests {
         try Data("dummy".utf8).write(to: baseFile)
         
         let nextURL1 = ConversionManager.outputURL(for: dummy, format: .pdf, in: dir)
+        #expect(nextURL1.lastPathComponent == "report.pdf")
         // If sample.pdf is requested:
         let sampleDummy = URL(fileURLWithPath: "/path/to/sample.txt")
         let col1 = ConversionManager.outputURL(for: sampleDummy, format: .pdf, in: dir)
@@ -3918,8 +3919,8 @@ struct Phase9WorkflowAndUITests {
         try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
         
         let registry = ConversionRegistry.shared
-        let manager = await ConversionManager(registry: registry)
-        let queue = await ConversionQueue(conversionManager: manager)
+        let manager = ConversionManager(registry: registry)
+        let queue = ConversionQueue(conversionManager: manager)
         
         let job1 = ConversionJob(
             inputURLs: [validPNG],
@@ -3934,17 +3935,17 @@ struct Phase9WorkflowAndUITests {
             outputDirectory: outDir
         )
         
-        await queue.enqueue(jobs: [job1, job2])
+        queue.enqueue(jobs: [job1, job2])
         
         // Wait for queue processing to complete
         for _ in 0..<50 {
             try await Task.sleep(nanoseconds: 100_000_000)
-            let isDone = await (!queue.isProcessing && queue.totalCount > 0)
+            let isDone = (!queue.isProcessing && queue.totalCount > 0)
             if isDone { break }
         }
         
-        let completed = await queue.completedCount
-        let failed = await queue.failedCount
+        let completed = queue.completedCount
+        let failed = queue.failedCount
         
         // Exactly 1 job should succeed (valid PNG -> JPG) and 1 should fail (corrupt PNG -> JPG)
         #expect(completed == 1)

@@ -3,6 +3,55 @@ import AppKit
 import Combine
 import os.log
 
+// MARK: - Watch Folder Dry-Run Preview Models
+
+enum WatchFolderDryRunItemStatus: Equatable, Sendable {
+    case willProcess
+    case alreadyProcessed
+    case excludedByExtension
+    case excludedOutputProvenance
+    case inFlight
+}
+
+struct WatchFolderDryRunItem: Identifiable, Equatable, Sendable {
+    let id: String
+    let sourceURL: URL
+    let sourceFileName: String
+    let predictedOutputFileName: String?
+    let status: WatchFolderDryRunItemStatus
+    let detail: String?
+}
+
+struct WatchFolderDryRunPreview: Equatable, Sendable {
+    let ruleID: UUID
+    let scannedCount: Int
+    let wasTruncated: Bool
+    let maxFiles: Int
+    let items: [WatchFolderDryRunItem]
+    let postAction: WatchFolderPostAction
+    let resolvedOutputDirectoryPath: String
+
+    var matchingItems: [WatchFolderDryRunItem] {
+        items.filter { $0.status == .willProcess }
+    }
+
+    var alreadyProcessedCount: Int {
+        items.filter { $0.status == .alreadyProcessed }.count
+    }
+
+    var skippedExtensionCount: Int {
+        items.filter { $0.status == .excludedByExtension }.count
+    }
+
+    var excludedProvenanceCount: Int {
+        items.filter { $0.status == .excludedOutputProvenance }.count
+    }
+
+    var inFlightCount: Int {
+        items.filter { $0.status == .inFlight }.count
+    }
+}
+
 // MARK: - Watch Folder Manager
 
 @MainActor
@@ -19,6 +68,9 @@ final class WatchFolderManager: ObservableObject {
     private let conversionQueue: ConversionQueue
     private let presetExecutor: PresetExecutor
     var defaultOutputLocationProvider: @MainActor () -> (OutputLocation, URL?)
+    var availablePipelinesProvider: @MainActor () -> [AutomationPipeline] = {
+        PipelineManager.shared.pipelines
+    }
 
     @Published private(set) var rules: [WatchFolderRule] = []
     @Published private(set) var records: [WatchFolderFileRecord] = []
@@ -125,6 +177,7 @@ final class WatchFolderManager: ObservableObject {
             rule: rule,
             existingRules: rules,
             availablePresets: presetManager.presets,
+            availablePipelines: availablePipelinesProvider(),
             defaultOutputLocation: defaultLoc,
             customAppOutputDirectory: customDir
         )
@@ -164,6 +217,7 @@ final class WatchFolderManager: ObservableObject {
             rule: rule,
             existingRules: rules,
             availablePresets: presetManager.presets,
+            availablePipelines: availablePipelinesProvider(),
             defaultOutputLocation: defaultLoc,
             customAppOutputDirectory: customDir
         )
@@ -239,6 +293,7 @@ final class WatchFolderManager: ObservableObject {
             rule: candidate,
             existingRules: rules,
             availablePresets: presetManager.presets,
+            availablePipelines: availablePipelinesProvider(),
             defaultOutputLocation: defaultLoc,
             customAppOutputDirectory: customDir
         )
@@ -413,6 +468,7 @@ final class WatchFolderManager: ObservableObject {
             rule: refreshedRule,
             existingRules: rules,
             availablePresets: presetManager.presets,
+            availablePipelines: availablePipelinesProvider(),
             defaultOutputLocation: defaultLoc,
             customAppOutputDirectory: customDir
         )
@@ -498,6 +554,155 @@ final class WatchFolderManager: ObservableObject {
                 self.handleDetectedFiles(scanResult.urls, for: ruleID)
             }
         }
+    }
+
+    /// Strictly read-only dry-run preview for a Watch Folder rule.
+    /// Performs zero disk writes, zero queue enqueues, zero fingerprint/store mutations, and zero monitor state changes.
+    func dryRunPreview(
+        for rule: WatchFolderRule,
+        maxFiles: Int = 200,
+        referenceDate: Date = Date()
+    ) -> WatchFolderDryRunPreview {
+        let excludedPrefixes = computeExcludedCanonicalPrefixes(for: rule)
+        let scan = WatchFolderMonitor.enumerateVisibleFilesReadOnly(
+            in: rule.inputDirectoryURL,
+            includeSubdirectories: rule.includeSubdirectories,
+            excludedPrefixes: excludedPrefixes,
+            maxFiles: maxFiles
+        )
+
+        let (defaultLoc, customDir) = defaultOutputLocationProvider()
+        let preset = presetManager.presets.first { $0.id == rule.presetID }
+        let pipeline = rule.pipelineID.flatMap { pid in
+            availablePipelinesProvider().first { $0.id == pid }
+        }
+        let resolvedOutputDir = rule.outputDestination.resolvedDirectory(
+            for: rule.inputDirectoryURL,
+            preset: pipeline == nil ? preset : nil,
+            defaultOutputLocation: defaultLoc,
+            customAppOutputDirectory: customDir
+        )
+
+        let targetFormat: FileFormat? = {
+            if let pipeline {
+                return pipeline.enabledSteps.last?.targetFormat
+            }
+            return preset?.targetFormat
+        }()
+        let templateToUse = rule.filenameTemplate?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let effectiveTemplate = (templateToUse?.isEmpty == false ? templateToUse : nil) ?? OutputManager.defaultFilenameTemplate
+        let presetDisplayName = pipeline?.name ?? preset?.name
+        let processedMap = store.snapshot.processedFingerprintsByRule[rule.id] ?? [:]
+
+        var items: [WatchFolderDryRunItem] = []
+        items.reserveCapacity(scan.urls.count)
+        var matchSequenceIndex = 1
+
+        for rawURL in scan.urls {
+            let url = rawURL.standardizedFileURL
+            let canonical = WatchFolderPathSafety.canonicalPath(for: url)
+            let fileName = url.lastPathComponent
+
+            if !rule.matchesExtensionFilter(url: url) {
+                items.append(
+                    WatchFolderDryRunItem(
+                        id: canonical,
+                        sourceURL: url,
+                        sourceFileName: fileName,
+                        predictedOutputFileName: nil,
+                        status: .excludedByExtension,
+                        detail: String(localized: "Extension filtered out")
+                    )
+                )
+                continue
+            }
+
+            let currentFP = WatchFolderFileFingerprint.capture(for: url)
+            if isKnownGeneratedOutput(canonicalPath: canonical, resourceID: currentFP?.resourceIdentifierBase64) {
+                items.append(
+                    WatchFolderDryRunItem(
+                        id: canonical,
+                        sourceURL: url,
+                        sourceFileName: fileName,
+                        predictedOutputFileName: nil,
+                        status: .excludedOutputProvenance,
+                        detail: String(localized: "Generated output excluded")
+                    )
+                )
+                continue
+            }
+
+            let fileKey = Self.fileKey(ruleID: rule.id, canonicalPath: canonical)
+            if inFlightFileKeys.contains(fileKey) {
+                items.append(
+                    WatchFolderDryRunItem(
+                        id: canonical,
+                        sourceURL: url,
+                        sourceFileName: fileName,
+                        predictedOutputFileName: nil,
+                        status: .inFlight,
+                        detail: String(localized: "Currently processing")
+                    )
+                )
+                continue
+            }
+
+            if let fp = currentFP,
+               let prev = processedMap[canonical],
+               prev.matchesContent(of: fp) {
+                items.append(
+                    WatchFolderDryRunItem(
+                        id: canonical,
+                        sourceURL: url,
+                        sourceFileName: fileName,
+                        predictedOutputFileName: nil,
+                        status: .alreadyProcessed,
+                        detail: String(localized: "Already processed (unchanged)")
+                    )
+                )
+                continue
+            }
+
+            let predictedName: String?
+            if let targetFormat {
+                let metadata = OutputManager.templateReferencesMetadataTokens(effectiveTemplate)
+                    ? OutputManager.resolveLightweightMetadata(for: url)
+                    : nil
+                predictedName = OutputManager.expandFilenameTemplate(
+                    effectiveTemplate,
+                    inputURL: url,
+                    outputFormat: targetFormat,
+                    date: referenceDate,
+                    presetName: presetDisplayName,
+                    index: matchSequenceIndex,
+                    metadata: metadata
+                )
+            } else {
+                predictedName = nil
+            }
+            matchSequenceIndex += 1
+
+            items.append(
+                WatchFolderDryRunItem(
+                    id: canonical,
+                    sourceURL: url,
+                    sourceFileName: fileName,
+                    predictedOutputFileName: predictedName,
+                    status: .willProcess,
+                    detail: nil
+                )
+            )
+        }
+
+        return WatchFolderDryRunPreview(
+            ruleID: rule.id,
+            scannedCount: scan.urls.count,
+            wasTruncated: scan.wasTruncated,
+            maxFiles: maxFiles,
+            items: items,
+            postAction: rule.postAction,
+            resolvedOutputDirectoryPath: resolvedOutputDir.path
+        )
     }
 
     // MARK: - Event Handling, Duplicate Suppression & Execution
@@ -706,7 +911,7 @@ final class WatchFolderManager: ObservableObject {
             }
 
             if let targetPipelineID = rule.pipelineID {
-                guard let pipeline = PipelineManager.shared.pipeline(id: targetPipelineID) else {
+                guard let pipeline = availablePipelinesProvider().first(where: { $0.id == targetPipelineID }) else {
                     inFlightFileKeys.remove(item.fileKey)
                     let msg = "Selected pipeline was deleted or is unavailable."
                     transitionRecord(id: item.recordID, to: .failed, fingerprint: fingerprint, reason: msg)
@@ -970,7 +1175,7 @@ final class WatchFolderManager: ObservableObject {
 
     func validateActivePresetsAfterChange() {
         let validIDs = Set(presetManager.presets.map(\.id))
-        let validPipelineIDs = Set(PipelineManager.shared.pipelines.map(\.id))
+        let validPipelineIDs = Set(availablePipelinesProvider().map(\.id))
         for rule in rules where rule.isEnabled {
             if let pid = rule.pipelineID {
                 if !validPipelineIDs.contains(pid) {
