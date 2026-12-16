@@ -359,6 +359,12 @@ struct VideoToolboxView: View {
                 outputDirectory: effectiveOutputDirectory,
                 detailWidth: detailWidth
             )
+        case .trim:
+            VideoTrimSectionView(
+                store: store,
+                outputDirectory: effectiveOutputDirectory,
+                detailWidth: detailWidth
+            )
         case .merge:
             VideoMergeSectionView(
                 store: store,

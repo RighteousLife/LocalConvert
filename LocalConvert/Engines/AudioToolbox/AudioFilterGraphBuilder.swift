@@ -96,6 +96,12 @@ enum AudioFilterGraphBuilder {
                 filters.append("areverse")
                 filters.append("silenceremove=start_periods=1:start_duration=0.02:start_threshold=\(thresh)")
                 filters.append("areverse")
+            case .leadingOnly:
+                filters.append("silenceremove=start_periods=1:start_duration=0.02:start_threshold=\(thresh)")
+            case .trailingOnly:
+                filters.append("areverse")
+                filters.append("silenceremove=start_periods=1:start_duration=0.02:start_threshold=\(thresh)")
+                filters.append("areverse")
             }
         }
 
@@ -214,6 +220,85 @@ enum AudioFilterGraphBuilder {
         }
 
         return filters
+    }
+
+    /// Computes deterministic, onset-safe leading/trailing trim bounds from `silencedetect` intervals
+    /// and guards all-silent / no-silence inputs against corrupt zero-byte outputs.
+    static func computeEdgeTrimPlan(
+        duration: Double,
+        intervals: [AudioSilenceInterval],
+        scope: AudioSilenceTrimScope,
+        minDuration: Double
+    ) -> AudioSilenceTrimPlan {
+        let safeDuration = max(0, duration)
+        let effectiveMin = max(0.05, minDuration)
+        guard safeDuration > 0.02 else {
+            return AudioSilenceTrimPlan(
+                trimStartSeconds: nil,
+                trimEndSeconds: nil,
+                isAllSilent: true,
+                originalDurationSeconds: safeDuration,
+                resultingDurationSeconds: safeDuration,
+                advisory: String(localized: "Audio duration is too short to trim silence safely; original audio preserved.")
+            )
+        }
+
+        let sorted = intervals.sorted { $0.start < $1.start }
+
+        // Check if entire file is silent (one or more intervals spanning >= 99% of duration)
+        let totalSilentDuration = sorted.reduce(0.0) { $0 + max(0, min($1.end, safeDuration) - max(0, $1.start)) }
+        if totalSilentDuration >= safeDuration - 0.04 {
+            return AudioSilenceTrimPlan(
+                trimStartSeconds: nil,
+                trimEndSeconds: nil,
+                isAllSilent: true,
+                originalDurationSeconds: safeDuration,
+                resultingDurationSeconds: safeDuration,
+                advisory: String(localized: "Input audio is entirely below the silence threshold; silence trimming was skipped to prevent an empty file.")
+            )
+        }
+
+        var trimStart: Double? = nil
+        var trimEnd: Double? = nil
+
+        let shouldTrimLeading = (scope == .leadingOnly || scope == .edgesOnly || scope == .all)
+        let shouldTrimTrailing = (scope == .trailingOnly || scope == .edgesOnly || scope == .all)
+
+        if shouldTrimLeading,
+           let first = sorted.first,
+           first.start <= 0.03,
+           first.duration >= effectiveMin {
+            trimStart = min(safeDuration, max(0, first.end))
+        }
+
+        if shouldTrimTrailing,
+           let last = sorted.last,
+           last.end >= safeDuration - 0.06,
+           last.duration >= effectiveMin {
+            trimEnd = max(0, min(safeDuration, last.start))
+        }
+
+        let effectiveStart = trimStart ?? 0
+        let effectiveEnd = trimEnd ?? safeDuration
+        if effectiveEnd - effectiveStart < 0.04 {
+            return AudioSilenceTrimPlan(
+                trimStartSeconds: nil,
+                trimEndSeconds: nil,
+                isAllSilent: true,
+                originalDurationSeconds: safeDuration,
+                resultingDurationSeconds: safeDuration,
+                advisory: String(localized: "Trimming would remove nearly all audio; original duration preserved safely.")
+            )
+        }
+
+        return AudioSilenceTrimPlan(
+            trimStartSeconds: trimStart,
+            trimEndSeconds: trimEnd,
+            isAllSilent: false,
+            originalDurationSeconds: safeDuration,
+            resultingDurationSeconds: effectiveEnd - effectiveStart,
+            advisory: nil
+        )
     }
 
     static func resampleFilterString(rate: Int, config: AudioToolboxConfig) -> String {

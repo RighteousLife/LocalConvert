@@ -146,7 +146,10 @@ struct Phase20Tests {
     func testRetryJobSemantics() {
         let manager = ConversionManager()
         let queue = ConversionQueue(conversionManager: manager)
-        let dummyURL = URL(fileURLWithPath: "/tmp/retry-input.png")
+        let dummyURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("retry-input-\(UUID().uuidString).png")
+        try? Data([0x89, 0x50, 0x4E, 0x47]).write(to: dummyURL)
+        defer { try? FileManager.default.removeItem(at: dummyURL) }
         var options = ConversionOptions()
         options.imageQuality = 0.85
         let batchID = UUID()
@@ -176,7 +179,7 @@ struct Phase20Tests {
         #expect(newJob.batchID == batchID)
         #expect(newJob.presetName == "Web Compress")
         #expect(newJob.sourceFormat == .png)
-        #expect(newJob.sourceFilename == "retry-input.png")
+        #expect(newJob.sourceFilename == dummyURL.lastPathComponent)
     }
     
     // MARK: - 4. Batch Grouping & Aggregation

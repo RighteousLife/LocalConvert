@@ -127,6 +127,7 @@ struct SidebarConfiguration: Codable, Equatable, Sendable {
         case .videoToolbox:
             return [
                 VideoToolboxSection.compress.rawValue,
+                VideoToolboxSection.trim.rawValue,
                 VideoToolboxSection.merge.rawValue,
                 VideoToolboxSection.gifWebP.rawValue,
                 VideoToolboxSection.audioTrack.rawValue,

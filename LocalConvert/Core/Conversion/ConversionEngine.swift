@@ -575,16 +575,117 @@ struct ConversionOptions: Sendable, Codable, Equatable, Hashable {
 
 
 
+// MARK: - Conversion Pipeline Stage
+
+enum ConversionPipelineStage: String, Sendable, Codable, Equatable, Hashable, CaseIterable {
+    case queued = "Queued"
+    case validating = "Validating"
+    case preparing = "Preparing"
+    case processing = "Processing"
+    case finalizing = "Finalizing"
+    case completed = "Completed"
+    case failed = "Failed"
+    case cancelled = "Cancelled"
+
+    var localizedTitle: String {
+        String(localized: String.LocalizationValue(rawValue))
+    }
+
+    var systemImage: String {
+        switch self {
+        case .queued: return "clock"
+        case .validating: return "checkmark.shield"
+        case .preparing: return "slider.horizontal.3"
+        case .processing: return "gearshape.2"
+        case .finalizing: return "doc.badge.gearshape"
+        case .completed: return "checkmark.circle.fill"
+        case .failed: return "exclamationmark.triangle.fill"
+        case .cancelled: return "minus.circle.fill"
+        }
+    }
+
+    var isTerminal: Bool {
+        switch self {
+        case .completed, .failed, .cancelled:
+            return true
+        case .queued, .validating, .preparing, .processing, .finalizing:
+            return false
+        }
+    }
+}
+
 // MARK: - Conversion Progress
 
 struct ConversionProgress: Sendable, Equatable {
     let fractionCompleted: Double? // nil = indeterminate
     let statusMessage: String
+    let stage: ConversionPipelineStage?
+
+    init(
+        fractionCompleted: Double?,
+        statusMessage: String,
+        stage: ConversionPipelineStage? = nil
+    ) {
+        self.fractionCompleted = fractionCompleted
+        self.statusMessage = statusMessage
+        self.stage = stage
+    }
     
-    static let indeterminate = ConversionProgress(fractionCompleted: nil, statusMessage: "Converting...")
+    static let indeterminate = ConversionProgress(
+        fractionCompleted: nil,
+        statusMessage: "Converting...",
+        stage: .processing
+    )
     
-    static func determinate(_ fraction: Double, message: String = "Converting...") -> ConversionProgress {
-        ConversionProgress(fractionCompleted: min(max(fraction, 0), 1), statusMessage: message)
+    static func determinate(
+        _ fraction: Double,
+        stage: ConversionPipelineStage? = nil,
+        message: String = "Converting..."
+    ) -> ConversionProgress {
+        ConversionProgress(
+            fractionCompleted: min(max(fraction, 0), 1),
+            statusMessage: message,
+            stage: stage
+        )
+    }
+
+    static func stage(
+        _ stage: ConversionPipelineStage,
+        fraction: Double? = nil,
+        message: String? = nil
+    ) -> ConversionProgress {
+        ConversionProgress(
+            fractionCompleted: fraction.map { min(max($0, 0), 1) },
+            statusMessage: message ?? stage.localizedTitle,
+            stage: stage
+        )
+    }
+
+    /// Resolves the authoritative stage from an explicit stage tag when supplied, or maps
+    /// engine-emitted progress messages without fabricating UI-only stages.
+    var resolvedStage: ConversionPipelineStage {
+        if let stage {
+            return stage
+        }
+        let lower = statusMessage.lowercased()
+        if lower.contains("validat") {
+            return .validating
+        }
+        if lower.contains("analyz")
+            || lower.contains("measur")
+            || lower.contains("inspect")
+            || lower.contains("prepar")
+            || lower.contains("stag") {
+            return .preparing
+        }
+        if lower.contains("finaliz")
+            || lower.contains("verify")
+            || lower.contains("writing")
+            || lower == "complete"
+            || lower == "completed" {
+            return .finalizing
+        }
+        return .processing
     }
 }
 

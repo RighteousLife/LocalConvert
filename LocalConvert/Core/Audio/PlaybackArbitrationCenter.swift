@@ -5,6 +5,7 @@ import Foundation
 enum PlaybackClientID: String, Hashable, Sendable {
     case audioLibraryPlayer
     case audioEditor
+    case audioStudioPreview
 }
 
 struct PlaybackArbitrationRegistrationToken: Hashable, Sendable {

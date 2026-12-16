@@ -5,6 +5,7 @@ import SwiftUI
 
 enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable {
     case compress = "Compress"
+    case trim = "Trim Video"
     case merge = "Merge Clips"
     case gifWebP = "GIF & WebP"
     case audioTrack = "Audio Track"
@@ -20,6 +21,7 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
     var localizedTitle: String {
         switch self {
         case .compress: return String(localized: "Compress")
+        case .trim: return String(localized: "Trim Video")
         case .merge: return String(localized: "Merge Clips")
         case .gifWebP: return String(localized: "GIF & WebP")
         case .audioTrack: return String(localized: "Audio Track")
@@ -36,6 +38,8 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
         switch self {
         case .compress:
             return "Compress video to a target MB size or quality using Apple Silicon hardware acceleration."
+        case .trim:
+            return "Trim video start and end timestamps with lossless stream copy or frame-accurate re-encoding."
         case .merge:
             return "Concatenate multiple video clips losslessly or normalize mismatched streams automatically."
         case .gifWebP:
@@ -64,6 +68,7 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
     var iconName: String {
         switch self {
         case .compress: return "arrow.down.right.and.arrow.up.left"
+        case .trim: return "timeline.selection"
         case .merge: return "film.stack"
         case .gifWebP: return "sparkles.rectangle.stack"
         case .audioTrack: return "waveform.badge.minus"
@@ -79,6 +84,7 @@ enum VideoToolboxSection: String, CaseIterable, Identifiable, Hashable, Sendable
     var accessibilityIdentifier: String {
         switch self {
         case .compress: return "videoToolbox.section.compress"
+        case .trim: return "videoToolbox.section.trim"
         case .merge: return "videoToolbox.section.merge"
         case .gifWebP: return "videoToolbox.section.gif_webp"
         case .audioTrack: return "videoToolbox.section.audio_track"
@@ -307,12 +313,37 @@ struct VideoAudioTrackRequest: Sendable, Equatable {
     let existingFileHandling: ExistingFileHandling
 }
 
+// MARK: - Video Trim Request
+
+struct VideoTrimOperationRequest: Sendable, Equatable {
+    let inputURL: URL
+    let outputDirectory: URL
+    let range: VideoTrimRange
+    let existingFileHandling: ExistingFileHandling
+    let timeoutSeconds: TimeInterval
+
+    init(
+        inputURL: URL,
+        outputDirectory: URL,
+        range: VideoTrimRange,
+        existingFileHandling: ExistingFileHandling = .createUnique,
+        timeoutSeconds: TimeInterval = 300.0
+    ) {
+        self.inputURL = inputURL
+        self.outputDirectory = outputDirectory
+        self.range = range
+        self.existingFileHandling = existingFileHandling
+        self.timeoutSeconds = timeoutSeconds
+    }
+}
+
 // MARK: - Frame Capture Models
 
 enum VideoFrameCaptureFormat: String, CaseIterable, Identifiable, Hashable, Sendable {
     case png = "PNG"
     case jpg = "JPG"
     case webp = "WebP"
+    case jxl = "JXL"
 
     var id: String { rawValue }
 
@@ -346,7 +377,32 @@ struct VideoFrameCaptureRequest: Sendable, Equatable {
     let intervalSeconds: Double
     let contactSheetColumns: Int
     let contactSheetRows: Int
+    let maxWidth: Int?
     let existingFileHandling: ExistingFileHandling
+
+    init(
+        inputURL: URL,
+        outputDirectory: URL,
+        mode: VideoFrameCaptureMode,
+        format: VideoFrameCaptureFormat,
+        timestampSeconds: Double,
+        intervalSeconds: Double = 2.0,
+        contactSheetColumns: Int = 3,
+        contactSheetRows: Int = 3,
+        maxWidth: Int? = nil,
+        existingFileHandling: ExistingFileHandling = .createUnique
+    ) {
+        self.inputURL = inputURL
+        self.outputDirectory = outputDirectory
+        self.mode = mode
+        self.format = format
+        self.timestampSeconds = timestampSeconds
+        self.intervalSeconds = intervalSeconds
+        self.contactSheetColumns = contactSheetColumns
+        self.contactSheetRows = contactSheetRows
+        self.maxWidth = maxWidth
+        self.existingFileHandling = existingFileHandling
+    }
 }
 
 // MARK: - Subtitle Models

@@ -595,6 +595,10 @@ struct PDFDocumentInspectionReport: Sendable {
     var hasStructureTree: Bool = false
     var hasAssociatedFiles: Bool = false
     let warnings: [PDFInspectionWarning]
+    var hasExtractableText: Bool = false
+    var extractedTextSample: String? = nil
+    var textSampledPageCount: Int = 0
+    var sampledTextCharacterCount: Int = 0
 }
 
 struct PDFSecurityOptions: Codable, Equatable, Sendable {

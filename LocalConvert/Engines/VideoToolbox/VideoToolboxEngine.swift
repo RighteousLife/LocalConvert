@@ -197,6 +197,201 @@ enum VideoToolboxEngine: Sendable {
         )
     }
 
+    // MARK: - 1B. Precision Video Trimming (Stream Copy + Frame-Accurate Re-Encode Fallback)
+
+    static func trimVideo(
+        _ request: VideoTrimOperationRequest,
+        progress: @escaping @Sendable (ConversionProgress) -> Void = { _ in }
+    ) async throws -> VideoToolboxOperationResult {
+        try Task.checkCancellation()
+        guard FileManager.default.fileExists(atPath: request.inputURL.path) else {
+            throw ConversionError.inputFileNotFound(request.inputURL)
+        }
+        try OutputReservationCoordinator.validateWritableDirectory(request.outputDirectory)
+
+        let (ffmpeg, ffprobe) = try await resolveTools()
+        progress(.determinate(0.10, message: String(localized: "Inspecting video stream...")))
+        let info = try await MediaProbe.probe(url: request.inputURL, ffprobePath: ffprobe)
+        guard info.hasRealVideo else {
+            throw ConversionError.invalidInput("'\(request.inputURL.lastPathComponent)' does not contain a video stream.")
+        }
+
+        let sourceFormat = FileFormat.from(extension: request.inputURL.pathExtension) ?? .mp4
+        let validation = VideoTrimValidator.validate(
+            range: request.range,
+            sourceDurationSeconds: info.duration,
+            inputInfo: info,
+            outputFormat: sourceFormat
+        )
+        guard validation.isValid else {
+            throw ConversionError.invalidInput(validation.errorMessage ?? "Invalid video trim range.")
+        }
+
+        let scratchDir = makeScratchDirectory(prefix: "LocalConvert-VTTrim")
+        try FileManager.default.createDirectory(at: scratchDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratchDir) }
+
+        let canKeepSourceContainer = ["mp4", "mov", "m4v", "mkv"].contains(request.inputURL.pathExtension.lowercased())
+        let outExt = canKeepSourceContainer ? request.inputURL.pathExtension.lowercased() : "mp4"
+        let tempOut = scratchDir.appendingPathComponent("trimmed.\(outExt)")
+
+        let startTS = request.range.ffmpegStartTimestamp
+        let durationTS = request.range.ffmpegDurationTimestamp
+        let isMP4Family = ["mp4", "mov", "m4v"].contains(outExt)
+
+        var usedStreamCopy = false
+        if request.range.mode == .streamCopy && validation.isStreamCopyCompatible {
+            progress(.determinate(0.35, message: String(localized: "Trimming video (lossless stream copy)...")))
+            var copyArgs = [
+                "-y", "-hide_banner",
+                "-ss", startTS,
+                "-i", request.inputURL.path,
+                "-t", durationTS,
+                "-map", "0:v:0",
+                "-map", "0:a?",
+                "-c", "copy",
+                "-avoid_negative_ts", "make_zero"
+            ]
+            if isMP4Family {
+                copyArgs += ["-movflags", "+faststart"]
+            }
+            copyArgs.append(tempOut.path)
+
+            do {
+                try await runFFmpeg(
+                    ffmpegPath: ffmpeg,
+                    arguments: copyArgs,
+                    operationName: "Video trim (stream copy)",
+                    timeout: request.timeoutSeconds
+                )
+                let probeCopy = try await MediaProbe.probe(url: tempOut, ffprobePath: ffprobe)
+                if probeCopy.hasRealVideo && probeCopy.duration > 0.05 {
+                    usedStreamCopy = true
+                } else {
+                    try? FileManager.default.removeItem(at: tempOut)
+                }
+            } catch is CancellationError {
+                throw ConversionError.cancelled
+            } catch let convErr as ConversionError where convErr == .cancelled {
+                throw ConversionError.cancelled
+            } catch {
+                // Clean fallback to frame-accurate re-encode when stream copy fails
+                try? FileManager.default.removeItem(at: tempOut)
+            }
+        }
+
+        if !usedStreamCopy {
+            try Task.checkCancellation()
+            progress(.determinate(0.40, message: String(localized: "Trimming video (frame-accurate encode)...")))
+
+            let encoders = await availableVideoEncoders(ffmpegPath: ffmpeg)
+            let sourceCodec = info.primaryVideoStream?.codecName.lowercased() ?? ""
+            let preferredEncoder: String
+            if (sourceCodec == "hevc" || sourceCodec == "h265") && encoders.contains("hevc_videotoolbox") {
+                preferredEncoder = "hevc_videotoolbox"
+            } else if encoders.contains("h264_videotoolbox") {
+                preferredEncoder = "h264_videotoolbox"
+            } else if encoders.contains("libx264") {
+                preferredEncoder = "libx264"
+            } else {
+                preferredEncoder = "mpeg4"
+            }
+
+            func buildEncodeArgs(encoder: String) -> [String] {
+                var args = ["-y", "-hide_banner"]
+                // Hybrid fast + accurate seek for frame-exact cuts without losing sync
+                if request.range.startSeconds > 2.0 {
+                    let coarse = request.range.startSeconds - 1.5
+                    args += ["-ss", String(format: "%.3f", coarse), "-i", request.inputURL.path, "-ss", "1.500"]
+                } else {
+                    args += ["-i", request.inputURL.path, "-ss", startTS]
+                }
+                args += ["-t", durationTS, "-map", "0:v:0", "-map", "0:a?"]
+
+                let vStream = info.primaryVideoStream
+                let w = vStream?.displayWidth ?? vStream?.width
+                let h = vStream?.displayHeight ?? vStream?.height
+                if let w, let h, (w % 2 != 0 || h % 2 != 0) {
+                    args += ["-vf", "scale=\(MediaStreamInfo.evenDimension(w)):\(MediaStreamInfo.evenDimension(h)),format=yuv420p"]
+                } else {
+                    args += ["-pix_fmt", "yuv420p"]
+                }
+
+                args += ["-c:v", encoder]
+                if encoder == "hevc_videotoolbox" {
+                    args += ["-tag:v", "hvc1", "-q:v", "72"]
+                } else if encoder == "h264_videotoolbox" {
+                    args += ["-q:v", "75"]
+                } else if encoder == "libx264" {
+                    args += ["-crf", "18", "-preset", "veryfast"]
+                }
+
+                if info.hasAudio {
+                    args += ["-c:a", "aac", "-b:a", "192k", "-af", "aresample=async=1:first_pts=0"]
+                } else {
+                    args += ["-an"]
+                }
+                if isMP4Family {
+                    args += ["-movflags", "+faststart"]
+                }
+                args.append(tempOut.path)
+                return args
+            }
+
+            do {
+                try await runFFmpeg(
+                    ffmpegPath: ffmpeg,
+                    arguments: buildEncodeArgs(encoder: preferredEncoder),
+                    operationName: "Video trim",
+                    timeout: request.timeoutSeconds
+                )
+            } catch is CancellationError {
+                throw ConversionError.cancelled
+            } catch let convErr as ConversionError where convErr == .cancelled {
+                throw ConversionError.cancelled
+            } catch {
+                // Software fallback if hardware VideoToolbox fails on unusual dimensions/streams
+                if preferredEncoder.contains("videotoolbox") && encoders.contains("libx264") {
+                    try? FileManager.default.removeItem(at: tempOut)
+                    try await runFFmpeg(
+                        ffmpegPath: ffmpeg,
+                        arguments: buildEncodeArgs(encoder: "libx264"),
+                        operationName: "Video trim (software fallback)",
+                        timeout: request.timeoutSeconds
+                    )
+                } else {
+                    throw error
+                }
+            }
+        }
+
+        try Task.checkCancellation()
+        progress(.determinate(0.92, message: String(localized: "Verifying trimmed video...")))
+        let probedOut = try await MediaProbe.probe(url: tempOut, ffprobePath: ffprobe)
+        guard probedOut.hasRealVideo && probedOut.duration > 0.05 else {
+            throw ConversionError.engineExecutionFailed("Trimmed video validation failed.", underlyingError: nil)
+        }
+
+        let baseName = "\(FileFormat.baseNameByStrippingExtension(from: request.inputURL))_trimmed"
+        let finalURL = try OutputReservationCoordinator.finalizeOutputFile(
+            from: tempOut,
+            directory: request.outputDirectory,
+            baseName: baseName,
+            extension: outExt,
+            sourceURL: request.inputURL,
+            policy: request.existingFileHandling
+        )
+        let bytes = fileSize(of: finalURL)
+        progress(.determinate(1.0, message: String(localized: "Trim Complete")))
+        let modeNote = usedStreamCopy ? String(localized: "Lossless stream copy") : String(localized: "Frame-accurate")
+        return VideoToolboxOperationResult(
+            primaryOutputURL: finalURL,
+            additionalOutputURLs: [],
+            summary: String(localized: "Trimmed (\(modeNote)) to \(finalURL.lastPathComponent)"),
+            outputBytes: bytes
+        )
+    }
+
     // MARK: - 2. Lossless Concatenation (Merge)
 
     static func inspectMergeCompatibility(clipURLs: [URL]) async throws -> VideoMergeCompatibility {
@@ -691,12 +886,34 @@ enum VideoToolboxEngine: Sendable {
 
         switch request.mode {
         case .singleFrame:
-            let safeTS = min(max(0, request.timestampSeconds), max(0, info.duration - 0.02))
+            guard request.timestampSeconds.isFinite,
+                  request.timestampSeconds >= 0,
+                  request.timestampSeconds <= info.duration + 0.05 else {
+                throw ConversionError.invalidInput(
+                    String(localized: "Frame capture timestamp (\(String(format: "%.2fs", request.timestampSeconds))) is outside the video duration (0.00s – \(String(format: "%.2fs", info.duration))).")
+                )
+            }
+            let safeTS = min(max(0, request.timestampSeconds), max(0, info.duration - 0.01))
             let tempPNG = scratchDir.appendingPathComponent("frame.png")
             progress(.determinate(0.40, message: String(localized: "Capturing frame...")))
+
+            // Exact timestamp seeking: hybrid coarse pre-seek + accurate post-input seek avoids keyframe drift
+            var ffArgs = ["-y", "-hide_banner"]
+            if safeTS > 2.0 {
+                let coarse = safeTS - 1.5
+                ffArgs += ["-ss", String(format: "%.3f", coarse), "-i", request.inputURL.path, "-ss", "1.500"]
+            } else {
+                ffArgs += ["-i", request.inputURL.path, "-ss", String(format: "%.3f", safeTS)]
+            }
+            if let maxW = request.maxWidth, maxW > 0 {
+                let evenW = MediaStreamInfo.evenDimension(maxW)
+                ffArgs += ["-vf", "scale=\(evenW):-2"]
+            }
+            ffArgs += ["-frames:v", "1", tempPNG.path]
+
             try await runFFmpeg(
                 ffmpegPath: ffmpeg,
-                arguments: ["-y", "-ss", String(format: "%.3f", safeTS), "-i", request.inputURL.path, "-frames:v", "1", tempPNG.path],
+                arguments: ffArgs,
                 operationName: "Frame capture"
             )
 
@@ -872,6 +1089,11 @@ enum VideoToolboxEngine: Sendable {
         case .webp:
             let data = try WebPEncoder().encode(image: image, mode: .lossy(quality: 90.0))
             let outURL = scratchDir.appendingPathComponent("\(fileBase).webp")
+            try data.write(to: outURL, options: .atomic)
+            return outURL
+        case .jxl:
+            let data = try JPEGXLCodec.encode(image: image, options: JXLEncodeOptions(quality: 0.90))
+            let outURL = scratchDir.appendingPathComponent("\(fileBase).jxl")
             try data.write(to: outURL, options: .atomic)
             return outURL
         }

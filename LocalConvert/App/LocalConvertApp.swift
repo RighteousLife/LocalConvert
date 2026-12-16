@@ -602,6 +602,13 @@ struct LocalConvertApp: App {
                 .keyboardShortcut(KeyboardShortcutDescriptor.swiftUIShortcut(forID: "repeat_last"))
                 .disabled(appState.isConverting || !appState.isRepeatConversionCompatible)
 
+                Button("Retry Failed Jobs") {
+                    AppLifecycleManager.shared.restoreOrActivateMainWindow(selectTab: .jobs, appState: appState)
+                    _ = appState.conversionManager.retryFailedJobs(using: appState.conversionQueue)
+                }
+                .keyboardShortcut(KeyboardShortcutDescriptor.swiftUIShortcut(forID: "retry_failed"))
+                .disabled(appState.conversionManager.retryableFailedJobsCount == 0)
+
                 Button("Cancel Active Conversion") {
                     appState.cancelConversion()
                 }
@@ -650,6 +657,7 @@ struct LocalConvertApp: App {
                 Button("Video Toolbox") {
                     AppLifecycleManager.shared.restoreOrActivateMainWindow(selectTab: .videoToolbox, appState: appState)
                 }
+                .keyboardShortcut(KeyboardShortcutDescriptor.swiftUIShortcut(forID: "nav_video"))
 
                 Button("Metadata") {
                     AppLifecycleManager.shared.restoreOrActivateMainWindow(selectTab: .metadata, appState: appState)

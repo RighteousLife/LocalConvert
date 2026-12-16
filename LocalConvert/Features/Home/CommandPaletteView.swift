@@ -954,6 +954,8 @@ enum CommandPaletteCatalog {
         switch section {
         case .compress:
             return ["video", "compress", "hevc", "h264", "av1", "videotoolbox", "target size", "mb", "sıkıştır", "sikistir", "boyut", "küçült"]
+        case .trim:
+            return ["video", "trim", "cut", "clip", "start", "end", "stream copy", "frame accurate", "video kırp", "kirp", "kes"]
         case .merge:
             return ["video", "merge", "concat", "concatenate", "join", "clips", "lossless", "birleştir", "birlestir", "ekle", "klip"]
         case .gifWebP:

@@ -6,6 +6,7 @@ struct PDFInspectorSecurityView: View {
     let onApplySecurity: (PDFSecurityOptions) -> Void
 
     @State private var report: PDFDocumentInspectionReport? = nil
+    @State private var previewThumbnail: NSImage? = nil
     @State private var inspectionError: String? = nil
     @State private var isInspecting: Bool = false
     @State private var inspectorTab: Int = 0
@@ -84,14 +85,44 @@ struct PDFInspectorSecurityView: View {
     private func overviewPanel(_ r: PDFDocumentInspectionReport) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             AppCard(title: "Document Structure", icon: "doc.text.magnifyingglass") {
-                Grid(alignment: .leading, horizontalSpacing: AppTheme.Spacing.lg, verticalSpacing: AppTheme.Spacing.xs) {
-                    infoRow("PDF Version", r.pdfVersion)
-                    infoRow("Pages", "\(r.pageCount) (\(r.orientationsSummary))")
-                    infoRow("Page Dimensions", r.pageDimensionsSummary)
-                    infoRow("File Size", ByteCountFormatter.string(fromByteCount: r.fileSizeBytes, countStyle: .file))
-                    infoRow("Annotations / Forms", "\(r.annotationCount) annotation(s), \(r.formFieldCount) form field(s)\(r.hasAcroForm ? " [AcroForm]" : "")\(r.hasXFA ? " [XFA]" : "")")
-                    infoRow("Digital Signatures", r.hasDigitalSignatures ? r.signatureFieldNames.joined(separator: ", ") : "None")
-                    infoRow("Transparency", r.hasTransparency ? "Present (/Group or /SMask)" : "None Detected")
+                HStack(alignment: .top, spacing: AppTheme.Spacing.md) {
+                    if let previewThumbnail {
+                        Image(nsImage: previewThumbnail)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 72, height: 96)
+                            .background(Color.white)
+                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: AppTheme.Radius.xs)
+                                    .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+                            )
+                            .accessibilityLabel("First page thumbnail preview")
+                            .accessibilityIdentifier("pdfInspector.pageThumbnail")
+                    }
+
+                    Grid(alignment: .leading, horizontalSpacing: AppTheme.Spacing.lg, verticalSpacing: AppTheme.Spacing.xs) {
+                        infoRow("PDF Version", r.pdfVersion)
+                        infoRow("Pages", "\(r.pageCount) (\(r.orientationsSummary))")
+                        infoRow("Page Dimensions", r.pageDimensionsSummary)
+                        infoRow("File Size", ByteCountFormatter.string(fromByteCount: r.fileSizeBytes, countStyle: .file))
+                        infoRow("Text Layer", r.hasExtractableText
+                                ? String(localized: "Available (\(r.sampledTextCharacterCount) chars sampled across \(r.textSampledPageCount) page(s))")
+                                : (r.isLocked ? String(localized: "Locked") : String(localized: "No extractable text detected")))
+                        infoRow("Annotations / Forms", "\(r.annotationCount) annotation(s), \(r.formFieldCount) form field(s)\(r.hasAcroForm ? " [AcroForm]" : "")\(r.hasXFA ? " [XFA]" : "")")
+                        infoRow("Digital Signatures", r.hasDigitalSignatures ? r.signatureFieldNames.joined(separator: ", ") : "None")
+                        infoRow("Transparency", r.hasTransparency ? "Present (/Group or /SMask)" : "None Detected")
+                    }
+                }
+                if let textSample = r.extractedTextSample, !textSample.isEmpty {
+                    AppDivider()
+                        .padding(.vertical, AppTheme.Spacing.xs)
+                    Text(textSample)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("pdfInspector.textSummary")
                 }
             }
 
@@ -416,17 +447,23 @@ struct PDFInspectorSecurityView: View {
     private func refreshInspection(url: URL) {
         isInspecting = true
         inspectionError = nil
+        previewThumbnail = nil
         let pwd = password.isEmpty ? nil : password
         Task.detached {
             do {
                 let res = try PDFDocumentInspector.inspect(url: url, password: pwd)
+                let thumbCG: CGImage? = (!res.isLocked && res.pageCount > 0)
+                    ? (try? PDFDocumentInspector.renderPageThumbnail(url: url, pageIndex: 0, maxPixelDimension: 180, password: pwd))
+                    : nil
                 await MainActor.run {
                     report = res
+                    previewThumbnail = thumbCG.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
                     isInspecting = false
                 }
             } catch {
                 await MainActor.run {
                     inspectionError = error.localizedDescription
+                    previewThumbnail = nil
                     isInspecting = false
                 }
             }

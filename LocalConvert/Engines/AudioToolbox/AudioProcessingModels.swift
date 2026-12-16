@@ -71,8 +71,41 @@ enum AudioResamplerEngine: String, Sendable, Codable, CaseIterable, Identifiable
 enum AudioSilenceTrimScope: String, Sendable, Codable, CaseIterable, Identifiable {
     case all = "Leading, Internal & Trailing"
     case edgesOnly = "Leading & Trailing Only"
+    case leadingOnly = "Leading Only"
+    case trailingOnly = "Trailing Only"
 
     var id: String { rawValue }
+}
+
+struct AudioSilenceTrimOptions: Sendable, Codable, Equatable, Hashable {
+    static let defaultThresholdDB: Double = -40.0
+    static let defaultMinDurationSeconds: Double = 0.3
+
+    var enabled: Bool = false
+    var thresholdDB: Double = defaultThresholdDB
+    var minDurationSeconds: Double = defaultMinDurationSeconds
+    var scope: AudioSilenceTrimScope = .edgesOnly
+
+    var clampedThresholdDB: Double {
+        min(-10.0, max(-80.0, thresholdDB))
+    }
+
+    var clampedMinDurationSeconds: Double {
+        min(5.0, max(0.05, minDurationSeconds))
+    }
+}
+
+struct AudioSilenceTrimPlan: Sendable, Equatable {
+    let trimStartSeconds: Double?
+    let trimEndSeconds: Double?
+    let isAllSilent: Bool
+    let originalDurationSeconds: Double
+    let resultingDurationSeconds: Double
+    let advisory: String?
+
+    var hasEdgeTrim: Bool {
+        !isAllSilent && (trimStartSeconds != nil || trimEndSeconds != nil)
+    }
 }
 
 enum AudioNormalizationMode: String, Sendable, Codable, CaseIterable, Identifiable {

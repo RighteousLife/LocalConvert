@@ -23,11 +23,9 @@ enum PDFPageManagementService {
             throw ConversionError.invalidInput("Cannot create a PDF with zero pages.")
         }
 
-        // Verify source immutability for every referenced source PDF
-        let outResolved = outputURL.standardizedFileURL.resolvingSymlinksInPath()
+        // Verify source immutability for every referenced source PDF (canonicalized + symlink + volume case-sensitivity safe)
         for desc in draft.pages {
-            let srcResolved = desc.sourceURL.standardizedFileURL.resolvingSymlinksInPath()
-            guard srcResolved != outResolved else {
+            if pathsReferToSameFile(desc.sourceURL, outputURL) {
                 throw ConversionError.invalidInput("Page management output must not overwrite a source PDF.")
             }
         }
@@ -37,14 +35,14 @@ enum PDFPageManagementService {
             throw ConversionError.invalidInput("The source PDF was modified on disk since opening Page Studio. Reload the file before exporting.")
         }
 
-        // Load and unlock each unique source PDF once
+        // Load and unlock each unique source PDF once (canonical key preserves safe multi-merge of the same source)
         var loadedDocs: [URL: PDFDocument] = [:]
         var orderedSources: [(url: URL, document: PDFDocument)] = []
         for desc in draft.pages {
             try Task.checkCancellation()
-            let key = desc.sourceURL.standardizedFileURL
+            let key = desc.sourceURL.resolvingSymlinksInPath().standardizedFileURL
             if loadedDocs[key] != nil { continue }
-            let pwd = passwordsByURL[key] ?? defaultPassword
+            let pwd = passwordsByURL[desc.sourceURL.standardizedFileURL] ?? passwordsByURL[key] ?? defaultPassword
             let doc = try openAndUnlock(url: key, password: pwd)
             loadedDocs[key] = doc
             orderedSources.append((key, doc))
@@ -62,7 +60,7 @@ enum PDFPageManagementService {
             }
         }
 
-        if let primary = draft.primaryURL?.standardizedFileURL,
+        if let primary = draft.primaryURL?.resolvingSymlinksInPath().standardizedFileURL,
            let attrs = loadedDocs[primary]?.documentAttributes {
             targetDoc.documentAttributes = attrs
         } else if let firstAttrs = orderedSources.first?.document.documentAttributes {
@@ -74,7 +72,7 @@ enum PDFPageManagementService {
             try Task.checkCancellation()
             progress(.determinate(Double(targetIdx) / Double(max(1, total)) * 0.85, message: "Building page \(targetIdx + 1) of \(total)..."))
 
-            let key = desc.sourceURL.standardizedFileURL
+            let key = desc.sourceURL.resolvingSymlinksInPath().standardizedFileURL
             guard let srcDoc = loadedDocs[key],
                   desc.sourcePageIndex >= 0,
                   desc.sourcePageIndex < srcDoc.pageCount,
@@ -150,9 +148,11 @@ enum PDFPageManagementService {
         progress: @Sendable (ConversionProgress) -> Void
     ) async throws -> PDFPageOperationResult {
         let doc = try openAndUnlock(url: input, password: password)
-        let pages = PageRangeParser.parse(pageRanges, maxPages: doc.pageCount)
-        guard !pages.isEmpty else {
-            throw ConversionError.invalidInput("No valid pages matched '\(pageRanges)'.")
+        let pages: [Int]
+        do {
+            pages = try PageRangeParser.parseStrict(pageRanges, maxPages: doc.pageCount)
+        } catch let rangeErr as PageRangeValidationError {
+            throw ConversionError.invalidInput(rangeErr.localizedDescription)
         }
         let descriptors = pages.map { PDFPageDescriptor(sourceURL: input, sourcePageIndex: $0 - 1) }
         return try await commitWorkspace(
@@ -193,11 +193,19 @@ enum PDFPageManagementService {
         progress: @Sendable (ConversionProgress) -> Void
     ) async throws -> PDFPageOperationResult {
         let doc = try openAndUnlock(url: input, password: password)
-        let valid = orderedOneBasedIndices.filter { $0 >= 1 && $0 <= doc.pageCount }
-        guard !valid.isEmpty else {
-            throw ConversionError.invalidInput("No valid page indices provided for reordering.")
+        guard !orderedOneBasedIndices.isEmpty else {
+            throw ConversionError.invalidInput("No page indices provided for reordering.")
         }
-        let descriptors = valid.map { PDFPageDescriptor(sourceURL: input, sourcePageIndex: $0 - 1) }
+        var seen = Set<Int>()
+        for idx in orderedOneBasedIndices {
+            guard idx >= 1 && idx <= doc.pageCount else {
+                throw ConversionError.invalidInput("Page \(idx) is outside the valid range 1–\(doc.pageCount).")
+            }
+            guard seen.insert(idx).inserted else {
+                throw ConversionError.invalidInput("Duplicate page index \(idx) is not allowed when reordering.")
+            }
+        }
+        let descriptors = orderedOneBasedIndices.map { PDFPageDescriptor(sourceURL: input, sourcePageIndex: $0 - 1) }
         return try await commitWorkspace(
             draft: PDFPageWorkspaceDraft(primaryURL: input, pages: descriptors),
             outputURL: outputURL,
@@ -589,14 +597,47 @@ enum PDFPageManagementService {
         return resizedPage
     }
 
+    /// Canonical symlink- and case-sensitivity-aware equality check preventing source overwrite.
+    static func pathsReferToSameFile(_ lhs: URL, _ rhs: URL) -> Bool {
+        let normL = lhs.resolvingSymlinksInPath().standardizedFileURL
+        let normR = rhs.resolvingSymlinksInPath().standardizedFileURL
+        if normL.path == normR.path {
+            return true
+        }
+        // Check parent-resolved path in case the destination does not yet exist on disk
+        let parentL = normL.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL
+        let parentR = normR.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL
+        let fullL = parentL.appendingPathComponent(normL.lastPathComponent).path
+        let fullR = parentR.appendingPathComponent(normR.lastPathComponent).path
+        if fullL == fullR {
+            return true
+        }
+        let volumeCaseSensitive = (try? parentR.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]).volumeSupportsCaseSensitiveNames) ?? false
+        if !volumeCaseSensitive && fullL.lowercased() == fullR.lowercased() {
+            return true
+        }
+        if let idL = try? normL.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier,
+           let idR = try? normR.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier,
+           idL.isEqual(idR) {
+            return true
+        }
+        return false
+    }
+
     static func writeAtomicallyAndVerify(document: PDFDocument, to outputURL: URL, expectedPageCount: Int) throws {
-        let tempOut = FileManager.default.temporaryDirectory
-            .appendingPathComponent("LocalConvert-PDFPage-\(UUID().uuidString).pdf")
+        try Task.checkCancellation()
+        let destinationDir = outputURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: destinationDir, withIntermediateDirectories: true)
+
+        // Stage temp PDF in the exact target directory for true same-volume atomic replace
+        let tempOut = destinationDir
+            .appendingPathComponent(".localconvert_pdf_stage_\(UUID().uuidString).pdf")
         defer { try? FileManager.default.removeItem(at: tempOut) }
 
         guard document.write(to: tempOut) else {
             throw ConversionError.engineExecutionFailed("Failed to write PDF to temporary staging file.", underlyingError: nil)
         }
+        try Task.checkCancellation()
         guard FileManager.default.fileExists(atPath: tempOut.path),
               let verifyDoc = PDFDocument(url: tempOut),
               verifyDoc.pageCount == expectedPageCount else {

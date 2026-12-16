@@ -60,7 +60,7 @@ enum PDFDocumentInspector {
             allowAssembly = p.contains(.allowsDocumentAssembly)
         }
 
-        // Page sizes & orientations
+        // Page sizes, orientations & bounded local text extraction sampling (autoreleasepool per page)
         let pageCount = pdfDoc.pageCount
         var dimStrings: Set<String> = []
         var portraitCount = 0
@@ -68,29 +68,57 @@ enum PDFDocumentInspector {
         var annotationCount = 0
         var annotationTypes: Set<String> = []
         var signatureNames: [String] = []
+        let maxTextSamplePages = min(pageCount, 12)
+        let maxSampleCharacters = 400
+        var textSampleParts: [String] = []
+        var sampledTextChars = 0
+        var textPagesSampled = 0
 
         if !pdfDoc.isLocked {
             for idx in 0..<pageCount {
-                guard let page = pdfDoc.page(at: idx) else { continue }
-                let bounds = page.bounds(for: .cropBox)
-                let w = Int(bounds.width.rounded())
-                let h = Int(bounds.height.rounded())
-                let isRotatedSide = (page.rotation % 180) != 0
-                let effW = isRotatedSide ? h : w
-                let effH = isRotatedSide ? w : h
-                dimStrings.insert("\(effW)×\(effH) pt")
-                if effW > effH { landscapeCount += 1 } else { portraitCount += 1 }
+                autoreleasepool {
+                    guard let page = pdfDoc.page(at: idx) else { return }
+                    let bounds = page.bounds(for: .cropBox)
+                    let w = Int(bounds.width.rounded())
+                    let h = Int(bounds.height.rounded())
+                    let isRotatedSide = (page.rotation % 180) != 0
+                    let effW = isRotatedSide ? h : w
+                    let effH = isRotatedSide ? w : h
+                    dimStrings.insert("\(effW)×\(effH) pt")
+                    if effW > effH { landscapeCount += 1 } else { portraitCount += 1 }
 
-                for ann in page.annotations {
-                    annotationCount += 1
-                    if let type = ann.type { annotationTypes.insert(type) }
-                    if ann.widgetFieldType == .signature {
-                        let name = ann.fieldName ?? "Signature (Page \(idx + 1))"
-                        signatureNames.append(name)
+                    for ann in page.annotations {
+                        annotationCount += 1
+                        if let type = ann.type { annotationTypes.insert(type) }
+                        if ann.widgetFieldType == .signature {
+                            let name = ann.fieldName ?? "Signature (Page \(idx + 1))"
+                            signatureNames.append(name)
+                        }
+                    }
+
+                    if idx < maxTextSamplePages {
+                        textPagesSampled += 1
+                        if let rawText = page.string {
+                            let cleaned = rawText
+                                .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+                                .trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !cleaned.isEmpty {
+                                sampledTextChars += cleaned.count
+                                let currentCollected = textSampleParts.reduce(0) { $0 + $1.count }
+                                if currentCollected < maxSampleCharacters {
+                                    let remaining = maxSampleCharacters - currentCollected
+                                    textSampleParts.append(String(cleaned.prefix(remaining)))
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
+
+        let combinedSample = textSampleParts.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        let extractedTextSample: String? = combinedSample.isEmpty ? nil : combinedSample
+        let hasExtractableText = sampledTextChars > 0
 
         let dimsSummary = dimStrings.isEmpty ? "Locked / Unavailable" : dimStrings.sorted().prefix(4).joined(separator: ", ")
         let orientSummary: String
@@ -348,8 +376,81 @@ enum PDFDocumentInspector {
             hasOptionalContentLayers: hasOptionalContentLayers,
             hasStructureTree: hasStructureTree,
             hasAssociatedFiles: hasAssociatedFiles,
-            warnings: warnings
+            warnings: warnings,
+            hasExtractableText: hasExtractableText,
+            extractedTextSample: extractedTextSample,
+            textSampledPageCount: textPagesSampled,
+            sampledTextCharacterCount: sampledTextChars
         )
+    }
+
+    /// Renders a single lightweight page thumbnail on demand inside an `autoreleasepool`
+    /// without materializing all pages of a large multi-page PDF into memory.
+    static func renderPageThumbnail(
+        url: URL,
+        pageIndex: Int = 0,
+        maxPixelDimension: CGFloat = 240,
+        password: String? = nil
+    ) throws -> CGImage {
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw ConversionError.inputFileNotFound(url)
+        }
+        guard let pdfDoc = PDFDocument(url: url) else {
+            throw ConversionError.invalidInput("Unable to open PDF document at '\(url.lastPathComponent)'.")
+        }
+        if pdfDoc.isLocked {
+            if let pwd = password, !pwd.isEmpty {
+                guard pdfDoc.unlock(withPassword: pwd) else {
+                    throw ConversionError.invalidInput("Incorrect password for '\(url.lastPathComponent)'.")
+                }
+            } else {
+                throw ConversionError.invalidInput("The PDF '\(url.lastPathComponent)' is password-protected.")
+            }
+        }
+        guard pageIndex >= 0, pageIndex < pdfDoc.pageCount, let page = pdfDoc.page(at: pageIndex) else {
+            throw ConversionError.invalidInput("Page index \(pageIndex + 1) is out of range for '\(url.lastPathComponent)'.")
+        }
+
+        let clampedMax = max(48, min(1024, maxPixelDimension))
+        return try autoreleasepool {
+            let upright = PDFCoordinateGeometry.uprightSize(for: page)
+            let aspect = upright.width / max(1, upright.height)
+            let targetW: Int
+            let targetH: Int
+            if aspect >= 1.0 {
+                targetW = max(1, Int(clampedMax.rounded()))
+                targetH = max(1, Int((clampedMax / aspect).rounded()))
+            } else {
+                targetH = max(1, Int(clampedMax.rounded()))
+                targetW = max(1, Int((clampedMax * aspect).rounded()))
+            }
+
+            let cs = CGColorSpaceCreateDeviceRGB()
+            guard let ctx = CGContext(
+                data: nil,
+                width: targetW,
+                height: targetH,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: cs,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else {
+                throw ConversionError.engineExecutionFailed("Failed to allocate PDF thumbnail context.", underlyingError: nil)
+            }
+            ctx.setFillColor(.white)
+            ctx.fill(CGRect(x: 0, y: 0, width: targetW, height: targetH))
+
+            let scale = min(CGFloat(targetW) / max(1, upright.width), CGFloat(targetH) / max(1, upright.height))
+            ctx.saveGState()
+            ctx.scaleBy(x: scale, y: scale)
+            page.draw(with: .cropBox, to: ctx)
+            ctx.restoreGState()
+
+            guard let cgImage = ctx.makeImage() else {
+                throw ConversionError.engineExecutionFailed("Failed to render PDF page thumbnail.", underlyingError: nil)
+            }
+            return cgImage
+        }
     }
 
     // MARK: - PDF/A Validation

@@ -11,6 +11,14 @@ struct JobRowView: View {
     private var status: ConversionJobStatus {
         appState.conversionManager.status(for: job.id)
     }
+
+    private var pipelineStage: ConversionPipelineStage {
+        appState.conversionManager.pipelineStage(for: job.id)
+    }
+
+    private var retryEligibility: JobRetryEligibility {
+        appState.conversionManager.retryEligibility(for: job.id)
+    }
     
     private var duration: TimeInterval? {
         appState.conversionManager.duration(for: job.id)
@@ -73,6 +81,14 @@ struct JobRowView: View {
                 
                 // Progress or Status Message & Size Comparison
                 HStack(spacing: AppTheme.Spacing.sm) {
+                    AppStatusBadge(
+                        text: pipelineStage.localizedTitle,
+                        tint: statusColor,
+                        style: .rounded
+                    )
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityIdentifier("job.pipelineStageBadge")
+
                     if case .converting(let progress) = status {
                         if let fraction = progress.fractionCompleted {
                             ProgressView(value: fraction, total: 1.0)
@@ -134,6 +150,14 @@ struct JobRowView: View {
                     }
                     
                     Spacer(minLength: 0)
+                }
+
+                if case .failed = status, let blockReason = retryEligibility.reason {
+                    Text(blockReason)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .accessibilityIdentifier("job.retryBlockedReason")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -281,7 +305,7 @@ struct JobRowView: View {
                         .accessibilityLabel("Open output file")
                         
                         Button {
-                            NSWorkspace.shared.activateFileViewerSelecting([outputURL])
+                            _ = ConversionManager.revealOutputInFinder(outputURL)
                         } label: {
                             Image(systemName: "folder")
                                 .font(AppTheme.Typography.subheadline)
@@ -291,6 +315,7 @@ struct JobRowView: View {
                         .buttonStyle(.borderless)
                         .help("Show output in Finder")
                         .accessibilityLabel("Show output in Finder")
+                        .accessibilityIdentifier("job.revealInFinder")
                         
                         CopyOutputButton(
                             url: outputURL,
@@ -368,13 +393,16 @@ struct JobRowView: View {
                 } label: {
                     Image(systemName: "arrow.clockwise")
                         .font(AppTheme.Typography.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.Colors.accent)
+                        .foregroundStyle(retryEligibility.isEligible ? AppTheme.Colors.accent : .secondary)
                         .frame(width: 24, height: 24)
                         .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
                 }
                 .buttonStyle(.borderless)
-                .help("Retry conversion")
+                .disabled(!retryEligibility.isEligible)
+                .help(retryEligibility.reason ?? String(localized: "Retry conversion"))
                 .accessibilityLabel("Retry conversion")
+                .accessibilityHint(retryEligibility.reason ?? String(localized: "Retries this failed conversion with its original settings"))
+                .accessibilityIdentifier("job.retryButton")
                 
                 Button {
                     appState.conversionManager.removeJob(id: job.id)
@@ -390,19 +418,6 @@ struct JobRowView: View {
                 .accessibilityLabel("Remove from Jobs")
                 
             case .cancelled:
-                Button {
-                    appState.conversionManager.retry(jobId: job.id, using: appState.conversionQueue)
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(AppTheme.Typography.subheadline)
-                        .foregroundStyle(AppTheme.Colors.accent)
-                        .frame(width: 24, height: 24)
-                        .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xs))
-                }
-                .buttonStyle(.borderless)
-                .help("Retry conversion")
-                .accessibilityLabel("Retry conversion")
-                
                 Button {
                     appState.conversionManager.removeJob(id: job.id)
                 } label: {
@@ -421,10 +436,11 @@ struct JobRowView: View {
     
     @ViewBuilder
     private var contextMenuItems: some View {
-        if status.isTerminal {
+        if case .failed = status {
             Button("Retry Conversion") {
                 appState.conversionManager.retry(jobId: job.id, using: appState.conversionQueue)
             }
+            .disabled(!retryEligibility.isEligible)
         }
         
         if let outputURL = result?.outputURL {
@@ -433,7 +449,7 @@ struct JobRowView: View {
                     NSWorkspace.shared.open(outputURL)
                 }
                 Button("Show Output in Finder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([outputURL])
+                    _ = ConversionManager.revealOutputInFinder(outputURL)
                 }
                 Button("Copy Output Path") {
                     PostOutputActionHelper.copyPathToPasteboard(outputURL, appState: appState)

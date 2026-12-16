@@ -334,6 +334,7 @@ struct KeyboardShortcutDescriptor: Identifiable, Sendable {
         KeyboardShortcutDescriptor(id: "convert_all", action: "Start Conversion", shortcut: "⌘↩", category: "Conversion", keySpec: KeySpec(key: .return, modifiers: [.command])),
         KeyboardShortcutDescriptor(id: "cancel", action: "Cancel Active Conversion", shortcut: "Esc", category: "Conversion", keySpec: KeySpec(key: .escape, modifiers: [])),
         KeyboardShortcutDescriptor(id: "repeat_last", action: "Repeat Last Conversion", shortcut: "⌘⇧R", category: "Conversion", keySpec: KeySpec(key: .character("r"), modifiers: [.command, .shift])),
+        KeyboardShortcutDescriptor(id: "retry_failed", action: "Retry Failed Jobs", shortcut: "⌥⌘R", category: "Conversion", keySpec: KeySpec(key: .character("r"), modifiers: [.command, .option])),
         KeyboardShortcutDescriptor(id: "nav_convert", action: "Switch to Convert Tab", shortcut: "⌘1", category: "Navigation", keySpec: KeySpec(key: .character("1"), modifiers: [.command])),
         KeyboardShortcutDescriptor(id: "nav_jobs", action: "Switch to Jobs Center", shortcut: "⌘2", category: "Navigation", keySpec: KeySpec(key: .character("2"), modifiers: [.command])),
         KeyboardShortcutDescriptor(id: "nav_pdf", action: "Switch to PDF Toolbox", shortcut: "⌘3", category: "Navigation", keySpec: KeySpec(key: .character("3"), modifiers: [.command])),
@@ -344,6 +345,7 @@ struct KeyboardShortcutDescriptor: Identifiable, Sendable {
         KeyboardShortcutDescriptor(id: "nav_history", action: "Switch to History", shortcut: "⌘8", category: "Navigation", keySpec: KeySpec(key: .character("8"), modifiers: [.command])),
         KeyboardShortcutDescriptor(id: "nav_settings", action: "Switch to Settings", shortcut: "⌘9", category: "Navigation", keySpec: KeySpec(key: .character("9"), modifiers: [.command])),
         KeyboardShortcutDescriptor(id: "command_palette", action: "Command Palette...", shortcut: "⌘K", category: "General", keySpec: KeySpec(key: .character("k"), modifiers: [.command])),
+        KeyboardShortcutDescriptor(id: "nav_video", action: "Switch to Video Toolbox", shortcut: "⌥⌘V", category: "General", keySpec: KeySpec(key: .character("v"), modifiers: [.command, .option])),
         KeyboardShortcutDescriptor(id: "settings", action: "Open Settings", shortcut: "⌘,", category: "General", keySpec: KeySpec(key: .character(","), modifiers: [.command])),
         KeyboardShortcutDescriptor(id: "quit", action: "Quit LocalConvert", shortcut: "⌘Q", category: "General", keySpec: KeySpec(key: .character("q"), modifiers: [.command]))
     ]

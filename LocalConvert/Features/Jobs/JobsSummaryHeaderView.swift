@@ -277,6 +277,7 @@ struct JobsSummaryHeaderView: View {
     @ViewBuilder
     private var retryFailedButton: some View {
         if failedCount > 0 {
+            let eligibleCount = manager.retryableFailedJobsCount
             Button {
                 appState.conversionManager.retryFailedJobs(using: appState.conversionQueue)
             } label: {
@@ -284,8 +285,9 @@ struct JobsSummaryHeaderView: View {
             }
             .controlSize(.small)
             .buttonStyle(.borderedProminent)
+            .disabled(eligibleCount == 0)
             .fixedSize(horizontal: true, vertical: false)
-            .help("Re-enqueue all failed jobs")
+            .help(eligibleCount > 0 ? String(localized: "Re-enqueue retryable failed jobs") : String(localized: "No failed jobs are currently eligible for retry"))
             .accessibilityLabel("Retry failed jobs")
             .accessibilityIdentifier("jobs.retryFailed")
         }

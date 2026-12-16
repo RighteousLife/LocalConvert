@@ -113,7 +113,7 @@ final class Milestone41FullVisualAuditTests: XCTestCase {
         XCTAssertEqual(AppNavigationTab.sidebarTabs.count, 14)
         XCTAssertEqual(SidebarConfiguration.subCategories(for: .pdfToolbox).count, 22)
         XCTAssertEqual(ImageToolboxSection.allCases.count, 14)
-        XCTAssertEqual(VideoToolboxSection.allCases.count, 10)
+        XCTAssertEqual(VideoToolboxSection.allCases.count, 11)
         XCTAssertEqual(AudioToolboxSection.allCases.filter { $0 != .audioEditor }.count, 6)
         XCTAssertEqual(UtilityWorkspaceTool.allCases.count, 5)
         XCTAssertEqual(PresetsWorkspaceSection.allCases.count, 3)

@@ -347,6 +347,129 @@ struct VideoCompressSectionView: View {
     }
 }
 
+// MARK: - 1B. Video Trim Section
+
+struct VideoTrimSectionView: View {
+    @ObservedObject var store: VideoToolboxStore
+    let outputDirectory: URL
+    let detailWidth: CGFloat
+
+    @State private var startSeconds: Double = 0.0
+    @State private var endSeconds: Double = 10.0
+    @State private var trimMode: VideoTrimMode = .frameAccurate
+
+    private var videoDuration: Double {
+        max(0.2, store.primaryMediaInfo?.duration ?? 10.0)
+    }
+
+    private var currentRange: VideoTrimRange {
+        VideoTrimRange(startSeconds: startSeconds, endSeconds: endSeconds, mode: trimMode)
+    }
+
+    private var validation: VideoTrimValidationResult {
+        VideoTrimValidator.validate(
+            range: currentRange,
+            sourceDurationSeconds: store.primaryMediaInfo?.duration,
+            inputInfo: store.primaryMediaInfo
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+            AppCard(title: "Trim Video", icon: "timeline.selection") {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                    videoLabeledControl(title: "Trim Mode", wide: detailWidth >= 520) {
+                        AppSegmentedBar(
+                            "Trim Mode",
+                            selection: $trimMode,
+                            controlSize: .small,
+                            accessibilityLabel: String(localized: "Video trim mode"),
+                            accessibilityIdentifier: "videoToolbox.trim.modePicker"
+                        ) {
+                            ForEach(VideoTrimMode.allCases) { mode in
+                                Text(LocalizedStringKey(mode.shortLabel)).tag(mode)
+                            }
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                    }
+
+                    Text(LocalizedStringKey(trimMode.explanation))
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    videoSliderRow(
+                        title: "Start Time",
+                        wide: detailWidth >= 520,
+                        value: $startSeconds,
+                        range: 0...max(0.1, videoDuration - 0.1),
+                        step: 0.05,
+                        formatted: VideoTrimTimestamp.formatDisplay(seconds: startSeconds),
+                        accessibilityIdentifier: "videoToolbox.trim.startSlider"
+                    )
+
+                    videoSliderRow(
+                        title: "End Time",
+                        wide: detailWidth >= 520,
+                        value: $endSeconds,
+                        range: 0.1...videoDuration,
+                        step: 0.05,
+                        formatted: VideoTrimTimestamp.formatDisplay(seconds: endSeconds),
+                        accessibilityIdentifier: "videoToolbox.trim.endSlider"
+                    )
+
+                    HStack {
+                        Text("Selection: \(currentRange.displaySummary)")
+                            .font(AppTheme.Typography.monoCaption)
+                            .foregroundStyle(.secondary)
+                        Spacer(minLength: 0)
+                    }
+
+                    if let err = validation.errorMessage {
+                        AppInfoBanner(style: .error, message: err)
+                    } else if let warn = validation.warningMessage {
+                        AppInfoBanner(style: .warning, message: warn)
+                    }
+                }
+            }
+
+            HStack {
+                Spacer()
+                Button {
+                    guard let inputURL = store.primaryVideoURL else { return }
+                    let request = VideoTrimOperationRequest(
+                        inputURL: inputURL,
+                        outputDirectory: outputDirectory,
+                        range: currentRange,
+                        existingFileHandling: AppSettings.shared.existingFileHandling
+                    )
+                    store.runOperation(title: String(localized: "Trimming video...")) { progress in
+                        try await VideoToolboxEngine.trimVideo(request, progress: progress)
+                    }
+                } label: {
+                    Label("Trim Video", systemImage: "scissors")
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
+                .disabled(store.primaryVideoURL == nil || store.isRunning || !validation.isValid)
+                .accessibilityIdentifier("videoToolbox.trim.run")
+            }
+        }
+        .onAppear {
+            syncBoundsFromMediaInfo()
+        }
+        .onChange(of: store.primaryMediaInfo?.duration) { _, _ in
+            syncBoundsFromMediaInfo()
+        }
+    }
+
+    private func syncBoundsFromMediaInfo() {
+        guard let dur = store.primaryMediaInfo?.duration, dur > 0.2 else { return }
+        startSeconds = 0.0
+        endSeconds = dur
+    }
+}
+
 // MARK: - 2. Merge Clips Section
 
 struct VideoMergeSectionView: View {

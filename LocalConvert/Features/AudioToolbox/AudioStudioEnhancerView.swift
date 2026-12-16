@@ -28,6 +28,18 @@ struct AudioStudioEnhancerView: View {
     @State private var declipEnabled: Bool = true
     @State private var noiseReduction: AudioNoiseReductionStrength = .off
     @State private var harmonicClarityEnabled: Bool = true
+    @State private var useCustomLoudness: Bool = false
+    @State private var customTargetLUFS: Double = -14.0
+    @State private var customTruePeakDBTP: Double = -1.0
+    @State private var silenceTrimEnabled: Bool = false
+    @State private var silenceTrimScope: AudioSilenceTrimScope = .edgesOnly
+    @State private var silenceThresholdDB: Double = AudioSilenceTrimOptions.defaultThresholdDB
+    @State private var silenceMinDurationSeconds: Double = AudioSilenceTrimOptions.defaultMinDurationSeconds
+    @StateObject private var abPreviewController = AudioPreviewController()
+    @State private var isPreparingABPreview: Bool = false
+    @State private var abPreviewTask: Task<Void, Never>? = nil
+    @State private var abPreviewBeforeLUFS: Double? = nil
+    @State private var abPreviewAfterLUFS: Double? = nil
     @State private var sourceInfos: [URL: AudioTechnicalInfo] = [:]
     @State private var isDropTargeted: Bool = false
     @State private var isProcessing: Bool = false
@@ -93,6 +105,14 @@ struct AudioStudioEnhancerView: View {
             noiseReduction: noiseReduction,
             harmonicClarityEnabled: harmonicClarityEnabled,
             loudnessTarget: loudnessTarget,
+            customTargetLUFS: useCustomLoudness ? customTargetLUFS : nil,
+            customTruePeakDBTP: useCustomLoudness ? customTruePeakDBTP : nil,
+            silenceTrim: AudioSilenceTrimOptions(
+                enabled: silenceTrimEnabled,
+                thresholdDB: silenceThresholdDB,
+                minDurationSeconds: silenceMinDurationSeconds,
+                scope: silenceTrimScope
+            ),
             outputFormat: outputFormat,
             sampleRate: sampleRate,
             outputMode: overwriteOriginal ? .overwriteOriginal : .saveAsCopy
@@ -170,6 +190,10 @@ struct AudioStudioEnhancerView: View {
             harmonicClarityEnabled = defaults.harmonicClarityEnabled
             loudnessTargetRaw = defaults.loudnessTarget.rawValue
         }
+        .onDisappear {
+            abPreviewTask?.cancel()
+            abPreviewController.clearABSession()
+        }
         .accessibilityIdentifier("audio.studioEnhancer.root")
     }
 
@@ -186,6 +210,10 @@ struct AudioStudioEnhancerView: View {
 
             presetCard
             fineTuningCard
+            silenceTrimCard
+            if !activeURLs.isEmpty {
+                abPreviewCard
+            }
             outputMasteringCard
 
             if let advisory = activeAdvisory {
@@ -330,7 +358,252 @@ struct AudioStudioEnhancerView: View {
                         accessibilityIdentifier: "audio.studioEnhancer.loudnessPicker"
                     )
                 }
+
+                SettingsRowDivider()
+
+                SettingsToggleRow(
+                    "Custom LUFS & True Peak Target",
+                    subtitle: "Override preset target loudness and true-peak ceiling for two-pass EBU R128 mastering.",
+                    isOn: $useCustomLoudness,
+                    accessibilityIdentifier: "audio.studioEnhancer.customLoudnessToggle"
+                )
+
+                if useCustomLoudness {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Text("Target LUFS")
+                            .font(AppTheme.Typography.rowSubtitle)
+                            .frame(width: 112, alignment: .leading)
+                        Slider(value: $customTargetLUFS, in: -24...(-8), step: 0.5)
+                            .accessibilityLabel("Target integrated loudness")
+                        Text(String(format: "%.1f LUFS", customTargetLUFS))
+                            .font(AppTheme.Typography.monoCaption)
+                            .frame(width: 78, alignment: .trailing)
+                    }
+
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Text("True Peak Ceiling")
+                            .font(AppTheme.Typography.rowSubtitle)
+                            .frame(width: 112, alignment: .leading)
+                        Slider(value: $customTruePeakDBTP, in: -3.0...(-0.2), step: 0.1)
+                            .accessibilityLabel("True peak ceiling")
+                        Text(String(format: "%.1f dBTP", customTruePeakDBTP))
+                            .font(AppTheme.Typography.monoCaption)
+                            .frame(width: 78, alignment: .trailing)
+                    }
+                }
             }
+        }
+    }
+
+    private var silenceTrimCard: some View {
+        SettingsSectionContainer(title: "Silence Trimming") {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                SettingsToggleRow(
+                    "Trim Silence Automatically",
+                    subtitle: "Removes silence before two-pass loudness measurement while protecting all-silent inputs.",
+                    isOn: $silenceTrimEnabled,
+                    accessibilityIdentifier: "audio.studioEnhancer.silenceTrimToggle"
+                )
+
+                if silenceTrimEnabled {
+                    SettingsRowDivider()
+
+                    SettingsLabeledRow("Trim Scope") {
+                        SettingsPopUpPicker(
+                            selection: $silenceTrimScope,
+                            options: AudioSilenceTrimScope.allCases.map {
+                                SettingsPopUpOption(value: $0, title: String(localized: String.LocalizationValue($0.rawValue)))
+                            },
+                            width: 220,
+                            accessibilityLabel: String(localized: "Silence trim scope"),
+                            accessibilityIdentifier: "audio.studioEnhancer.silenceScopePicker"
+                        )
+                    }
+
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Text("Threshold")
+                            .font(AppTheme.Typography.rowSubtitle)
+                            .frame(width: 112, alignment: .leading)
+                        Slider(value: $silenceThresholdDB, in: -60...(-15), step: 1.0)
+                            .accessibilityLabel("Silence threshold")
+                        Text(String(format: "%.0f dB", silenceThresholdDB))
+                            .font(AppTheme.Typography.monoCaption)
+                            .frame(width: 72, alignment: .trailing)
+                    }
+
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Text("Min Duration")
+                            .font(AppTheme.Typography.rowSubtitle)
+                            .frame(width: 112, alignment: .leading)
+                        Slider(value: $silenceMinDurationSeconds, in: 0.1...2.0, step: 0.05)
+                            .accessibilityLabel("Minimum silence duration")
+                        Text(String(format: "%.2fs", silenceMinDurationSeconds))
+                            .font(AppTheme.Typography.monoCaption)
+                            .frame(width: 72, alignment: .trailing)
+                    }
+                }
+            }
+        }
+    }
+
+    private var abPreviewCard: some View {
+        SettingsSectionContainer(title: "A/B Preview Comparison") {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        abSourcePicker
+                        Spacer(minLength: AppTheme.Spacing.xs)
+                        abTransportButtons
+                    }
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        abSourcePicker
+                        abTransportButtons
+                    }
+                }
+
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.md) {
+                        Toggle("Loop", isOn: Binding(
+                            get: { abPreviewController.isLooping },
+                            set: { abPreviewController.setLooping($0) }
+                        ))
+                        .controlSize(.small)
+                        .accessibilityIdentifier("audio.studioEnhancer.abLoopToggle")
+
+                        Toggle("Loudness Match", isOn: Binding(
+                            get: { abPreviewController.isLoudnessMatched },
+                            set: { abPreviewController.setLoudnessMatched($0) }
+                        ))
+                        .controlSize(.small)
+                        .help("Attenuates the louder side so Original (A) and Processed (B) compare at equal perceived loudness.")
+                        .accessibilityIdentifier("audio.studioEnhancer.abLoudnessMatchToggle")
+
+                        Spacer(minLength: 0)
+
+                        if abPreviewController.abSessionReady {
+                            Text("\(AudioWaveformView.formatTime(abPreviewController.currentTime)) / \(AudioWaveformView.formatTime(abPreviewController.activeABDuration))")
+                                .font(AppTheme.Typography.monoCaption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        HStack(spacing: AppTheme.Spacing.md) {
+                            Toggle("Loop", isOn: Binding(
+                                get: { abPreviewController.isLooping },
+                                set: { abPreviewController.setLooping($0) }
+                            ))
+                            .controlSize(.small)
+                            .accessibilityIdentifier("audio.studioEnhancer.abLoopToggle")
+
+                            Toggle("Loudness Match", isOn: Binding(
+                                get: { abPreviewController.isLoudnessMatched },
+                                set: { abPreviewController.setLoudnessMatched($0) }
+                            ))
+                            .controlSize(.small)
+                            .accessibilityIdentifier("audio.studioEnhancer.abLoudnessMatchToggle")
+                        }
+                        if abPreviewController.abSessionReady {
+                            Text("\(AudioWaveformView.formatTime(abPreviewController.currentTime)) / \(AudioWaveformView.formatTime(abPreviewController.activeABDuration))")
+                                .font(AppTheme.Typography.monoCaption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+
+                if let bLUFS = abPreviewBeforeLUFS, let aLUFS = abPreviewAfterLUFS {
+                    Text(String(format: String(localized: "Measured: A %.1f LUFS · B %.1f LUFS"), bLUFS, aLUFS))
+                        .font(AppTheme.Typography.monoCaption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityIdentifier("audio.studioEnhancer.abPreviewCard")
+    }
+
+    private var abSourcePicker: some View {
+        AppSegmentedBar(
+            "A/B Source",
+            selection: Binding<AudioABPreviewSource>(
+                get: { abPreviewController.activeABSelection },
+                set: { abPreviewController.selectAB($0) }
+            ),
+            controlSize: .small,
+            accessibilityLabel: String(localized: "Compare Original A or Processed B"),
+            accessibilityIdentifier: "audio.studioEnhancer.abPicker"
+        ) {
+            ForEach(AudioABPreviewSource.allCases) { source in
+                Text(LocalizedStringKey(source.rawValue)).tag(source)
+            }
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(!abPreviewController.abSessionReady)
+    }
+
+    private var abTransportButtons: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            Button {
+                prepareABPreviewForFirstFile()
+            } label: {
+                if isPreparingABPreview {
+                    ProgressView().controlSize(.mini)
+                } else {
+                    Label("Render Preview", systemImage: "waveform.badge.magnifyingglass")
+                }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(activeURLs.isEmpty || isPreparingABPreview)
+            .accessibilityIdentifier("audio.studioEnhancer.abRenderButton")
+
+            Button {
+                abPreviewController.toggleABPlayPause()
+            } label: {
+                Image(systemName: abPreviewController.isPlaying ? "pause.fill" : "play.fill")
+                    .frame(width: 14, height: 14)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .disabled(!abPreviewController.abSessionReady)
+            .accessibilityLabel(abPreviewController.isPlaying ? "Pause A/B preview" : "Play A/B preview")
+            .accessibilityIdentifier("audio.studioEnhancer.abPlayPauseButton")
+        }
+    }
+
+    private func prepareABPreviewForFirstFile() {
+        guard let firstURL = activeURLs.first else { return }
+        abPreviewTask?.cancel()
+        isPreparingABPreview = true
+        errorMessage = nil
+        let opts = currentOptions
+
+        abPreviewTask = Task {
+            let previewDir = FileManager.default.temporaryDirectory
+                .appendingPathComponent("LocalConvert-ABRender-\(UUID().uuidString)", isDirectory: true)
+            do {
+                try FileManager.default.createDirectory(at: previewDir, withIntermediateDirectories: true)
+                defer { try? FileManager.default.removeItem(at: previewDir) }
+                let previewResult = try await AudioStudioEnhancerService.renderABPreviewCopy(
+                    url: firstURL,
+                    options: opts,
+                    tempDirectory: previewDir
+                )
+                try Task.checkCancellation()
+                try await abPreviewController.loadABSession(
+                    originalURL: firstURL,
+                    processedURL: previewResult.outputURL,
+                    originalLUFS: previewResult.beforeLUFS,
+                    processedLUFS: previewResult.afterLUFS
+                )
+                abPreviewBeforeLUFS = previewResult.beforeLUFS
+                abPreviewAfterLUFS = previewResult.afterLUFS
+            } catch is CancellationError {
+                // Cancelled cleanly
+            } catch {
+                errorMessage = String(localized: "A/B preview failed: \(error.localizedDescription)")
+            }
+            isPreparingABPreview = false
         }
     }
 

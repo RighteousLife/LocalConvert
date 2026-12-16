@@ -138,9 +138,26 @@ struct AudioStudioEnhancerOptions: Equatable, Codable, Sendable {
     var noiseReduction: AudioNoiseReductionStrength = .off
     var harmonicClarityEnabled: Bool = true
     var loudnessTarget: AudioLoudnessTarget = .spotify
+    var customTargetLUFS: Double? = nil
+    var customTruePeakDBTP: Double? = nil
+    var silenceTrim: AudioSilenceTrimOptions = AudioSilenceTrimOptions()
     var outputFormat: AudioMasteringFormat = .flac24
     var sampleRate: AudioSampleRateOption = .preserveOriginal
     var outputMode: SpotifyOutputMode = .saveAsCopy
+
+    var effectiveTargetLUFS: Double {
+        let raw = customTargetLUFS ?? loudnessTarget.integratedLUFS
+        return min(-5.0, max(-36.0, raw))
+    }
+
+    var effectiveTruePeakDBTP: Double {
+        let raw = customTruePeakDBTP ?? loudnessTarget.truePeakDBTP
+        return min(0.0, max(-9.0, raw))
+    }
+
+    var effectiveLoudnessRangeLU: Double {
+        loudnessTarget.loudnessRangeLU
+    }
 
     static func defaults(for preset: AudioStudioPreset) -> AudioStudioEnhancerOptions {
         switch preset {
@@ -208,6 +225,40 @@ struct AudioStudioEnhanceResult: Equatable, Sendable {
     let advisory: AudioLossyUpscaleAdvisory?
     let trashedOriginal: Bool
     let filterChainUsed: String
+    let twoPassLoudnormApplied: Bool
+    let beforeMeasurement: AudioLoudnessMeasurement?
+    let afterMeasurement: AudioLoudnessMeasurement?
+    let silenceTrimAdvisory: String?
+
+    init(
+        sourceURL: URL,
+        outputURL: URL,
+        beforeInfo: AudioTechnicalInfo,
+        afterInfo: AudioTechnicalInfo,
+        beforeLUFS: Double?,
+        afterLUFS: Double?,
+        advisory: AudioLossyUpscaleAdvisory?,
+        trashedOriginal: Bool,
+        filterChainUsed: String,
+        twoPassLoudnormApplied: Bool = false,
+        beforeMeasurement: AudioLoudnessMeasurement? = nil,
+        afterMeasurement: AudioLoudnessMeasurement? = nil,
+        silenceTrimAdvisory: String? = nil
+    ) {
+        self.sourceURL = sourceURL
+        self.outputURL = outputURL
+        self.beforeInfo = beforeInfo
+        self.afterInfo = afterInfo
+        self.beforeLUFS = beforeLUFS
+        self.afterLUFS = afterLUFS
+        self.advisory = advisory
+        self.trashedOriginal = trashedOriginal
+        self.filterChainUsed = filterChainUsed
+        self.twoPassLoudnormApplied = twoPassLoudnormApplied
+        self.beforeMeasurement = beforeMeasurement
+        self.afterMeasurement = afterMeasurement
+        self.silenceTrimAdvisory = silenceTrimAdvisory
+    }
 }
 
 // MARK: - Studio Audio Enhancer & Lossless Mastering Engine
@@ -283,27 +334,63 @@ enum AudioStudioEnhancerService {
 
     // MARK: - Filter Graph Builder
 
-    static func buildFilterChain(
+    /// Builds all pre-loudnorm DSP stages (silence trim + de-clip + denoise + EQ + exciter + dynamics)
+    /// so Pass 1 EBU R128 measurement analyzes the exact pre-loudnorm filtered signal.
+    static func buildPreLoudnormStages(
         options: AudioStudioEnhancerOptions,
-        availableFilters: Set<String>
-    ) -> String {
+        availableFilters: Set<String>,
+        silenceTrimPlan: AudioSilenceTrimPlan? = nil
+    ) -> [String] {
         var stages: [String] = []
-        let target = options.loudnessTarget
 
-        // Convert true-peak dBTP ceiling to linear amplitude for alimiter (clamped safely to <= 0.99)
-        let limiterLinear = min(0.99, max(0.25, pow(10.0, target.truePeakDBTP / 20.0)))
-        let limiterParam = String(format: "%.4f", limiterLinear)
-        let loudnormStage = String(
-            format: "loudnorm=I=%.1f:TP=%.1f:LRA=%.1f",
-            target.integratedLUFS,
-            target.truePeakDBTP,
-            target.loudnessRangeLU
-        )
+        // 1. Silence trimming (deterministic onset-safe atrim for edge modes; safe guard for all-silent)
+        if options.silenceTrim.enabled {
+            if let plan = silenceTrimPlan {
+                if !plan.isAllSilent {
+                    if options.silenceTrim.scope == .all {
+                        let thresh = String(format: "%.1fdB", options.silenceTrim.clampedThresholdDB)
+                        let minDur = String(format: "%.2f", options.silenceTrim.clampedMinDurationSeconds)
+                        stages.append("silenceremove=start_periods=1:start_duration=0.02:start_threshold=\(thresh):stop_periods=-1:stop_duration=\(minDur):stop_threshold=\(thresh)")
+                    } else if plan.hasEdgeTrim {
+                        var trimParts: [String] = []
+                        if let s = plan.trimStartSeconds, s > 0.001 {
+                            trimParts.append(String(format: "start=%.4f", s))
+                        }
+                        if let e = plan.trimEndSeconds, e > 0.001 {
+                            trimParts.append(String(format: "end=%.4f", e))
+                        }
+                        if !trimParts.isEmpty {
+                            stages.append("atrim=\(trimParts.joined(separator: ":"))")
+                            stages.append("asetpts=PTS-STARTPTS")
+                        }
+                    }
+                }
+            } else {
+                // Static filter-graph preview fallback when called without pre-analyzed plan
+                let thresh = String(format: "%.1fdB", options.silenceTrim.clampedThresholdDB)
+                let minDur = String(format: "%.2f", options.silenceTrim.clampedMinDurationSeconds)
+                switch options.silenceTrim.scope {
+                case .all:
+                    stages.append("silenceremove=start_periods=1:start_duration=0.02:start_threshold=\(thresh):stop_periods=-1:stop_duration=\(minDur):stop_threshold=\(thresh)")
+                case .edgesOnly:
+                    stages.append("silenceremove=start_periods=1:start_duration=0.02:start_threshold=\(thresh)")
+                    stages.append("areverse")
+                    stages.append("silenceremove=start_periods=1:start_duration=0.02:start_threshold=\(thresh)")
+                    stages.append("areverse")
+                case .leadingOnly:
+                    stages.append("silenceremove=start_periods=1:start_duration=0.02:start_threshold=\(thresh)")
+                case .trailingOnly:
+                    stages.append("areverse")
+                    stages.append("silenceremove=start_periods=1:start_duration=0.02:start_threshold=\(thresh)")
+                    stages.append("areverse")
+                }
+            }
+        }
 
+        // 2. Preset DSP restoration & tonal stages (before EBU R128 loudnorm)
         switch options.preset {
         case .loudnessMatchOnly:
-            // Pure EBU R128 transparent loudness normalization — zero tonal coloration
-            stages.append(loudnormStage)
+            break
 
         case .musicStudioMaster:
             if options.declipEnabled && availableFilters.contains("adeclip") {
@@ -328,10 +415,6 @@ enum AudioStudioEnhancerService {
                     stages.append("treble=g=1.2:f=11000:w=0.8")
                 }
             }
-            stages.append(loudnormStage)
-            if availableFilters.contains("alimiter") {
-                stages.append("alimiter=limit=\(limiterParam):level=false:attack=3:release=50")
-            }
 
         case .vocalVoiceStudio:
             if availableFilters.contains("highpass") {
@@ -353,10 +436,6 @@ enum AudioStudioEnhancerService {
             if availableFilters.contains("acompressor") {
                 stages.append("acompressor=threshold=-18dB:ratio=2.5:attack=10:release=120:makeup=1")
             }
-            stages.append(loudnormStage)
-            if availableFilters.contains("alimiter") {
-                stages.append("alimiter=limit=\(limiterParam):level=false:attack=3:release=50")
-            }
 
         case .restoreClippedDull:
             if options.declipEnabled && availableFilters.contains("adeclip") {
@@ -374,13 +453,58 @@ enum AudioStudioEnhancerService {
             if options.harmonicClarityEnabled && availableFilters.contains("aexciter") {
                 stages.append("aexciter=level_in=1:level_out=1:amount=1.8:drive=2.2:blend=0:freq=6500:ceil=16000")
             }
-            stages.append(loudnormStage)
-            if availableFilters.contains("alimiter") {
-                stages.append("alimiter=limit=\(limiterParam):level=false:attack=3:release=50")
-            }
         }
 
-        if let targetSR = options.sampleRate.sampleRateHz, availableFilters.contains("aresample") {
+        return stages
+    }
+
+    static func buildFilterChain(
+        options: AudioStudioEnhancerOptions,
+        availableFilters: Set<String>,
+        twoPassMeasurement: AudioLoudnessMeasurement? = nil,
+        silenceTrimPlan: AudioSilenceTrimPlan? = nil,
+        restoreSampleRateHz: Int? = nil
+    ) -> String {
+        var stages = buildPreLoudnormStages(
+            options: options,
+            availableFilters: availableFilters,
+            silenceTrimPlan: silenceTrimPlan
+        )
+
+        let targetI = options.effectiveTargetLUFS
+        let targetTP = options.effectiveTruePeakDBTP
+        let targetLRA = options.effectiveLoudnessRangeLU
+
+        // Authoritative two-pass EBU R128 loudnorm when valid Pass 1 measurement is present
+        let loudnormStage: String
+        if let m = twoPassMeasurement,
+           let mI = m.loudnormMeasuredInputI, mI.isFinite, mI > -70.0,
+           let mTP = m.loudnormMeasuredInputTP, mTP.isFinite,
+           let mLRA = m.loudnormMeasuredInputLRA, mLRA.isFinite,
+           let mThresh = m.loudnormMeasuredInputThresh, mThresh.isFinite,
+           let mOffset = m.loudnormTargetOffset, mOffset.isFinite {
+            loudnormStage = String(
+                format: "loudnorm=I=%.1f:TP=%.1f:LRA=%.1f:measured_I=%.2f:measured_TP=%.2f:measured_LRA=%.2f:measured_thresh=%.2f:offset=%.2f:linear=true:print_format=json",
+                targetI, targetTP, targetLRA, mI, mTP, mLRA, mThresh, mOffset
+            )
+        } else {
+            loudnormStage = String(
+                format: "loudnorm=I=%.1f:TP=%.1f:LRA=%.1f:print_format=json",
+                targetI, targetTP, targetLRA
+            )
+        }
+        stages.append(loudnormStage)
+
+        if options.preset != .loudnessMatchOnly && availableFilters.contains("alimiter") {
+            let limiterLinear = min(0.99, max(0.25, pow(10.0, targetTP / 20.0)))
+            let limiterParam = String(format: "%.4f", limiterLinear)
+            stages.append("alimiter=limit=\(limiterParam):level=false:attack=3:release=50")
+        }
+
+        // Restore sample rate after loudnorm's internal 192 kHz oversampling
+        if let targetSR = options.sampleRate.sampleRateHz ?? restoreSampleRateHz,
+           targetSR > 0,
+           availableFilters.contains("aresample") {
             stages.append("aresample=\(targetSR)")
         }
 
@@ -407,13 +531,72 @@ enum AudioStudioEnhancerService {
         }
 
         let beforeInfo = try await AudioTechnicalInspector.shared.inspect(url: url, includeArtwork: true, bypassCache: true)
-        let beforeLUFS = measureLoudness ? (try? await measureIntegratedLUFS(url: url, ffmpegPath: ffmpegPath)) : nil
-
-        let availableFilters = await FilterCapabilityCache.shared.filters(ffmpegPath: ffmpegPath)
-        let filterChain = buildFilterChain(options: options, availableFilters: availableFilters)
-
         let sourceIsVideo = beforeInfo.hasVideoStream
         let keepVideoStream = sourceIsVideo && (options.outputFormat == .keepVideoReplaceAudio || options.outputFormat == .keepOriginalContainer)
+        let sourceChannels = (beforeInfo.channels ?? 0) > 0 ? beforeInfo.channels : nil
+
+        let availableFilters = await FilterCapabilityCache.shared.filters(ffmpegPath: ffmpegPath)
+
+        // Step 1: Deterministic silence trim planning (with all-silent / no-silence protection)
+        var silenceTrimPlan: AudioSilenceTrimPlan? = nil
+        if options.silenceTrim.enabled && !keepVideoStream {
+            let analysis = AudioAnalysisService(provider: provider)
+            let intervals = (try? await analysis.detectSilence(
+                url: url,
+                noiseThresholdDB: options.silenceTrim.clampedThresholdDB,
+                minDuration: options.silenceTrim.clampedMinDurationSeconds
+            )) ?? []
+            let durationSec = beforeInfo.durationSeconds ?? 0
+            silenceTrimPlan = AudioFilterGraphBuilder.computeEdgeTrimPlan(
+                duration: durationSec,
+                intervals: intervals,
+                scope: options.silenceTrim.scope,
+                minDuration: options.silenceTrim.clampedMinDurationSeconds
+            )
+        }
+
+        // Step 2: Authoritative Pass 1 EBU R128 measurement on exact pre-loudnorm filtered signal
+        let preStages = buildPreLoudnormStages(
+            options: options,
+            availableFilters: availableFilters,
+            silenceTrimPlan: silenceTrimPlan
+        )
+        let pass1Measurement = try? await measurePreLoudnormPass1(
+            url: url,
+            preStages: preStages,
+            options: options,
+            preserveChannels: sourceChannels,
+            ffmpegPath: ffmpegPath
+        )
+        let hasValidTwoPass: Bool = {
+            guard let m = pass1Measurement,
+                  let mI = m.loudnormMeasuredInputI, mI.isFinite, mI > -70.0,
+                  let mTP = m.loudnormMeasuredInputTP, mTP.isFinite,
+                  let mLRA = m.loudnormMeasuredInputLRA, mLRA.isFinite,
+                  let mThresh = m.loudnormMeasuredInputThresh, mThresh.isFinite,
+                  let mOffset = m.loudnormTargetOffset, mOffset.isFinite else {
+                return false
+            }
+            return true
+        }()
+
+        let beforeLUFS: Double?
+        if let pass1I = pass1Measurement?.integratedLUFS {
+            beforeLUFS = pass1I
+        } else if measureLoudness {
+            beforeLUFS = try? await measureIntegratedLUFS(url: url, ffmpegPath: ffmpegPath)
+        } else {
+            beforeLUFS = nil
+        }
+        let resolvedSampleRate = options.sampleRate.sampleRateHz ?? beforeInfo.sampleRateHz
+        let filterChain = buildFilterChain(
+            options: options,
+            availableFilters: availableFilters,
+            twoPassMeasurement: hasValidTwoPass ? pass1Measurement : nil,
+            silenceTrimPlan: silenceTrimPlan,
+            restoreSampleRateHz: resolvedSampleRate
+        )
+
         let targetExt = keepVideoStream
             ? (url.pathExtension.lowercased().isEmpty ? "mp4" : url.pathExtension.lowercased())
             : options.outputFormat.resolvedExtension(for: url)
@@ -463,8 +646,12 @@ enum AudioStudioEnhancerService {
 
         args.append(contentsOf: ["-af", filterChain])
 
+        // Preserve mono / stereo channel layout explicitly (no unintended downmix/upmix)
+        if let ch = sourceChannels {
+            args.append(contentsOf: ["-ac", "\(ch)"])
+        }
+
         // Output codec & sample rate arguments
-        let resolvedSampleRate = options.sampleRate.sampleRateHz ?? beforeInfo.sampleRateHz
         let codecArgs = buildOutputCodecArguments(
             format: options.outputFormat,
             targetExt: targetExt,
@@ -535,9 +722,17 @@ enum AudioStudioEnhancerService {
         await AudioTechnicalInspector.shared.invalidate(url: finalURL)
 
         let afterInfo = try await AudioTechnicalInspector.shared.inspect(url: finalURL, includeArtwork: true, bypassCache: true)
-        let afterLUFS = measureLoudness ? (try? await measureIntegratedLUFS(url: finalURL, ffmpegPath: ffmpegPath)) : nil
+        let afterMeasurement: AudioLoudnessMeasurement? = measureLoudness
+            ? (try? await AudioAnalysisService(provider: provider).measureLoudness(
+                url: finalURL,
+                targetLUFS: options.effectiveTargetLUFS,
+                targetTruePeakDB: options.effectiveTruePeakDBTP,
+                includeTwoPassLoudnorm: false
+            ))
+            : nil
+        let afterLUFS = afterMeasurement?.integratedLUFS
 
-        logger.info("Mastered \(url.lastPathComponent, privacy: .public) -> \(finalURL.lastPathComponent, privacy: .public) [\(options.preset.rawValue, privacy: .public)]")
+        logger.info("Mastered \(url.lastPathComponent, privacy: .public) -> \(finalURL.lastPathComponent, privacy: .public) [\(options.preset.rawValue, privacy: .public), twoPass=\(hasValidTwoPass)]")
 
         return AudioStudioEnhanceResult(
             sourceURL: url,
@@ -548,11 +743,63 @@ enum AudioStudioEnhancerService {
             afterLUFS: afterLUFS,
             advisory: advisory,
             trashedOriginal: trashedOriginal,
-            filterChainUsed: filterChain
+            filterChainUsed: filterChain,
+            twoPassLoudnormApplied: hasValidTwoPass,
+            beforeMeasurement: pass1Measurement,
+            afterMeasurement: afterMeasurement,
+            silenceTrimAdvisory: silenceTrimPlan?.advisory
         )
     }
 
     // MARK: - Helpers
+
+    /// Pass 1 EBU R128 analysis on the exact pre-loudnorm filtered audio stream.
+    static func measurePreLoudnormPass1(
+        url: URL,
+        preStages: [String],
+        options: AudioStudioEnhancerOptions,
+        preserveChannels: Int?,
+        ffmpegPath: String
+    ) async throws -> AudioLoudnessMeasurement {
+        let loudnormMeasure = String(
+            format: "loudnorm=I=%.1f:TP=%.1f:LRA=%.1f:print_format=json",
+            options.effectiveTargetLUFS,
+            options.effectiveTruePeakDBTP,
+            options.effectiveLoudnessRangeLU
+        )
+        let fullFilter = (preStages + [loudnormMeasure]).joined(separator: ",")
+
+        var args = ["-hide_banner", "-nostats", "-i", url.path, "-vn", "-af", fullFilter]
+        if let ch = preserveChannels, ch > 0 {
+            args.append(contentsOf: ["-ac", "\(ch)"])
+        }
+        args.append(contentsOf: ["-f", "null", "-"])
+
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: ffmpegPath)
+        proc.arguments = args
+        let out = try await AsyncProcessRunner.run(proc, stdin: .nullDevice, timeout: 120)
+        let stderr = String(data: out.stderr, encoding: .utf8) ?? ""
+        return AudioAnalysisService.parseLoudnessMeasurement(from: stderr)
+    }
+
+    /// Renders a non-destructive processed WAV copy for A/B preview comparison inside a caller-managed temp directory.
+    static func renderABPreviewCopy(
+        url: URL,
+        options: AudioStudioEnhancerOptions,
+        tempDirectory: URL
+    ) async throws -> AudioStudioEnhanceResult {
+        var previewOptions = options
+        previewOptions.outputFormat = .wav24
+        previewOptions.outputMode = .saveAsCopy
+        return try await enhance(
+            url: url,
+            options: previewOptions,
+            outputDirectory: tempDirectory,
+            preserveFileMetadata: false,
+            measureLoudness: true
+        )
+    }
 
     static func measureIntegratedLUFS(url: URL, ffmpegPath: String? = nil) async throws -> Double? {
         let resolvedPath: String
