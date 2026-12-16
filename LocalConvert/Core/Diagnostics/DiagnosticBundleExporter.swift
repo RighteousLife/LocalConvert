@@ -241,7 +241,7 @@ struct DiagnosticBundleExporter: Sendable {
         let info = Bundle.main.infoDictionary
         let appName = (info?["CFBundleName"] as? String) ?? "LocalConvert"
         let bundleID = (info?["CFBundleIdentifier"] as? String) ?? "com.localconvert.app"
-        let version = (info?["CFBundleShortVersionString"] as? String) ?? "2.2.0"
+        let version = (info?["CFBundleShortVersionString"] as? String) ?? "2.3.0"
         let build = (info?["CFBundleVersion"] as? String) ?? "4"
         let osVersion = ProcessInfo.processInfo.operatingSystemVersionString
         let logsPath = (logsDirectoryOverride ?? AppStoragePaths.logsDirectory).path
