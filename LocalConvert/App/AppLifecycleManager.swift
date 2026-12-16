@@ -3,11 +3,28 @@ import AppKit
 import SwiftUI
 import os.log
 
+// MARK: - Automatic Termination Backend
+
+protocol AutomaticTerminationBackend: Sendable {
+    func disableAutomaticTermination(reason: String)
+    func enableAutomaticTermination(reason: String)
+}
+
+struct LiveAutomaticTerminationBackend: AutomaticTerminationBackend {
+    func disableAutomaticTermination(reason: String) {
+        ProcessInfo.processInfo.disableAutomaticTermination(reason)
+    }
+
+    func enableAutomaticTermination(reason: String) {
+        ProcessInfo.processInfo.enableAutomaticTermination(reason)
+    }
+}
+
 // MARK: - Centralized Application Lifecycle & Visibility Manager
 
 /// Single source of truth for macOS Dock (`NSApplication.ActivationPolicy`),
 /// Menu Bar status item visibility (`MenuBarManager`), main window retention/restoration,
-/// and safe termination behavior.
+/// scoped background subprocess focus protection, and safe automatic-termination suppression.
 @MainActor
 final class AppLifecycleManager: ObservableObject {
 
@@ -21,23 +38,54 @@ final class AppLifecycleManager: ObservableObject {
         case bothHidden = "Both Hidden"
     }
 
+    struct BackgroundSubprocessSession: Equatable, Sendable {
+        let token: UUID
+        var pid: pid_t?
+        /// True only if LocalConvert was frontmost with a visible, non-miniaturized main window
+        /// immediately prior to the tracked subprocess activating (reset to `false` if the user switches apps).
+        var wasLocalConvertActiveWithVisibleWindow: Bool
+    }
+
+    private static let residentAutomaticTerminationReason = "LocalConvert active conversions or resident background mode"
+
     private let logger = Logger(subsystem: "com.localconvert.app", category: "AppLifecycle")
+    private let automaticTerminationBackend: any AutomaticTerminationBackend
 
     @Published private(set) var appliedActivationPolicy: NSApplication.ActivationPolicy = .regular
     @Published private(set) var currentCombination: VisibilityCombination = .dockAndMenuBar
     @Published private(set) var policyTransitionCount: Int = 0
     @Published private(set) var isMainWindowVisible: Bool = true
     @Published private(set) var isMainWindowMiniaturized: Bool = false
+    @Published private(set) var isAutomaticTerminationDisabled: Bool = false
     private(set) var visibilityTransitionGeneration: UInt64 = 0
+    private(set) var subprocessFocusReclaimCount: Int = 0
 
     private(set) weak var primaryWindow: NSWindow?
     private var windowObserverTokens: [any NSObjectProtocol] = []
+    private var workspaceObserverTokens: [any NSObjectProtocol] = []
+    private var activeAutomaticTerminationReason: String?
+    private var activeSubprocessSessions: [UUID: BackgroundSubprocessSession] = [:]
 
     /// Controls whether live `NSApp.setActivationPolicy` is invoked when running under XCTest.
     var applyLiveNSAppPolicyInTests: Bool = false
 
-    private init() {
-        installWindowNotifications()
+    /// Test seams for deterministic focus-guard verification without altering live behavior.
+    var isApplicationActiveProvider: @MainActor () -> Bool = { NSApp?.isActive ?? false }
+    var reclaimFocusHandler: (@MainActor (NSWindow) -> Void)?
+
+    private convenience init() {
+        self.init(automaticTerminationBackend: LiveAutomaticTerminationBackend(), installSystemObservers: true)
+    }
+
+    init(
+        automaticTerminationBackend: any AutomaticTerminationBackend,
+        installSystemObservers: Bool = false
+    ) {
+        self.automaticTerminationBackend = automaticTerminationBackend
+        if installSystemObservers {
+            installWindowNotifications()
+            installWorkspaceNotifications()
+        }
     }
 
     // MARK: - Visibility & Activation Policy State Machine
@@ -106,6 +154,7 @@ final class AppLifecycleManager: ObservableObject {
         }
 
         refreshWindowStateFlags()
+        syncAutomaticTerminationPolicy(settings: settings)
         logger.info("Applied visibility combination: \(nextCombo.rawValue, privacy: .public) (Dock=\(showDock, privacy: .public), MenuBar=\(showMenu, privacy: .public))")
     }
 
@@ -205,7 +254,158 @@ final class AppLifecycleManager: ObservableObject {
         }
     }
 
-    // MARK: - Termination Safety
+    // MARK: - Scoped Background Subprocess Focus Guard
+
+    var activeBackgroundSubprocessCount: Int {
+        activeSubprocessSessions.count
+    }
+
+    func activeBackgroundSubprocessPIDs() -> Set<pid_t> {
+        Set(activeSubprocessSessions.values.compactMap(\.pid))
+    }
+
+    /// Captures pre-launch active/visible window state before spawning a headless helper subprocess
+    /// (such as bundled LibreOffice `soffice`) that may check in as a foreground macOS process.
+    @discardableResult
+    func beginBackgroundSubprocessSession() -> UUID {
+        let token = UUID()
+        let eligible = hasVisibleNonMiniaturizedPrimaryWindow() && isApplicationActiveProvider()
+        activeSubprocessSessions[token] = BackgroundSubprocessSession(
+            token: token,
+            pid: nil,
+            wasLocalConvertActiveWithVisibleWindow: eligible
+        )
+        return token
+    }
+
+    /// Associates the spawned child PID with a previously opened subprocess session.
+    func attachBackgroundSubprocess(pid: pid_t, to token: UUID) {
+        guard pid > 0, var session = activeSubprocessSessions[token] else { return }
+        session.pid = pid
+        activeSubprocessSessions[token] = session
+    }
+
+    /// Deterministically releases tracking for a completed, failed, or cancelled subprocess session.
+    func endBackgroundSubprocessSession(_ token: UUID) {
+        activeSubprocessSessions.removeValue(forKey: token)
+    }
+
+    /// Clears all tracked subprocess sessions (used during shutdown or unit test teardown).
+    func clearBackgroundSubprocessSessions() {
+        activeSubprocessSessions.removeAll()
+    }
+
+    /// Called when macOS activates another application (`NSWorkspace.didActivateApplicationNotification`).
+    /// Reclaims focus ONLY if:
+    /// 1) `activatedPID` matches a currently tracked child subprocess spawned by this LocalConvert instance,
+    /// 2) LocalConvert was just active with a visible window (user did not switch to another app), and
+    /// 3) the primary window is currently visible and non-miniaturized (never reopens closed/hidden windows).
+    @discardableResult
+    func handleWorkspaceApplicationActivation(pid activatedPID: pid_t) -> Bool {
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        if activatedPID == ownPID {
+            handleLocalConvertDidBecomeActive()
+            return false
+        }
+
+        guard !activeSubprocessSessions.isEmpty else {
+            return false
+        }
+
+        let matchingSessions = activeSubprocessSessions.values.filter { $0.pid == activatedPID }
+        if matchingSessions.isEmpty {
+            // The user (or an unrelated app) took focus — NEVER override user app switching.
+            for token in activeSubprocessSessions.keys {
+                activeSubprocessSessions[token]?.wasLocalConvertActiveWithVisibleWindow = false
+            }
+            return false
+        }
+
+        guard matchingSessions.contains(where: { $0.wasLocalConvertActiveWithVisibleWindow }),
+              let window = resolvePrimaryWindow(),
+              window.isVisible && !window.isMiniaturized else {
+            return false
+        }
+
+        subprocessFocusReclaimCount += 1
+        if let reclaimFocusHandler {
+            reclaimFocusHandler(window)
+        } else {
+            NSApp?.activate(ignoringOtherApps: true)
+            window.orderFrontRegardless()
+        }
+        refreshWindowStateFlags()
+        logger.debug("Reclaimed focus after tracked background subprocess pid=\(activatedPID, privacy: .public) activated unexpectedly.")
+        return true
+    }
+
+    func handleLocalConvertDidBecomeActive() {
+        guard !activeSubprocessSessions.isEmpty else { return }
+        let eligible = hasVisibleNonMiniaturizedPrimaryWindow()
+        for token in activeSubprocessSessions.keys {
+            activeSubprocessSessions[token]?.wasLocalConvertActiveWithVisibleWindow = eligible
+        }
+    }
+
+    private func hasVisibleNonMiniaturizedPrimaryWindow() -> Bool {
+        guard let window = resolvePrimaryWindow() else { return false }
+        return window.isVisible && !window.isMiniaturized
+    }
+
+    // MARK: - Termination Safety & Automatic Termination Suppression
+
+    /// Determines whether macOS Automatic Termination (TAL) should be suppressed.
+    /// Always true during active conversions, when `keepAppOpenAfterConversion` is enabled,
+    /// or while the Menu Bar resident surface is active.
+    static func shouldSuppressAutomaticTermination(
+        settings: AppSettings,
+        hasActiveConversions: Bool
+    ) -> Bool {
+        hasActiveConversions || settings.keepAppOpenAfterConversion || settings.showInMenuBar
+    }
+
+    /// Maintains a balanced `ProcessInfo.disableAutomaticTermination` / `enableAutomaticTermination` guard
+    /// so macOS TAL does not mark `_kLSApplicationWouldBeTerminatedByTALKey=1` during active jobs
+    /// or resident background operation.
+    func syncAutomaticTerminationPolicy(
+        settings: AppSettings = .shared,
+        hasActiveConversions: Bool? = nil
+    ) {
+        let activeConversions: Bool
+        if let hasActiveConversions {
+            activeConversions = hasActiveConversions
+        } else if let appState = AppState.shared {
+            activeConversions = appState.isConverting || appState.activeJobCount > 0
+        } else {
+            activeConversions = false
+        }
+
+        let shouldDisable = Self.shouldSuppressAutomaticTermination(
+            settings: settings,
+            hasActiveConversions: activeConversions
+        )
+
+        if shouldDisable {
+            guard activeAutomaticTerminationReason == nil else { return }
+            let reason = Self.residentAutomaticTerminationReason
+            automaticTerminationBackend.disableAutomaticTermination(reason: reason)
+            activeAutomaticTerminationReason = reason
+            isAutomaticTerminationDisabled = true
+        } else if let existingReason = activeAutomaticTerminationReason {
+            activeAutomaticTerminationReason = nil
+            isAutomaticTerminationDisabled = false
+            automaticTerminationBackend.enableAutomaticTermination(reason: existingReason)
+        }
+    }
+
+    /// Releases any held automatic-termination suppression assertion deterministically.
+    func releaseAutomaticTerminationAssertion() {
+        if let existingReason = activeAutomaticTerminationReason {
+            activeAutomaticTerminationReason = nil
+            isAutomaticTerminationDisabled = false
+            automaticTerminationBackend.enableAutomaticTermination(reason: existingReason)
+        }
+    }
 
     /// Determines whether closing the last window should terminate the application.
     /// Always protects active conversions; otherwise respects `settings.keepAppOpenAfterConversion`
@@ -223,6 +423,8 @@ final class AppLifecycleManager: ObservableObject {
     /// Invoked on `Cmd+Q` or `NSApplication.shared.terminate`.
     /// Flushes persistent undo/recovery journals and cleans temporary scratch files safely.
     func prepareForTermination(appState: AppState? = AppState.shared) {
+        clearBackgroundSubprocessSessions()
+        releaseAutomaticTerminationAssertion()
         GlobalHotkeyManager.shared.unregisterAll()
         appState?.watchFolderManager.stopAll()
         appState?.conversionQueue.cancelAll()
@@ -244,7 +446,8 @@ final class AppLifecycleManager: ObservableObject {
             NSWindow.didBecomeMainNotification,
             NSWindow.willCloseNotification,
             NSWindow.didMiniaturizeNotification,
-            NSWindow.didDeminiaturizeNotification
+            NSWindow.didDeminiaturizeNotification,
+            NSApplication.didBecomeActiveNotification
         ]
         for name in names {
             let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
@@ -254,11 +457,33 @@ final class AppLifecycleManager: ObservableObject {
                     guard let self else { return }
                     if noteName == NSWindow.didBecomeMainNotification, let win {
                         self.registerWindow(win)
+                    } else if noteName == NSWindow.willCloseNotification, let win, win === self.primaryWindow {
+                        for token in self.activeSubprocessSessions.keys {
+                            self.activeSubprocessSessions[token]?.wasLocalConvertActiveWithVisibleWindow = false
+                        }
+                    } else if noteName == NSApplication.didBecomeActiveNotification {
+                        self.handleLocalConvertDidBecomeActive()
                     }
                     self.refreshWindowStateFlags()
                 }
             }
             windowObserverTokens.append(token)
         }
+    }
+
+    private func installWorkspaceNotifications() {
+        let workspaceCenter = NSWorkspace.shared.notificationCenter
+        let token = workspaceCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            let activatedPID = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
+            guard let activatedPID, activatedPID > 0 else { return }
+            Task { @MainActor [weak self] in
+                _ = self?.handleWorkspaceApplicationActivation(pid: activatedPID)
+            }
+        }
+        workspaceObserverTokens.append(token)
     }
 }

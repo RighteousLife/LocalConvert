@@ -669,7 +669,13 @@ final class AppSettings: ObservableObject {
     var playCompletionSound: Bool = false
     
     @AppStorage("settings.keepAppOpenAfterConversion")
-    var keepAppOpenAfterConversion: Bool = true
+    var keepAppOpenAfterConversion: Bool = true {
+        didSet {
+            if self === AppSettings.shared {
+                AppLifecycleManager.shared.syncAutomaticTerminationPolicy(settings: self)
+            }
+        }
+    }
     
     // MARK: - Output & Files
     

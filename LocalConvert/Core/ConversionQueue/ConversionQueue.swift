@@ -55,6 +55,7 @@ final class ConversionQueue: ObservableObject {
     @Published private(set) var isEnergyThrottled: Bool = false
     @Published private(set) var effectiveWorkerLimit: Int = 1
     @Published private(set) var isPreventingSystemSleep: Bool = false
+    @Published private(set) var isSuppressingAutomaticTermination: Bool = false
     @Published private(set) var pendingSleepCountdownSeconds: Int? = nil
     
     /// Optional callback invoked when a batch starts from an idle queue
@@ -68,6 +69,7 @@ final class ConversionQueue: ObservableObject {
     private let settings: AppSettings
     private let powerEnvironmentProvider: @Sendable () -> PowerEnvironmentSnapshot
     private let sleepAssertionController: SystemSleepAssertionController
+    private let processActivityController: ProcessActivityAssertionController
     private let sleepExecutor: (@MainActor () -> Void)?
     private let completionActionHandler: (@MainActor (BatchCompletionAction, [URL], Int, Int, Int) -> Void)?
     private let sleepCountdownDurationSeconds: Int
@@ -123,6 +125,7 @@ final class ConversionQueue: ObservableObject {
         settings: AppSettings = .shared,
         powerEnvironmentProvider: @escaping @Sendable () -> PowerEnvironmentSnapshot = { .live() },
         sleepAssertionController: SystemSleepAssertionController? = nil,
+        processActivityController: ProcessActivityAssertionController? = nil,
         sleepExecutor: (@MainActor () -> Void)? = nil,
         completionActionHandler: (@MainActor (BatchCompletionAction, [URL], Int, Int, Int) -> Void)? = nil,
         sleepCountdownSeconds: Int = 10
@@ -132,6 +135,7 @@ final class ConversionQueue: ObservableObject {
         self.settings = settings
         self.powerEnvironmentProvider = powerEnvironmentProvider
         self.sleepAssertionController = sleepAssertionController ?? SystemSleepAssertionController()
+        self.processActivityController = processActivityController ?? ProcessActivityAssertionController()
         self.sleepExecutor = sleepExecutor
         self.completionActionHandler = completionActionHandler
         self.sleepCountdownDurationSeconds = max(1, sleepCountdownSeconds)
@@ -183,9 +187,11 @@ final class ConversionQueue: ObservableObject {
         isEnergyThrottled = decision.isEnergyThrottled
         if isProcessing {
             syncSleepAssertion(shouldHold: settings.preventSleepWhileConverting)
+            syncProcessActivityAssertion(shouldHold: true)
             processNext()
         } else {
             syncSleepAssertion(shouldHold: false)
+            syncProcessActivityAssertion(shouldHold: false)
         }
     }
 
@@ -199,6 +205,8 @@ final class ConversionQueue: ObservableObject {
         cancelPendingSleepCountdown()
         sleepAssertionController.releaseIfHeld()
         isPreventingSystemSleep = false
+        processActivityController.releaseIfHeld()
+        isSuppressingAutomaticTermination = false
     }
 
     private func syncSleepAssertion(shouldHold: Bool) {
@@ -208,6 +216,21 @@ final class ConversionQueue: ObservableObject {
             sleepAssertionController.releaseIfHeld()
         }
         isPreventingSystemSleep = sleepAssertionController.isAssertionHeld
+    }
+
+    private func syncProcessActivityAssertion(shouldHold: Bool) {
+        if shouldHold {
+            _ = processActivityController.acquireIfNeeded()
+        } else {
+            processActivityController.releaseIfHeld()
+        }
+        isSuppressingAutomaticTermination = processActivityController.isActivityHeld
+        if settings === AppSettings.shared {
+            AppLifecycleManager.shared.syncAutomaticTerminationPolicy(
+                settings: settings,
+                hasActiveConversions: shouldHold
+            )
+        }
     }
     
     // MARK: - Queue Management
@@ -231,6 +254,7 @@ final class ConversionQueue: ObservableObject {
         pendingJobs.append(contentsOf: jobs)
         totalCount += jobs.count
         syncSleepAssertion(shouldHold: settings.preventSleepWhileConverting)
+        syncProcessActivityAssertion(shouldHold: true)
         onQueueStarted?()
         processNext()
         
@@ -259,6 +283,7 @@ final class ConversionQueue: ObservableObject {
         batchCompletedOutputURLs.removeAll()
         conversionManager.cancelAll()
         syncSleepAssertion(shouldHold: false)
+        syncProcessActivityAssertion(shouldHold: false)
         onQueueCompleted?()
         
         logger.info("All jobs cancelled. Total cancelled: \(self.cancelledCount, privacy: .public)")
@@ -281,6 +306,7 @@ final class ConversionQueue: ObservableObject {
         totalCount = 0
         batchCompletedOutputURLs.removeAll()
         syncSleepAssertion(shouldHold: false)
+        syncProcessActivityAssertion(shouldHold: false)
     }
     
     // MARK: - Progress
@@ -394,6 +420,7 @@ final class ConversionQueue: ObservableObject {
         if activeJobCount == 0 && pendingJobs.isEmpty {
             _ = ConversionManager.cleanStaleTemporaryFiles()
             syncSleepAssertion(shouldHold: false)
+            syncProcessActivityAssertion(shouldHold: false)
 
             let completedOutputs = batchCompletedOutputURLs
             let cleanCompletion = !wasBatchManuallyCancelled && completedCount > 0 && cancelledCount == 0

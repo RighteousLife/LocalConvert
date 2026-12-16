@@ -1040,6 +1040,22 @@ enum AsyncProcessRunner {
         terminationGraceSeconds: TimeInterval = defaultTerminationGraceSeconds,
         afterLaunch: () async throws -> Void = {}
     ) async throws {
+        try await awaitExitWithLaunchObserver(
+            of: process,
+            timeout: timeout,
+            terminationGraceSeconds: terminationGraceSeconds,
+            onLaunch: nil,
+            afterLaunch: afterLaunch
+        )
+    }
+
+    private static func awaitExitWithLaunchObserver(
+        of process: Process,
+        timeout: TimeInterval? = nil,
+        terminationGraceSeconds: TimeInterval = defaultTerminationGraceSeconds,
+        onLaunch: (@Sendable (pid_t) -> Void)?,
+        afterLaunch: () async throws -> Void
+    ) async throws {
         let state = State()
         process.terminationHandler = { _ in
             state.markFinished()
@@ -1057,6 +1073,9 @@ enum AsyncProcessRunner {
             let pid = process.processIdentifier
             let ownPG = (pid > 0 && setpgid(pid, pid) == 0)
             let launchStatus = state.markLaunched(pid: pid, ownProcessGroup: ownPG)
+            if pid > 0 {
+                onLaunch?(pid)
+            }
             if launchStatus.shouldTerminate || Task.isCancelled {
                 state.terminate(process, asTimeout: false, graceSeconds: terminationGraceSeconds)
             }
@@ -1092,7 +1111,8 @@ enum AsyncProcessRunner {
         _ process: Process,
         stdin: FileHandle? = .nullDevice,
         timeout: TimeInterval? = nil,
-        terminationGraceSeconds: TimeInterval = defaultTerminationGraceSeconds
+        terminationGraceSeconds: TimeInterval = defaultTerminationGraceSeconds,
+        onLaunch: (@Sendable (pid_t) -> Void)? = nil
     ) async throws -> ProcessExecutionOutput {
         if let stdin {
             process.standardInput = stdin
@@ -1110,7 +1130,12 @@ enum AsyncProcessRunner {
         }
 
         do {
-            try await awaitExit(of: process, timeout: timeout, terminationGraceSeconds: terminationGraceSeconds) {
+            try await awaitExitWithLaunchObserver(
+                of: process,
+                timeout: timeout,
+                terminationGraceSeconds: terminationGraceSeconds,
+                onLaunch: onLaunch
+            ) {
                 try? stdoutPipe.fileHandleForWriting.close()
                 try? stderrPipe.fileHandleForWriting.close()
             }

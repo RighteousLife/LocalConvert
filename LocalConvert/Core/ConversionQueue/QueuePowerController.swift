@@ -224,3 +224,82 @@ final class SystemSleepAssertionController {
         }
     }
 }
+
+// MARK: - Process Activity & Automatic-Termination Suppression Controller
+
+protocol ProcessActivityAssertionBackend: Sendable {
+    func beginActivity(reason: String) -> (any NSObjectProtocol)?
+    func endActivity(_ token: any NSObjectProtocol)
+}
+
+struct LiveProcessInfoActivityBackend: ProcessActivityAssertionBackend {
+    func beginActivity(reason: String) -> (any NSObjectProtocol)? {
+        ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiated, .automaticTerminationDisabled, .suddenTerminationDisabled],
+            reason: reason
+        )
+    }
+
+    func endActivity(_ token: any NSObjectProtocol) {
+        ProcessInfo.processInfo.endActivity(token)
+    }
+}
+
+@MainActor
+final class ProcessActivityAssertionController {
+
+    private final class TokenBox: @unchecked Sendable {
+        let token: any NSObjectProtocol
+        init(_ token: any NSObjectProtocol) {
+            self.token = token
+        }
+    }
+
+    private let backend: any ProcessActivityAssertionBackend
+    private let tokenLock = OSAllocatedUnfairLock<TokenBox?>(initialState: nil)
+
+    var isActivityHeld: Bool {
+        tokenLock.withLock { $0 != nil }
+    }
+
+    init(backend: any ProcessActivityAssertionBackend = LiveProcessInfoActivityBackend()) {
+        self.backend = backend
+    }
+
+    deinit {
+        let existing = tokenLock.withLock { current -> TokenBox? in
+            let box = current
+            current = nil
+            return box
+        }
+        if let existing {
+            backend.endActivity(existing.token)
+        }
+    }
+
+    @discardableResult
+    func acquireIfNeeded(reason: String = "LocalConvert is actively converting files") -> Bool {
+        if isActivityHeld {
+            return true
+        }
+        guard let newToken = backend.beginActivity(reason: reason) else {
+            return false
+        }
+        let box = TokenBox(newToken)
+        tokenLock.withLock { current in
+            current = box
+        }
+        return true
+    }
+
+    func releaseIfHeld() {
+        let existing = tokenLock.withLock { current -> TokenBox? in
+            let box = current
+            current = nil
+            return box
+        }
+        if let existing {
+            backend.endActivity(existing.token)
+        }
+    }
+}

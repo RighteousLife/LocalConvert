@@ -306,11 +306,7 @@ enum PDFToDocumentEngine: Sendable {
                 : libreOfficeFormatName(outputFormat)
 
             progress(.determinate(0.55, message: "Packaging \(outputFormat.displayName) document..."))
-            let args = [
-                userInstallArg,
-                "--headless",
-                "--norestore",
-                "--nolockcheck",
+            let args = BaseLibreOfficeProvider.headlessBaseArguments(userInstallationArgument: userInstallArg) + [
                 "--infilter=HTML (StarWriter)",
                 "--convert-to", convertArg,
                 "--outdir", tempOut.path,
@@ -480,11 +476,7 @@ enum PDFToDocumentEngine: Sendable {
             try reconstructed.html.write(to: htmlSourceURL, atomically: true, encoding: .utf8)
 
             progress(.determinate(0.58, message: "Packaging EPUB e-book..."))
-            let args = [
-                userInstallArg,
-                "--headless",
-                "--norestore",
-                "--nolockcheck",
+            let args = BaseLibreOfficeProvider.headlessBaseArguments(userInstallationArgument: userInstallArg) + [
                 "--infilter=HTML (StarWriter)",
                 "--convert-to", libreOfficeFormatName(.epub),
                 "--outdir", tempOut.path,
@@ -524,11 +516,7 @@ enum PDFToDocumentEngine: Sendable {
         fontEnvironmentOverrides: [String: String],
         runLibreOfficeWithEnv: @escaping @Sendable ([String], [String: String]) async throws -> Void
     ) async throws -> URL {
-        let withFilterArgs = [
-            userInstallArg,
-            "--headless",
-            "--norestore",
-            "--nolockcheck",
+        let withFilterArgs = BaseLibreOfficeProvider.headlessBaseArguments(userInstallationArgument: userInstallArg) + [
             "--infilter=\(infilter)",
             "--convert-to", convertArg,
             "--outdir", tempOut.path,
@@ -552,11 +540,7 @@ enum PDFToDocumentEngine: Sendable {
 
         try Task.checkCancellation()
 
-        let fallbackArgs = [
-            userInstallArg,
-            "--headless",
-            "--norestore",
-            "--nolockcheck",
+        let fallbackArgs = BaseLibreOfficeProvider.headlessBaseArguments(userInstallationArgument: userInstallArg) + [
             "--convert-to", convertArg,
             "--outdir", tempOut.path,
             sourceURL.path

@@ -142,6 +142,44 @@ class BaseLibreOfficeProvider: OfficeEngineProvider, @unchecked Sendable {
         "-env:UserInstallation=\(profileDirectoryURL.absoluteString)"
     }
 
+    /// Canonical non-interactive headless flags passed to every bundled/system LibreOffice invocation.
+    static func headlessBaseArguments(userInstallationArgument: String) -> [String] {
+        [
+            userInstallationArgument,
+            "--headless",
+            "--invisible",
+            "--nologo",
+            "--nodefault",
+            "--nofirststartwizard",
+            "--norestore",
+            "--nolockcheck"
+        ]
+    }
+
+    /// Stages an external Office document into `tempRoot/input/` (fast APFS clone when on the same volume)
+    /// so `soffice` reads from isolated scratch storage instead of opening user-protected directories
+    /// (e.g., `~/Downloads`) directly or leaving `.~lock.*` sidecar files beside user originals.
+    static func stageInputForLibreOfficeIfNeeded(
+        _ input: URL,
+        in tempRoot: URL
+    ) throws -> URL {
+        let canonicalTempComponents = tempRoot.resolvingSymlinksInPath().standardizedFileURL.pathComponents
+        let canonicalInputComponents = input.resolvingSymlinksInPath().standardizedFileURL.pathComponents
+        if canonicalInputComponents.count > canonicalTempComponents.count
+            && Array(canonicalInputComponents.prefix(canonicalTempComponents.count)) == canonicalTempComponents {
+            return input
+        }
+
+        let stageDir = tempRoot.appendingPathComponent("input", isDirectory: true)
+        try FileManager.default.createDirectory(at: stageDir, withIntermediateDirectories: true)
+        let stagedURL = stageDir.appendingPathComponent(input.lastPathComponent)
+        if FileManager.default.fileExists(atPath: stagedURL.path) {
+            try FileManager.default.removeItem(at: stagedURL)
+        }
+        try FileManager.default.copyItem(at: input, to: stagedURL)
+        return stagedURL
+    }
+
     struct PreparedEditablePDFSource: Sendable {
         let sourceURL: URL
         let cleanupDirectory: URL?
@@ -352,6 +390,10 @@ class BaseLibreOfficeProvider: OfficeEngineProvider, @unchecked Sendable {
             }
         }
 
+        // Stage any external input (e.g. .pptx/.docx in ~/Downloads) inside tempRoot so soffice
+        // never needs to open user-protected folders directly or write .~lock files beside originals.
+        conversionInput = try Self.stageInputForLibreOfficeIfNeeded(conversionInput, in: tempRoot)
+
         // HTML requires Writer import filter to unlock ODT/DOCX/DOC/DOTX/RTF/EPUB/MD/TXT exports
         if (inputExt == "html" || inputExt == "htm" || inputExt == "xhtml"),
            [FileFormat.odt, .docx, .doc, .dotx, .rtf, .epub, .md, .txt].contains(outputFormat) {
@@ -364,12 +406,9 @@ class BaseLibreOfficeProvider: OfficeEngineProvider, @unchecked Sendable {
         )
 
         func makeLibreOfficeArguments(convertTo: String) -> [String] {
-            var args: [String] = [
-                Self.userInstallationArgument(for: tempProfile),
-                "--headless",
-                "--norestore",
-                "--nolockcheck"
-            ]
+            var args = Self.headlessBaseArguments(
+                userInstallationArgument: Self.userInstallationArgument(for: tempProfile)
+            )
             if let inFilterArgument {
                 args.append(inFilterArgument)
             }
@@ -694,22 +733,44 @@ class BaseLibreOfficeProvider: OfficeEngineProvider, @unchecked Sendable {
             env[key] = value
         }
         env["PYTHONDONTWRITEBYTECODE"] = "1"
+        env["OOO_DISABLE_RECOVERY"] = "1"
         process.environment = env
         process.standardInput = FileHandle.nullDevice
 
         try await LibreOfficeProcessLimiter.shared.acquire()
+        let subprocessSessionToken = await MainActor.run {
+            AppLifecycleManager.shared.beginBackgroundSubprocessSession()
+        }
         let result: ProcessExecutionOutput
         do {
             try Task.checkCancellation()
-            result = try await AsyncProcessRunner.run(process, stdin: .nullDevice, timeout: timeout)
+            result = try await AsyncProcessRunner.run(
+                process,
+                stdin: .nullDevice,
+                timeout: timeout,
+                onLaunch: { pid in
+                    Task { @MainActor in
+                        AppLifecycleManager.shared.attachBackgroundSubprocess(pid: pid, to: subprocessSessionToken)
+                    }
+                }
+            )
+            await MainActor.run {
+                AppLifecycleManager.shared.endBackgroundSubprocessSession(subprocessSessionToken)
+            }
             await LibreOfficeProcessLimiter.shared.release()
         } catch let timeoutErr as ProcessTimeoutError {
+            await MainActor.run {
+                AppLifecycleManager.shared.endBackgroundSubprocessSession(subprocessSessionToken)
+            }
             await LibreOfficeProcessLimiter.shared.release()
             throw ConversionError.engineExecutionFailed(
                 "Office conversion timed out after \(Int(timeoutErr.timeoutSeconds)) seconds. The document may be corrupted or contain hanging macros.",
                 underlyingError: "Watchdog timeout exceeded (\(Int(timeout))s)"
             )
         } catch {
+            await MainActor.run {
+                AppLifecycleManager.shared.endBackgroundSubprocessSession(subprocessSessionToken)
+            }
             await LibreOfficeProcessLimiter.shared.release()
             throw error
         }

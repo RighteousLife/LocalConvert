@@ -734,7 +734,13 @@ private struct GeneralSettingsSection: View {
 
             SettingsToggleRow(
                 "Keep app running when all windows are closed",
-                isOn: $keepAppOpenAfterConversion,
+                isOn: Binding(
+                    get: { keepAppOpenAfterConversion },
+                    set: { newValue in
+                        keepAppOpenAfterConversion = newValue
+                        AppSettings.shared.keepAppOpenAfterConversion = newValue
+                    }
+                ),
                 accessibilityLabel: String(localized: "Keep app running when windows closed")
             )
 

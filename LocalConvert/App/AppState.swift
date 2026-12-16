@@ -452,6 +452,10 @@ final class AppState: ObservableObject {
     @Published var isConverting = false {
         didSet {
             MenuBarManager.shared.updateStatus()
+            AppLifecycleManager.shared.syncAutomaticTerminationPolicy(
+                settings: AppSettings.shared,
+                hasActiveConversions: isConverting
+            )
         }
     }
     @Published var showError = false
