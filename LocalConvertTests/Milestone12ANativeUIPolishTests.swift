@@ -205,8 +205,15 @@ final class Milestone12ANativeUIPolishTests: XCTestCase {
             appState: appState,
             contextName: "FileListView"
         )
+        // FileListView embeds ContextualSmartBarView's horizontal ScrollView whose unconstrained
+        // fittingSize spans all scrollable chips; LC-019 bounds require fitting inside constrained
+        // 820x580 and split-view detail (620x580) viewports.
         XCTAssertLessThanOrEqual(fileListMeasured.constrainedSize.width, 820)
-        XCTAssertLessThanOrEqual(fileListMeasured.hosting.fittingSize.width, 820)
+        XCTAssertLessThanOrEqual(fileListMeasured.constrainedSize.height, 580)
+        let detailConstrained = NSHostingController(
+            rootView: FileListView().environmentObject(appState)
+        ).sizeThatFits(in: CGSize(width: 620, height: 580))
+        XCTAssertLessThanOrEqual(detailConstrained.width, 620)
     }
 
     // MARK: - 2. Media Viewer Studio (Empty, Photo, Video, Unsupported)

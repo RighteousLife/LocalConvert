@@ -703,7 +703,28 @@ final class Milestone13CompressionAndPDFTests: XCTestCase {
             host.frame = NSRect(x: 0, y: 0, width: 820, height: 580)
             host.layoutSubtreeIfNeeded()
             XCTAssertEqual(publishCount, before, "\(name) must not publish AppState during layout")
-            XCTAssertLessThanOrEqual(host.fittingSize.width, 820, "\(name) fitting width must stay within LC-019 820pt bound")
+
+            let constrainedSize = NSHostingController(rootView: view)
+                .sizeThatFits(in: CGSize(width: 820, height: 580))
+            XCTAssertFalse(
+                constrainedSize.width.isNaN || constrainedSize.height.isNaN,
+                "\(name) constrained size must be finite"
+            )
+            XCTAssertLessThanOrEqual(
+                constrainedSize.width,
+                820,
+                "\(name) constrained width at 820x580 must stay within LC-019 820pt bound"
+            )
+            // ContextualSmartBarView hosts its action chips in a horizontal ScrollView whose
+            // unconstrained ideal fittingSize spans all scrollable chips; keep unconstrained
+            // fittingSize checks for all non-horizontally-scrolling views.
+            if name != "ContextualSmartBarView" {
+                XCTAssertLessThanOrEqual(
+                    host.fittingSize.width,
+                    820,
+                    "\(name) fitting width must stay within LC-019 820pt bound"
+                )
+            }
         }
     }
 }

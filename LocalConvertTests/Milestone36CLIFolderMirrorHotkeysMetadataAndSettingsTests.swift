@@ -398,14 +398,20 @@ final class Milestone36CLIFolderMirrorHotkeysMetadataAndSettingsTests: XCTestCas
                 rootView: SettingsView()
                     .environment(\.locale, Locale(identifier: language))
             )
+            // Assigning contentViewController shrinks the window to the view's minimum size
+            // (460x420); explicitly restore the target 820x580 LC-019 window content size.
+            window.setContentSize(NSSize(width: 820, height: 580))
+            window.layoutIfNeeded()
             defer { window.close() }
 
             for tab in SettingsTabSelection.allCases {
                 SettingsNavigationCoordinator.shared.requestedTab = tab
+                window.setContentSize(NSSize(width: 820, height: 580))
                 window.contentView?.layoutSubtreeIfNeeded()
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
                 window.contentView?.layoutSubtreeIfNeeded()
                 if let content = window.contentView {
+                    XCTAssertEqual(content.bounds.width, 820, accuracy: 1.0, "[\(language)/Settings/\(tab.rawValue)] Expected 820pt window content width")
                     checkControlsWithinBounds(in: content, contentBounds: content.bounds, label: "\(language)/Settings/\(tab.rawValue)")
                 }
             }

@@ -273,7 +273,8 @@ final class Milestone22NativeCleanTests: XCTestCase {
             contentsOf: projectRoot.appendingPathComponent("LocalConvert/Features/Home/ContentView.swift"),
             encoding: .utf8
         )
-        XCTAssertTrue(contentViewSource.contains("AppNavigationTab.utilitySidebarTabs"), "Sidebar should integrate utility sections natively into the sidebar List")
+        XCTAssertTrue(contentViewSource.contains("config.visibleUtilityTabs"), "Sidebar should integrate utility sections natively into the sidebar List via SidebarConfiguration")
+        XCTAssertEqual(SidebarConfiguration.defaultConfiguration.visibleUtilityTabs, AppNavigationTab.utilitySidebarTabs, "Default SidebarConfiguration must include all utility sidebar tabs")
         XCTAssertFalse(contentViewSource.contains("chevron.right"), "Manual fake chevrons must not exist in sidebar")
 
         let editingHistorySource = try String(

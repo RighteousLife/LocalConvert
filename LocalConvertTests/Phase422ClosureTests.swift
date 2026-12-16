@@ -507,6 +507,58 @@ struct Phase422ClosureTests {
 
     // MARK: - 3. Real Mid-Flight LibreOffice Cancellation
 
+    private func makeComplexMultiPageDOCX(at destinationURL: URL, sectionCount: Int = 2400) async throws {
+        let fm = FileManager.default
+        let stagingDir = destinationURL.deletingLastPathComponent()
+            .appendingPathComponent("docx_stage_\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: stagingDir.appendingPathComponent("_rels", isDirectory: true), withIntermediateDirectories: true)
+        try fm.createDirectory(at: stagingDir.appendingPathComponent("word", isDirectory: true), withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: stagingDir) }
+
+        let contentTypes = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+          <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+          <Default Extension="xml" ContentType="application/xml"/>
+          <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+        </Types>
+        """
+        let rels = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+        </Relationships>
+        """
+
+        var docXML = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+        """
+        docXML.reserveCapacity(sectionCount * 650)
+        for i in 1...sectionCount {
+            docXML += "<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Section \(i) — LibreOffice Mid-Flight Cancellation Benchmark</w:t></w:r></w:p>"
+            docXML += "<w:p><w:r><w:t>Paragraph \(i) verifying multi-page Word document import, layout pagination, mid-flight soffice cancellation, temporary profile cleanup, and output reservation release without mutating source files.</w:t></w:r></w:p>"
+            if i % 4 == 0 {
+                docXML += """
+                <w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr><w:tr><w:tc><w:p><w:r><w:t>Item \(i)</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>123456</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Multi-column table pagination payload \(i)</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>Detail \(i)</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>987654</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Secondary row verifying table layout work</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+                """
+            }
+        }
+        docXML += "<w:sectPr/></w:body></w:document>"
+
+        try contentTypes.write(to: stagingDir.appendingPathComponent("[Content_Types].xml"), atomically: true, encoding: .utf8)
+        try rels.write(to: stagingDir.appendingPathComponent("_rels/.rels"), atomically: true, encoding: .utf8)
+        try docXML.write(to: stagingDir.appendingPathComponent("word/document.xml"), atomically: true, encoding: .utf8)
+
+        try? fm.removeItem(at: destinationURL)
+        let proc = Process()
+        proc.currentDirectoryURL = stagingDir
+        proc.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
+        proc.arguments = ["-r", "-q", destinationURL.path, "."]
+        let zipOut = try await AsyncProcessRunner.run(proc, stdin: .nullDevice, timeout: 30)
+        #expect(zipOut.terminationStatus == 0, "Expected zip creation of synthetic multi-page DOCX to succeed")
+    }
+
     @Test("Real mid-flight LibreOffice cancellation terminates soffice, cleans temp profiles, releases output reservations, and protects source")
     func libreOfficeRealMidFlightCancellation() async throws {
         let dir = try makeTempDir("lo_cancel")
@@ -516,21 +568,13 @@ struct Phase422ClosureTests {
         _ = try #require(await loProvider.findExecutablePath())
         let officeEngine = OfficeConversionEngine(provider: loProvider)
 
-        // Build a substantial 4,000-paragraph + table HTML document with a unique filename token
-        // so LibreOffice takes > 1.5s to import/paginate into PDF and is directly identifiable in pgrep.
+        // Build a substantial multi-page + table-rich DOCX with a unique filename token.
+        // Unlike HTML->PDF (which stages/routes via print HTML/WebKit), DOCX->PDF passes
+        // `\(token).docx` directly to bundled `soffice` so pgrep observes the live process mid-flight.
         let token = "lc_lo_cancel_\(UUID().uuidString.prefix(12))"
-        let srcHTML = dir.appendingPathComponent("\(token).html")
-        var html = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>table{border-collapse:collapse;width:100%;}td,th{border:1px solid #444;padding:4px;}</style></head><body>"
-        html.reserveCapacity(700_000)
-        for i in 1...1800 {
-            html += "<h2>Section \(i)</h2><p>Paragraph \(i) evaluating mid-flight LibreOffice process cancellation, profile cleanup, and output reservation release.</p>"
-            if i % 6 == 0 {
-                html += "<table><tr><th>Item</th><th>Value</th><th>Notes</th></tr><tr><td>Row \(i)</td><td>123456</td><td>Verification payload</td></tr></table>"
-            }
-        }
-        html += "</body></html>"
-        try html.write(to: srcHTML, atomically: true, encoding: .utf8)
-        let sourceSHA = try sha256Hex(srcHTML)
+        let srcDOCX = dir.appendingPathComponent("\(token).docx")
+        try await makeComplexMultiPageDOCX(at: srcDOCX, sectionCount: 2400)
+        let sourceSHA = try sha256Hex(srcDOCX)
 
         let outDir = dir.appendingPathComponent("out", isDirectory: true)
         try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
@@ -538,7 +582,7 @@ struct Phase422ClosureTests {
 
         let convTask = Task {
             try await officeEngine.convert(
-                inputs: [srcHTML],
+                inputs: [srcDOCX],
                 to: .pdf,
                 outputDirectory: outDir,
                 options: .default
@@ -596,14 +640,14 @@ struct Phase422ClosureTests {
         // Confirm no partial PDF left in outDir & source unchanged
         let expectedOut = outDir.appendingPathComponent("\(token).pdf")
         #expect(!FileManager.default.fileExists(atPath: expectedOut.path))
-        #expect(try sha256Hex(srcHTML) == sourceSHA)
+        #expect(try sha256Hex(srcDOCX) == sourceSHA)
 
         // Confirm output reservation registry is completely free for the same output filename
         let reserved = try ConversionManager.reserveUniqueOutputURL(
             directory: outDir,
             baseName: token,
             extension: "pdf",
-            sourceURL: srcHTML,
+            sourceURL: srcDOCX,
             policy: .createUnique
         )
         #expect(reserved.lastPathComponent == "\(token).pdf")
