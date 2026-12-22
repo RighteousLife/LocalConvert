@@ -129,6 +129,8 @@ struct AudioEffectChainEditorView: View {
                         .foregroundStyle(slot.isEnabled && !slot.isBypassed ? AppTheme.Colors.accent : .secondary)
                 }
                 .buttonStyle(.plain)
+                .help(slot.isEnabled ? String(localized: "Disable effect") : String(localized: "Enable effect"))
+                .accessibilityLabel(slot.isEnabled ? String(localized: "Disable effect") : String(localized: "Enable effect"))
 
                 Text(LocalizedStringKey(slot.kind.rawValue))
                     .font(.caption.weight(.semibold))

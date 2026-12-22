@@ -242,6 +242,8 @@ struct ImageCropRotateSectionView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .fixedSize()
+            .help(String(localized: "Zoom Out"))
+            .accessibilityLabel(String(localized: "Zoom Out"))
 
             Button {
                 zoomScale = min(5.0, zoomScale * 1.25)
@@ -251,6 +253,8 @@ struct ImageCropRotateSectionView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .fixedSize()
+            .help(String(localized: "Zoom In"))
+            .accessibilityLabel(String(localized: "Zoom In"))
 
             Toggle(isOn: $panModeEnabled) {
                 Label("Pan", systemImage: "hand.draw")

@@ -261,6 +261,8 @@ struct VideoSubtitlesSectionView: View {
                     Image(systemName: "trash")
                 }
                 .buttonStyle(.borderless)
+                .help(String(localized: "Remove subtitle cue"))
+                .accessibilityLabel(String(localized: "Remove subtitle cue"))
             }
 
             TextField("Subtitle text...", text: cue.text, axis: .vertical)

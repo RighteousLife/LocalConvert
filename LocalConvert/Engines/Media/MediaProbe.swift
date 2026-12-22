@@ -9,6 +9,16 @@ struct MediaProbe: Sendable {
     private static let logger = Logger(subsystem: "com.localconvert.app", category: "MediaProbe")
     static let defaultProbeTimeoutSeconds: TimeInterval = 30.0
     
+    /// Authoritative facade for UI layers to probe audio/video metadata via the app's configured
+    /// bundled FFmpeg/FFprobe provider without instantiating providers directly in view files (AUD-016).
+    static func probeBundledMedia(
+        url: URL,
+        fallbackToSystem: Bool = BundledBinarySecurityPolicy.allowsSystemFallback
+    ) async throws -> MediaInfo {
+        let provider = BundledFFmpegProvider(fallbackToSystem: fallbackToSystem)
+        return try await provider.probe(url: url)
+    }
+
     /// Probes a media file using ffprobe and extracts comprehensive container & stream information
     static func probe(
         url: URL,

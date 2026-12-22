@@ -578,6 +578,80 @@ actor AudioAnalysisService {
         )
     }
 
+    // MARK: - Temporary A/B Preview WAV Decode (AUD-016)
+
+    /// Transparently decodes non-CoreAudio containers (e.g. Opus/Ogg/WMA) into a temporary PCM WAV inside
+    /// `tempDir` via bundled FFmpeg, using `AsyncProcessRunner` with explicit timeout, bounded outputs,
+    /// and partial-file cleanup on failure or cancellation.
+    func decodeToTemporaryPCMPreviewWAV(
+        url: URL,
+        label: String,
+        tempDir: URL,
+        timeout: TimeInterval = SubprocessTimeoutPolicy.archiveAndDiagnosticSeconds,
+        maxStdoutBytes: Int = 64 * 1024,
+        maxStderrBytes: Int = 256 * 1024,
+        executableOverride: String? = nil,
+        argumentsOverride: [String]? = nil
+    ) async throws -> URL {
+        let ffmpegPath: String
+        if let executableOverride {
+            ffmpegPath = executableOverride
+        } else {
+            let provider = BundledFFmpegProvider(fallbackToSystem: BundledBinarySecurityPolicy.allowsSystemFallback)
+            guard let resolved = await provider.findFFmpegPath() else {
+                throw ConversionError.engineNotAvailable(
+                    "Bundled FFmpeg is required to decode '\(url.lastPathComponent)' for A/B preview."
+                )
+            }
+            ffmpegPath = resolved
+        }
+
+        let decodedWAV = tempDir.appendingPathComponent("\(label)_\(UUID().uuidString).wav")
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: ffmpegPath)
+        proc.arguments = argumentsOverride ?? [
+            "-y", "-hide_banner", "-v", "error",
+            "-i", url.path,
+            "-vn",
+            "-c:a", "pcm_s16le",
+            decodedWAV.path
+        ]
+
+        let out: ProcessExecutionOutput
+        do {
+            out = try await AsyncProcessRunner.run(
+                proc,
+                stdin: .nullDevice,
+                timeout: timeout,
+                maxStdoutBytes: maxStdoutBytes,
+                maxStderrBytes: maxStderrBytes
+            )
+        } catch is CancellationError {
+            try? FileManager.default.removeItem(at: decodedWAV)
+            throw CancellationError()
+        } catch let timeoutErr as ProcessTimeoutError {
+            try? FileManager.default.removeItem(at: decodedWAV)
+            throw ConversionError.engineExecutionFailed(
+                "A/B preview decode timed out after \(Int(timeoutErr.timeoutSeconds)) seconds.",
+                underlyingError: timeoutErr.localizedDescription
+            )
+        } catch {
+            try? FileManager.default.removeItem(at: decodedWAV)
+            throw ConversionError.engineExecutionFailed(
+                "Unable to prepare A/B preview audio.",
+                underlyingError: error.localizedDescription
+            )
+        }
+
+        guard out.terminationStatus == 0,
+              FileManager.default.fileExists(atPath: decodedWAV.path) else {
+            try? FileManager.default.removeItem(at: decodedWAV)
+            let err = String(data: out.stderr, encoding: .utf8) ?? "FFmpeg decode failed"
+            throw ConversionError.engineExecutionFailed("Unable to prepare A/B preview audio.", underlyingError: err)
+        }
+        return decodedWAV
+    }
+
     // MARK: - Subprocess Runners
 
     private func runFFmpegStdoutData(executablePath: String, arguments: [String]) async throws -> Data {

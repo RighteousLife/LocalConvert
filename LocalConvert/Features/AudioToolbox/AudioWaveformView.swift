@@ -349,7 +349,7 @@ final class AudioPreviewController: ObservableObject {
     }
 
     /// Loads an `AVAudioPlayer`, transparently decoding non-CoreAudio containers (e.g., Opus/Ogg/WMA)
-    /// into a temporary PCM WAV inside `tempDir` via bundled FFmpeg 9.1.
+    /// into a temporary PCM WAV inside `tempDir` via `AudioAnalysisService`.
     private func makeCompatibleAVAudioPlayer(
         for url: URL,
         label: String,
@@ -358,26 +358,11 @@ final class AudioPreviewController: ObservableObject {
         if let direct = try? AVAudioPlayer(contentsOf: url), direct.duration > 0 {
             return direct
         }
-        let provider = BundledFFmpegProvider(fallbackToSystem: BundledBinarySecurityPolicy.allowsSystemFallback)
-        guard let ffmpegPath = await provider.findFFmpegPath() else {
-            throw ConversionError.engineNotAvailable("Bundled FFmpeg is required to decode '\(url.lastPathComponent)' for A/B preview.")
-        }
-        let decodedWAV = tempDir.appendingPathComponent("\(label)_\(UUID().uuidString).wav")
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: ffmpegPath)
-        proc.arguments = [
-            "-y", "-hide_banner", "-v", "error",
-            "-i", url.path,
-            "-vn",
-            "-c:a", "pcm_s16le",
-            decodedWAV.path
-        ]
-        let out = try await AsyncProcessRunner.run(proc, stdin: .nullDevice, timeout: 60)
-        guard out.terminationStatus == 0,
-              FileManager.default.fileExists(atPath: decodedWAV.path) else {
-            let err = String(data: out.stderr, encoding: .utf8) ?? "FFmpeg decode failed"
-            throw ConversionError.engineExecutionFailed("Unable to prepare A/B preview audio.", underlyingError: err)
-        }
+        let decodedWAV = try await AudioAnalysisService.shared.decodeToTemporaryPCMPreviewWAV(
+            url: url,
+            label: label,
+            tempDir: tempDir
+        )
         return try AVAudioPlayer(contentsOf: decodedWAV)
     }
 }

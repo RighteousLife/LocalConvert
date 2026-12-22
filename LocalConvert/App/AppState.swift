@@ -466,6 +466,9 @@ final class AppState: ObservableObject {
     @Published var folderRejectedNotice: String?
     @Published var pendingFolderURLs: [URL] = []
     @Published var dropFeedbackText: String?
+    /// Monotonic token incremented whenever a new toast message is posted so `ContentView`'s
+    /// structured `.task(id:)` restarts cleanly even on consecutive identical messages (AUD-020).
+    private(set) var dropFeedbackNonce: UInt64 = 0
     @Published var isDraggingOver = false
     @Published var lastConversionConfig: LastConversionConfig?
     @Published var pendingHistorySourceFilter: HistorySourceFilter? = nil
@@ -594,7 +597,8 @@ final class AppState: ObservableObject {
         audioToolboxStore.objectWillChange
             .sink { [weak self] _ in
                 guard let self else { return }
-                if self.selectedTab == .audioToolbox || self.selectedTab == .audioWorkspace {
+                if self.selectedTab == .audioToolbox
+                    || (self.selectedTab == .audioWorkspace && self.audioWorkspace.activeMode == .audioTools) {
                     self.objectWillChange.send()
                 }
             }
@@ -648,7 +652,7 @@ final class AppState: ObservableObject {
         }
         
         queue.onQueueStarted = { [weak self] in
-            self?.isConverting = true
+            self?.setConvertingIfNeeded(true)
             self?.lastAnnouncedProgressMilestone = 0
             let count = self?.conversionQueue.totalCount ?? 0
             if count > 0 {
@@ -659,7 +663,7 @@ final class AppState: ObservableObject {
             }
         }
         queue.onQueueCompleted = { [weak self] in
-            self?.isConverting = false
+            self?.setConvertingIfNeeded(false)
             self?.lastAnnouncedProgressMilestone = 0
         }
         progressMilestoneCancellable = manager.$jobStatuses.sink { [weak self] _ in
@@ -745,15 +749,61 @@ final class AppState: ObservableObject {
         isMediaViewerPresented = true
     }
 
+    // MARK: - Equal-Value Guarded State Mutators (AUD-020)
+
+    /// Selects a navigation tab while avoiding redundant `objectWillChange` emissions when already active
+    /// and normalizing legacy `.audioToolbox` before publishing.
+    public func selectTabIfNeeded(_ tab: AppNavigationTab) {
+        let resolved: AppNavigationTab
+        if tab == .audioToolbox {
+            if audioWorkspace.activeMode != .audioTools {
+                audioWorkspace.activeMode = .audioTools
+            }
+            resolved = .audioWorkspace
+        } else {
+            resolved = tab
+        }
+        guard selectedTab != resolved else { return }
+        selectedTab = resolved
+    }
+
+    /// Updates `isConverting` only on genuine state transitions to prevent duplicate `objectWillChange`
+    /// emissions and duplicate menu-bar/lifecycle syncs.
+    func setConvertingIfNeeded(_ converting: Bool) {
+        guard isConverting != converting else { return }
+        isConverting = converting
+    }
+
+    /// Updates `isDraggingOver` only when drag hover state actually changes.
+    func setDraggingOver(_ dragging: Bool) {
+        guard isDraggingOver != dragging else { return }
+        isDraggingOver = dragging
+    }
+
+    /// Posts or clears drop-feedback toast text. Dismissal is owned solely by `ContentView`'s
+    /// structured `.task(id:)` (zero untracked `Task.sleep` timers in `AppState`).
+    func setDropFeedback(_ text: String?) {
+        if let text {
+            dropFeedbackNonce &+= 1
+            dropFeedbackText = text
+        } else if dropFeedbackText != nil {
+            dropFeedbackText = nil
+        }
+    }
+
     public func closeMediaViewer() {
-        isMediaViewerPresented = false
-        activeMediaViewerURL = nil
+        if isMediaViewerPresented {
+            isMediaViewerPresented = false
+        }
+        if activeMediaViewerURL != nil {
+            activeMediaViewerURL = nil
+        }
     }
 
     public func sendToConvertQueue(fromMediaViewer url: URL) {
         closeMediaViewer()
         addFiles(urls: [url])
-        selectedTab = .convert
+        selectTabIfNeeded(.convert)
     }
 
     /// Routes Finder "Open With" and incoming file URLs:
@@ -828,14 +878,16 @@ final class AppState: ObservableObject {
         case .audioWorkspace where (categories.contains(.audio) || categories.contains(.video)) && audioWorkspace.activeMode == .audioTools:
             break
         default:
-            selectedTab = .convert
+            selectTabIfNeeded(.convert)
         }
     }
 
     /// Navigates directly to Audio Workspace in Audio Tools mode.
     public func openAudioTools() {
-        audioWorkspace.activeMode = .audioTools
-        selectedTab = .audioWorkspace
+        if audioWorkspace.activeMode != .audioTools {
+            audioWorkspace.activeMode = .audioTools
+        }
+        selectTabIfNeeded(.audioWorkspace)
     }
 
     /// Navigates directly to PDF Toolbox and optionally activates a specific operation or ensures a PDF/image URL is queued.
@@ -846,10 +898,10 @@ final class AppState: ObservableObject {
                 addFiles(urls: [fileURL])
             }
         }
-        if let operation {
+        if let operation, pdfToolboxStore.selectedOperation != operation {
             pdfToolboxStore.selectedOperation = operation
         }
-        selectedTab = .pdfToolbox
+        selectTabIfNeeded(.pdfToolbox)
     }
 
     /// Navigates directly to Image Toolbox and optionally activates a specific section or ensures an image URL is queued.
@@ -860,29 +912,31 @@ final class AppState: ObservableObject {
                 addFiles(urls: [imageURL])
             }
         }
-        if let section {
+        if let section, imageToolboxStore.selectedSection != section {
             imageToolboxStore.selectedSection = section
         }
-        selectedTab = .imageToolbox
+        selectTabIfNeeded(.imageToolbox)
     }
 
     /// Navigates directly to Video Toolbox and optionally activates a specific section or video URL.
     public func openVideoToolbox(section: VideoToolboxSection? = nil, videoURL: URL? = nil) {
-        if let section {
+        if let section, videoToolboxStore.selectedSection != section {
             videoToolboxStore.selectedSection = section
         }
         if let videoURL {
             videoToolboxStore.setPrimaryVideo(videoURL)
         }
-        selectedTab = .videoToolbox
+        selectTabIfNeeded(.videoToolbox)
     }
 
     func openReduceFileSize(initialURLs: [URL]? = nil) {
         if let initialURLs {
             ReduceFileSizeSheetController.shared.initialFileURLs = initialURLs
         }
-        ReduceFileSizeSheetController.shared.isPresented = false
-        selectedTab = .reduceFileSize
+        if ReduceFileSizeSheetController.shared.isPresented {
+            ReduceFileSizeSheetController.shared.isPresented = false
+        }
+        selectTabIfNeeded(.reduceFileSize)
     }
 
     func openUtilityTool(
@@ -903,13 +957,25 @@ final class AppState: ObservableObject {
         if let archiveMode {
             TextAndArchiveUtilityController.shared.selectedMode = archiveMode
         }
-        FolderSpaceAnalyzerSheetController.shared.isPresented = false
-        DuplicateFinderSheetController.shared.isPresented = false
-        TextAndArchiveUtilityController.shared.isPresented = false
-        QuickQRGeneratorController.shared.isPresented = false
-        KeyboardShortcutsSheetController.shared.isPresented = false
-        selectedUtilityTool = tool
-        selectedTab = .utilities
+        if FolderSpaceAnalyzerSheetController.shared.isPresented {
+            FolderSpaceAnalyzerSheetController.shared.isPresented = false
+        }
+        if DuplicateFinderSheetController.shared.isPresented {
+            DuplicateFinderSheetController.shared.isPresented = false
+        }
+        if TextAndArchiveUtilityController.shared.isPresented {
+            TextAndArchiveUtilityController.shared.isPresented = false
+        }
+        if QuickQRGeneratorController.shared.isPresented {
+            QuickQRGeneratorController.shared.isPresented = false
+        }
+        if KeyboardShortcutsSheetController.shared.isPresented {
+            KeyboardShortcutsSheetController.shared.isPresented = false
+        }
+        if selectedUtilityTool != tool {
+            selectedUtilityTool = tool
+        }
+        selectTabIfNeeded(.utilities)
     }
 
     /// True when at least one queued file has a valid detected format and target output format and no conversion is currently running.
@@ -1056,10 +1122,12 @@ final class AppState: ObservableObject {
         var newUnsupportedAdded = 0
         var duplicateCount = 0
         let validSet = Set(validation.validURLs)
-        
+        var existingStandardizedURLs = Set(droppedFiles.map { $0.url.standardizedFileURL })
+        var pendingAppends: [DroppedFile] = []
+
         for url in validation.validURLs + validation.unsupportedURLs {
             let std = url.standardizedFileURL
-            if droppedFiles.contains(where: { $0.url == url || $0.url.standardizedFileURL == std }) {
+            if !existingStandardizedURLs.insert(std).inserted {
                 duplicateCount += 1
                 continue
             }
@@ -1076,12 +1144,17 @@ final class AppState: ObservableObject {
                 inputFormat: droppedFile.detectedFormat,
                 outputFormat: droppedFile.selectedOutputFormat
             )
-            droppedFiles.append(droppedFile)
+            pendingAppends.append(droppedFile)
             if validSet.contains(url) {
                 newValidAdded += 1
             } else {
                 newUnsupportedAdded += 1
             }
+        }
+
+        // Single batched append avoids emitting N separate `objectWillChange` notifications for N dropped files (AUD-020).
+        if !pendingAppends.isEmpty {
+            droppedFiles.append(contentsOf: pendingAppends)
         }
 
         let addedCount = droppedFiles.count - before.count
@@ -1103,6 +1176,7 @@ final class AppState: ObservableObject {
             pendingFolderURLs = validation.rejectedFolders
         }
         
+        // Structured auto-dismissal is owned solely by `ContentView`'s `.task(id:)` (AUD-020).
         if newValidAdded > 0 {
             let baseFeedback = newValidAdded == 1
                 ? String(localized: "1 file added")
@@ -1110,35 +1184,17 @@ final class AppState: ObservableObject {
             let feedback = duplicateCount > 0
                 ? String(localized: "\(baseFeedback) (\(duplicateCount) duplicate skipped)")
                 : baseFeedback
-            dropFeedbackText = feedback
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 3_000_000_000)
-                if self.dropFeedbackText == feedback {
-                    self.dropFeedbackText = nil
-                }
-            }
+            setDropFeedback(feedback)
         } else if newUnsupportedAdded > 0 {
             let feedback = newUnsupportedAdded == 1
                 ? String(localized: "1 unsupported file added")
                 : String(localized: "\(newUnsupportedAdded) unsupported files added")
-            dropFeedbackText = feedback
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 3_000_000_000)
-                if self.dropFeedbackText == feedback {
-                    self.dropFeedbackText = nil
-                }
-            }
+            setDropFeedback(feedback)
         } else if duplicateCount > 0 {
             let feedback = duplicateCount == 1
                 ? String(localized: "File is already in the queue")
                 : String(localized: "\(duplicateCount) duplicate files skipped")
-            dropFeedbackText = feedback
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 3_000_000_000)
-                if self.dropFeedbackText == feedback {
-                    self.dropFeedbackText = nil
-                }
-            }
+            setDropFeedback(feedback)
         }
         
         logger.info("Handled \(urls.count, privacy: .public) items (\(self.droppedFiles.count, privacy: .public) total files in list, \(validation.validURLs.count, privacy: .public) valid, \(duplicateCount, privacy: .public) duplicates, \(validation.rejectedFolders.count, privacy: .public) folders rejected)")
@@ -1405,7 +1461,7 @@ final class AppState: ObservableObject {
             AppSettings.shared.addRecentOutputFormat(outF)
         }
         
-        isConverting = true
+        setConvertingIfNeeded(true)
         conversionQueue.enqueue(jobs: jobs)
     }
     
@@ -1477,13 +1533,13 @@ final class AppState: ObservableObject {
             outputRootDirectory: rootForJob
         )
         
-        isConverting = true
+        setConvertingIfNeeded(true)
         conversionQueue.enqueue(job: job)
     }
     
     func cancelConversion() {
         conversionQueue.cancelAll()
-        isConverting = false
+        setConvertingIfNeeded(false)
     }
 
     func syncOutputPreferencesToDefaults() {
@@ -1508,7 +1564,7 @@ final class AppState: ObservableObject {
         pendingHistoryWatchFolderRuleID = watchFolderRuleID
         pendingHistoryWatchFolderRuleName = watchFolderRuleName
         pendingHistoryNavigationNonce &+= 1
-        selectedTab = .history
+        selectTabIfNeeded(.history)
     }
     
     // MARK: - Error Handling

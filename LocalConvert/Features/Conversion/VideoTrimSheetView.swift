@@ -827,8 +827,7 @@ struct VideoTrimSheetView: View {
         probeError = nil
 
         do {
-            let provider = BundledFFmpegProvider(fallbackToSystem: BundledBinarySecurityPolicy.allowsSystemFallback)
-            let info = try await provider.probe(url: file.url)
+            let info = try await MediaProbe.probeBundledMedia(url: file.url)
             guard !Task.isCancelled else { return }
 
             mediaInfo = info

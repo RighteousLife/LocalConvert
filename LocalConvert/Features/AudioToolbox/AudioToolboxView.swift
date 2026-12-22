@@ -1429,8 +1429,7 @@ struct AudioToolboxView: View {
         let section = selectedSection
         primaryDetailsTask = Task {
             do {
-                let provider = BundledFFmpegProvider(fallbackToSystem: BundledBinarySecurityPolicy.allowsSystemFallback)
-                let info = try await provider.probe(url: activeURL)
+                let info = try await MediaProbe.probeBundledMedia(url: activeURL)
                 if Task.isCancelled { return }
 
                 let wf: AudioWaveformData?

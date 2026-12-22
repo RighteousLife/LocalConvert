@@ -256,6 +256,8 @@ struct PDFAnnotationStudioView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .disabled(currentPageIndex <= 0)
+            .help(String(localized: "Previous page"))
+            .accessibilityLabel(String(localized: "Previous page"))
 
             Text("Page \(currentPageIndex + 1) of \(max(1, totalPages))")
                 .font(AppTheme.Typography.caption)
@@ -274,6 +276,8 @@ struct PDFAnnotationStudioView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .disabled(currentPageIndex + 1 >= totalPages)
+            .help(String(localized: "Next page"))
+            .accessibilityLabel(String(localized: "Next page"))
         }
     }
 

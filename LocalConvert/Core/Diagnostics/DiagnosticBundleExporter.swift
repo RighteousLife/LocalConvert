@@ -1387,46 +1387,14 @@ protocol UpdateCheckTransport: Sendable {
 }
 
 struct URLSessionUpdateCheckTransport: UpdateCheckTransport, Sendable {
-    private let sessionConfiguration: URLSessionConfiguration?
+    private let underlying: AppUpdateCheckURLSessionTransport
 
     init(sessionConfiguration: URLSessionConfiguration? = nil) {
-        self.sessionConfiguration = sessionConfiguration
+        self.underlying = AppUpdateCheckURLSessionTransport(sessionConfiguration: sessionConfiguration)
     }
 
     func fetchLatestReleaseData(from url: URL) async throws -> (Data, URLResponse) {
-        try GitHubUpdateHostPolicy.validateURL(url, role: .releaseMetadataAPI)
-        var request = URLRequest(url: url)
-        request.httpMethod = "GET"
-        request.timeoutInterval = 12
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("LocalConvert", forHTTPHeaderField: "User-Agent")
-
-        let redirectDelegate = PinnedGitHubRedirectDelegate(role: .releaseMetadataAPI)
-        let data: Data
-        let response: URLResponse
-        do {
-            if let config = sessionConfiguration {
-                let session = URLSession(configuration: config)
-                defer { session.finishTasksAndInvalidate() }
-                (data, response) = try await session.data(for: request, delegate: redirectDelegate)
-            } else {
-                (data, response) = try await URLSession.shared.data(for: request, delegate: redirectDelegate)
-            }
-        } catch {
-            if let rejected = redirectDelegate.rejectedRedirectURL {
-                throw UpdateCheckError.insecureReleaseURL(rejected.absoluteString)
-            }
-            throw error
-        }
-
-        if let rejected = redirectDelegate.rejectedRedirectURL {
-            throw UpdateCheckError.insecureReleaseURL(rejected.absoluteString)
-        }
-        if let finalURL = response.url {
-            try GitHubUpdateHostPolicy.validateURL(finalURL, role: .releaseMetadataAPI)
-        }
-        return (data, response)
+        try await underlying.fetchLatestReleaseData(from: url)
     }
 }
 
@@ -1534,21 +1502,23 @@ struct SemanticVersion: Comparable, Equatable, Sendable {
     }
 }
 
-/// Opt-in update checker that NEVER performs automatic background network calls.
-/// Queries GitHub releases only when `checkForUpdates()` is explicitly invoked by the user.
+/// Compatibility forwarding wrapper delegating all update-check networking, host pinning,
+/// payload decoding, and version comparison to the single authoritative `AppUpdateChecker` (AUD-016).
 @MainActor
 final class UpdateCheckService: ObservableObject {
 
-    static let shared = UpdateCheckService()
-    static let defaultReleasesEndpoint = URL(string: "https://api.github.com/repos/RighteousLife/LocalConvert/releases/latest")!
+    static let shared = UpdateCheckService(checker: .shared)
+    static let defaultReleasesEndpoint = AppUpdateChecker.defaultReleasesEndpoint
 
     @Published private(set) var isChecking: Bool = false
     @Published private(set) var lastResult: UpdateCheckResult? = nil
     @Published private(set) var lastError: String? = nil
 
-    private let transport: any UpdateCheckTransport
-    private let endpointURL: URL
-    private let currentVersionProvider: @Sendable () -> String
+    private let checker: AppUpdateChecker
+
+    private init(checker: AppUpdateChecker) {
+        self.checker = checker
+    }
 
     init(
         transport: any UpdateCheckTransport = URLSessionUpdateCheckTransport(),
@@ -1557,75 +1527,36 @@ final class UpdateCheckService: ObservableObject {
             AppVersionInfo.current().marketingVersion
         }
     ) {
-        self.transport = transport
-        self.endpointURL = endpointURL
-        self.currentVersionProvider = currentVersionProvider
+        self.checker = AppUpdateChecker(
+            transport: transport,
+            endpointURL: endpointURL,
+            currentVersionProvider: currentVersionProvider
+        )
     }
 
     nonisolated static func isVersion(_ candidateRaw: String, newerThan currentRaw: String) -> Bool {
-        guard let candidate = SemanticVersion(parsing: candidateRaw),
-              let current = SemanticVersion(parsing: currentRaw) else {
-            return false
-        }
-        return current < candidate
+        AppUpdateChecker.isVersion(candidateRaw, newerThan: currentRaw)
     }
 
     nonisolated static func normalizedVersionString(_ raw: String) -> String {
-        SemanticVersion(parsing: raw)?.normalizedString ?? raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        AppUpdateChecker.normalizedVersionString(raw)
     }
 
     @discardableResult
     func checkForUpdates() async throws -> UpdateCheckResult {
         isChecking = true
         lastError = nil
-        defer { isChecking = false }
+        defer {
+            isChecking = checker.isChecking
+        }
 
         do {
-            try GitHubUpdateHostPolicy.validateURL(endpointURL, role: .releaseMetadataAPI)
-            let (data, response) = try await transport.fetchLatestReleaseData(from: endpointURL)
-            if let finalURL = response.url {
-                try GitHubUpdateHostPolicy.validateURL(finalURL, role: .releaseMetadataAPI)
-            }
-            if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                throw UpdateCheckError.httpStatusError(http.statusCode)
-            }
-
-            let payload: GitHubReleasePayload
-            do {
-                payload = try JSONDecoder().decode(GitHubReleasePayload.self, from: data)
-            } catch {
-                throw UpdateCheckError.invalidReleasePayload(error.localizedDescription)
-            }
-
-            guard let releaseURL = URL(string: payload.htmlURL) else {
-                throw UpdateCheckError.insecureReleaseURL(payload.htmlURL)
-            }
-            try GitHubUpdateHostPolicy.validateURL(releaseURL, role: .browserReleasePage)
-
-            let rawCurrent = currentVersionProvider()
-            let normalizedCurrent = Self.normalizedVersionString(rawCurrent)
-            let normalizedLatest = Self.normalizedVersionString(payload.tagName)
-            let updateAvailable = Self.isVersion(payload.tagName, newerThan: rawCurrent)
-
-            let summary = payload.body?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .split(separator: "\n", maxSplits: 3, omittingEmptySubsequences: true)
-                .prefix(3)
-                .map(String.init)
-                .joined(separator: "\n")
-
-            let result = UpdateCheckResult(
-                currentVersion: normalizedCurrent,
-                latestVersion: normalizedLatest,
-                isUpdateAvailable: updateAvailable,
-                releaseURL: releaseURL,
-                releaseNotesSummary: summary?.isEmpty == true ? nil : summary,
-                checkedAt: Date()
-            )
+            let result = try await checker.checkForUpdates()
             lastResult = result
+            lastError = nil
             return result
         } catch {
-            lastError = error.localizedDescription
+            lastError = checker.lastErrorMessage ?? error.localizedDescription
             throw error
         }
     }

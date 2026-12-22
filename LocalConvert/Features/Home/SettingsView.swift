@@ -1686,7 +1686,7 @@ private struct UpdatesSettingsSection: View {
         self.isHighlighted = isHighlighted
     }
 
-    @ObservedObject private var updateService = UpdateCheckService.shared
+    @ObservedObject private var updateChecker = AppUpdateChecker.shared
 
     var body: some View {
         SettingsSectionContainer(
@@ -1704,17 +1704,17 @@ private struct UpdatesSettingsSection: View {
             HStack(spacing: AppTheme.Spacing.sm) {
                 Button {
                     Task { @MainActor in
-                        _ = try? await updateService.checkForUpdates()
+                        _ = try? await updateChecker.checkForUpdates()
                     }
                 } label: {
                     Label("Check for Updates", systemImage: "arrow.clockwise.circle")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .disabled(updateService.isChecking)
+                .disabled(updateChecker.isChecking)
                 .accessibilityIdentifier("settings.updates.checkButton")
 
-                if updateService.isChecking {
+                if updateChecker.isChecking {
                     ProgressView()
                         .controlSize(.small)
                     Text("Checking GitHub releases...")
@@ -1726,10 +1726,10 @@ private struct UpdatesSettingsSection: View {
             }
             .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
 
-            if let error = updateService.lastError {
+            if let error = updateChecker.lastErrorMessage {
                 AppInfoBanner(style: .error, message: error)
                     .padding(.top, AppTheme.Spacing.sm)
-            } else if let result = updateService.lastResult {
+            } else if let result = updateChecker.lastResult {
                 if result.isUpdateAvailable {
                     AppInfoBanner(
                         style: .info,

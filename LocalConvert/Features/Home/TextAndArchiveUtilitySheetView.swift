@@ -1182,6 +1182,8 @@ struct TextAndArchiveUtilitySheetView: View {
                                             .foregroundStyle(.secondary)
                                     }
                                     .buttonStyle(.plain)
+                                    .help(String(localized: "Remove file"))
+                                    .accessibilityLabel(String(localized: "Remove file"))
                                 }
                             }
                         }
@@ -1224,6 +1226,8 @@ struct TextAndArchiveUtilitySheetView: View {
                             }
                             .buttonStyle(.bordered)
                             .controlSize(.small)
+                            .help(showZipPassword ? String(localized: "Hide password") : String(localized: "Show password"))
+                            .accessibilityLabel(showZipPassword ? String(localized: "Hide password") : String(localized: "Show password"))
                         }
 
                         HStack(spacing: AppTheme.Spacing.sm) {

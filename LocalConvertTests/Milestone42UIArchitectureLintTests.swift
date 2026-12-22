@@ -206,6 +206,192 @@ final class Milestone42UIArchitectureLintTests: XCTestCase {
         )
     }
 
+    // MARK: - 1B. Audit Phase 3 Lint Shield (AUD-016 / AUD-022)
+
+    func testNoRawAppStorageInFeaturesViewsWithSelfTests() throws {
+        // Self-test: valid @FilteredAppStorage passes, raw @AppStorage fails.
+        let validSnippet = """
+        struct GoodView: View {
+            @FilteredAppStorage("theme") private var theme = "system"
+            // @AppStorage("commentedOut") var ignored = false
+            let note = "@AppStorage should not be used"
+            var body: some View { EmptyView() }
+        }
+        """
+        XCTAssertTrue(UIArchitectureSourceLinter.findRawAppStorageViolations(in: validSnippet, relativePath: "Good.swift").isEmpty)
+
+        let invalidSnippet = """
+        struct BadView: View {
+            @AppStorage("theme") private var theme = "system"
+            var body: some View { EmptyView() }
+        }
+        """
+        XCTAssertEqual(
+            UIArchitectureSourceLinter.findRawAppStorageViolations(in: invalidSnippet, relativePath: "Bad.swift"),
+            ["Bad.swift:2"]
+        )
+
+        let root = repoRootURL()
+        let featuresDir = root.appendingPathComponent("LocalConvert/Features")
+        var violations: [String] = []
+        var scannedCount = 0
+        for fileURL in try UIArchitectureSourceLinter.swiftFiles(under: featuresDir) {
+            scannedCount += 1
+            let relPath = fileURL.path.replacingOccurrences(of: root.path + "/", with: "")
+            let source = try String(contentsOf: fileURL, encoding: .utf8)
+            violations.append(contentsOf: UIArchitectureSourceLinter.findRawAppStorageViolations(in: source, relativePath: relPath))
+        }
+        XCTAssertGreaterThan(scannedCount, 40)
+        XCTAssertTrue(violations.isEmpty, "Found raw @AppStorage in Features/ (use @FilteredAppStorage): \(violations)")
+    }
+
+    func testNoProcessOrBundledFFmpegProviderInstantiationsInFeaturesViewsWithSelfTests() throws {
+        // Self-test: comments/strings & service facade pass; single-line & multiline instantiations fail.
+        let validSnippet = """
+        struct GoodMediaView: View {
+            // Do not call Process() or BundledFFmpegProvider(fallbackToSystem: false) here
+            let doc = "Use MediaProbe.probeBundledMedia instead of BundledFFmpegProvider()"
+            func load(url: URL) async throws {
+                _ = try await MediaProbe.probeBundledMedia(url: url)
+            }
+            var body: some View { EmptyView() }
+        }
+        """
+        XCTAssertTrue(UIArchitectureSourceLinter.findLayerBoundaryViolations(in: validSnippet, relativePath: "Good.swift").isEmpty)
+
+        let invalidSingleLine = """
+        func bad() {
+            let p = Process()
+            let f = BundledFFmpegProvider(fallbackToSystem: false)
+        }
+        """
+        XCTAssertEqual(
+            UIArchitectureSourceLinter.findLayerBoundaryViolations(in: invalidSingleLine, relativePath: "Bad1.swift").count,
+            2
+        )
+
+        let invalidMultiline = """
+        func badMulti() {
+            let p = Process
+                ()
+            let f = BundledFFmpegProvider
+                (
+                    fallbackToSystem: false
+                )
+        }
+        """
+        XCTAssertEqual(
+            UIArchitectureSourceLinter.findLayerBoundaryViolations(in: invalidMultiline, relativePath: "Bad2.swift").count,
+            2
+        )
+
+        let root = repoRootURL()
+        let featuresDir = root.appendingPathComponent("LocalConvert/Features")
+        var violations: [String] = []
+        var scannedCount = 0
+        for fileURL in try UIArchitectureSourceLinter.swiftFiles(under: featuresDir) {
+            scannedCount += 1
+            let relPath = fileURL.path.replacingOccurrences(of: root.path + "/", with: "")
+            let source = try String(contentsOf: fileURL, encoding: .utf8)
+            violations.append(contentsOf: UIArchitectureSourceLinter.findLayerBoundaryViolations(in: source, relativePath: relPath))
+        }
+        XCTAssertGreaterThan(scannedCount, 40)
+        XCTAssertTrue(
+            violations.isEmpty,
+            "Found direct Process() or BundledFFmpegProvider(...) instantiations in Features/ views (move to Engines/): \(violations)"
+        )
+    }
+
+    func testAllIconOnlyButtonsInFeaturesHaveExplicitAccessibilityLabelsWithSelfTests() throws {
+        // Self-tests covering valid and invalid icon-only button patterns (.help alone MUST FAIL).
+        let validSnippet = """
+        struct GoodButtons: View {
+            var body: some View {
+                HStack {
+                    Button { } label: { Label("Export", systemImage: "square.and.arrow.up") }
+                    Button { } label: { Text("Cancel") }
+                    Button("Done") { }
+                    Button { } label: { Image(systemName: "trash") }
+                        .buttonStyle(.plain)
+                        .help("Delete")
+                        .accessibilityLabel(String(localized: "Delete"))
+                    Button(action: { }) {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel("Add item")
+                }
+            }
+        }
+        """
+        XCTAssertTrue(UIArchitectureSourceLinter.findUnlabeledIconOnlyButtons(in: validSnippet, relativePath: "Good.swift").isEmpty)
+
+        let invalidNeither = """
+        struct BadNeither: View {
+            var body: some View {
+                Button { } label: { Image(systemName: "trash") }
+                    .buttonStyle(.plain)
+            }
+        }
+        """
+        XCTAssertEqual(
+            UIArchitectureSourceLinter.findUnlabeledIconOnlyButtons(in: invalidNeither, relativePath: "BadNeither.swift").count,
+            1
+        )
+
+        let invalidHelpOnly = """
+        struct BadHelpOnly: View {
+            var body: some View {
+                Button { } label: { Image(systemName: "eye") }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .help("Show password")
+            }
+        }
+        """
+        XCTAssertEqual(
+            UIArchitectureSourceLinter.findUnlabeledIconOnlyButtons(in: invalidHelpOnly, relativePath: "BadHelpOnly.swift").count,
+            1,
+            ".help(...) alone MUST NOT satisfy .accessibilityLabel(...) for icon-only buttons"
+        )
+
+        let invalidMultilineChained = """
+        struct BadChain: View {
+            var iconName: String { "chevron.up" }
+            var body: some View {
+                Button(role: .destructive) {
+                    remove()
+                } label: {
+                    Image(systemName: iconName)
+                        .font(.caption)
+                }
+                .buttonStyle(.borderless)
+                .disabled(false)
+                .accessibilityIdentifier("bad.chain")
+            }
+        }
+        """
+        XCTAssertEqual(
+            UIArchitectureSourceLinter.findUnlabeledIconOnlyButtons(in: invalidMultilineChained, relativePath: "BadChain.swift").count,
+            1
+        )
+
+        let root = repoRootURL()
+        let featuresDir = root.appendingPathComponent("LocalConvert/Features")
+        var violations: [String] = []
+        var scannedCount = 0
+        for fileURL in try UIArchitectureSourceLinter.swiftFiles(under: featuresDir) {
+            scannedCount += 1
+            let relPath = fileURL.path.replacingOccurrences(of: root.path + "/", with: "")
+            let source = try String(contentsOf: fileURL, encoding: .utf8)
+            violations.append(contentsOf: UIArchitectureSourceLinter.findUnlabeledIconOnlyButtons(in: source, relativePath: relPath))
+        }
+        XCTAssertGreaterThan(scannedCount, 40)
+        XCTAssertTrue(
+            violations.isEmpty,
+            "Found icon-only Button controls missing explicit .accessibilityLabel(...) in Features/: \(violations)"
+        )
+    }
+
     // MARK: - 2. Zero-Bounce Live Resize & Perf Regression Test
 
     func testSettingsLiveResizeZeroHeaderBounceAndSmoothLatency() throws {
@@ -1029,5 +1215,330 @@ final class Milestone42UIArchitectureLintTests: XCTestCase {
             }
         }
         return nil
+    }
+}
+
+// MARK: - Shared Reusable Swift Source Linter (AUD-016 / AUD-022)
+
+enum UIArchitectureSourceLinter {
+
+    static func swiftFiles(under directory: URL) throws -> [URL] {
+        guard let enumerator = FileManager.default.enumerator(
+            at: directory,
+            includingPropertiesForKeys: [.isRegularFileKey],
+            options: [.skipsHiddenFiles]
+        ) else {
+            return []
+        }
+        var results: [URL] = []
+        for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
+            results.append(fileURL)
+        }
+        return results.sorted { $0.path < $1.path }
+    }
+
+    /// Strips Swift line/block comments and string literals (including multiline `"""..."""` and extended `#"..."#`)
+    /// while preserving line breaks so reported line numbers match original source exactly.
+    static func stripCommentsAndStrings(from source: String) -> String {
+        strip(source: source, stripStrings: true)
+    }
+
+    /// Strips Swift comments while keeping string literals intact (useful when inspecting button labels).
+    static func stripCommentsOnly(from source: String) -> String {
+        strip(source: source, stripStrings: false)
+    }
+
+    private static func strip(source: String, stripStrings: Bool) -> String {
+        let chars = Array(source)
+        var out: [Character] = []
+        out.reserveCapacity(chars.count)
+        var i = 0
+        let n = chars.count
+        var blockCommentDepth = 0
+
+        while i < n {
+            if blockCommentDepth > 0 {
+                if i + 1 < n && chars[i] == "/" && chars[i + 1] == "*" {
+                    blockCommentDepth += 1
+                    i += 2
+                } else if i + 1 < n && chars[i] == "*" && chars[i + 1] == "/" {
+                    blockCommentDepth -= 1
+                    i += 2
+                } else {
+                    if chars[i] == "\n" { out.append("\n") }
+                    i += 1
+                }
+                continue
+            }
+
+            if i + 1 < n && chars[i] == "/" && chars[i + 1] == "/" {
+                while i < n && chars[i] != "\n" { i += 1 }
+                continue
+            }
+
+            if i + 1 < n && chars[i] == "/" && chars[i + 1] == "*" {
+                blockCommentDepth = 1
+                i += 2
+                continue
+            }
+
+            if stripStrings {
+                // Extended raw string #"..."#
+                if i + 1 < n && chars[i] == "#" && chars[i + 1] == "\"" {
+                    i += 2
+                    while i < n {
+                        if i + 1 < n && chars[i] == "\"" && chars[i + 1] == "#" {
+                            i += 2
+                            break
+                        }
+                        if chars[i] == "\n" { out.append("\n") }
+                        i += 1
+                    }
+                    continue
+                }
+                // Multiline string """..."""
+                if i + 2 < n && chars[i] == "\"" && chars[i + 1] == "\"" && chars[i + 2] == "\"" {
+                    i += 3
+                    while i < n {
+                        if chars[i] == "\\" && i + 1 < n {
+                            i += 2
+                            continue
+                        }
+                        if i + 2 < n && chars[i] == "\"" && chars[i + 1] == "\"" && chars[i + 2] == "\"" {
+                            i += 3
+                            break
+                        }
+                        if chars[i] == "\n" { out.append("\n") }
+                        i += 1
+                    }
+                    continue
+                }
+                // Single-line string "..."
+                if chars[i] == "\"" {
+                    i += 1
+                    while i < n && chars[i] != "\n" {
+                        if chars[i] == "\\" && i + 1 < n {
+                            i += 2
+                            continue
+                        }
+                        if chars[i] == "\"" {
+                            i += 1
+                            break
+                        }
+                        i += 1
+                    }
+                    continue
+                }
+            }
+
+            out.append(chars[i])
+            i += 1
+        }
+        return String(out)
+    }
+
+    static func findRawAppStorageViolations(in source: String, relativePath: String) -> [String] {
+        let cleaned = stripCommentsAndStrings(from: source)
+        guard let rx = try? NSRegularExpression(pattern: #"@AppStorage\b"#) else { return [] }
+        return lineNumbers(matching: rx, in: cleaned).map { "\(relativePath):\($0)" }
+    }
+
+    static func findLayerBoundaryViolations(in source: String, relativePath: String) -> [String] {
+        let cleaned = stripCommentsAndStrings(from: source)
+        var violations: [String] = []
+        let patterns: [(String, String)] = [
+            (#"\bProcess\s*\("#, "Process()"),
+            (#"\bBundledFFmpegProvider\s*\("#, "BundledFFmpegProvider(...)"),
+            (#"\bWKWebView\s*\("#, "WKWebView(...)")
+        ]
+        for (pattern, label) in patterns {
+            if let rx = try? NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators]) {
+                for line in lineNumbers(matching: rx, in: cleaned) {
+                    violations.append("\(relativePath):\(line) [\(label)]")
+                }
+            }
+        }
+        return violations
+    }
+
+    static func findUnlabeledIconOnlyButtons(in source: String, relativePath: String) -> [String] {
+        let noComments = stripCommentsOnly(from: source)
+        let chars = Array(noComments)
+        let n = chars.count
+        var violations: [String] = []
+
+        guard let buttonRegex = try? NSRegularExpression(pattern: #"\bButton\b"#),
+              let visibleLabelRegex = try? NSRegularExpression(pattern: #"\b(?:Text|Label|AppStatusBadge|CommandPaletteRow)\s*[\(\{]|\btitleText\b"#),
+              let iconExprRegex = try? NSRegularExpression(pattern: #"\bImage\s*\(|systemImage|icon"#),
+              let a11yLabelRegex = try? NSRegularExpression(pattern: #"\.accessibilityLabel\s*\(\s*(?!"\s*"\s*\))"#) else {
+            return []
+        }
+
+        let nsText = noComments as NSString
+        let matches = buttonRegex.matches(in: noComments, range: NSRange(location: 0, length: nsText.length))
+
+        for match in matches {
+            let startUTF16 = match.range.location
+            guard let swiftStart = Range(match.range, in: noComments)?.lowerBound else { continue }
+            let startIndex = noComments.distance(from: noComments.startIndex, to: swiftStart)
+            var j = startIndex + 6 // past "Button"
+
+            // Skip whitespace
+            while j < n && chars[j].isWhitespace { j += 1 }
+            if j >= n { continue }
+
+            // Track whether Button(...) uses action: parameter (so trailing closure IS the label)
+            var isActionParameterForm = false
+            var hasVisibleTitleArg = false
+
+            if chars[j] == "(" {
+                guard let closeParen = findMatching(open: "(", close: ")", in: chars, from: j) else { continue }
+                let argsText = String(chars[(j + 1)..<closeParen]).trimmingCharacters(in: .whitespacesAndNewlines)
+                if argsText.contains("action:") {
+                    isActionParameterForm = true
+                } else if !argsText.isEmpty && !argsText.hasPrefix("role:") {
+                    hasVisibleTitleArg = true
+                }
+                j = closeParen + 1
+                while j < n && chars[j].isWhitespace { j += 1 }
+            }
+
+            if hasVisibleTitleArg { continue }
+            guard j < n && chars[j] == "{" else { continue }
+
+            let labelStart: Int
+            let labelEnd: Int
+            var afterButton: Int
+
+            if isActionParameterForm {
+                // Button(action: ...) { <label> }
+                guard let closeBrace = findMatching(open: "{", close: "}", in: chars, from: j) else { continue }
+                labelStart = j + 1
+                labelEnd = closeBrace
+                afterButton = closeBrace + 1
+            } else {
+                // Button { <action> } label: { <label> }
+                guard let closeAction = findMatching(open: "{", close: "}", in: chars, from: j) else { continue }
+                var k = closeAction + 1
+                while k < n && chars[k].isWhitespace { k += 1 }
+                guard k + 5 <= n && String(chars[k..<(k + 5)]) == "label" else { continue }
+                k += 5
+                while k < n && chars[k].isWhitespace { k += 1 }
+                guard k < n && chars[k] == ":" else { continue }
+                k += 1
+                while k < n && chars[k].isWhitespace { k += 1 }
+                guard k < n && chars[k] == "{" else { continue }
+                guard let closeLabel = findMatching(open: "{", close: "}", in: chars, from: k) else { continue }
+                labelStart = k + 1
+                labelEnd = closeLabel
+                afterButton = closeLabel + 1
+            }
+
+            let labelBody = String(chars[labelStart..<labelEnd])
+            let labelNS = labelBody as NSString
+            let labelRange = NSRange(location: 0, length: labelNS.length)
+
+            if visibleLabelRegex.firstMatch(in: labelBody, range: labelRange) != nil {
+                continue
+            }
+            if iconExprRegex.firstMatch(in: labelBody, range: labelRange) == nil {
+                continue
+            }
+
+            // Collect entire chained modifier sequence following the button closing brace.
+            var cur = afterButton
+            var modEnd = afterButton
+            while cur < n {
+                var ws = cur
+                while ws < n && chars[ws].isWhitespace { ws += 1 }
+                guard ws < n && chars[ws] == "." else { break }
+                cur = ws + 1
+                while cur < n && (chars[cur].isLetter || chars[cur].isNumber || chars[cur] == "_") {
+                    cur += 1
+                }
+                while cur < n {
+                    var sp = cur
+                    while sp < n && (chars[sp] == " " || chars[sp] == "\t") { sp += 1 }
+                    if sp < n && chars[sp] == "(" {
+                        guard let closeP = findMatching(open: "(", close: ")", in: chars, from: sp) else {
+                            cur = n
+                            break
+                        }
+                        cur = closeP + 1
+                    } else if sp < n && chars[sp] == "{" {
+                        guard let closeB = findMatching(open: "{", close: "}", in: chars, from: sp) else {
+                            cur = n
+                            break
+                        }
+                        cur = closeB + 1
+                    } else {
+                        break
+                    }
+                }
+                modEnd = cur
+            }
+
+            let modifiers = String(chars[afterButton..<modEnd])
+            let modNS = modifiers as NSString
+            let hasA11yLabel = a11yLabelRegex.firstMatch(
+                in: modifiers,
+                range: NSRange(location: 0, length: modNS.length)
+            ) != nil
+            if !hasA11yLabel {
+                let lineNo = lineNumber(atUTF16Offset: startUTF16, in: noComments)
+                violations.append("\(relativePath):\(lineNo)")
+            }
+        }
+        return violations
+    }
+
+    private static func findMatching(open: Character, close: Character, in chars: [Character], from start: Int) -> Int? {
+        var depth = 0
+        var i = start
+        let n = chars.count
+        var inString = false
+        while i < n {
+            let c = chars[i]
+            if inString {
+                if c == "\\" && i + 1 < n {
+                    i += 2
+                    continue
+                }
+                if c == "\"" {
+                    inString = false
+                }
+                i += 1
+                continue
+            }
+            if c == "\"" {
+                inString = true
+                i += 1
+                continue
+            }
+            if c == open {
+                depth += 1
+            } else if c == close {
+                depth -= 1
+                if depth == 0 {
+                    return i
+                }
+            }
+            i += 1
+        }
+        return nil
+    }
+
+    private static func lineNumbers(matching regex: NSRegularExpression, in text: String) -> [Int] {
+        let ns = text as NSString
+        return regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).map {
+            lineNumber(atUTF16Offset: $0.range.location, in: text)
+        }
+    }
+
+    private static func lineNumber(atUTF16Offset offset: Int, in text: String) -> Int {
+        let prefix = (text as NSString).substring(to: min(offset, (text as NSString).length))
+        return prefix.reduce(into: 1) { count, ch in
+            if ch == "\n" { count += 1 }
+        }
     }
 }

@@ -217,15 +217,18 @@ struct ContentView: View {
                     globalFeedbackToast(feedback)
                 }
             }
-            .task(id: appState.dropFeedbackText) {
+            .task(id: "\(appState.dropFeedbackNonce)|\(appState.dropFeedbackText ?? "")") {
                 guard let current = appState.dropFeedbackText,
                       !current.isEmpty,
                       !current.hasSuffix("...") else {
                     return
                 }
+                let capturedNonce = appState.dropFeedbackNonce
                 try? await Task.sleep(for: .seconds(4))
-                if !Task.isCancelled && appState.dropFeedbackText == current {
-                    appState.dropFeedbackText = nil
+                if !Task.isCancelled
+                    && appState.dropFeedbackNonce == capturedNonce
+                    && appState.dropFeedbackText == current {
+                    appState.setDropFeedback(nil)
                 }
             }
             .appWorkspaceSurface()

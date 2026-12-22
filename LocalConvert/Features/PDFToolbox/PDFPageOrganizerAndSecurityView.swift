@@ -452,6 +452,8 @@ struct PDFPageOrganizerAndSecurityView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .disabled(redactPageIndex <= 0)
+            .help(String(localized: "Previous page"))
+            .accessibilityLabel(String(localized: "Previous page"))
 
             Text("Page \(redactPageIndex + 1) / \(totalPages)")
                 .font(AppTheme.Typography.monoCaption)
@@ -465,6 +467,8 @@ struct PDFPageOrganizerAndSecurityView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .disabled(redactPageIndex + 1 >= totalPages)
+            .help(String(localized: "Next page"))
+            .accessibilityLabel(String(localized: "Next page"))
         }
     }
 
@@ -556,6 +560,8 @@ struct PDFPageOrganizerAndSecurityView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .disabled(signaturePageIndex <= 0)
+                .help(String(localized: "Previous page"))
+                .accessibilityLabel(String(localized: "Previous page"))
 
                 Text("Page \(signaturePageIndex + 1) / \(totalPages)")
                     .font(AppTheme.Typography.monoCaption)
@@ -568,6 +574,8 @@ struct PDFPageOrganizerAndSecurityView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .disabled(signaturePageIndex + 1 >= totalPages)
+                .help(String(localized: "Next page"))
+                .accessibilityLabel(String(localized: "Next page"))
 
                 Spacer(minLength: 4)
 

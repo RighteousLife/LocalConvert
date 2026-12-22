@@ -1641,8 +1641,7 @@ struct VideoViewerEditorView: View {
         playerController.setSpeed(speedMultiplier)
 
         do {
-            let provider = BundledFFmpegProvider(fallbackToSystem: BundledBinarySecurityPolicy.allowsSystemFallback)
-            let info = try await provider.probe(url: url)
+            let info = try await MediaProbe.probeBundledMedia(url: url)
             guard !Task.isCancelled else { return }
             mediaInfo = info
             let initial = QuickVideoCutterEngine.initialSegments(durationSeconds: info.duration)
