@@ -1,5 +1,138 @@
 import SwiftUI
+import Combine
 import UniformTypeIdentifiers
+
+// MARK: - Mutually Exclusive Primary Sheet Router (AUD-012)
+
+enum ActiveAppSheet: String, CaseIterable, Identifiable, Equatable, Sendable {
+    case mediaViewer
+    case keyboardShortcuts
+    case quickQR
+    case duplicateFinder
+    case folderAnalyzer
+    case reduceFileSize
+    case textAndArchive
+    case updateCheck
+    case onboarding
+
+    var id: String { rawValue }
+}
+
+/// Consolidates all 9 primary `ContentView` sheet controllers onto a single mutually exclusive
+/// `.sheet(item:)` state without altering existing alert/confirmation surfaces or controller APIs.
+@MainActor
+final class ActiveAppSheetRouter: ObservableObject {
+    @Published var activeSheet: ActiveAppSheet?
+
+    private var cancellables: Set<AnyCancellable> = []
+    private var isReconciling = false
+    private var isBound = false
+    private var setters: [ActiveAppSheet: (Bool) -> Void] = [:]
+    private var getters: [ActiveAppSheet: () -> Bool] = [:]
+
+    func bind(
+        appState: AppState,
+        shortcutsController: KeyboardShortcutsSheetController,
+        quickQRController: QuickQRGeneratorController,
+        duplicateFinderController: DuplicateFinderSheetController,
+        folderAnalyzerController: FolderSpaceAnalyzerSheetController,
+        reduceFileSizeController: ReduceFileSizeSheetController,
+        textAndArchiveController: TextAndArchiveUtilityController,
+        updateCheckController: UpdateCheckSheetController,
+        onboardingController: OnboardingController
+    ) {
+        guard !isBound else { return }
+        isBound = true
+
+        setters = [
+            .mediaViewer: { [weak appState] value in appState?.isMediaViewerPresented = value },
+            .keyboardShortcuts: { [weak shortcutsController] value in shortcutsController?.isPresented = value },
+            .quickQR: { [weak quickQRController] value in quickQRController?.isPresented = value },
+            .duplicateFinder: { [weak duplicateFinderController] value in duplicateFinderController?.isPresented = value },
+            .folderAnalyzer: { [weak folderAnalyzerController] value in folderAnalyzerController?.isPresented = value },
+            .reduceFileSize: { [weak reduceFileSizeController] value in reduceFileSizeController?.isPresented = value },
+            .textAndArchive: { [weak textAndArchiveController] value in textAndArchiveController?.isPresented = value },
+            .updateCheck: { [weak updateCheckController] value in updateCheckController?.isPresented = value },
+            .onboarding: { [weak onboardingController] value in onboardingController?.isPresented = value }
+        ]
+
+        getters = [
+            .mediaViewer: { [weak appState] in appState?.isMediaViewerPresented ?? false },
+            .keyboardShortcuts: { [weak shortcutsController] in shortcutsController?.isPresented ?? false },
+            .quickQR: { [weak quickQRController] in quickQRController?.isPresented ?? false },
+            .duplicateFinder: { [weak duplicateFinderController] in duplicateFinderController?.isPresented ?? false },
+            .folderAnalyzer: { [weak folderAnalyzerController] in folderAnalyzerController?.isPresented ?? false },
+            .reduceFileSize: { [weak reduceFileSizeController] in reduceFileSizeController?.isPresented ?? false },
+            .textAndArchive: { [weak textAndArchiveController] in textAndArchiveController?.isPresented ?? false },
+            .updateCheck: { [weak updateCheckController] in updateCheckController?.isPresented ?? false },
+            .onboarding: { [weak onboardingController] in onboardingController?.isPresented ?? false }
+        ]
+
+        // Reconcile any controller that was already marked presented before bind() ran (deterministic precedence).
+        if let initial = ActiveAppSheet.allCases.first(where: { getters[$0]?() == true }) {
+            activate(initial)
+        }
+
+        subscribe(appState.$isMediaViewerPresented.dropFirst(), as: .mediaViewer)
+        subscribe(shortcutsController.$isPresented.dropFirst(), as: .keyboardShortcuts)
+        subscribe(quickQRController.$isPresented.dropFirst(), as: .quickQR)
+        subscribe(duplicateFinderController.$isPresented.dropFirst(), as: .duplicateFinder)
+        subscribe(folderAnalyzerController.$isPresented.dropFirst(), as: .folderAnalyzer)
+        subscribe(reduceFileSizeController.$isPresented.dropFirst(), as: .reduceFileSize)
+        subscribe(textAndArchiveController.$isPresented.dropFirst(), as: .textAndArchive)
+        subscribe(updateCheckController.$isPresented.dropFirst(), as: .updateCheck)
+        subscribe(onboardingController.$isPresented.dropFirst(), as: .onboarding)
+    }
+
+    private func subscribe<P: Publisher>(_ publisher: P, as sheet: ActiveAppSheet) where P.Output == Bool, P.Failure == Never {
+        publisher.sink { [weak self] presented in
+            self?.handleControllerChange(sheet, isPresented: presented)
+        }
+        .store(in: &cancellables)
+    }
+
+    func handleControllerChange(_ sheet: ActiveAppSheet, isPresented: Bool) {
+        guard !isReconciling else { return }
+        if isPresented {
+            activate(sheet)
+        } else if activeSheet == sheet {
+            activeSheet = nil
+        }
+    }
+
+    private func activate(_ sheet: ActiveAppSheet) {
+        isReconciling = true
+        defer { isReconciling = false }
+        for other in ActiveAppSheet.allCases where other != sheet {
+            if getters[other]?() == true {
+                setters[other]?(false)
+            }
+        }
+        activeSheet = sheet
+    }
+
+    func handleSwiftUIDismiss(of dismissedSheet: ActiveAppSheet?) {
+        guard !isReconciling else { return }
+        isReconciling = true
+        defer { isReconciling = false }
+        if let dismissedSheet {
+            setters[dismissedSheet]?(false)
+        } else {
+            for sheet in ActiveAppSheet.allCases where getters[sheet]?() == true {
+                setters[sheet]?(false)
+            }
+        }
+        if let dismissedSheet, activeSheet == dismissedSheet {
+            activeSheet = nil
+        }
+    }
+
+    func dismissActiveSheet() {
+        let current = activeSheet
+        activeSheet = nil
+        handleSwiftUIDismiss(of: current)
+    }
+}
 
 struct ContentView: View {
     static let primaryToolbarIdentifiers: [String] = ["toolbar.undo", "toolbar.redo"]
@@ -20,6 +153,7 @@ struct ContentView: View {
     @ObservedObject var onboardingController: OnboardingController
     let metadataManager: MetadataManager
     @State private var columnVisibility: NavigationSplitViewVisibility
+    @StateObject private var sheetRouter = ActiveAppSheetRouter()
 
     init(
         undoCoordinator: UndoRedoCoordinator = .shared,
@@ -140,41 +274,65 @@ struct ContentView: View {
                 CommandPaletteView(controller: commandPalette)
             }
         }
-        .sheet(isPresented: $appState.isMediaViewerPresented) {
+        .onAppear {
+            sheetRouter.bind(
+                appState: appState,
+                shortcutsController: shortcutsController,
+                quickQRController: quickQRController,
+                duplicateFinderController: duplicateFinderController,
+                folderAnalyzerController: folderAnalyzerController,
+                reduceFileSizeController: reduceFileSizeController,
+                textAndArchiveController: textAndArchiveController,
+                updateCheckController: updateCheckController,
+                onboardingController: onboardingController
+            )
+        }
+        .sheet(
+            item: Binding<ActiveAppSheet?>(
+                get: { sheetRouter.activeSheet },
+                set: { newValue in
+                    let previous = sheetRouter.activeSheet
+                    sheetRouter.activeSheet = newValue
+                    if newValue == nil {
+                        sheetRouter.handleSwiftUIDismiss(of: previous)
+                    }
+                }
+            )
+        ) { sheet in
+            activeSheetView(for: sheet)
+        }
+    }
+
+    @ViewBuilder
+    private func activeSheetView(for sheet: ActiveAppSheet) -> some View {
+        switch sheet {
+        case .mediaViewer:
             MediaViewerSheetView()
                 .environmentObject(appState)
                 .preferredColorScheme(preferredColorScheme)
-        }
-        .sheet(isPresented: $shortcutsController.isPresented) {
+        case .keyboardShortcuts:
             KeyboardShortcutsSheetView(controller: shortcutsController)
                 .preferredColorScheme(preferredColorScheme)
-        }
-        .sheet(isPresented: $quickQRController.isPresented) {
+        case .quickQR:
             QuickQRGeneratorSheetView(controller: quickQRController)
                 .preferredColorScheme(preferredColorScheme)
-        }
-        .sheet(isPresented: $duplicateFinderController.isPresented) {
+        case .duplicateFinder:
             DuplicateFinderSheetView(controller: duplicateFinderController)
                 .preferredColorScheme(preferredColorScheme)
-        }
-        .sheet(isPresented: $folderAnalyzerController.isPresented) {
+        case .folderAnalyzer:
             FolderSpaceAnalyzerSheetView(controller: folderAnalyzerController)
                 .preferredColorScheme(preferredColorScheme)
-        }
-        .sheet(isPresented: $reduceFileSizeController.isPresented) {
+        case .reduceFileSize:
             ReduceFileSizeSheetView(controller: reduceFileSizeController)
                 .environmentObject(appState)
                 .preferredColorScheme(preferredColorScheme)
-        }
-        .sheet(isPresented: $textAndArchiveController.isPresented) {
+        case .textAndArchive:
             TextAndArchiveUtilitySheetView(controller: textAndArchiveController)
                 .preferredColorScheme(preferredColorScheme)
-        }
-        .sheet(isPresented: $updateCheckController.isPresented) {
+        case .updateCheck:
             UpdateCheckSheetView(checker: .shared, controller: updateCheckController)
                 .preferredColorScheme(preferredColorScheme)
-        }
-        .sheet(isPresented: $onboardingController.isPresented) {
+        case .onboarding:
             OnboardingWelcomeSheetView(
                 controller: onboardingController,
                 onApplyProfile: { profile in

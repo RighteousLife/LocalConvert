@@ -580,6 +580,11 @@ struct SpotifyCompatibilityView: View {
             focusedTrackPath = path
         }
         .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction {
+            activePath = path
+            focusedTrackPath = path
+        }
         .accessibilityLabel(trackAccessibilityLabel(url: url, report: report, isChecked: isChecked, isActive: isActive))
         .accessibilityValue(report?.classification.rawValue ?? "Not Analyzed")
         .accessibilityHint("Press Return to inspect track details, or Space to toggle batch selection.")

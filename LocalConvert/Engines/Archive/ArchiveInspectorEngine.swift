@@ -685,19 +685,21 @@ enum ArchiveInspectorEngine: Sendable {
         entryPath: String,
         from archiveURL: URL,
         tempFileURL: URL,
-        maxUncompressedBytes: Int64
+        maxUncompressedBytes: Int64,
+        escapeGlobPattern: Bool = false
     ) async throws {
         FileManager.default.createFile(atPath: tempFileURL.path, contents: nil)
         let writeHandle = try FileHandle(forWritingTo: tempFileURL)
         defer { try? writeHandle.close() }
 
+        let targetArg = escapeGlobPattern ? escapeBsdtarGlobPattern(entryPath) : entryPath
         let process = Process()
         process.executableURL = URL(fileURLWithPath: bsdtarPath)
         process.arguments = [
             "--no-same-permissions",
             "--no-same-owner",
             "-xOf", archiveURL.path,
-            "--", entryPath
+            "--", targetArg
         ]
         process.standardInput = FileHandle.nullDevice
 
@@ -746,12 +748,14 @@ enum ArchiveInspectorEngine: Sendable {
             try? stderrPipe.fileHandleForWriting.close()
             _ = try? await streamTask.value
             _ = await stderrTask.value
+            try? FileManager.default.removeItem(at: tempFileURL)
             throw error
         }
 
         let errData = await stderrTask.value
         let errStr = String(data: errData, encoding: .utf8) ?? ""
         guard process.terminationStatus == 0 else {
+            try? FileManager.default.removeItem(at: tempFileURL)
             throw ConversionError.engineExecutionFailed(
                 "Failed to extract '\(entryPath)'.",
                 underlyingError: errStr
@@ -759,53 +763,24 @@ enum ArchiveInspectorEngine: Sendable {
         }
     }
 
+    /// Streams glob-containing entry names directly via `bsdtar -xOf` with escaped pattern so
+    /// `maxUncompressedBytes` is enforced mid-stream (never post-extraction) and partial files are cleaned up on breach.
     private static func extractEntryViaStagingDirectory(
         entryPath: String,
         from archiveURL: URL,
         tempFileURL: URL,
         maxUncompressedBytes: Int64
     ) async throws {
-        let fm = FileManager.default
-        let stageDir = fm.temporaryDirectory.appendingPathComponent(
-            "LocalConvert-ExtractStage-\(UUID().uuidString)",
-            isDirectory: true
+        try await streamSingleEntryToTempFile(
+            entryPath: entryPath,
+            from: archiveURL,
+            tempFileURL: tempFileURL,
+            maxUncompressedBytes: maxUncompressedBytes,
+            escapeGlobPattern: true
         )
-        try fm.createDirectory(at: stageDir, withIntermediateDirectories: true)
-        defer { try? fm.removeItem(at: stageDir) }
-
-        let escapedPattern = escapeBsdtarGlobPattern(entryPath)
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: bsdtarPath)
-        process.arguments = [
-            "--no-same-permissions",
-            "--no-same-owner",
-            "-xf", archiveURL.path,
-            "-C", stageDir.path,
-            "--", escapedPattern
-        ]
-
-        let output = try await AsyncProcessRunner.run(
-            process,
-            stdin: .nullDevice,
-            timeout: processTimeoutSeconds
-        )
-        guard output.terminationStatus == 0 else {
-            let errStr = String(data: output.stderr, encoding: .utf8) ?? ""
-            throw ConversionError.engineExecutionFailed(
-                "Failed to extract '\(entryPath)'.",
-                underlyingError: errStr
-            )
-        }
-
-        let verifier = ArchiveConversionEngine(maxUncompressedBytes: maxUncompressedBytes)
-        try verifier.validateExtractedTreeSafety(root: stageDir)
-
-        let extractedURL = try validateEntryPath(entryPath, destinationRoot: stageDir)
-        guard fm.fileExists(atPath: extractedURL.path) else {
-            throw ConversionError.invalidInput("Extracted entry '\(entryPath)' was not found in staging directory.")
-        }
-        try fm.copyItem(at: extractedURL, to: tempFileURL)
     }
+
+    static let maxInteractivePTYOutputBytes: Int = 256 * 1024
 
     private static func extractEncryptedEntryToTempFile(
         entryPath: String,
@@ -837,7 +812,9 @@ enum ArchiveInspectorEngine: Sendable {
             executable: scriptPath,
             arguments: args,
             passphrase: password,
-            confirmPassphrase: false
+            confirmPassphrase: false,
+            monitoredStagingDirectory: stageDir,
+            maxMonitoredBytes: maxUncompressedBytes
         )
 
         if rejectedPassphrase {
@@ -865,11 +842,14 @@ enum ArchiveInspectorEngine: Sendable {
         try fm.copyItem(at: extractedURL, to: tempFileURL)
     }
 
-    private static func runInteractiveScriptProcess(
+    static func runInteractiveScriptProcess(
         executable: String,
         arguments: [String],
         passphrase: String,
-        confirmPassphrase: Bool
+        confirmPassphrase: Bool,
+        maxOutputBytes: Int = maxInteractivePTYOutputBytes,
+        monitoredStagingDirectory: URL? = nil,
+        maxMonitoredBytes: Int64? = nil
     ) async throws -> (status: Int32, output: String, rejectedPassphrase: Bool) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
@@ -884,17 +864,48 @@ enum ArchiveInspectorEngine: Sendable {
         final class LockedProcessBox: @unchecked Sendable {
             private let lock = NSLock()
             private var process: Process?
+            private var pid: pid_t = 0
+            private var stagedBytesExceeded = false
 
             init(_ process: Process) {
                 self.process = process
             }
 
+            func recordPID(_ pid: pid_t) {
+                lock.lock()
+                self.pid = pid
+                lock.unlock()
+            }
+
+            func markStagedBytesExceeded() {
+                lock.lock()
+                stagedBytesExceeded = true
+                lock.unlock()
+            }
+
+            var didExceedStagedBytes: Bool {
+                lock.lock()
+                defer { lock.unlock() }
+                return stagedBytesExceeded
+            }
+
             func terminate() {
                 lock.lock()
                 let proc = process
+                let trackedPID = pid
                 lock.unlock()
+                if trackedPID > 0 {
+                    _ = Darwin.killpg(trackedPID, SIGTERM)
+                    _ = Darwin.kill(trackedPID, SIGTERM)
+                }
                 if let proc, proc.isRunning {
                     proc.terminate()
+                }
+                if trackedPID > 0 {
+                    DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.5) {
+                        _ = Darwin.killpg(trackedPID, SIGKILL)
+                        _ = Darwin.kill(trackedPID, SIGKILL)
+                    }
                 }
             }
 
@@ -967,11 +978,13 @@ enum ArchiveInspectorEngine: Sendable {
         let processBox = LockedProcessBox(process)
         defer { processBox.clear() }
         let promptState = PromptState(passphrase: passphrase, confirmPassphrase: confirmPassphrase)
-        let outTask = Task.detached(priority: .utility) { () -> String in
+
+        let outTask = Task.detached(priority: .utility) { () -> (output: String, exceededLimit: Bool) in
             let readHandle = outputPipe.fileHandleForReading
             let fd = readHandle.fileDescriptor
-            var buffer = [UInt8](repeating: 0, count: 256)
+            var buffer = [UInt8](repeating: 0, count: 4096)
             var collected = Data()
+            var exceeded = false
             while true {
                 let bytesRead = Darwin.read(fd, &buffer, buffer.count)
                 if bytesRead < 0 {
@@ -979,31 +992,99 @@ enum ArchiveInspectorEngine: Sendable {
                     break
                 }
                 if bytesRead == 0 { break }
+                if exceeded {
+                    // Drain in O(1) memory until child exits so PTY never deadlocks.
+                    continue
+                }
+                if collected.count + bytesRead > maxOutputBytes {
+                    exceeded = true
+                    processBox.terminate()
+                    continue
+                }
                 let chunk = Data(buffer[0..<bytesRead])
                 collected.append(chunk)
                 let str = String(decoding: chunk, as: UTF8.self)
                 promptState.consume(str, writer: stdinPipe.fileHandleForWriting, processBox: processBox)
             }
             _ = readHandle
-            return String(decoding: collected, as: UTF8.self)
+            return (String(decoding: collected, as: UTF8.self), exceeded)
         }
 
+        // Active mid-extraction staging-size watchdog for encrypted archives (AUD-011).
+        var sizeMonitorTask: Task<Void, Never>?
+        if let stageDir = monitoredStagingDirectory, let limitBytes = maxMonitoredBytes {
+            sizeMonitorTask = Task.detached(priority: .utility) {
+                while !Task.isCancelled {
+                    if Self.cumulativeRegularFileBytes(in: stageDir) > limitBytes {
+                        processBox.markStagedBytesExceeded()
+                        processBox.terminate()
+                        return
+                    }
+                    try? await Task.sleep(for: .milliseconds(25))
+                }
+            }
+        }
+        defer { sizeMonitorTask?.cancel() }
+
         do {
-            try await AsyncProcessRunner.awaitExit(of: process, timeout: processTimeoutSeconds) {
+            try await AsyncProcessRunner.awaitExit(
+                of: process,
+                timeout: processTimeoutSeconds,
+                onLaunch: { pid in
+                    processBox.recordPID(pid)
+                }
+            ) {
                 try? outputPipe.fileHandleForWriting.close()
             }
+            sizeMonitorTask?.cancel()
             try? stdinPipe.fileHandleForWriting.close()
-            let output = await outTask.value
-            return (process.terminationStatus, output, promptState.didRejectPassphrase)
+            let outResult = await outTask.value
+            if processBox.didExceedStagedBytes {
+                throw ConversionError.invalidInput("Extracted file exceeds the safety size limit.")
+            }
+            if outResult.exceededLimit {
+                throw ProcessOutputLimitExceededError(stream: "pty", limitBytes: maxOutputBytes)
+            }
+            return (process.terminationStatus, outResult.output, promptState.didRejectPassphrase)
         } catch {
+            sizeMonitorTask?.cancel()
             try? stdinPipe.fileHandleForWriting.close()
             try? outputPipe.fileHandleForWriting.close()
-            _ = await outTask.value
+            let outResult = await outTask.value
+            if processBox.didExceedStagedBytes {
+                throw ConversionError.invalidInput("Extracted file exceeds the safety size limit.")
+            }
+            if outResult.exceededLimit {
+                throw ProcessOutputLimitExceededError(stream: "pty", limitBytes: maxOutputBytes)
+            }
             if promptState.didRejectPassphrase {
                 return (1, "", true)
             }
             throw error
         }
+    }
+
+    private static func cumulativeRegularFileBytes(in directory: URL) -> Int64 {
+        let fm = FileManager.default
+        guard let enumerator = fm.enumerator(
+            at: directory,
+            includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey],
+            options: []
+        ) else {
+            return 0
+        }
+        var total: Int64 = 0
+        for case let fileURL as URL in enumerator {
+            guard let values = try? fileURL.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+                  values.isSymbolicLink != true,
+                  values.isRegularFile == true,
+                  let size = values.fileSize, size > 0 else {
+                continue
+            }
+            let (next, overflow) = total.addingReportingOverflow(Int64(size))
+            total = overflow ? Int64.max : next
+        }
+        return total
     }
 
     private static func escapeBsdtarGlobPattern(_ path: String) -> String {

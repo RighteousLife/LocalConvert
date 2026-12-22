@@ -46,6 +46,8 @@ final class CoreMLUpscaleModelManager: ObservableObject {
     static let shared = CoreMLUpscaleModelManager()
 
     @Published private(set) var installedModels: [CoreMLUpscaleModelDescriptor] = []
+    @Published private(set) var lastPersistenceError: String? = nil
+    @Published private(set) var lastQuarantinedBackupURL: URL? = nil
 
     let modelsDirectory: URL
     private let manifestFilename = "models-manifest.json"
@@ -69,20 +71,37 @@ final class CoreMLUpscaleModelManager: ObservableObject {
 
     func reloadInstalledModels() {
         let fm = FileManager.default
-        guard fm.fileExists(atPath: manifestURL.path),
-              let data = try? Data(contentsOf: manifestURL),
-              let decoded = try? JSONDecoder().decode([CoreMLUpscaleModelDescriptor].self, from: data) else {
+        lastPersistenceError = nil
+        lastQuarantinedBackupURL = nil
+
+        guard fm.fileExists(atPath: manifestURL.path) else {
             installedModels = []
             return
         }
 
-        let valid = decoded.filter { descriptor in
-            let url = modelsDirectory.appendingPathComponent(descriptor.compiledFolderName, isDirectory: true)
-            return fm.fileExists(atPath: url.path)
-        }
-        installedModels = valid.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
-        if valid.count != decoded.count {
-            try? persistManifest(installedModels)
+        do {
+            let data = try Data(contentsOf: manifestURL)
+            let decoded = try JSONDecoder().decode([CoreMLUpscaleModelDescriptor].self, from: data)
+            let valid = decoded.filter { descriptor in
+                let url = modelsDirectory.appendingPathComponent(descriptor.compiledFolderName, isDirectory: true)
+                return fm.fileExists(atPath: url.path)
+            }
+            installedModels = valid.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
+            if valid.count != decoded.count {
+                try? persistManifest(installedModels)
+            }
+        } catch {
+            installedModels = []
+            let quarantineResult = CorruptStoreQuarantine.quarantine(fileURL: manifestURL, fileManager: fm)
+            switch quarantineResult {
+            case .quarantined(let backupURL):
+                lastQuarantinedBackupURL = backupURL
+                lastPersistenceError = "Corrupt CoreML model manifest was quarantined to \(backupURL.lastPathComponent)."
+                try? persistManifest([])
+            case .failed(_, let reason):
+                // Strictly preserve original corrupt manifest untouched on disk when quarantine fails.
+                lastPersistenceError = "CoreML model manifest could not be read and quarantine failed (\(reason)); original file preserved."
+            }
         }
     }
 

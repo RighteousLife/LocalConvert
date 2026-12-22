@@ -265,54 +265,57 @@ struct PDFPageOrganizerAndSecurityView: View {
         let isSelected = selectedSpecIDs.contains(spec.id)
         let item = thumbnails.first(where: { $0.sourcePageIndex == spec.sourcePageIndex })
 
-        VStack(spacing: 4) {
-            ZStack(alignment: .topTrailing) {
-                Group {
-                    if let item {
-                        Image(nsImage: NSImage(cgImage: item.cgImage, size: NSSize(width: item.cgImage.width, height: item.cgImage.height)))
-                            .resizable()
-                            .scaledToFit()
-                            .rotationEffect(.degrees(Double(spec.rotationDeltaDegrees)))
-                    } else {
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(Color.secondary.opacity(0.12))
-                    }
-                }
-                .frame(width: 96, height: 120)
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 4)
-                        .strokeBorder(isSelected ? AppTheme.Colors.accent : AppTheme.Colors.cardBorder, lineWidth: isSelected ? 2 : 1)
-                )
-
-                if spec.rotationDeltaDegrees != 0 {
-                    Text("\(spec.rotationDeltaDegrees)°")
-                        .font(AppTheme.Typography.badgeLabel)
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 1)
-                        .background(AppTheme.Colors.warning)
-                        .foregroundStyle(.white)
-                        .clipShape(Capsule())
-                        .padding(4)
-                }
-            }
-
-            Text("Page \(displayNumber)")
-                .font(AppTheme.Typography.caption)
-                .foregroundStyle(isSelected ? AppTheme.Colors.accent : .primary)
-        }
-        .padding(4)
-        .background(isSelected ? AppTheme.Colors.accentTint : Color.clear)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
-        .contentShape(Rectangle())
-        .onTapGesture {
+        Button {
             if selectedSpecIDs.contains(spec.id) {
                 selectedSpecIDs.remove(spec.id)
             } else {
                 selectedSpecIDs.insert(spec.id)
             }
+        } label: {
+            VStack(spacing: 4) {
+                ZStack(alignment: .topTrailing) {
+                    Group {
+                        if let item {
+                            Image(nsImage: NSImage(cgImage: item.cgImage, size: NSSize(width: item.cgImage.width, height: item.cgImage.height)))
+                                .resizable()
+                                .scaledToFit()
+                                .rotationEffect(.degrees(Double(spec.rotationDeltaDegrees)))
+                        } else {
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(Color.secondary.opacity(0.12))
+                        }
+                    }
+                    .frame(width: 96, height: 120)
+                    .background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 4)
+                            .strokeBorder(isSelected ? AppTheme.Colors.accent : AppTheme.Colors.cardBorder, lineWidth: isSelected ? 2 : 1)
+                    )
+
+                    if spec.rotationDeltaDegrees != 0 {
+                        Text("\(spec.rotationDeltaDegrees)°")
+                            .font(AppTheme.Typography.badgeLabel)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(AppTheme.Colors.warning)
+                            .foregroundStyle(.white)
+                            .clipShape(Capsule())
+                            .padding(4)
+                    }
+                }
+
+                Text("Page \(displayNumber)")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(isSelected ? AppTheme.Colors.accent : .primary)
+            }
+            .padding(4)
+            .background(isSelected ? AppTheme.Colors.accentTint : Color.clear)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Page \(displayNumber)"))
     }
 
     // MARK: - 2. True Destructive Redaction Panel
@@ -918,18 +921,22 @@ struct PDFPageOrganizerAndSecurityView: View {
                     .foregroundStyle(.secondary)
 
                 ForEach(["#0A2463", "#111827", "#1D4ED8", "#991B1B"], id: \.self) { hex in
-                    Circle()
-                        .fill(Self.signatureColor(fromHex: hex))
-                        .frame(width: 15, height: 15)
-                        .overlay(
-                            Circle().stroke(
-                                signatureColorHex == hex ? AppTheme.Colors.accent : Color.secondary.opacity(0.35),
-                                lineWidth: signatureColorHex == hex ? 2 : 0.75
+                    Button {
+                        signatureColorHex = hex
+                    } label: {
+                        Circle()
+                            .fill(Self.signatureColor(fromHex: hex))
+                            .frame(width: 15, height: 15)
+                            .overlay(
+                                Circle().stroke(
+                                    signatureColorHex == hex ? AppTheme.Colors.accent : Color.secondary.opacity(0.35),
+                                    lineWidth: signatureColorHex == hex ? 2 : 0.75
+                                )
                             )
-                        )
-                        .onTapGesture {
-                            signatureColorHex = hex
-                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Select color \(hex)"))
+                    .help(String(localized: "Select color \(hex)"))
                 }
 
                 ColorPicker("", selection: signatureColorBinding, supportsOpacity: false)

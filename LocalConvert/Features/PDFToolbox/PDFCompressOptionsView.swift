@@ -415,9 +415,9 @@ struct PDFCompressOptionsView: View {
             HStack(spacing: AppTheme.Spacing.md) {
                 Text(label)
                     .font(AppTheme.Typography.body)
-                    .frame(width: 148, alignment: .leading)
+                    .frame(minWidth: 120, idealWidth: 148, maxWidth: 170, alignment: .leading)
                 control()
-                    .frame(width: 300, alignment: .leading)
+                    .frame(minWidth: 180, idealWidth: 280, maxWidth: 320, alignment: .leading)
                 Spacer(minLength: 0)
             }
 

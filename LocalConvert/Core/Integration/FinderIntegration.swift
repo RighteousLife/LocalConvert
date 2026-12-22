@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import Combine
 import Darwin
 import os.log
 
@@ -735,6 +736,7 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
 
     private var processedDispatchRequestIDs = Set<UUID>()
     private var activePipelineTasks: [UUID: Task<Void, Never>] = [:]
+    private var activePresetCompletionCancellables: [UUID: AnyCancellable] = [:]
 
     var tokenStore: QuickActionDispatchTokenStore = .shared
     var dispatchDirectoryProvider: () -> URL? = { QuickActionsFavoritesManifestStore.extensionContainerDispatchDirectoryURL }
@@ -746,6 +748,10 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
         activePipelineTasks.count
     }
 
+    var activePresetObserverCount: Int {
+        activePresetCompletionCancellables.count
+    }
+
     init() {}
 
     func cancelActiveQuickActionPipelines() {
@@ -753,10 +759,18 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
             task.cancel()
         }
         activePipelineTasks.removeAll()
+        for (_, cancellable) in activePresetCompletionCancellables {
+            cancellable.cancel()
+        }
+        activePresetCompletionCancellables.removeAll()
     }
 
     func resetProcessedDispatchesForTesting() {
         processedDispatchRequestIDs.removeAll()
+        for (_, cancellable) in activePresetCompletionCancellables {
+            cancellable.cancel()
+        }
+        activePresetCompletionCancellables.removeAll()
         lastAuthFailureReason = nil
         lastQuickActionDispatchSummary = nil
     }
@@ -974,7 +988,16 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
                     // Preserve active batch counters, selectedTab, and window focus — never force window activation.
                     appState.isConverting = true
                     lastQuickActionDispatchSummary = String(localized: "Queued \(report.enqueuedJobs.count) file(s) with '\(preset.name)'.")
-                    notifyCompletion(preset.name, report.enqueuedJobs.count, report.skippedURLs.count + rejectedEntries.count)
+                    // AUD-012: Track enqueued job IDs against ConversionManager terminal states instead of posting
+                    // a premature "Complete" notification on enqueue.
+                    observePresetDispatchCompletion(
+                        runID: ticket.requestID,
+                        presetName: preset.name,
+                        jobIDs: Set(report.enqueuedJobs.map(\.id)),
+                        initialFailedCount: report.skippedURLs.count + rejectedEntries.count,
+                        conversionManager: appState.conversionManager,
+                        notifyCompletion: notifyCompletion
+                    )
                 } else {
                     appState.addFiles(urls: validURLs, activateApplication: false)
                     lastQuickActionDispatchSummary = String(localized: "Staged \(validURLs.count) file(s) in queue.")
@@ -1034,6 +1057,75 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
         appState.addFiles(urls: validURLs, activateApplication: false)
         lastQuickActionDispatchSummary = String(localized: "Added \(validURLs.count) file(s) to queue.")
         notifyCompletion(String(localized: "LocalConvert Queue"), validURLs.count, rejectedEntries.count)
+    }
+
+    /// Observes `conversionManager.$jobStatuses` until every job in `jobIDs` reaches a terminal state
+    /// (`.completed`, `.failed`, or `.cancelled`), then delivers an accurate completion/failure notification.
+    func observePresetDispatchCompletion(
+        runID: UUID,
+        presetName: String,
+        jobIDs: Set<UUID>,
+        initialFailedCount: Int,
+        conversionManager: ConversionManager,
+        notifyCompletion: @escaping @MainActor (String, Int, Int) -> Void
+    ) {
+        guard !jobIDs.isEmpty else {
+            if initialFailedCount > 0 {
+                notifyCompletion(presetName, 0, initialFailedCount)
+            }
+            return
+        }
+
+        let evaluate: @MainActor ([UUID: ConversionJobStatus]) -> Bool = { [weak self] statuses in
+            var succeeded = 0
+            var failed = initialFailedCount
+            var cancelled = 0
+
+            for id in jobIDs {
+                guard let status = statuses[id] else {
+                    let stillTracked = conversionManager.activeJobs.contains { $0.id == id }
+                    if stillTracked {
+                        return false
+                    }
+                    cancelled += 1
+                    continue
+                }
+                switch status {
+                case .waiting, .converting:
+                    return false
+                case .completed:
+                    succeeded += 1
+                case .failed:
+                    failed += 1
+                case .cancelled:
+                    cancelled += 1
+                }
+            }
+
+            self?.activePresetCompletionCancellables.removeValue(forKey: runID)?.cancel()
+
+            if succeeded == 0 && failed == 0 && cancelled > 0 {
+                self?.lastQuickActionDispatchSummary = String(localized: "Preset '\(presetName)' cancelled.")
+                return true
+            }
+
+            if failed == 0 {
+                self?.lastQuickActionDispatchSummary = String(localized: "Preset '\(presetName)' finished (\(succeeded) succeeded).")
+            } else {
+                self?.lastQuickActionDispatchSummary = String(localized: "Preset '\(presetName)' finished (\(succeeded) succeeded, \(failed) failed).")
+            }
+            notifyCompletion(presetName, succeeded, failed)
+            return true
+        }
+
+        if evaluate(conversionManager.jobStatuses) {
+            return
+        }
+
+        let cancellable = conversionManager.$jobStatuses.sink { statuses in
+            _ = evaluate(statuses)
+        }
+        activePresetCompletionCancellables[runID] = cancellable
     }
 
     @discardableResult

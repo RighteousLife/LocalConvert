@@ -469,7 +469,7 @@ struct PDFPageStudioView: View {
             }
         }
         .padding(AppTheme.Spacing.xl)
-        .frame(width: 560)
+        .frame(minWidth: 420, idealWidth: 540, maxWidth: 600)
         .appWorkspaceSurface()
     }
 
@@ -554,7 +554,7 @@ struct PDFPageStudioView: View {
             }
         }
         .padding(AppTheme.Spacing.xl)
-        .frame(width: 440)
+        .frame(minWidth: 360, idealWidth: 440, maxWidth: 500)
         .appWorkspaceSurface()
     }
 
@@ -577,7 +577,7 @@ struct PDFPageStudioView: View {
             }
         }
         .padding(AppTheme.Spacing.xl)
-        .frame(width: 340)
+        .frame(minWidth: 300, idealWidth: 360, maxWidth: 420)
         .appWorkspaceSurface()
     }
 
@@ -644,7 +644,7 @@ struct PDFPageStudioView: View {
             }
         }
         .padding(AppTheme.Spacing.xl)
-        .frame(width: 440)
+        .frame(minWidth: 360, idealWidth: 440, maxWidth: 500)
         .appWorkspaceSurface()
     }
 
@@ -843,7 +843,11 @@ private struct PDFPageGridTile: View {
             onTap(extend)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel("Page \(displayIndex)\(isSelected ? ", selected" : "")")
+        .accessibilityAction {
+            onTap(false)
+        }
         .task(id: "\(pageDescriptor.sourceURL.path)|\(pageDescriptor.sourcePageIndex)|\(pageDescriptor.rotationDeltaDegrees)") {
             thumb = await PDFThumbnailCache.shared.thumbnail(
                 for: pageDescriptor.sourceURL,

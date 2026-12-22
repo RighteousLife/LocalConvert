@@ -1305,7 +1305,11 @@ final class ImageConversionEngine: ConversionEngine, @unchecked Sendable {
         process.executableURL = URL(fileURLWithPath: ffmpegPath)
         process.arguments = arguments
 
-        let output = try await AsyncProcessRunner.run(process)
+        let output = try await AsyncProcessRunner.run(
+            process,
+            timeout: SubprocessTimeoutPolicy.standardMediaConversionSeconds,
+            maxStderrBytes: 512 * 1024
+        )
         guard output.terminationStatus == 0 else {
             let err = String(data: output.stderr, encoding: .utf8) ?? "FFmpeg image conversion failed"
             throw ConversionError.engineExecutionFailed("Image conversion failed.", underlyingError: err)

@@ -50,16 +50,17 @@ final class SystemFFmpegProvider: BaseFFmpegProvider, @unchecked Sendable {
     private func findExecutableViaWhich(_ binaryName: String) async -> String? {
         do {
             let process = Process()
-            let pipe = Pipe()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/which")
             process.arguments = [binaryName]
-            process.standardOutput = pipe
-            process.standardError = FileHandle.nullDevice
-            try process.run()
-            process.waitUntilExit()
-            
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            let path = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let output = try await AsyncProcessRunner.run(
+                process,
+                stdin: .nullDevice,
+                timeout: SubprocessTimeoutPolicy.fastMetadataProbeSeconds,
+                maxStdoutBytes: 64 * 1024,
+                maxStderrBytes: 64 * 1024
+            )
+            guard output.terminationStatus == 0 else { return nil }
+            let path = String(data: output.stdout, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
             if let path, !path.isEmpty, FileManager.default.isExecutableFile(atPath: path) {
                 return path
             }

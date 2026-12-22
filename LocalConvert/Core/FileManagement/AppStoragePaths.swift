@@ -356,3 +356,141 @@ enum AppStoragePaths {
         }
     }
 }
+
+// MARK: - Failure-Safe Corrupt Store Quarantine (AUD-019)
+
+enum CorruptStoreQuarantineResult: Equatable, Sendable {
+    case quarantined(backupURL: URL)
+    case failed(originalPreserved: Bool, reason: String)
+}
+
+/// Quarantines unreadable or corrupt JSON persistence files into a collision-safe sibling backup
+/// before allowing a store to re-initialize cleanly on disk.
+///
+/// Safety invariants:
+/// - Generates collision-safe `.corrupted.<timestamp>` backup filenames (appending a short UUID suffix on collision).
+/// - Preserves original POSIX permissions on the quarantined backup file.
+/// - Attempts atomic `moveItem` first, falling back to verified copy + permission preserve + remove.
+/// - If quarantine fails (e.g., unwritable directory or copy/remove error), strictly preserves the
+///   original corrupt file untouched on disk and returns `.failed`; callers MUST NOT overwrite the
+///   original file when quarantine fails.
+enum CorruptStoreQuarantine {
+
+    static func defaultTimestamp() -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        return formatter.string(from: Date())
+    }
+
+    @discardableResult
+    static func quarantine(
+        fileURL: URL,
+        fileManager: FileManager = .default,
+        timestampProvider: () -> String = defaultTimestamp,
+        simulateAtomicMoveFailure: Bool = false
+    ) -> CorruptStoreQuarantineResult {
+        guard fileManager.fileExists(atPath: fileURL.path) else {
+            return .failed(originalPreserved: false, reason: "Corrupt file no longer exists.")
+        }
+
+        let originalPermissions = (try? fileManager.attributesOfItem(atPath: fileURL.path)[.posixPermissions] as? NSNumber)?.intValue
+        let parentDir = fileURL.deletingLastPathComponent()
+        let ext = fileURL.pathExtension
+        let stem = ext.isEmpty
+            ? fileURL.lastPathComponent
+            : fileURL.deletingPathExtension().lastPathComponent
+        let timestamp = timestampProvider()
+
+        guard let backupURL = nextAvailableBackupURL(
+            in: parentDir,
+            stem: stem,
+            ext: ext,
+            timestamp: timestamp,
+            fileManager: fileManager
+        ) else {
+            return .failed(
+                originalPreserved: fileManager.fileExists(atPath: fileURL.path),
+                reason: "Could not allocate collision-safe quarantine filename."
+            )
+        }
+
+        // Primary path: atomic move in the same directory
+        var moveError: Error?
+        if !simulateAtomicMoveFailure {
+            do {
+                try fileManager.moveItem(at: fileURL, to: backupURL)
+                applyPermissions(originalPermissions, to: backupURL, fileManager: fileManager)
+                return .quarantined(backupURL: backupURL)
+            } catch {
+                moveError = error
+            }
+        }
+
+        // Fallback path: copy -> verify byte equality -> apply permissions -> remove original
+        do {
+            let originalData = try Data(contentsOf: fileURL)
+            try fileManager.copyItem(at: fileURL, to: backupURL)
+            let copiedData = try Data(contentsOf: backupURL)
+            guard copiedData == originalData else {
+                try? fileManager.removeItem(at: backupURL)
+                return .failed(
+                    originalPreserved: fileManager.fileExists(atPath: fileURL.path),
+                    reason: "Quarantine backup verification mismatch."
+                )
+            }
+            applyPermissions(originalPermissions, to: backupURL, fileManager: fileManager)
+            do {
+                try fileManager.removeItem(at: fileURL)
+            } catch {
+                // Keep backup? Remove partial backup only if original still exists so we leave clean state.
+                if fileManager.fileExists(atPath: fileURL.path) {
+                    try? fileManager.removeItem(at: backupURL)
+                }
+                return .failed(
+                    originalPreserved: fileManager.fileExists(atPath: fileURL.path),
+                    reason: error.localizedDescription
+                )
+            }
+            return .quarantined(backupURL: backupURL)
+        } catch {
+            try? fileManager.removeItem(at: backupURL)
+            let detail = moveError?.localizedDescription ?? error.localizedDescription
+            return .failed(
+                originalPreserved: fileManager.fileExists(atPath: fileURL.path),
+                reason: detail
+            )
+        }
+    }
+
+    private static func nextAvailableBackupURL(
+        in parentDir: URL,
+        stem: String,
+        ext: String,
+        timestamp: String,
+        fileManager: FileManager
+    ) -> URL? {
+        let suffix = ext.isEmpty ? "" : ".\(ext)"
+        let primary = parentDir.appendingPathComponent("\(stem).corrupted.\(timestamp)\(suffix)", isDirectory: false)
+        if !fileManager.fileExists(atPath: primary.path) {
+            return primary
+        }
+        for _ in 0..<64 {
+            let nonce = UUID().uuidString.prefix(8).lowercased()
+            let candidate = parentDir.appendingPathComponent(
+                "\(stem).corrupted.\(timestamp).\(nonce)\(suffix)",
+                isDirectory: false
+            )
+            if !fileManager.fileExists(atPath: candidate.path) {
+                return candidate
+            }
+        }
+        return nil
+    }
+
+    private static func applyPermissions(_ permissions: Int?, to url: URL, fileManager: FileManager) {
+        guard let permissions else { return }
+        try? fileManager.setAttributes([.posixPermissions: NSNumber(value: permissions)], ofItemAtPath: url.path)
+    }
+}

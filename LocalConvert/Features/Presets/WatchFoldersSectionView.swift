@@ -15,6 +15,8 @@ struct WatchFoldersSectionView: View {
     @State private var showDeleteConfirmation = false
     @State private var actionFeedbackMessage: String?
     @State private var dryRunPreview: WatchFolderDryRunPreview?
+    @State private var isLoadingDryRunPreview = false
+    @State private var dryRunTask: Task<Void, Never>?
 
     private var selectedRule: WatchFolderRule? {
         guard let selectedRuleID else { return manager.rules.first }
@@ -79,7 +81,15 @@ struct WatchFoldersSectionView: View {
             }
         }
         .onChange(of: selectedRuleID) { _, _ in
+            dryRunTask?.cancel()
+            dryRunTask = nil
+            isLoadingDryRunPreview = false
             dryRunPreview = nil
+        }
+        .onDisappear {
+            dryRunTask?.cancel()
+            dryRunTask = nil
+            isLoadingDryRunPreview = false
         }
         .onChange(of: manager.rules) { _, newRules in
             if let id = selectedRuleID, !newRules.contains(where: { $0.id == id }) {
@@ -438,13 +448,31 @@ struct WatchFoldersSectionView: View {
 
                 HStack(spacing: AppTheme.Spacing.sm) {
                     Button {
-                        dryRunPreview = manager.dryRunPreview(for: rule)
+                        dryRunTask?.cancel()
+                        let targetRule = rule
+                        isLoadingDryRunPreview = true
+                        dryRunTask = Task { @MainActor in
+                            let preview = await manager.dryRunPreviewAsync(for: targetRule)
+                            guard !Task.isCancelled else { return }
+                            dryRunPreview = preview
+                            isLoadingDryRunPreview = false
+                            dryRunTask = nil
+                        }
                     } label: {
-                        Label("Preview Matches", systemImage: "eye")
-                            .lineLimit(1)
+                        if isLoadingDryRunPreview {
+                            HStack(spacing: AppTheme.Spacing.xs) {
+                                ProgressView().controlSize(.mini)
+                                Text("Previewing...")
+                                    .lineLimit(1)
+                            }
+                        } else {
+                            Label("Preview Matches", systemImage: "eye")
+                                .lineLimit(1)
+                        }
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
+                    .disabled(isLoadingDryRunPreview)
                     .accessibilityLabel("Preview matching files for \(rule.name)")
                     .accessibilityIdentifier("watchfolders.previewMatchesButton")
 

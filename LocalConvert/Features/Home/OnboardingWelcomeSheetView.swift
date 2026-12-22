@@ -148,7 +148,9 @@ struct OnboardingWelcomeSheetView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(profile.localizedTitle)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
+        .help(profile.localizedSubtitle)
         .accessibilityIdentifier("onboarding.profile.\(profile.rawValue)")
     }
 

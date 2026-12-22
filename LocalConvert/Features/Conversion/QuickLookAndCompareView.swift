@@ -682,7 +682,7 @@ struct QuickLookAndCompareView: View {
                 archiveFooterBar(for: archiveURL)
             }
         }
-        .frame(minWidth: 660, idealWidth: 780, maxWidth: 960, minHeight: 450, idealHeight: 530, maxHeight: 700)
+        .frame(minWidth: 560, idealWidth: 780, maxWidth: 960, minHeight: 420, idealHeight: 530, maxHeight: 700)
         .background(AppTheme.Colors.workspaceBackground)
         .task(id: renderTaskKey) {
             switch content {

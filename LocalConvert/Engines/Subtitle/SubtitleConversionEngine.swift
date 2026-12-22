@@ -126,7 +126,11 @@ final class SubtitleConversionEngine: ConversionEngine, @unchecked Sendable {
         process.executableURL = URL(fileURLWithPath: ffmpegPath)
         process.arguments = args
 
-        let output = try await AsyncProcessRunner.run(process)
+        let output = try await AsyncProcessRunner.run(
+            process,
+            timeout: SubprocessTimeoutPolicy.standardMediaConversionSeconds,
+            maxStderrBytes: 512 * 1024
+        )
         guard output.terminationStatus == 0 else {
             let errStr = String(data: output.stderr, encoding: .utf8) ?? "Subtitle conversion failed."
             throw ConversionError.engineExecutionFailed(

@@ -223,6 +223,30 @@ final class AppNotificationManager: NSObject, Sendable, UNUserNotificationCenter
         }
     }
 
+    /// Builds accurate localized title/body for Quick Action completion, partial failure, or total failure.
+    static func quickActionNotificationContent(
+        actionName: String,
+        processedCount: Int,
+        failedCount: Int
+    ) -> (title: String, body: String) {
+        if failedCount == 0 {
+            let body = processedCount == 1
+                ? String(localized: "\(actionName) finished processing 1 file.")
+                : String(localized: "\(actionName) finished processing \(processedCount) files.")
+            return (String(localized: "Quick Action Complete"), body)
+        } else if processedCount == 0 {
+            let body = failedCount == 1
+                ? String(localized: "\(actionName) failed to process 1 file.")
+                : String(localized: "\(actionName) failed to process \(failedCount) files.")
+            return (String(localized: "Quick Action Failed"), body)
+        } else {
+            return (
+                String(localized: "Quick Action Finished with Errors"),
+                String(localized: "\(actionName) finished: \(processedCount) succeeded, \(failedCount) failed.")
+            )
+        }
+    }
+
     /// Delivers a local completion notification for a non-activating Quick Actions background dispatch.
     func notifyQuickActionCompleted(actionName: String, processedCount: Int, failedCount: Int = 0) {
         let isTesting = NSClassFromString("XCTestCase") != nil
@@ -232,15 +256,14 @@ final class AppNotificationManager: NSObject, Sendable, UNUserNotificationCenter
         guard AppSettings.shared.showCompletionNotification else { return }
         requestAuthorizationIfNeeded()
 
+        let resolved = Self.quickActionNotificationContent(
+            actionName: actionName,
+            processedCount: processedCount,
+            failedCount: failedCount
+        )
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Quick Action Complete")
-        if failedCount == 0 {
-            content.body = processedCount == 1
-                ? String(localized: "\(actionName) finished processing 1 file.")
-                : String(localized: "\(actionName) finished processing \(processedCount) files.")
-        } else {
-            content.body = String(localized: "\(actionName) finished: \(processedCount) succeeded, \(failedCount) failed.")
-        }
+        content.title = resolved.title
+        content.body = resolved.body
         if AppSettings.shared.playCompletionSound {
             content.sound = .default
         }

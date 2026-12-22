@@ -61,7 +61,12 @@ final class OfficeMetadataProvider: MetadataProvider, @unchecked Sendable {
         process.arguments = ["-p", url.path, "docProps/core.xml"]
         
         do {
-            let output = try await AsyncProcessRunner.run(process)
+            let output = try await AsyncProcessRunner.run(
+                process,
+                timeout: SubprocessTimeoutPolicy.fastMetadataProbeSeconds,
+                maxStdoutBytes: 5 * 1024 * 1024,
+                maxStderrBytes: 256 * 1024
+            )
             if output.terminationStatus == 0,
                let xmlStr = String(data: output.stdout, encoding: .utf8) {
                 parseCorePropertiesXML(xmlStr, into: &doc)
@@ -120,8 +125,13 @@ final class OfficeMetadataProvider: MetadataProvider, @unchecked Sendable {
             let listProc = Process()
             listProc.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
             listProc.arguments = ["-Z1", tempURL.path]
-            let listOut = try? await AsyncProcessRunner.run(listProc)
-            let existingEntries = Set((listOut.flatMap { String(data: $0.stdout, encoding: .utf8) } ?? "")
+            let listOut = try await AsyncProcessRunner.run(
+                listProc,
+                timeout: SubprocessTimeoutPolicy.archiveAndDiagnosticSeconds,
+                maxStdoutBytes: 2 * 1024 * 1024,
+                maxStderrBytes: 256 * 1024
+            )
+            let existingEntries = Set((String(data: listOut.stdout, encoding: .utf8) ?? "")
                 .components(separatedBy: .newlines))
 
             if existingEntries.contains("docProps/app.xml") {
@@ -148,7 +158,12 @@ final class OfficeMetadataProvider: MetadataProvider, @unchecked Sendable {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
         process.arguments = [tempURL.path] + zipEntries
         
-        let result = try await AsyncProcessRunner.run(process)
+        let result = try await AsyncProcessRunner.run(
+            process,
+            timeout: SubprocessTimeoutPolicy.archiveAndDiagnosticSeconds,
+            maxStdoutBytes: 1 * 1024 * 1024,
+            maxStderrBytes: 256 * 1024
+        )
         guard result.terminationStatus == 0 else {
             let errStr = String(data: result.stderr, encoding: .utf8)
             throw MetadataError.writeFailure("Failed to update OpenXML zip archive", underlying: errStr)

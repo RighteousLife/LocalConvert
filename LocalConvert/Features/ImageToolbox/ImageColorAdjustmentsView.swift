@@ -575,6 +575,10 @@ private struct ToneCurveEditorCanvas: View {
                         .onTapGesture(count: 2) {
                             removeInteriorPoint(id: pt.id)
                         }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction(named: String(localized: "Remove Control Point")) {
+                            removeInteriorPoint(id: pt.id)
+                        }
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg))

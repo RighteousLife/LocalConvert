@@ -259,16 +259,37 @@ enum ImagePresetCatalog {
         }
     }
 
-    static func loadProject(from fileURL: URL) throws -> (document: ImageProjectDocument, resolvedSourceURL: URL?, isSourceMissing: Bool) {
+    static func loadProject(
+        from fileURL: URL,
+        quarantineOnCorruption: Bool = false
+    ) throws -> (document: ImageProjectDocument, resolvedSourceURL: URL?, isSourceMissing: Bool) {
         let resolved = fileURL.standardizedFileURL.resolvingSymlinksInPath()
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: resolved.path, isDirectory: &isDir), !isDir.boolValue else {
             throw ConversionError.invalidInput("Project file not found: \(fileURL.lastPathComponent)")
         }
-        let data = try Data(contentsOf: resolved)
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        let doc = try decoder.decode(ImageProjectDocument.self, from: data)
+        let doc: ImageProjectDocument
+        do {
+            let data = try Data(contentsOf: resolved)
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            doc = try decoder.decode(ImageProjectDocument.self, from: data)
+        } catch {
+            if quarantineOnCorruption {
+                let result = CorruptStoreQuarantine.quarantine(fileURL: resolved)
+                switch result {
+                case .quarantined(let backupURL):
+                    throw ConversionError.invalidInput(
+                        "Corrupt .lcimg project file was quarantined to \(backupURL.lastPathComponent)."
+                    )
+                case .failed(_, let reason):
+                    throw ConversionError.invalidInput(
+                        "Corrupt .lcimg project file could not be quarantined (\(reason)); original file preserved."
+                    )
+                }
+            }
+            throw ConversionError.invalidInput("Could not decode .lcimg project file: \(fileURL.lastPathComponent)")
+        }
 
         guard doc.schemaVersion >= 1 && doc.schemaVersion <= ImageProjectDocument.currentSchemaVersion else {
             throw ConversionError.invalidInput("Unsupported .lcimg project schema version (\(doc.schemaVersion)).")

@@ -320,6 +320,7 @@ struct PhotoViewerEditorView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .help("Zoom Out")
+            .accessibilityLabel(String(localized: "Zoom Out"))
             .accessibilityIdentifier("photoviewer.zoomOutButton")
 
             Button {
@@ -330,6 +331,7 @@ struct PhotoViewerEditorView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .help("Zoom In")
+            .accessibilityLabel(String(localized: "Zoom In"))
             .accessibilityIdentifier("photoviewer.zoomInButton")
 
             Text("\(Int((zoomScale * gestureMagnification * 100).rounded()))%")
@@ -668,6 +670,11 @@ struct PhotoViewerEditorView: View {
                 viewportSize = newSize
             }
             .onTapGesture(count: 2) {
+                if model.activeTool == .none {
+                    toggleActualPixelZoom()
+                }
+            }
+            .accessibilityAction(named: String(localized: "Toggle Zoom")) {
                 if model.activeTool == .none {
                     toggleActualPixelZoom()
                 }
@@ -1162,6 +1169,7 @@ struct PhotoViewerEditorView: View {
                 }
                 .buttonStyle(.plain)
                 .help("Collapse Sidebar")
+                .accessibilityLabel(String(localized: "Collapse Sidebar"))
             }
             .padding(.horizontal, AppTheme.Spacing.md)
             .padding(.vertical, AppTheme.Spacing.sm + 2)
@@ -1306,6 +1314,7 @@ struct PhotoViewerEditorView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     .help("Rotate 90° Counter-Clockwise")
+                    .accessibilityLabel(String(localized: "Rotate 90° Counter-Clockwise"))
                     Button { model.rotateClockwise() } label: {
                         Image(systemName: "rotate.right")
                             .frame(maxWidth: .infinity)
@@ -1313,6 +1322,7 @@ struct PhotoViewerEditorView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     .help("Rotate 90° Clockwise")
+                    .accessibilityLabel(String(localized: "Rotate 90° Clockwise"))
                     Button { model.toggleFlipHorizontal() } label: {
                         Image(systemName: "arrow.left.and.right.righttriangle.left.righttriangle.right")
                             .frame(maxWidth: .infinity)
@@ -1320,6 +1330,7 @@ struct PhotoViewerEditorView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     .help("Flip Horizontal")
+                    .accessibilityLabel(String(localized: "Flip Horizontal"))
                     Button { model.toggleFlipVertical() } label: {
                         Image(systemName: "arrow.up.and.down.righttriangle.up.righttriangle.down")
                             .frame(maxWidth: .infinity)
@@ -1327,6 +1338,7 @@ struct PhotoViewerEditorView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     .help("Flip Vertical")
+                    .accessibilityLabel(String(localized: "Flip Vertical"))
                 }
             }
 
@@ -1833,6 +1845,7 @@ struct PhotoViewerEditorView: View {
                     }
                     .buttonStyle(.plain)
                     .help(siblingURL.lastPathComponent)
+                    .accessibilityLabel(siblingURL.lastPathComponent)
                     .task(id: siblingURL) {
                         await loadThumbnailIfNeeded(for: siblingURL)
                     }
@@ -2000,14 +2013,15 @@ struct PhotoViewerEditorView: View {
             Button("") { showTrashConfirmation = true }
                 .keyboardShortcut(.delete, modifiers: .command)
 
-            if !isEditingText {
-                Button("") { toggleActualPixelZoom() }
-                    .keyboardShortcut("0", modifiers: [])
-                Button("") { Task { await model.goToPreviousSibling() } }
-                    .keyboardShortcut(.leftArrow, modifiers: [])
-                Button("") { Task { await model.goToNextSibling() } }
-                    .keyboardShortcut(.rightArrow, modifiers: [])
-            }
+            // Bare-key shortcuts (0, ←, →) are handled via PhotoViewerNavigationKeyMonitor so active
+            // text fields or modals never have keystrokes hijacked (AUD-013).
+            PhotoViewerNavigationKeyMonitor(
+                isEditingText: isEditingText,
+                isModalPresented: showTrashConfirmation || showOverwriteConfirmation || showScreenshotFramingSheet,
+                onResetZoom: { toggleActualPixelZoom() },
+                onPreviousSibling: { Task { await model.goToPreviousSibling() } },
+                onNextSibling: { Task { await model.goToNextSibling() } }
+            )
         }
         .frame(width: 0, height: 0)
         .opacity(0)
@@ -2763,6 +2777,113 @@ private struct PhotoViewerHoldCompareKeyMonitorHost: NSViewRepresentable {
 
             default:
                 return event
+            }
+        }
+    }
+}
+
+// MARK: - Text-Responder-Safe Photo Viewer Bare-Key Monitor (AUD-013)
+
+enum PhotoViewerNavigationAction: Equatable, Sendable {
+    case resetZoom
+    case previousSibling
+    case nextSibling
+
+    static func resolve(
+        keyCode: UInt16,
+        charactersIgnoringModifiers: String?,
+        modifierFlags: NSEvent.ModifierFlags,
+        isTextInputActive: Bool,
+        isModalPresented: Bool
+    ) -> PhotoViewerNavigationAction? {
+        let disallowedModifiers = modifierFlags.intersection([.command, .option, .control, .shift])
+        guard !isTextInputActive, !isModalPresented, disallowedModifiers.isEmpty else {
+            return nil
+        }
+        if keyCode == 123 { return .previousSibling } // Left arrow
+        if keyCode == 124 { return .nextSibling }     // Right arrow
+        if charactersIgnoringModifiers == "0" { return .resetZoom }
+        return nil
+    }
+}
+
+private struct PhotoViewerNavigationKeyMonitor: NSViewRepresentable {
+    let isEditingText: Bool
+    let isModalPresented: Bool
+    let onResetZoom: () -> Void
+    let onPreviousSibling: () -> Void
+    let onNextSibling: () -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        context.coordinator.hostView = view
+        context.coordinator.update(from: self)
+        context.coordinator.install()
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.hostView = nsView
+        context.coordinator.update(from: self)
+    }
+
+    static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
+        coordinator.uninstall()
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    @MainActor
+    final class Coordinator {
+        weak var hostView: NSView?
+        private var monitor: Any?
+        private var isEditingText = false
+        private var isModalPresented = false
+        private var onResetZoom: () -> Void = {}
+        private var onPreviousSibling: () -> Void = {}
+        private var onNextSibling: () -> Void = {}
+
+        func update(from parent: PhotoViewerNavigationKeyMonitor) {
+            isEditingText = parent.isEditingText
+            isModalPresented = parent.isModalPresented
+            onResetZoom = parent.onResetZoom
+            onPreviousSibling = parent.onPreviousSibling
+            onNextSibling = parent.onNextSibling
+        }
+
+        func install() {
+            guard monitor == nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard let self,
+                      let hostWindow = self.hostView?.window,
+                      event.window === hostWindow,
+                      hostWindow.isKeyWindow else {
+                    return event
+                }
+                let isTextActive = self.isEditingText || MediaShortcutGuard.isTextInputResponderActive(in: hostWindow)
+                let modalActive = self.isModalPresented || !hostWindow.sheets.isEmpty
+                guard let action = PhotoViewerNavigationAction.resolve(
+                    keyCode: event.keyCode,
+                    charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+                    modifierFlags: event.modifierFlags,
+                    isTextInputActive: isTextActive,
+                    isModalPresented: modalActive
+                ) else {
+                    return event
+                }
+                switch action {
+                case .resetZoom: self.onResetZoom()
+                case .previousSibling: self.onPreviousSibling()
+                case .nextSibling: self.onNextSibling()
+                }
+                return nil
+            }
+        }
+
+        func uninstall() {
+            if let monitor {
+                NSEvent.removeMonitor(monitor)
+                self.monitor = nil
             }
         }
     }

@@ -532,6 +532,8 @@ struct VideoMergeSectionView: View {
                                 }
                                 .buttonStyle(.borderless)
                                 .disabled(idx == 0)
+                                .help(String(localized: "Move clip up"))
+                                .accessibilityLabel(String(localized: "Move clip up"))
 
                                 Button {
                                     guard idx + 1 < store.mergeClipURLs.count else { return }
@@ -541,6 +543,8 @@ struct VideoMergeSectionView: View {
                                 }
                                 .buttonStyle(.borderless)
                                 .disabled(idx + 1 == store.mergeClipURLs.count)
+                                .help(String(localized: "Move clip down"))
+                                .accessibilityLabel(String(localized: "Move clip down"))
 
                                 Button {
                                     store.mergeClipURLs.remove(at: idx)
@@ -549,6 +553,8 @@ struct VideoMergeSectionView: View {
                                     Image(systemName: "xmark.circle")
                                 }
                                 .buttonStyle(.borderless)
+                                .help(String(localized: "Remove clip"))
+                                .accessibilityLabel(String(localized: "Remove clip"))
                             }
                             .padding(.vertical, 2)
                         }

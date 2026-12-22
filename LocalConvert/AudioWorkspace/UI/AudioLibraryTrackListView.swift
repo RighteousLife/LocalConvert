@@ -670,6 +670,18 @@ struct AudioLibraryTrackListView: View {
                 await playback.playTrack(record, withinRecords: store.displayedRecords)
             }
         }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction {
+            store.inspectedAssetID = record.asset.id
+            if !localSelection.contains(record.asset.id) {
+                localSelection = [record.asset.id]
+            }
+        }
+        .accessibilityAction(named: String(localized: "Play Track")) {
+            Task {
+                await playback.playTrack(record, withinRecords: store.displayedRecords)
+            }
+        }
         .contextMenu {
             let targetRecords = selectedRecords(fallback: record)
             Button("Play Now") {

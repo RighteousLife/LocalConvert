@@ -271,6 +271,10 @@ struct StereoWaveformClipView: View {
             let additive = NSEvent.modifierFlags.contains(.shift) || NSEvent.modifierFlags.contains(.command)
             store.selectClip(clip.id, additive: additive)
         }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction {
+            store.selectClip(clip.id, additive: false)
+        }
         .gesture(
             DragGesture(minimumDistance: 3)
                 .onChanged { v in

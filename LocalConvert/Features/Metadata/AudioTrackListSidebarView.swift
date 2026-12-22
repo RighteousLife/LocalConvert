@@ -48,7 +48,6 @@ struct AudioTrackListSidebarView: View {
                         Button("Select All") {
                             store.selectAll()
                         }
-                        .keyboardShortcut("a", modifiers: .command)
 
                         Button("Remove Selected", role: .destructive) {
                             store.removeSelectedTracks()
@@ -85,6 +84,10 @@ struct AudioTrackListSidebarView: View {
                         .onTapGesture {
                             handleRowTap(track.id)
                         }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction {
+                            handleRowTap(track.id)
+                        }
                 }
                 .onMove { indices, newOffset in
                     store.moveTracks(fromOffsets: indices, toOffset: newOffset)
@@ -104,10 +107,8 @@ struct AudioTrackListSidebarView: View {
                 }
             }
 
-            // Hidden keyboard navigation helpers (⌘A, ⌘↑, ⌘↓)
+            // Hidden keyboard navigation helpers (⌘↑, ⌘↓); ⌘A is guarded against active text fields.
             HStack(spacing: 0) {
-                Button("") { store.selectAll() }
-                    .keyboardShortcut("a", modifiers: .command)
                 Button("") { store.selectAdjacentTrack(delta: -1) }
                     .keyboardShortcut(.upArrow, modifiers: .command)
                 Button("") { store.selectAdjacentTrack(delta: 1) }
@@ -117,6 +118,13 @@ struct AudioTrackListSidebarView: View {
             .opacity(0)
             .accessibilityHidden(true)
         }
+        .background(
+            AudioTrackListSelectAllKeyMonitor(
+                hasTracks: !store.tracks.isEmpty,
+                onSelectAll: { store.selectAll() }
+            )
+            .allowsHitTesting(false)
+        )
         .appSecondarySidebarSurface()
     }
 
@@ -229,6 +237,75 @@ struct AudioTrackListSidebarView: View {
         case .ready: return AppTheme.Colors.success
         case .warnings: return AppTheme.Colors.warning
         case .incompatible: return AppTheme.Colors.error
+        }
+    }
+}
+
+/// Text-responder-guarded ⌘A handler for `AudioTrackListSidebarView` so editable metadata text fields
+/// retain native Select All without shortcut collisions (AUD-013).
+private struct AudioTrackListSelectAllKeyMonitor: NSViewRepresentable {
+    let hasTracks: Bool
+    let onSelectAll: () -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        context.coordinator.hostView = view
+        context.coordinator.hasTracks = hasTracks
+        context.coordinator.onSelectAll = onSelectAll
+        context.coordinator.install()
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.hostView = nsView
+        context.coordinator.hasTracks = hasTracks
+        context.coordinator.onSelectAll = onSelectAll
+    }
+
+    static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
+        coordinator.uninstall()
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    @MainActor
+    final class Coordinator {
+        weak var hostView: NSView?
+        var hasTracks = false
+        var onSelectAll: () -> Void = {}
+        private var monitor: Any?
+
+        func install() {
+            guard monitor == nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard let self,
+                      let hostWindow = self.hostView?.window,
+                      event.window === hostWindow,
+                      hostWindow.isKeyWindow else {
+                    return event
+                }
+                let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
+                guard mods == .command,
+                      event.charactersIgnoringModifiers?.lowercased() == "a" else {
+                    return event
+                }
+                let isTextActive = MediaShortcutGuard.isTextInputResponderActive(in: hostWindow)
+                guard MediaShortcutGuard.shouldDispatchTrackListSelectAll(
+                    isTextInputActive: isTextActive,
+                    hasTracks: self.hasTracks
+                ) else {
+                    return event
+                }
+                self.onSelectAll()
+                return nil
+            }
+        }
+
+        func uninstall() {
+            if let monitor {
+                NSEvent.removeMonitor(monitor)
+                self.monitor = nil
+            }
         }
     }
 }

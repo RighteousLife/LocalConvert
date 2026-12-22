@@ -484,6 +484,7 @@ struct DuplicateFinderSheetView: View {
             }
             .buttonStyle(.plain)
             .help("Show in Finder")
+            .accessibilityLabel(String(localized: "Show in Finder"))
         }
         .padding(.vertical, 2)
     }

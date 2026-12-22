@@ -849,6 +849,22 @@ extension ConversionEngine {
     }
 }
 
+// MARK: - Per-Operation-Class Subprocess Timeout Policy (AUD-010)
+
+/// Explicit per-operation-class timeout policies for bounded subprocess execution.
+enum SubprocessTimeoutPolicy: Sendable {
+    /// Fast CLI capability/path probes (`which`, `ffmpeg -encoders`/`-decoders`, `ffprobe` metadata, single-entry metadata unzip).
+    static let fastMetadataProbeSeconds: TimeInterval = 30.0
+    /// Archive listings (`unzip -Z1`, `bsdtar -tvf`), diagnostic bundle zip/unzip, and Office metadata archive updates.
+    static let archiveAndDiagnosticSeconds: TimeInterval = 60.0
+    /// Audio/stream hash inspection (`ffprobe -show_data_hash`, `ffmpeg -f streamhash`) and audio analysis passes.
+    static let mediaAnalysisSeconds: TimeInterval = 180.0
+    /// Image & subtitle FFmpeg conversions (`ImageConversionEngine`, `ImageProcessingService`, `SubtitleConversionEngine`).
+    static let standardMediaConversionSeconds: TimeInterval = 300.0
+    /// Long-running video metadata remux operations (`VideoMetadataProvider.writeMetadata`).
+    static let longMediaRemuxSeconds: TimeInterval = 600.0
+}
+
 // MARK: - Cancellation & Deadlock-Safe Subprocess Runner
 
 struct ProcessTimeoutError: Error, LocalizedError, Sendable {
@@ -1310,5 +1326,168 @@ enum AsyncProcessRunner {
             _ = await errTask.value
             throw error
         }
+    }
+
+    /// Synchronous bounded subprocess runner for non-async callers (e.g., `DiagnosticBundleExporter`),
+    /// sharing `AsyncProcessRunner`'s process-group `SIGTERM -> SIGKILL` timeout escalation, concurrent
+    /// bounded `stdout`/`stderr` draining, and complete child reaping (`waitUntilExit`).
+    static func runSync(
+        _ process: Process,
+        stdin: FileHandle? = .nullDevice,
+        timeout: TimeInterval,
+        terminationGraceSeconds: TimeInterval = defaultTerminationGraceSeconds,
+        maxStdoutBytes: Int? = nil,
+        maxStderrBytes: Int? = 256 * 1024,
+        onLaunch: (@Sendable (pid_t) -> Void)? = nil
+    ) throws -> ProcessExecutionOutput {
+        if let stdin {
+            process.standardInput = stdin
+        }
+        let stdoutPipe = Pipe()
+        let stderrPipe = Pipe()
+        process.standardOutput = stdoutPipe
+        process.standardError = stderrPipe
+
+        let stdoutRead = stdoutPipe.fileHandleForReading
+        let stderrRead = stderrPipe.fileHandleForReading
+        let state = State()
+        process.terminationHandler = { _ in
+            state.markFinished()
+        }
+
+        final class StreamBox: @unchecked Sendable {
+            private let lock = NSLock()
+            var data = Data()
+            var exceeded = false
+            var truncated = false
+            func store(data: Data, exceeded: Bool = false, truncated: Bool = false) {
+                lock.lock()
+                self.data = data
+                self.exceeded = exceeded
+                self.truncated = truncated
+                lock.unlock()
+            }
+            func snapshot() -> (data: Data, exceeded: Bool, truncated: Bool) {
+                lock.lock()
+                defer { lock.unlock() }
+                return (data, exceeded, truncated)
+            }
+        }
+
+        let outBox = StreamBox()
+        let errBox = StreamBox()
+        let ioGroup = DispatchGroup()
+        let ioQueue = DispatchQueue.global(qos: .userInitiated)
+
+        ioGroup.enter()
+        ioQueue.async {
+            defer { ioGroup.leave() }
+            let fd = stdoutRead.fileDescriptor
+            var collected = Data()
+            var exceeded = false
+            var buffer = [UInt8](repeating: 0, count: 65_536)
+            while true {
+                let n = Darwin.read(fd, &buffer, buffer.count)
+                if n < 0 {
+                    if errno == EINTR { continue }
+                    break
+                }
+                if n == 0 { break }
+                if exceeded { continue }
+                if let limit = maxStdoutBytes, collected.count + n > limit {
+                    exceeded = true
+                    state.terminateForStdoutLimit(process, limitBytes: limit, graceSeconds: terminationGraceSeconds)
+                    continue
+                }
+                collected.append(buffer, count: n)
+            }
+            outBox.store(data: collected, exceeded: exceeded)
+        }
+
+        ioGroup.enter()
+        ioQueue.async {
+            defer { ioGroup.leave() }
+            let fd = stderrRead.fileDescriptor
+            var collected = Data()
+            var truncated = false
+            var buffer = [UInt8](repeating: 0, count: 65_536)
+            while true {
+                let n = Darwin.read(fd, &buffer, buffer.count)
+                if n < 0 {
+                    if errno == EINTR { continue }
+                    break
+                }
+                if n == 0 { break }
+                if let limit = maxStderrBytes {
+                    if collected.count < limit {
+                        let allowed = min(n, limit - collected.count)
+                        if allowed > 0 { collected.append(buffer, count: allowed) }
+                        if allowed < n { truncated = true }
+                    } else {
+                        truncated = true
+                    }
+                } else {
+                    collected.append(buffer, count: n)
+                }
+            }
+            errBox.store(data: collected, truncated: truncated)
+        }
+
+        var watchdogItem: DispatchWorkItem?
+        defer {
+            watchdogItem?.cancel()
+            process.terminationHandler = nil
+            try? stdoutRead.close()
+            try? stderrRead.close()
+        }
+
+        do {
+            try process.run()
+        } catch {
+            try? stdoutPipe.fileHandleForWriting.close()
+            try? stderrPipe.fileHandleForWriting.close()
+            ioGroup.wait()
+            throw error
+        }
+
+        let pid = process.processIdentifier
+        let ownPG = (pid > 0 && setpgid(pid, pid) == 0)
+        let launchStatus = state.markLaunched(pid: pid, ownProcessGroup: ownPG)
+        if pid > 0 {
+            onLaunch?(pid)
+        }
+        try? stdoutPipe.fileHandleForWriting.close()
+        try? stderrPipe.fileHandleForWriting.close()
+
+        if launchStatus.shouldTerminate {
+            state.terminate(process, asTimeout: false, graceSeconds: terminationGraceSeconds, markAsCancelled: false)
+        }
+
+        if timeout > 0 {
+            let item = DispatchWorkItem {
+                state.terminate(process, asTimeout: true, graceSeconds: terminationGraceSeconds)
+            }
+            watchdogItem = item
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout, execute: item)
+        }
+
+        process.waitUntilExit()
+        state.markFinished()
+        ioGroup.wait()
+
+        let outSnap = outBox.snapshot()
+        let errSnap = errBox.snapshot()
+        if let limit = state.stdoutLimitExceeded ?? (outSnap.exceeded ? maxStdoutBytes : nil) {
+            throw ProcessOutputLimitExceededError(stream: "stdout", limitBytes: limit)
+        }
+        if state.didTimeOut {
+            throw ProcessTimeoutError(timeoutSeconds: timeout)
+        }
+        return ProcessExecutionOutput(
+            terminationStatus: process.terminationStatus,
+            stdout: outSnap.data,
+            stderr: errSnap.data,
+            stderrTruncated: errSnap.truncated
+        )
     }
 }

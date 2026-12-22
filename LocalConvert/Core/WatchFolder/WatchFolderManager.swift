@@ -64,13 +64,12 @@ final class WatchFolderManager: ObservableObject {
 
     let store: WatchFolderStore
     private let presetManager: PresetManager
+    private let pipelineManager: PipelineManager
     private let conversionManager: ConversionManager
     private let conversionQueue: ConversionQueue
     private let presetExecutor: PresetExecutor
     var defaultOutputLocationProvider: @MainActor () -> (OutputLocation, URL?)
-    var availablePipelinesProvider: @MainActor () -> [AutomationPipeline] = {
-        PipelineManager.shared.pipelines
-    }
+    var availablePipelinesProvider: @MainActor () -> [AutomationPipeline]
 
     @Published private(set) var rules: [WatchFolderRule] = []
     @Published private(set) var records: [WatchFolderFileRecord] = []
@@ -78,11 +77,14 @@ final class WatchFolderManager: ObservableObject {
     @Published var isGloballyPaused: Bool = false
 
     typealias PipelineExecutorHandler = @Sendable (AutomationPipeline, URL, URL, ExistingFileHandling) async throws -> PipelineRunResult
+    typealias StabilityCheckHandler = @Sendable (FileStabilityDetector, URL) async -> FileStabilityOutcome
+    typealias RescanExecutorHandler = @Sendable (WatchFolderMonitor, [String], Int) async -> WatchFolderScanResult
 
     private var monitors: [UUID: WatchFolderMonitor] = [:]
     private var securityScopedURLs: [UUID: [URL]] = [:]
     private var ruleGenerations: [UUID: UInt64] = [:]
     private var stabilityTasks: [String: Task<Void, Never>] = [:]
+    private var activeRescanTasks: [UUID: (generation: UInt64, task: Task<Void, Never>)] = [:]
     private var activePipelineTasks: [String: (ruleID: UUID, generation: UInt64, task: Task<Void, Never>)] = [:]
     private var scheduledRetryTasks: [String: (ruleID: UUID, generation: UInt64, task: Task<Void, Never>)] = [:]
     private var pendingStabilityQueue: [(ruleID: UUID, generation: UInt64, url: URL, fileKey: String, recordID: UUID, forceReprocess: Bool, attempt: Int)] = []
@@ -103,12 +105,26 @@ final class WatchFolderManager: ObservableObject {
     /// Optional test injection for `.moveToTrash` post-action. Defaults to `FileManager.default.trashItem`.
     var trashSourceHandler: (@Sendable (URL) throws -> Void)? = nil
 
+    /// Optional test injection for cooperative stability polling (AUD-007).
+    var stabilityCheckHandler: StabilityCheckHandler? = nil
+
+    /// Optional test injection for tracked rescan execution (AUD-007).
+    var rescanExecutorHandler: RescanExecutorHandler? = nil
+
+    /// Optional test injection for security-scoped bookmark resolution & refresh (AUD-019).
+    var bookmarkResolver: (@Sendable (Data) -> (url: URL, isStale: Bool)?)? = nil
+    var bookmarkCreator: (@Sendable (URL) -> Data?)? = nil
+
     var activeMonitorCount: Int {
         monitors.values.filter(\.isRunning).count
     }
 
     var activeStabilityTaskCount: Int {
         stabilityTasks.count
+    }
+
+    var activeRescanTaskCount: Int {
+        activeRescanTasks.count
     }
 
     var activePipelineTaskCount: Int {
@@ -129,6 +145,7 @@ final class WatchFolderManager: ObservableObject {
     init(
         store: WatchFolderStore = WatchFolderStore(),
         presetManager: PresetManager = .shared,
+        pipelineManager: PipelineManager = .shared,
         conversionManager: ConversionManager,
         conversionQueue: ConversionQueue,
         presetExecutor: PresetExecutor = PresetExecutor(),
@@ -138,10 +155,14 @@ final class WatchFolderManager: ObservableObject {
     ) {
         self.store = store
         self.presetManager = presetManager
+        self.pipelineManager = pipelineManager
         self.conversionManager = conversionManager
         self.conversionQueue = conversionQueue
         self.presetExecutor = presetExecutor
         self.defaultOutputLocationProvider = defaultOutputLocationProvider
+        self.availablePipelinesProvider = { [weak pipelineManager] in
+            pipelineManager?.pipelines ?? []
+        }
 
         self.rules = store.snapshot.rules
         self.records = store.snapshot.recentRecords
@@ -419,20 +440,42 @@ final class WatchFolderManager: ObservableObject {
         var activeURL = rule.inputDirectoryURL
         var scopedList: [URL] = []
 
+        let resolveBookmarkFn = bookmarkResolver ?? { WatchFolderBookmarkManager.resolveBookmark($0) }
+        let createBookmarkFn = bookmarkCreator ?? { WatchFolderBookmarkManager.createBookmark(for: $0) }
+
         if let bmData = rule.inputBookmarkData {
-            if let resolved = WatchFolderBookmarkManager.resolveBookmark(bmData) {
+            if let resolved = resolveBookmarkFn(bmData) {
                 activeURL = resolved.url.standardizedFileURL
                 if activeURL.startAccessingSecurityScopedResource() {
                     scopedList.append(activeURL)
                 }
-                if resolved.isStale, let refreshed = WatchFolderBookmarkManager.createBookmark(for: activeURL) {
-                    store.update { snap in
-                        if let idx = snap.rules.firstIndex(where: { $0.id == ruleID }) {
-                            snap.rules[idx].inputDirectoryPath = activeURL.path
-                            snap.rules[idx].inputBookmarkData = refreshed
+                if resolved.isStale {
+                    if let refreshed = createBookmarkFn(activeURL) {
+                        store.update { snap in
+                            if let idx = snap.rules.firstIndex(where: { $0.id == ruleID }) {
+                                snap.rules[idx].inputDirectoryPath = activeURL.path
+                                snap.rules[idx].inputBookmarkData = refreshed
+                            }
                         }
+                        syncFromStore()
+                    } else {
+                        for url in scopedList {
+                            url.stopAccessingSecurityScopedResource()
+                        }
+                        let inName = activeURL.lastPathComponent
+                        let msg = "Could not refresh security-scoped access for watched folder '\(inName)'. Re-select the folder."
+                        logger.error("Failed to refresh stale input bookmark for rule \(ruleID.uuidString, privacy: .public) at \(activeURL.path, privacy: .private)")
+                        StructuredDiagnostics.record(
+                            category: .watchFolder,
+                            severity: .validation,
+                            stage: "refreshInputBookmark",
+                            operationID: ruleID.uuidString,
+                            filename: inName,
+                            message: msg
+                        )
+                        setRuleStatus(ruleID: ruleID, status: .error(msg), error: msg)
+                        return false
                     }
-                    syncFromStore()
                 }
             } else {
                 let msg = "Security-scoped access to '\(activeURL.lastPathComponent)' expired or permission was revoked. Re-select the folder."
@@ -442,13 +485,13 @@ final class WatchFolderManager: ObservableObject {
         }
 
         if case .customDirectory(let outPath, let outBookmark?) = rule.outputDestination {
-            if let resolvedOut = WatchFolderBookmarkManager.resolveBookmark(outBookmark) {
+            if let resolvedOut = resolveBookmarkFn(outBookmark) {
                 let resolvedOutURL = resolvedOut.url.standardizedFileURL
                 if resolvedOutURL.startAccessingSecurityScopedResource() {
                     scopedList.append(resolvedOutURL)
                 }
                 if resolvedOut.isStale {
-                    if let refreshedOut = WatchFolderBookmarkManager.createBookmark(for: resolvedOutURL) {
+                    if let refreshedOut = createBookmarkFn(resolvedOutURL) {
                         store.update { snap in
                             if let idx = snap.rules.firstIndex(where: { $0.id == ruleID }) {
                                 snap.rules[idx].outputDestination = .customDirectory(
@@ -568,6 +611,9 @@ final class WatchFolderManager: ObservableObject {
             return
         }
 
+        activeRescanTasks.removeValue(forKey: ruleID)?.task.cancel()
+
+        let generation = currentGeneration(for: ruleID)
         let excludedPrefixes = computeExcludedCanonicalPrefixes(for: rule)
         let dirURL = rule.inputDirectoryURL
         let includeSubs = rule.includeSubdirectories
@@ -578,38 +624,75 @@ final class WatchFolderManager: ObservableObject {
             onFilesChanged: { _ in },
             onError: { _ in }
         )
+        let rescanOverride = rescanExecutorHandler
 
-        Task.detached(priority: .utility) {
-            let scanResult = tempMonitor.scanVisibleFilesWithStatus(excludedPrefixes: excludedPrefixes, maxFiles: maxFiles)
-            await MainActor.run { [weak self] in
-                guard let self else { return }
-                if let warning = scanResult.warningMessage {
-                    self.scanWarningsByRuleID[ruleID] = warning
-                    self.logger.warning("Watch Folder rescan truncated for rule \(ruleID.uuidString, privacy: .public): \(warning, privacy: .private)")
-                } else {
-                    self.scanWarningsByRuleID.removeValue(forKey: ruleID)
-                }
-                guard !scanResult.urls.isEmpty else { return }
-                self.handleDetectedFiles(scanResult.urls, for: ruleID)
+        let task = Task { @MainActor [weak self] in
+            let scanResult = await Self.executeRescanOffMainActor(
+                monitor: tempMonitor,
+                excludedPrefixes: excludedPrefixes,
+                maxFiles: maxFiles,
+                override: rescanOverride
+            )
+            guard let self else { return }
+            if self.activeRescanTasks[ruleID]?.generation == generation {
+                self.activeRescanTasks.removeValue(forKey: ruleID)
             }
+            guard !Task.isCancelled,
+                  generation == self.currentGeneration(for: ruleID),
+                  let liveRule = self.rules.first(where: { $0.id == ruleID }),
+                  liveRule.isEnabled,
+                  !liveRule.isPaused,
+                  !self.isGloballyPaused else {
+                return
+            }
+            if let warning = scanResult.warningMessage {
+                self.scanWarningsByRuleID[ruleID] = warning
+                self.logger.warning("Watch Folder rescan truncated for rule \(ruleID.uuidString, privacy: .public): \(warning, privacy: .private)")
+            } else {
+                self.scanWarningsByRuleID.removeValue(forKey: ruleID)
+            }
+            guard !scanResult.urls.isEmpty else { return }
+            self.handleDetectedFiles(scanResult.urls, for: ruleID)
         }
+        activeRescanTasks[ruleID] = (generation: generation, task: task)
     }
 
-    /// Strictly read-only dry-run preview for a Watch Folder rule.
-    /// Performs zero disk writes, zero queue enqueues, zero fingerprint/store mutations, and zero monitor state changes.
-    func dryRunPreview(
-        for rule: WatchFolderRule,
-        maxFiles: Int = 200,
-        referenceDate: Date = Date()
-    ) -> WatchFolderDryRunPreview {
-        let excludedPrefixes = computeExcludedCanonicalPrefixes(for: rule)
-        let scan = WatchFolderMonitor.enumerateVisibleFilesReadOnly(
-            in: rule.inputDirectoryURL,
-            includeSubdirectories: rule.includeSubdirectories,
-            excludedPrefixes: excludedPrefixes,
-            maxFiles: maxFiles
-        )
+    private nonisolated static func executeRescanOffMainActor(
+        monitor: WatchFolderMonitor,
+        excludedPrefixes: [String],
+        maxFiles: Int,
+        override: RescanExecutorHandler?
+    ) async -> WatchFolderScanResult {
+        if Task.isCancelled {
+            return WatchFolderScanResult(urls: [], wasTruncated: false, maxFiles: maxFiles, warningMessage: nil)
+        }
+        if let override {
+            return await override(monitor, excludedPrefixes, maxFiles)
+        }
+        return monitor.scanVisibleFilesWithStatus(excludedPrefixes: excludedPrefixes, maxFiles: maxFiles)
+    }
 
+    private struct DryRunComputationInput: Sendable {
+        let rule: WatchFolderRule
+        let excludedPrefixes: [String]
+        let resolvedOutputDirectoryPath: String
+        let targetFormat: FileFormat?
+        let effectiveTemplate: String
+        let presetDisplayName: String?
+        let processedMap: [String: WatchFolderFileFingerprint]
+        let knownGeneratedOutputPaths: Set<String>
+        let knownGeneratedResourceIDs: Set<String>
+        let inFlightFileKeys: Set<String>
+        let maxFiles: Int
+        let referenceDate: Date
+    }
+
+    private func makeDryRunInput(
+        for rule: WatchFolderRule,
+        maxFiles: Int,
+        referenceDate: Date
+    ) -> DryRunComputationInput {
+        let excludedPrefixes = computeExcludedCanonicalPrefixes(for: rule)
         let (defaultLoc, customDir) = defaultOutputLocationProvider()
         let preset = presetManager.presets.first { $0.id == rule.presetID }
         let pipeline = rule.pipelineID.flatMap { pid in
@@ -633,11 +716,71 @@ final class WatchFolderManager: ObservableObject {
         let presetDisplayName = pipeline?.name ?? preset?.name
         let processedMap = store.snapshot.processedFingerprintsByRule[rule.id] ?? [:]
 
+        return DryRunComputationInput(
+            rule: rule,
+            excludedPrefixes: excludedPrefixes,
+            resolvedOutputDirectoryPath: resolvedOutputDir.path,
+            targetFormat: targetFormat,
+            effectiveTemplate: effectiveTemplate,
+            presetDisplayName: presetDisplayName,
+            processedMap: processedMap,
+            knownGeneratedOutputPaths: Set(knownGeneratedOutputPaths),
+            knownGeneratedResourceIDs: Set(knownGeneratedResourceIDs),
+            inFlightFileKeys: inFlightFileKeys,
+            maxFiles: maxFiles,
+            referenceDate: referenceDate
+        )
+    }
+
+    /// Strictly read-only dry-run preview executed off `@MainActor` (filesystem enumeration, `stat` fingerprinting,
+    /// and lightweight metadata header reads run on the cooperative pool without blocking the UI thread).
+    func dryRunPreviewAsync(
+        for rule: WatchFolderRule,
+        maxFiles: Int = 200,
+        referenceDate: Date = Date(),
+        onWorkerThreadObserved: (@Sendable (Bool) -> Void)? = nil
+    ) async -> WatchFolderDryRunPreview {
+        let input = makeDryRunInput(for: rule, maxFiles: maxFiles, referenceDate: referenceDate)
+        return await Self.computeDryRunPreviewOffMainActor(
+            input: input,
+            onWorkerThreadObserved: onWorkerThreadObserved
+        )
+    }
+
+    /// Synchronous read-only dry-run preview retained for backward-compatible callers/tests; delegates to
+    /// the shared nonisolated `computeDryRunPreview` implementation.
+    func dryRunPreview(
+        for rule: WatchFolderRule,
+        maxFiles: Int = 200,
+        referenceDate: Date = Date()
+    ) -> WatchFolderDryRunPreview {
+        let input = makeDryRunInput(for: rule, maxFiles: maxFiles, referenceDate: referenceDate)
+        return Self.computeDryRunPreview(input: input)
+    }
+
+    private nonisolated static func computeDryRunPreviewOffMainActor(
+        input: DryRunComputationInput,
+        onWorkerThreadObserved: (@Sendable (Bool) -> Void)?
+    ) async -> WatchFolderDryRunPreview {
+        onWorkerThreadObserved?(pthread_main_np() != 0)
+        return computeDryRunPreview(input: input)
+    }
+
+    private nonisolated static func computeDryRunPreview(input: DryRunComputationInput) -> WatchFolderDryRunPreview {
+        let rule = input.rule
+        let scan = WatchFolderMonitor.enumerateVisibleFilesReadOnly(
+            in: rule.inputDirectoryURL,
+            includeSubdirectories: rule.includeSubdirectories,
+            excludedPrefixes: input.excludedPrefixes,
+            maxFiles: input.maxFiles
+        )
+
         var items: [WatchFolderDryRunItem] = []
         items.reserveCapacity(scan.urls.count)
         var matchSequenceIndex = 1
 
         for rawURL in scan.urls {
+            if Task.isCancelled { break }
             let url = rawURL.standardizedFileURL
             let canonical = WatchFolderPathSafety.canonicalPath(for: url)
             let fileName = url.lastPathComponent
@@ -657,7 +800,9 @@ final class WatchFolderManager: ObservableObject {
             }
 
             let currentFP = WatchFolderFileFingerprint.capture(for: url)
-            if isKnownGeneratedOutput(canonicalPath: canonical, resourceID: currentFP?.resourceIdentifierBase64) {
+            let isKnownOutput = input.knownGeneratedOutputPaths.contains(canonical)
+                || (currentFP?.resourceIdentifierBase64.map { input.knownGeneratedResourceIDs.contains($0) } ?? false)
+            if isKnownOutput {
                 items.append(
                     WatchFolderDryRunItem(
                         id: canonical,
@@ -671,8 +816,8 @@ final class WatchFolderManager: ObservableObject {
                 continue
             }
 
-            let fileKey = Self.fileKey(ruleID: rule.id, canonicalPath: canonical)
-            if inFlightFileKeys.contains(fileKey) {
+            let fileKey = "\(rule.id.uuidString)|\(canonical)"
+            if input.inFlightFileKeys.contains(fileKey) {
                 items.append(
                     WatchFolderDryRunItem(
                         id: canonical,
@@ -687,7 +832,7 @@ final class WatchFolderManager: ObservableObject {
             }
 
             if let fp = currentFP,
-               let prev = processedMap[canonical],
+               let prev = input.processedMap[canonical],
                prev.matchesContent(of: fp) {
                 items.append(
                     WatchFolderDryRunItem(
@@ -703,16 +848,16 @@ final class WatchFolderManager: ObservableObject {
             }
 
             let predictedName: String?
-            if let targetFormat {
-                let metadata = OutputManager.templateReferencesMetadataTokens(effectiveTemplate)
+            if let targetFormat = input.targetFormat {
+                let metadata = OutputManager.templateReferencesMetadataTokens(input.effectiveTemplate)
                     ? OutputManager.resolveLightweightMetadata(for: url)
                     : nil
                 predictedName = OutputManager.expandFilenameTemplate(
-                    effectiveTemplate,
+                    input.effectiveTemplate,
                     inputURL: url,
                     outputFormat: targetFormat,
-                    date: referenceDate,
-                    presetName: presetDisplayName,
+                    date: input.referenceDate,
+                    presetName: input.presetDisplayName,
                     index: matchSequenceIndex,
                     metadata: metadata
                 )
@@ -737,10 +882,10 @@ final class WatchFolderManager: ObservableObject {
             ruleID: rule.id,
             scannedCount: scan.urls.count,
             wasTruncated: scan.wasTruncated,
-            maxFiles: maxFiles,
+            maxFiles: input.maxFiles,
             items: items,
             postAction: rule.postAction,
-            resolvedOutputDirectoryPath: resolvedOutputDir.path
+            resolvedOutputDirectoryPath: input.resolvedOutputDirectoryPath
         )
     }
 
@@ -903,11 +1048,14 @@ final class WatchFolderManager: ObservableObject {
                 requiredStableObservations: 2
             )
 
+            let stabilityOverride = stabilityCheckHandler
             let task = Task { @MainActor [weak self] in
                 guard let self else { return }
-                let outcome = await Task.detached(priority: .utility) {
-                    await detector.waitForStability(of: item.url)
-                }.value
+                let outcome = await Self.runStabilityCheckOffMainActor(
+                    detector: detector,
+                    url: item.url,
+                    override: stabilityOverride
+                )
 
                 self.stabilityTasks.removeValue(forKey: item.fileKey)
                 guard !Task.isCancelled, item.generation == self.currentGeneration(for: item.ruleID) else {
@@ -923,6 +1071,19 @@ final class WatchFolderManager: ObservableObject {
 
             stabilityTasks[item.fileKey] = task
         }
+    }
+
+    /// Runs `FileStabilityDetector.waitForStability` on the cooperative concurrent pool while
+    /// preserving direct structured cancellation propagation from the parent `stabilityTasks[key]`.
+    private nonisolated static func runStabilityCheckOffMainActor(
+        detector: FileStabilityDetector,
+        url: URL,
+        override: StabilityCheckHandler?
+    ) async -> FileStabilityOutcome {
+        if let override {
+            return await override(detector, url)
+        }
+        return await detector.waitForStability(of: url)
     }
 
     private func handleStabilityResult(
@@ -1185,6 +1346,14 @@ final class WatchFolderManager: ObservableObject {
             }
             .store(in: &cancellables)
 
+        pipelineManager.objectWillChange
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.validateActivePresetsAfterChange()
+                }
+            }
+            .store(in: &cancellables)
+
         let wsCenter = NSWorkspace.shared.notificationCenter
         let wakeToken = wsCenter.addObserver(
             forName: NSWorkspace.didWakeNotification,
@@ -1374,6 +1543,9 @@ final class WatchFolderManager: ObservableObject {
 
     private func cancelPendingWork(for ruleID: UUID) {
         let prefix = "\(ruleID.uuidString)|"
+        if let rescanEntry = activeRescanTasks.removeValue(forKey: ruleID) {
+            rescanEntry.task.cancel()
+        }
         for (key, task) in stabilityTasks where key.hasPrefix(prefix) {
             task.cancel()
             stabilityTasks.removeValue(forKey: key)

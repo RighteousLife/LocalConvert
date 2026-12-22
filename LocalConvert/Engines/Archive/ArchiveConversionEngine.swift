@@ -375,68 +375,98 @@ final class ArchiveConversionEngine: ConversionEngine, @unchecked Sendable {
         if combinedErr.contains("passphrase") || combinedErr.contains("encrypted") || combinedErr.contains("password") {
             throw ConversionError.invalidInput("The archive '\(input.lastPathComponent)' is encrypted or password-protected.")
         }
-        
-        let lines = stdout.components(separatedBy: .newlines).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+
+        return try Self.validateBsdtarListingOutput(
+            stdout,
+            maxArchiveEntries: maxArchiveEntries,
+            maxUncompressedBytes: maxUncompressedBytes
+        )
+    }
+
+    /// Fixed-column `bsdtar -tvf` listing validator (AUD-011):
+    /// - Preserves exact filenames containing multiple consecutive spaces without collapsing whitespace.
+    /// - Rejects control characters (including NUL, stray CR, and embedded-newline continuation lines).
+    /// - Blocks symlinks, hardlinks, special devices, traversal (`..`/leading `/`), entry-count overflow, and size bombs.
+    @discardableResult
+    static func validateBsdtarListingOutput(
+        _ stdout: String,
+        maxArchiveEntries: Int,
+        maxUncompressedBytes: Int64
+    ) throws -> Int64 {
+        // Normalize CRLF to LF first, then reject any remaining control characters (0x00..0x08, 0x0B..0x1F, 0x7F).
+        let normalized = stdout.replacingOccurrences(of: "\r\n", with: "\n")
+        for scalar in normalized.unicodeScalars {
+            let v = scalar.value
+            if v == 0x0A || v == 0x09 { continue }
+            if v < 0x20 || v == 0x7F {
+                throw ConversionError.invalidInput("Archive listing contains unsafe control characters.")
+            }
+        }
+
+        let lines = normalized.split(separator: "\n", omittingEmptySubsequences: true)
+            .map(String.init)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         guard lines.count <= maxArchiveEntries else {
             throw ConversionError.invalidInput("Archive exceeds the maximum supported entry count (\(maxArchiveEntries) items).")
         }
-        
+
         var totalSize: Int64 = 0
         for line in lines {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            // Extract mode, size, and path to block non-regular/non-directory entries and traversal (Zip Slip)
-            let tokens = trimmed.split(whereSeparator: { $0 == " " || $0 == "\t" })
-            if tokens.count >= 9 {
-                let mode = tokens[0]
-                guard let modeChar = mode.first else {
-                    throw ConversionError.invalidInput("Archive entry contains malformed mode metadata.")
+            // Fixed-column parse: 8 metadata tokens (mode, links, uid, gid, size, month, day, time/year) + verbatim path.
+            var fields: [Substring] = []
+            fields.reserveCapacity(8)
+            var idx = line.startIndex
+            while idx < line.endIndex && (line[idx] == " " || line[idx] == "\t") {
+                idx = line.index(after: idx)
+            }
+            for _ in 0..<8 {
+                let start = idx
+                while idx < line.endIndex && line[idx] != " " && line[idx] != "\t" {
+                    idx = line.index(after: idx)
                 }
-                switch modeChar {
-                case "-", "d":
-                    break
-                case "l", "h":
-                    throw ConversionError.invalidInput("Archive contains symbolic or hard links, which are blocked for security.")
-                case "b", "c", "p", "s":
-                    throw ConversionError.invalidInput("Archive contains unsupported special file entry (device, FIFO, or socket), which is blocked for security.")
-                default:
-                    throw ConversionError.invalidInput("Archive contains unsupported entry type '\(modeChar)', which is blocked for security.")
+                guard start < idx else {
+                    throw ConversionError.invalidInput("Archive listing contains malformed or embedded-newline entry metadata.")
                 }
+                fields.append(line[start..<idx])
+                while idx < line.endIndex && (line[idx] == " " || line[idx] == "\t") {
+                    idx = line.index(after: idx)
+                }
+            }
+            guard fields.count == 8, idx < line.endIndex else {
+                throw ConversionError.invalidInput("Archive listing contains malformed or embedded-newline entry metadata.")
+            }
 
-                guard let sizeVal = Int64(tokens[4]) else {
-                    throw ConversionError.invalidInput("Archive entry contains invalid size metadata.")
-                }
-                guard sizeVal >= 0 else {
-                    throw ConversionError.invalidInput("Archive entry contains negative size.")
-                }
-                let (nextTotal, overflow) = totalSize.addingReportingOverflow(sizeVal)
-                if overflow || nextTotal > maxUncompressedBytes {
-                    throw ConversionError.invalidInput("Archive unpacked size exceeds the \(Self.formattedByteLimit(maxUncompressedBytes)) safety limit.")
-                }
-                totalSize = nextTotal
+            let mode = fields[0]
+            guard mode.count >= 10, let modeChar = mode.first else {
+                throw ConversionError.invalidInput("Archive entry contains malformed mode metadata.")
+            }
+            switch modeChar {
+            case "-", "d":
+                break
+            case "l", "h":
+                throw ConversionError.invalidInput("Archive contains symbolic or hard links, which are blocked for security.")
+            case "b", "c", "p", "s":
+                throw ConversionError.invalidInput("Archive contains unsupported special file entry (device, FIFO, or socket), which is blocked for security.")
+            default:
+                throw ConversionError.invalidInput("Archive contains unsupported entry type '\(modeChar)', which is blocked for security.")
+            }
 
-                let entryPath = tokens[8...].joined(separator: " ")
-                let normalizedComponents = entryPath.split(separator: "/")
-                if entryPath.hasPrefix("/") || normalizedComponents.contains("..") {
-                    throw ConversionError.invalidInput("Archive contains unsafe path traversal entry: \(entryPath)")
-                }
-            } else {
-                if let firstChar = trimmed.first {
-                    switch firstChar {
-                    case "l", "h":
-                        throw ConversionError.invalidInput("Archive contains symbolic or hard links, which are blocked for security.")
-                    case "b", "c", "p", "s":
-                        throw ConversionError.invalidInput("Archive contains unsupported special file entry (device, FIFO, or socket), which is blocked for security.")
-                    default:
-                        if let firstTok = tokens.first, firstTok.count >= 10, firstChar != "-", firstChar != "d" {
-                            throw ConversionError.invalidInput("Archive contains unsupported entry type '\(firstChar)', which is blocked for security.")
-                        }
-                    }
-                }
-                // Fallback direct traversal check
-                let normalizedComponents = trimmed.split(separator: "/")
-                if trimmed == ".." || trimmed.hasPrefix("../") || trimmed.hasPrefix("/") || trimmed.hasSuffix("/..") || normalizedComponents.contains("..") || line.contains(" ../") {
-                    throw ConversionError.invalidInput("Archive contains unsafe path traversal entry.")
-                }
+            guard let sizeVal = Int64(fields[4]), sizeVal >= 0 else {
+                throw ConversionError.invalidInput("Archive entry contains invalid size metadata.")
+            }
+            let (nextTotal, overflow) = totalSize.addingReportingOverflow(sizeVal)
+            if overflow || nextTotal > maxUncompressedBytes {
+                throw ConversionError.invalidInput("Archive unpacked size exceeds the \(Self.formattedByteLimit(maxUncompressedBytes)) safety limit.")
+            }
+            totalSize = nextTotal
+
+            let entryPath = String(line[idx...])
+            if entryPath.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) {
+                throw ConversionError.invalidInput("Archive entry path contains unsafe control characters.")
+            }
+            let normalizedComponents = entryPath.split(separator: "/")
+            if entryPath.hasPrefix("/") || normalizedComponents.contains("..") {
+                throw ConversionError.invalidInput("Archive contains unsafe path traversal entry: \(entryPath)")
             }
         }
         return totalSize

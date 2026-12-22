@@ -629,6 +629,8 @@ struct ImageResizeSectionView: View {
                                     .foregroundStyle(AppTheme.Colors.error)
                             }
                             .buttonStyle(.plain)
+                            .help(String(localized: "Remove export size preset"))
+                            .accessibilityLabel(String(localized: "Remove export size preset"))
                         }
                         .padding(.vertical, AppTheme.Spacing.xxs)
                     }

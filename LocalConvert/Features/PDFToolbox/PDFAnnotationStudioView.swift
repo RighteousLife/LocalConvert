@@ -607,20 +607,24 @@ struct PDFAnnotationStudioView: View {
 
                     HStack(spacing: 6) {
                         ForEach(colorSwatches, id: \.self) { hex in
-                            Circle()
-                                .fill(Color(nsColor: PDFAnnotationService.color(fromHex: hex, alpha: 1.0)))
-                                .frame(width: 18, height: 18)
-                                .overlay(
-                                    Circle().stroke(
-                                        (selectedRecord?.style.strokeColorHex ?? activeStyle.strokeColorHex) == hex ? Color.accentColor : Color.secondary.opacity(0.3),
-                                        lineWidth: (selectedRecord?.style.strokeColorHex ?? activeStyle.strokeColorHex) == hex ? 2 : 0.75
-                                    )
-                                )
-                                .onTapGesture {
-                                    applyStyleMutation(fileURL: fileURL, coalesceKey: "color_\(selectedRecord?.id.uuidString ?? "def")", title: "Change Annotation Color") { style in
-                                        style.strokeColorHex = hex
-                                    }
+                            Button {
+                                applyStyleMutation(fileURL: fileURL, coalesceKey: "color_\(selectedRecord?.id.uuidString ?? "def")", title: "Change Annotation Color") { style in
+                                    style.strokeColorHex = hex
                                 }
+                            } label: {
+                                Circle()
+                                    .fill(Color(nsColor: PDFAnnotationService.color(fromHex: hex, alpha: 1.0)))
+                                    .frame(width: 18, height: 18)
+                                    .overlay(
+                                        Circle().stroke(
+                                            (selectedRecord?.style.strokeColorHex ?? activeStyle.strokeColorHex) == hex ? Color.accentColor : Color.secondary.opacity(0.3),
+                                            lineWidth: (selectedRecord?.style.strokeColorHex ?? activeStyle.strokeColorHex) == hex ? 2 : 0.75
+                                        )
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(String(localized: "Select color \(hex)"))
+                            .help(String(localized: "Select color \(hex)"))
                         }
 
                         ColorPicker("", selection: Binding(
@@ -788,38 +792,40 @@ struct PDFAnnotationStudioView: View {
     private func annotationListRow(_ rec: PDFDraftAnnotationRecord) -> some View {
         let swatch = Color(nsColor: PDFAnnotationService.color(fromHex: rec.style.strokeColorHex, alpha: 1.0))
         let isSelected = rec.id == selectedAnnotationID
-        HStack(spacing: 6) {
-            Image(systemName: rec.kind.systemImage)
-                .font(AppTheme.Typography.rowSubtitle)
-                .foregroundStyle(swatch)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("\(String(localized: String.LocalizationValue(rec.kind.rawValue))) • p.\(rec.pageIndex + 1)")
-                    .font(AppTheme.Typography.caption)
-                    .fontWeight(isSelected ? .semibold : .regular)
-                if !rec.contents.isEmpty {
-                    Text(rec.contents)
-                        .font(AppTheme.Typography.rowSubtitle)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-            Spacer()
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
-        .background(
-            RoundedRectangle(cornerRadius: 5)
-                .fill(isSelected ? Color.accentColor.opacity(0.14) : Color.clear)
-        )
-        .contentShape(Rectangle())
-        .onTapGesture {
+        Button {
             selectedTool = .select
             selectedAnnotationID = rec.id
             if rec.pageIndex != currentPageIndex {
                 currentPageIndex = rec.pageIndex
                 loadDocumentAndCurrentPage(initialHydration: false)
             }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: rec.kind.systemImage)
+                    .font(AppTheme.Typography.rowSubtitle)
+                    .foregroundStyle(swatch)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("\(String(localized: String.LocalizationValue(rec.kind.rawValue))) • p.\(rec.pageIndex + 1)")
+                        .font(AppTheme.Typography.caption)
+                        .fontWeight(isSelected ? .semibold : .regular)
+                    if !rec.contents.isEmpty {
+                        Text(rec.contents)
+                            .font(AppTheme.Typography.rowSubtitle)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer()
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(isSelected ? Color.accentColor.opacity(0.14) : Color.clear)
+            )
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Drag & Pointer Logic

@@ -377,6 +377,10 @@ enum WorkflowBundleSanitizer: Sendable {
         var copy = pipeline
         copy.isBuiltIn = false
         copy.isPinnedForQuickActions = false
+        if containsLocalUserPath(copy.name) {
+            copy.name = scrubUserPaths(in: copy.name)
+            notices.append("Pipeline '\(pipeline.name)': redacted local path in name")
+        }
         if containsLocalUserPath(copy.description) {
             copy.description = scrubUserPaths(in: copy.description)
             notices.append("Pipeline '\(pipeline.name)': redacted local path in description")
@@ -387,6 +391,10 @@ enum WorkflowBundleSanitizer: Sendable {
                 s.filenameTemplate = scrubUserPaths(in: s.filenameTemplate)
                 notices.append("Pipeline '\(pipeline.name)': redacted local path in rename template")
             }
+            if containsLocalUserPath(s.audioExtractFormatRaw) {
+                s.audioExtractFormatRaw = VideoToolboxAudioExportFormat.m4a.rawValue
+                notices.append("Pipeline '\(pipeline.name)': redacted local path in audio extract option")
+            }
             return s
         }
         return copy
@@ -395,6 +403,10 @@ enum WorkflowBundleSanitizer: Sendable {
     static func sanitizeRenamePreset(_ preset: BatchRenameTemplatePreset, notices: inout [String]) -> BatchRenameTemplatePreset {
         var copy = preset
         copy.isBuiltIn = false
+        if containsLocalUserPath(copy.name) {
+            copy.name = scrubUserPaths(in: copy.name)
+            notices.append("Batch Rename Preset '\(preset.name)': redacted local path in name")
+        }
         if let tmpl = copy.rules.template, containsLocalUserPath(tmpl) {
             copy.rules.template = scrubUserPaths(in: tmpl)
             notices.append("Batch Rename Preset '\(preset.name)': redacted local path in template")
@@ -410,12 +422,14 @@ enum WorkflowBundleSanitizer: Sendable {
         return copy
     }
 
+    private static let localPathPattern = #"(?i)(?:file://[^\s'"\)\],;]+|(?:(?<![A-Za-z0-9])/(?:Users|Volumes|private|tmp)/[^\s:'"\)\],;]+|\\/(?:Users|Volumes|private|tmp)\\/[^\s:'"\)\],;]+))"#
+
     static func containsLocalUserPath(_ text: String) -> Bool {
-        text.range(of: #"(?i)(?:/Users/[^/\s]+|\\/Users\\/[^\\\s]+)"#, options: .regularExpression) != nil
+        text.range(of: localPathPattern, options: .regularExpression) != nil
     }
 
     static func scrubUserPaths(in text: String) -> String {
-        guard let regex = try? NSRegularExpression(pattern: #"(?i)(?:/Users/[^/\s:'"\),;]+|\\/Users\\/[^\\\s:'"\),;]+)"#) else {
+        guard let regex = try? NSRegularExpression(pattern: localPathPattern) else {
             return text
         }
         return regex.stringByReplacingMatches(

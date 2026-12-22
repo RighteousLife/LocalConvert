@@ -441,6 +441,8 @@ struct FolderSpaceAnalyzerSheetView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .help(String(localized: "Clear search"))
+                .accessibilityLabel(String(localized: "Clear search"))
             }
         }
         .padding(.horizontal, 8)
@@ -545,37 +547,39 @@ struct FolderSpaceAnalyzerSheetView: View {
         ScrollView {
             LazyVStack(spacing: AppTheme.Spacing.sm) {
                 ForEach(categories) { item in
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack {
-                            Label(item.category.localizedTitle, systemImage: item.category.systemImage)
-                                .font(AppTheme.Typography.rowTitleMedium)
-                            Spacer()
-                            Text("\(item.fileCount) · \(ByteCountFormatter.string(fromByteCount: item.totalBytes, countStyle: .file)) (\(Int((item.shareOfTotal * 100).rounded()))%)")
-                                .font(AppTheme.Typography.monoCaption)
-                                .foregroundStyle(.secondary)
-                        }
-                        GeometryReader { geo in
-                            ZStack(alignment: .leading) {
-                                RoundedRectangle(cornerRadius: 4)
-                                    .fill(AppTheme.Colors.subtleSurface)
-                                RoundedRectangle(cornerRadius: 4)
-                                    .fill(AppTheme.Colors.accent)
-                                    .frame(width: max(4, geo.size.width * CGFloat(item.shareOfTotal)))
-                            }
-                        }
-                        .frame(height: 7)
-                    }
-                    .padding(AppTheme.Spacing.sm)
-                    .background(AppTheme.Colors.cardBackground, in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
-                            .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
-                    )
-                    .contentShape(Rectangle())
-                    .onTapGesture {
+                    Button {
                         categoryFilter = item.category
                         selectedTab = .largest
+                    } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack {
+                                Label(item.category.localizedTitle, systemImage: item.category.systemImage)
+                                    .font(AppTheme.Typography.rowTitleMedium)
+                                Spacer()
+                                Text("\(item.fileCount) · \(ByteCountFormatter.string(fromByteCount: item.totalBytes, countStyle: .file)) (\(Int((item.shareOfTotal * 100).rounded()))%)")
+                                    .font(AppTheme.Typography.monoCaption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            GeometryReader { geo in
+                                ZStack(alignment: .leading) {
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(AppTheme.Colors.subtleSurface)
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(AppTheme.Colors.accent)
+                                        .frame(width: max(4, geo.size.width * CGFloat(item.shareOfTotal)))
+                                }
+                            }
+                            .frame(height: 7)
+                        }
+                        .padding(AppTheme.Spacing.sm)
+                        .background(AppTheme.Colors.cardBackground, in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                                .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+                        )
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .help(String(localized: "Inspect largest \(item.category.localizedTitle) files"))
                 }
             }
@@ -635,6 +639,7 @@ struct FolderSpaceAnalyzerSheetView: View {
                         }
                         .buttonStyle(.plain)
                         .help(String(localized: "Reveal in Finder"))
+                        .accessibilityLabel(String(localized: "Reveal in Finder"))
                     }
                     .padding(.horizontal, AppTheme.Spacing.sm)
                     .padding(.vertical, 6)

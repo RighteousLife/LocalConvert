@@ -100,6 +100,10 @@ struct AudioPlaybackQueuePopover: View {
                         .onTapGesture(count: 2) {
                             Task { await playback.selectQueueIndex(index) }
                         }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction(named: String(localized: "Play Track")) {
+                            Task { await playback.selectQueueIndex(index) }
+                        }
                     }
                     .onMove { source, destination in
                         Task { await playback.moveQueueEntries(fromOffsets: source, toOffset: destination) }

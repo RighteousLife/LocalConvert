@@ -67,7 +67,7 @@ enum KeyboardShortcutsCatalog: Sendable {
             AppShortcutEntry(id: "mv_play_pause", action: "Play / Pause Video", shortcut: "Space", category: "Media Viewer"),
             AppShortcutEntry(id: "mv_shuttle", action: "Shuttle Reverse / Pause / Forward", shortcut: "J / K / L", category: "Media Viewer"),
             AppShortcutEntry(id: "mv_trim_in_out", action: "Set Trim In / Out Point", shortcut: "I / O", category: "Media Viewer"),
-            AppShortcutEntry(id: "mv_split_marker", action: "Split Segment / Add Marker", shortcut: "⌘B / ⌘M", category: "Media Viewer"),
+            AppShortcutEntry(id: "mv_split_marker", action: "Split Segment / Add Marker", shortcut: "⌘B / ⌥⌘M", category: "Media Viewer"),
             AppShortcutEntry(id: "mv_sibling_nav", action: "Previous / Next Photo", shortcut: "← / →", category: "Media Viewer"),
             AppShortcutEntry(id: "mv_reset_zoom", action: "Reset Zoom", shortcut: "0", category: "Media Viewer"),
             AppShortcutEntry(id: "audio_size_reducer_hint", action: "Open Audio Size Reducer (via ⌘K)", shortcut: "⌘K → Size", category: "Audio Workspace"),

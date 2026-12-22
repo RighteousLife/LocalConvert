@@ -114,7 +114,12 @@ final class VideoMetadataProvider: MetadataProvider, @unchecked Sendable {
             ]
 
             do {
-                let output = try await AsyncProcessRunner.run(process)
+                let output = try await AsyncProcessRunner.run(
+                    process,
+                    timeout: SubprocessTimeoutPolicy.fastMetadataProbeSeconds,
+                    maxStdoutBytes: 4 * 1024 * 1024,
+                    maxStderrBytes: 256 * 1024
+                )
                 if output.terminationStatus == 0,
                    let json = try? JSONSerialization.jsonObject(with: output.stdout) as? [String: Any] {
                     if let formatDict = json["format"] as? [String: Any] {
@@ -239,7 +244,11 @@ final class VideoMetadataProvider: MetadataProvider, @unchecked Sendable {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: ffmpegPath)
         process.arguments = args
-        let result = try await AsyncProcessRunner.run(process)
+        let result = try await AsyncProcessRunner.run(
+            process,
+            timeout: SubprocessTimeoutPolicy.longMediaRemuxSeconds,
+            maxStderrBytes: 512 * 1024
+        )
         
         guard result.terminationStatus == 0, FileManager.default.fileExists(atPath: scratchOut.path) else {
             let errStr = String(data: result.stderr, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -232,6 +232,38 @@ actor AudioAnalysisService {
                             return
                         }
                         try process.run()
+                        try? outPipe.fileHandleForWriting.close()
+                        try? errPipe.fileHandleForWriting.close()
+                        let watchdog = DispatchWorkItem {
+                            holder.cancelAndTerminate()
+                        }
+                        DispatchQueue.global(qos: .utility).asyncAfter(
+                            deadline: .now() + SubprocessTimeoutPolicy.mediaAnalysisSeconds,
+                            execute: watchdog
+                        )
+                        defer { watchdog.cancel() }
+                        let stderrGroup = DispatchGroup()
+                        final class ErrBox: @unchecked Sendable {
+                            private let lock = NSLock()
+                            private var data = Data()
+                            func set(_ d: Data) { lock.lock(); data = d; lock.unlock() }
+                            func get() -> Data { lock.lock(); defer { lock.unlock() }; return data }
+                        }
+                        let errBox = ErrBox()
+                        stderrGroup.enter()
+                        DispatchQueue.global(qos: .utility).async {
+                            defer { stderrGroup.leave() }
+                            var collected = Data()
+                            let cap = 256 * 1024
+                            while true {
+                                let c = errPipe.fileHandleForReading.readData(ofLength: 32_768)
+                                if c.isEmpty { break }
+                                if collected.count < cap {
+                                    collected.append(c.prefix(cap - collected.count))
+                                }
+                            }
+                            errBox.set(collected)
+                        }
                         if holder.isCancelled {
                             holder.cancelAndTerminate()
                         }
@@ -275,7 +307,8 @@ actor AudioAnalysisService {
                             }
                         }
 
-                        let stderrData = errPipe.fileHandleForReading.readDataToEndOfFile()
+                        stderrGroup.wait()
+                        let stderrData = errBox.get()
                         process.waitUntilExit()
 
                         if holder.isCancelled {
@@ -567,7 +600,12 @@ actor AudioAnalysisService {
         process.arguments = arguments
 
         do {
-            let output = try await AsyncProcessRunner.run(process, stdin: .nullDevice)
+            let output = try await AsyncProcessRunner.run(
+                process,
+                stdin: .nullDevice,
+                timeout: SubprocessTimeoutPolicy.mediaAnalysisSeconds,
+                maxStderrBytes: 512 * 1024
+            )
             guard output.terminationStatus == 0 else {
                 let rawErr = String(data: output.stderr, encoding: .utf8) ?? "FFmpeg exited with code \(output.terminationStatus)"
                 throw ConversionError.engineExecutionFailed(

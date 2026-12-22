@@ -541,6 +541,8 @@ private struct PipelineDetailEditorView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
                 .disabled(index == 0)
+                .help(String(localized: "Move step up"))
+                .accessibilityLabel(String(localized: "Move step up"))
 
                 Button {
                     if index < draft.steps.count - 1 {
@@ -552,6 +554,8 @@ private struct PipelineDetailEditorView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
                 .disabled(index >= draft.steps.count - 1)
+                .help(String(localized: "Move step down"))
+                .accessibilityLabel(String(localized: "Move step down"))
 
                 Button(role: .destructive) {
                     draft.steps.remove(at: index)
@@ -560,6 +564,8 @@ private struct PipelineDetailEditorView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
+                .help(String(localized: "Remove step"))
+                .accessibilityLabel(String(localized: "Remove step"))
             }
 
             stepParameters(step: stepBinding)

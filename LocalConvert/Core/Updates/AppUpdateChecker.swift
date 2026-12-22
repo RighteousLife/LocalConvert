@@ -13,28 +13,58 @@ enum AppUpdateCheckState: Equatable, Sendable {
 
 // MARK: - URLSession Transport
 
-/// Opt-in `URLSession` transport for GitHub Releases API checks with an explicit app User-Agent.
+/// Opt-in `URLSession` transport for GitHub Releases API checks with an explicit app User-Agent
+/// and redirect-aware GitHub host pinning (AUD-017).
 struct AppUpdateCheckURLSessionTransport: UpdateCheckTransport, Sendable {
     private let userAgent: String
+    private let sessionConfiguration: URLSessionConfiguration?
 
     init(
-        version: String = AppVersionInfo.current().marketingVersion
+        version: String = AppVersionInfo.current().marketingVersion,
+        sessionConfiguration: URLSessionConfiguration? = nil
     ) {
         let trimmed = version.trimmingCharacters(in: .whitespacesAndNewlines)
         let resolvedVersion = AppVersionInfo.resolve(
             from: ["CFBundleShortVersionString": trimmed]
         ).marketingVersion
         self.userAgent = "LocalConvert/\(resolvedVersion) (macOS; arm64)"
+        self.sessionConfiguration = sessionConfiguration
     }
 
     func fetchLatestReleaseData(from url: URL) async throws -> (Data, URLResponse) {
+        try GitHubUpdateHostPolicy.validateURL(url, role: .releaseMetadataAPI)
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = 12
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-        return try await URLSession.shared.data(for: request)
+
+        let redirectDelegate = PinnedGitHubRedirectDelegate(role: .releaseMetadataAPI)
+        let data: Data
+        let response: URLResponse
+        do {
+            if let config = sessionConfiguration {
+                let session = URLSession(configuration: config)
+                defer { session.finishTasksAndInvalidate() }
+                (data, response) = try await session.data(for: request, delegate: redirectDelegate)
+            } else {
+                (data, response) = try await URLSession.shared.data(for: request, delegate: redirectDelegate)
+            }
+        } catch {
+            if let rejected = redirectDelegate.rejectedRedirectURL {
+                throw UpdateCheckError.insecureReleaseURL(rejected.absoluteString)
+            }
+            throw error
+        }
+
+        if let rejected = redirectDelegate.rejectedRedirectURL {
+            throw UpdateCheckError.insecureReleaseURL(rejected.absoluteString)
+        }
+        if let finalURL = response.url {
+            try GitHubUpdateHostPolicy.validateURL(finalURL, role: .releaseMetadataAPI)
+        }
+        return (data, response)
     }
 }
 
@@ -231,17 +261,13 @@ final class AppUpdateChecker: ObservableObject {
         endpointURL: URL,
         rawCurrentVersion: String
     ) async throws -> UpdateCheckResult {
-        guard endpointURL.scheme?.lowercased() == "https" else {
-            throw UpdateCheckError.insecureReleaseURL(endpointURL.absoluteString)
-        }
+        try GitHubUpdateHostPolicy.validateURL(endpointURL, role: .releaseMetadataAPI)
 
         let (data, response) = try await transport.fetchLatestReleaseData(from: endpointURL)
         try Task.checkCancellation()
 
-        if let responseURL = response.url,
-           let scheme = responseURL.scheme?.lowercased(),
-           scheme != "https" {
-            throw UpdateCheckError.insecureReleaseURL(responseURL.absoluteString)
+        if let responseURL = response.url {
+            try GitHubUpdateHostPolicy.validateURL(responseURL, role: .releaseMetadataAPI)
         }
 
         if let http = response as? HTTPURLResponse,
@@ -261,10 +287,10 @@ final class AppUpdateChecker: ObservableObject {
             throw UpdateCheckError.invalidReleasePayload("Missing release tag.")
         }
 
-        guard let releaseURL = URL(string: payload.htmlURL),
-              releaseURL.scheme?.lowercased() == "https" else {
+        guard let releaseURL = URL(string: payload.htmlURL) else {
             throw UpdateCheckError.insecureReleaseURL(payload.htmlURL)
         }
+        try GitHubUpdateHostPolicy.validateURL(releaseURL, role: .browserReleasePage)
 
         let normalizedCurrent = normalizedVersionString(rawCurrentVersion)
         let normalizedLatest = normalizedVersionString(trimmedTag)

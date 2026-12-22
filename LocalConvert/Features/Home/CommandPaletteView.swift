@@ -1588,15 +1588,17 @@ struct CommandPaletteView: View {
                 ScrollView {
                     LazyVStack(spacing: 2) {
                         ForEach(matched) { item in
-                            CommandPaletteRow(
-                                item: item,
-                                isSelected: item.id == effectiveSelectedID(in: matched)
-                            )
-                            .id(item.id)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
+                            Button {
                                 execute(item)
+                            } label: {
+                                CommandPaletteRow(
+                                    item: item,
+                                    isSelected: item.id == effectiveSelectedID(in: matched)
+                                )
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+                            .id(item.id)
                             .accessibilityIdentifier("commandPalette.row.\(item.id)")
                         }
                     }

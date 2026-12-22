@@ -2578,7 +2578,12 @@ enum SpotifyAudioHashUtility {
             "-hash", "sha256",
             "-"
         ]
-        let out = try await AsyncProcessRunner.run(process)
+        let out = try await AsyncProcessRunner.run(
+            process,
+            timeout: SubprocessTimeoutPolicy.mediaAnalysisSeconds,
+            maxStdoutBytes: 2 * 1024 * 1024,
+            maxStderrBytes: 512 * 1024
+        )
         guard out.terminationStatus == 0 else {
             let err = String(data: out.stderr, encoding: .utf8) ?? "streamhash failed"
             throw ConversionError.engineExecutionFailed("Failed to compute compressed audio stream hash.", underlyingError: err)
@@ -2620,7 +2625,11 @@ enum SpotifyAudioHashUtility {
             "-of", "json",
             url.path
         ]
-        let probeOut = try await AsyncProcessRunner.run(probeProc)
+        let probeOut = try await AsyncProcessRunner.run(
+            probeProc,
+            timeout: SubprocessTimeoutPolicy.mediaAnalysisSeconds,
+            maxStderrBytes: 512 * 1024
+        )
         guard probeOut.terminationStatus == 0 else {
             let err = String(data: probeOut.stderr, encoding: .utf8) ?? "ffprobe packet inspection failed"
             throw ConversionError.engineExecutionFailed("Failed to inspect audio stream packets with ffprobe.", underlyingError: err)

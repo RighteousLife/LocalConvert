@@ -1245,7 +1245,11 @@ enum ImageProcessingService {
         process.executableURL = URL(fileURLWithPath: ffmpegPath)
         process.arguments = args
 
-        let output = try await AsyncProcessRunner.run(process)
+        let output = try await AsyncProcessRunner.run(
+            process,
+            timeout: SubprocessTimeoutPolicy.standardMediaConversionSeconds,
+            maxStderrBytes: 512 * 1024
+        )
         guard output.terminationStatus == 0 else {
             let msg = String(data: output.stderr, encoding: .utf8) ?? ""
             throw ConversionError.engineExecutionFailed("FFmpeg image error: \(msg.suffix(240))", underlyingError: nil)

@@ -362,8 +362,21 @@ struct VideoViewerEditorView: View {
             AppDivider()
             footerBar
         }
-        .frame(minWidth: 720, minHeight: 490)
+        .frame(minWidth: 580, idealWidth: 760, minHeight: 440, idealHeight: 540)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(
+            VideoViewerTransportKeyMonitor(
+                isModalPresented: isExportSheetPresented,
+                usesNativePlayer: playerController.usesNativePlayer,
+                onShuttleBack: { playerController.step(by: -5.0, maxDuration: totalDurationSeconds) },
+                onTogglePlayPause: { playerController.togglePlayPause(duration: totalDurationSeconds) },
+                onPause: { playerController.pause() },
+                onShuttleForward: { playerController.step(by: 5.0, maxDuration: totalDurationSeconds) },
+                onSetIn: { applySetIn() },
+                onSetOut: { applySetOut() }
+            )
+            .allowsHitTesting(false)
+        )
         .background(AppTheme.Colors.workspaceBackground)
         .accessibilityIdentifier("videoViewer.root")
         .task(id: url) {
@@ -779,7 +792,6 @@ struct VideoViewerEditorView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .keyboardShortcut("j", modifiers: [])
             .help("Step back 5 seconds (J)")
             .accessibilityLabel("Step back 5 seconds")
             .accessibilityIdentifier("videoViewer.shuttleBackButton")
@@ -792,7 +804,6 @@ struct VideoViewerEditorView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.small)
-            .keyboardShortcut(.space, modifiers: [])
             .disabled(!playerController.usesNativePlayer)
             .help("Play or Pause (Space)")
             .accessibilityLabel(playerController.isPlaying ? "Pause" : "Play")
@@ -805,7 +816,6 @@ struct VideoViewerEditorView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .keyboardShortcut("k", modifiers: [])
             .disabled(!playerController.usesNativePlayer)
             .help("Pause playback (K)")
             .accessibilityLabel("Pause playback")
@@ -818,7 +828,6 @@ struct VideoViewerEditorView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .keyboardShortcut("l", modifiers: [])
             .help("Step forward 5 seconds (L)")
             .accessibilityLabel("Step forward 5 seconds")
             .accessibilityIdentifier("videoViewer.shuttleForwardButton")
@@ -837,8 +846,8 @@ struct VideoViewerEditorView: View {
             .buttonStyle(.bordered)
             .tint(isMuted ? AppTheme.Colors.warning : nil)
             .controlSize(.small)
-            .keyboardShortcut("m", modifiers: .command)
-            .help(isMuted ? String(localized: "Unmute audio (⌘M)") : String(localized: "Mute audio (⌘M)"))
+            .keyboardShortcut("m", modifiers: [.command, .option])
+            .help(isMuted ? String(localized: "Unmute audio (⌥⌘M)") : String(localized: "Mute audio (⌥⌘M)"))
             .accessibilityLabel(isMuted ? String(localized: "Unmute audio") : String(localized: "Mute audio"))
             .accessibilityIdentifier("videoViewer.muteButton")
 
@@ -953,6 +962,15 @@ struct VideoViewerEditorView: View {
                                 playerController.seek(to: seg.startSeconds, maxDuration: duration)
                             }
                         }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityLabel(String(localized: "Segment \(idx + 1)"))
+                        .accessibilityAction {
+                            selectedSegmentID = seg.id
+                            if playerController.currentTimeSeconds < seg.startSeconds ||
+                                playerController.currentTimeSeconds > seg.endSeconds {
+                                playerController.seek(to: seg.startSeconds, maxDuration: duration)
+                            }
+                        }
                     }
 
                     // Playhead indicator with studio scrubber cap
@@ -1039,7 +1057,6 @@ struct VideoViewerEditorView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
-            .keyboardShortcut("i", modifiers: [])
             .help("Set active segment start to playhead (I)")
             .accessibilityIdentifier("videoViewer.setInButton")
 
@@ -1051,7 +1068,6 @@ struct VideoViewerEditorView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .fixedSize(horizontal: true, vertical: false)
-            .keyboardShortcut("o", modifiers: [])
             .help("Set active segment end to playhead (O)")
             .accessibilityIdentifier("videoViewer.setOutButton")
 
@@ -1299,6 +1315,7 @@ struct VideoViewerEditorView: View {
                                         }
                                         .buttonStyle(.plain)
                                         .help("Remove subtitle track")
+                                        .accessibilityLabel(String(localized: "Remove subtitle track"))
                                         .accessibilityIdentifier("videoViewer.clearSubtitleButton")
                                     }
                                     .padding(6)
@@ -1474,7 +1491,7 @@ struct VideoViewerEditorView: View {
 
     private var footerBar: some View {
         HStack(spacing: AppTheme.Spacing.md) {
-            Text("Space Play/Pause · J/K/L Shuttle · I/O In/Out · ⌘B Split · ⌘M Mute")
+            Text("Space Play/Pause · J/K/L Shuttle · I/O In/Out · ⌘B Split · ⌥⌘M Mute")
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -2095,5 +2112,167 @@ struct VideoViewerEditorView: View {
         if abs(speed - 1.0) < 0.01 { return "1x" }
         if abs(speed - 2.0) < 0.01 { return "2x" }
         return String(format: "%.1fx", speed)
+    }
+}
+
+// MARK: - Text-Responder-Safe Media Shortcut Guard & Transport Monitor (AUD-013)
+
+@MainActor
+enum MediaShortcutGuard {
+    static let videoMuteKeyEquivalent: KeyEquivalent = "m"
+    static let videoMuteModifiers: EventModifiers = [.command, .option]
+
+    static func isTextInputResponderActive(in window: NSWindow? = NSApp.keyWindow) -> Bool {
+        UndoMenuController.activeEditableTextResponder(from: window?.firstResponder) != nil
+    }
+
+    static func shouldDispatchBareKeyShortcut(
+        isTextInputActive: Bool,
+        isModalPresented: Bool,
+        hasUnexpectedModifiers: Bool = false
+    ) -> Bool {
+        !isTextInputActive && !isModalPresented && !hasUnexpectedModifiers
+    }
+
+    static func shouldDispatchTrackListSelectAll(
+        isTextInputActive: Bool,
+        hasTracks: Bool
+    ) -> Bool {
+        !isTextInputActive && hasTracks
+    }
+}
+
+enum VideoViewerTransportAction: Equatable, Sendable {
+    case shuttleBack
+    case togglePlayPause
+    case pause
+    case shuttleForward
+    case setIn
+    case setOut
+
+    static func resolve(
+        keyCode: UInt16,
+        charactersIgnoringModifiers: String?,
+        modifierFlags: NSEvent.ModifierFlags,
+        isTextInputActive: Bool,
+        isModalPresented: Bool
+    ) -> VideoViewerTransportAction? {
+        let disallowedModifiers = modifierFlags.intersection([.command, .option, .control, .shift])
+        guard !isTextInputActive, !isModalPresented, disallowedModifiers.isEmpty else {
+            return nil
+        }
+        if keyCode == 49 { // Space
+            return .togglePlayPause
+        }
+        switch charactersIgnoringModifiers?.lowercased() {
+        case "j": return .shuttleBack
+        case "k": return .pause
+        case "l": return .shuttleForward
+        case "i": return .setIn
+        case "o": return .setOut
+        default: return nil
+        }
+    }
+}
+
+private struct VideoViewerTransportKeyMonitor: NSViewRepresentable {
+    let isModalPresented: Bool
+    let usesNativePlayer: Bool
+    let onShuttleBack: () -> Void
+    let onTogglePlayPause: () -> Void
+    let onPause: () -> Void
+    let onShuttleForward: () -> Void
+    let onSetIn: () -> Void
+    let onSetOut: () -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        context.coordinator.hostView = view
+        context.coordinator.update(from: self)
+        context.coordinator.install()
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.hostView = nsView
+        context.coordinator.update(from: self)
+    }
+
+    static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
+        coordinator.uninstall()
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    @MainActor
+    final class Coordinator {
+        weak var hostView: NSView?
+        private var monitor: Any?
+        private var isModalPresented = false
+        private var usesNativePlayer = false
+        private var onShuttleBack: () -> Void = {}
+        private var onTogglePlayPause: () -> Void = {}
+        private var onPause: () -> Void = {}
+        private var onShuttleForward: () -> Void = {}
+        private var onSetIn: () -> Void = {}
+        private var onSetOut: () -> Void = {}
+
+        func update(from parent: VideoViewerTransportKeyMonitor) {
+            isModalPresented = parent.isModalPresented
+            usesNativePlayer = parent.usesNativePlayer
+            onShuttleBack = parent.onShuttleBack
+            onTogglePlayPause = parent.onTogglePlayPause
+            onPause = parent.onPause
+            onShuttleForward = parent.onShuttleForward
+            onSetIn = parent.onSetIn
+            onSetOut = parent.onSetOut
+        }
+
+        func install() {
+            guard monitor == nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard let self,
+                      let hostWindow = self.hostView?.window,
+                      event.window === hostWindow,
+                      hostWindow.isKeyWindow else {
+                    return event
+                }
+                let isTextActive = MediaShortcutGuard.isTextInputResponderActive(in: hostWindow)
+                let modalActive = self.isModalPresented || !hostWindow.sheets.isEmpty
+                guard let action = VideoViewerTransportAction.resolve(
+                    keyCode: event.keyCode,
+                    charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+                    modifierFlags: event.modifierFlags,
+                    isTextInputActive: isTextActive,
+                    isModalPresented: modalActive
+                ) else {
+                    return event
+                }
+                switch action {
+                case .shuttleBack:
+                    self.onShuttleBack()
+                case .togglePlayPause:
+                    guard self.usesNativePlayer else { return event }
+                    self.onTogglePlayPause()
+                case .pause:
+                    guard self.usesNativePlayer else { return event }
+                    self.onPause()
+                case .shuttleForward:
+                    self.onShuttleForward()
+                case .setIn:
+                    self.onSetIn()
+                case .setOut:
+                    self.onSetOut()
+                }
+                return nil
+            }
+        }
+
+        func uninstall() {
+            if let monitor {
+                NSEvent.removeMonitor(monitor)
+                self.monitor = nil
+            }
+        }
     }
 }

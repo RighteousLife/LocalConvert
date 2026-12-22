@@ -264,6 +264,8 @@ struct PDFRedactionView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .disabled(currentPageIndex <= 0)
+            .help(String(localized: "Previous page"))
+            .accessibilityLabel(String(localized: "Previous page"))
 
             Text("Page \(currentPageIndex + 1) of \(max(1, totalPages))")
                 .font(AppTheme.Typography.monoCaption)
@@ -276,6 +278,8 @@ struct PDFRedactionView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .disabled(currentPageIndex + 1 >= totalPages)
+            .help(String(localized: "Next page"))
+            .accessibilityLabel(String(localized: "Next page"))
         }
     }
 
@@ -316,6 +320,8 @@ struct PDFRedactionView: View {
                                                 .font(AppTheme.Typography.rowSubtitle)
                                         }
                                         .buttonStyle(.plain)
+                                        .help(String(localized: "Remove search term"))
+                                        .accessibilityLabel(String(localized: "Remove search term"))
                                     }
                                     .padding(.horizontal, AppTheme.Spacing.sm)
                                     .padding(.vertical, 3)

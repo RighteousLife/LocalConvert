@@ -138,176 +138,200 @@ struct AudioEditorExportSheet: View {
                 .accessibilityIdentifier("audioworkspace.export.close")
             }
 
-            // Explicit 3-mode selector & signal preservation explanation
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
-                VStack(alignment: .leading, spacing: 0) {
-                    AppSegmentedBar(
-                        "Export Mode",
-                        selection: $exportMode,
-                        accessibilityLabel: String(localized: "Export Mode")
-                    ) {
-                        ForEach(AudioExportMode.allCases, id: \.self) { mode in
-                            Text(AudioExportSheetCapabilities.modeTitle(for: mode)).tag(mode)
+            AppDivider()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                    // Explicit 3-mode selector & signal preservation explanation
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            AppSegmentedBar(
+                                "Export Mode",
+                                selection: $exportMode,
+                                accessibilityLabel: String(localized: "Export Mode")
+                            ) {
+                                ForEach(AudioExportMode.allCases, id: \.self) { mode in
+                                    Text(AudioExportSheetCapabilities.modeTitle(for: mode)).tag(mode)
+                                }
+                            }
                         }
-                    }
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("audioworkspace.export.mode_picker")
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("audioworkspace.export.mode_picker")
 
-                HStack(spacing: AppTheme.Spacing.xs) {
-                    Image(systemName: exportMode == .bitExactPassThrough ? "checkmark.seal.fill" : (exportMode == .losslessFormatReRender ? "waveform.circle.fill" : "dial.medium.fill"))
-                        .foregroundStyle(exportMode == .bitExactPassThrough ? AppTheme.Colors.success : AppTheme.Colors.info)
-                    Text(AudioExportSheetCapabilities.modeExplanation(for: exportMode))
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(.primary)
-                }
-                .padding(AppTheme.Spacing.sm)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(AppTheme.Colors.subtleSurface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("audioworkspace.export.mode_banner")
-            }
-
-            if isPassThroughBlocked {
-                AppInfoBanner(
-                    style: .warning,
-                    message: "Pass-Through unavailable: \(passThroughEligibility.reasons.joined(separator: "; "))."
-                )
-                .accessibilityIdentifier("audioworkspace.export.passthrough_warning")
-            }
-
-            Form {
-                Picker("Export Scope", selection: $scope) {
-                    ForEach(AudioExportScope.allCases) { s in
-                        Text(LocalizedStringKey(s.rawValue)).tag(s)
-                    }
-                }
-                .disabled(exportMode == .bitExactPassThrough)
-                .accessibilityIdentifier("audioworkspace.export.scope_picker")
-
-                Picker("Format", selection: $outputFormat) {
-                    ForEach(availableFormats, id: \.self) { fmt in
-                        Text(fmt.displayName).tag(fmt)
-                    }
-                }
-                .accessibilityIdentifier("audioworkspace.export.format_picker")
-
-                Picker("Sample Rate", selection: $sampleRate) {
-                    Text("44.1 kHz").tag(44_100)
-                    Text("48 kHz").tag(48_000)
-                    Text("96 kHz").tag(96_000)
-                    Text("192 kHz").tag(192_000)
-                }
-                .disabled(exportMode == .bitExactPassThrough)
-                .accessibilityIdentifier("audioworkspace.export.sample_rate_picker")
-
-                if !availableBitDepths.isEmpty && exportMode == .losslessFormatReRender {
-                    Picker("Bit Depth", selection: $bitDepth) {
-                        ForEach(availableBitDepths, id: \.self) { depth in
-                            Text(depth == 32 ? "32-bit Float" : "\(depth)-bit PCM").tag(depth)
+                        HStack(spacing: AppTheme.Spacing.xs) {
+                            Image(systemName: exportMode == .bitExactPassThrough ? "checkmark.seal.fill" : (exportMode == .losslessFormatReRender ? "waveform.circle.fill" : "dial.medium.fill"))
+                                .foregroundStyle(exportMode == .bitExactPassThrough ? AppTheme.Colors.success : AppTheme.Colors.info)
+                            Text(AudioExportSheetCapabilities.modeExplanation(for: exportMode))
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
+                        .padding(AppTheme.Spacing.sm)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(AppTheme.Colors.subtleSurface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("audioworkspace.export.mode_banner")
                     }
-                    .accessibilityIdentifier("audioworkspace.export.bit_depth_picker")
-                }
 
-                if exportMode == .lossyFormatReRender {
-                    Picker("Bitrate", selection: $bitrateKbps) {
-                        Text("128 kbps").tag(128)
-                        Text("192 kbps").tag(192)
-                        Text("256 kbps").tag(256)
-                        Text("320 kbps").tag(320)
+                    if isPassThroughBlocked {
+                        AppInfoBanner(
+                            style: .warning,
+                            message: "Pass-Through unavailable: \(passThroughEligibility.reasons.joined(separator: "; "))."
+                        )
+                        .accessibilityIdentifier("audioworkspace.export.passthrough_warning")
                     }
-                    .accessibilityIdentifier("audioworkspace.export.bitrate_picker")
-                }
 
-                Picker("Channels", selection: $channels) {
-                    ForEach(availableChannels, id: \.self) { ch in
-                        Text(AudioExportSheetCapabilities.channelDisplayName(ch)).tag(ch)
-                    }
-                }
-                .disabled(exportMode == .bitExactPassThrough)
-                .accessibilityIdentifier("audioworkspace.export.channels_picker")
-
-                TextField("Output File Name", text: $baseFileName)
-                    .accessibilityIdentifier("audioworkspace.export.filename_field")
-
-                HStack {
-                    Text("Destination")
-                    Spacer()
-                    Text(outputDirectory.lastPathComponent)
-                        .foregroundStyle(.secondary)
-                    Button("Choose...") {
-                        let panel = NSOpenPanel()
-                        panel.canChooseDirectories = true
-                        panel.canChooseFiles = false
-                        if panel.runModal() == .OK, let url = panel.url {
-                            outputDirectory = url
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                        Picker("Export Scope", selection: $scope) {
+                            ForEach(AudioExportScope.allCases) { s in
+                                Text(LocalizedStringKey(s.rawValue)).tag(s)
+                            }
                         }
-                    }
-                    .accessibilityIdentifier("audioworkspace.export.choose_folder")
-                }
+                        .disabled(exportMode == .bitExactPassThrough)
+                        .accessibilityIdentifier("audioworkspace.export.scope_picker")
 
-                Toggle("Preserve / Embed Metadata", isOn: $preserveMetadata)
-                if preserveMetadata {
-                    TextField("Title", text: $titleMeta)
-                    TextField("Artist", text: $artistMeta)
-                }
-
-                if exportMode != .bitExactPassThrough {
-                    Toggle("EBU R128 / ITU-R BS.1770 Loudness Normalize", isOn: $loudnessNormalizeEnabled)
-                        .accessibilityIdentifier("audioworkspace.export.loudnorm_toggle")
-                    if loudnessNormalizeEnabled {
-                        Picker("Loudness Standard", selection: $targetLUFS) {
-                            Text("Streaming (-14 LUFS)").tag(-14.0)
-                            Text("Podcast (-16 LUFS)").tag(-16.0)
-                            Text("Broadcast EBU (-23 LUFS)").tag(-23.0)
+                        Picker("Format", selection: $outputFormat) {
+                            ForEach(availableFormats, id: \.self) { fmt in
+                                Text(fmt.displayName).tag(fmt)
+                            }
                         }
+                        .accessibilityIdentifier("audioworkspace.export.format_picker")
+
+                        Picker("Sample Rate", selection: $sampleRate) {
+                            Text("44.1 kHz").tag(44_100)
+                            Text("48 kHz").tag(48_000)
+                            Text("96 kHz").tag(96_000)
+                            Text("192 kHz").tag(192_000)
+                        }
+                        .disabled(exportMode == .bitExactPassThrough)
+                        .accessibilityIdentifier("audioworkspace.export.sample_rate_picker")
+
+                        if !availableBitDepths.isEmpty && exportMode == .losslessFormatReRender {
+                            Picker("Bit Depth", selection: $bitDepth) {
+                                ForEach(availableBitDepths, id: \.self) { depth in
+                                    Text(depth == 32 ? "32-bit Float" : "\(depth)-bit PCM").tag(depth)
+                                }
+                            }
+                            .accessibilityIdentifier("audioworkspace.export.bit_depth_picker")
+                        }
+
+                        if exportMode == .lossyFormatReRender {
+                            Picker("Bitrate", selection: $bitrateKbps) {
+                                Text("128 kbps").tag(128)
+                                Text("192 kbps").tag(192)
+                                Text("256 kbps").tag(256)
+                                Text("320 kbps").tag(320)
+                            }
+                            .accessibilityIdentifier("audioworkspace.export.bitrate_picker")
+                        }
+
+                        Picker("Channels", selection: $channels) {
+                            ForEach(availableChannels, id: \.self) { ch in
+                                Text(AudioExportSheetCapabilities.channelDisplayName(ch)).tag(ch)
+                            }
+                        }
+                        .disabled(exportMode == .bitExactPassThrough)
+                        .accessibilityIdentifier("audioworkspace.export.channels_picker")
+
+                        AppDivider()
+
+                        TextField("Output File Name", text: $baseFileName)
+                            .textFieldStyle(.roundedBorder)
+                            .accessibilityIdentifier("audioworkspace.export.filename_field")
+
                         HStack {
-                            Text("True Peak Ceiling")
-                            Slider(value: $truePeakCeilingDBTP, in: -3.0 ... -0.5, step: 0.5)
-                            Text(String(format: "%.1f dBTP", truePeakCeilingDBTP))
-                                .font(AppTheme.Typography.monoCaption)
-                                .frame(width: 68, alignment: .trailing)
+                            Text("Destination")
+                            Spacer()
+                            Text(outputDirectory.lastPathComponent)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Button("Choose...") {
+                                let panel = NSOpenPanel()
+                                panel.canChooseDirectories = true
+                                panel.canChooseFiles = false
+                                if panel.runModal() == .OK, let url = panel.url {
+                                    outputDirectory = url
+                                }
+                            }
+                            .accessibilityIdentifier("audioworkspace.export.choose_folder")
+                        }
+
+                        AppDivider()
+
+                        Toggle("Preserve / Embed Metadata", isOn: $preserveMetadata)
+                        if preserveMetadata {
+                            TextField("Title", text: $titleMeta)
+                                .textFieldStyle(.roundedBorder)
+                            TextField("Artist", text: $artistMeta)
+                                .textFieldStyle(.roundedBorder)
+                        }
+
+                        if exportMode != .bitExactPassThrough {
+                            Toggle("EBU R128 / ITU-R BS.1770 Loudness Normalize", isOn: $loudnessNormalizeEnabled)
+                                .accessibilityIdentifier("audioworkspace.export.loudnorm_toggle")
+                            if loudnessNormalizeEnabled {
+                                Picker("Loudness Standard", selection: $targetLUFS) {
+                                    Text("Streaming (-14 LUFS)").tag(-14.0)
+                                    Text("Podcast (-16 LUFS)").tag(-16.0)
+                                    Text("Broadcast EBU (-23 LUFS)").tag(-23.0)
+                                }
+                                HStack {
+                                    Text("True Peak Ceiling")
+                                    Slider(value: $truePeakCeilingDBTP, in: -3.0 ... -0.5, step: 0.5)
+                                    Text(String(format: "%.1f dBTP", truePeakCeilingDBTP))
+                                        .font(AppTheme.Typography.monoCaption)
+                                        .frame(minWidth: 60, alignment: .trailing)
+                                }
+                            }
+                        }
+
+                        if AudioExportSheetCapabilities.supportsTPDFDither(mode: exportMode, format: outputFormat, bitDepth: bitDepth) {
+                            Toggle("Triangular TPDF Dithering (16-bit)", isOn: $applyDitheringOn16Bit)
+                                .accessibilityIdentifier("audioworkspace.export.dither_toggle")
                         }
                     }
-                }
+                    .padding(AppTheme.Spacing.md)
+                    .background(AppTheme.Colors.cardBackground, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.md)
+                            .strokeBorder(AppTheme.Colors.cardBorder, lineWidth: 1)
+                    )
 
-                if AudioExportSheetCapabilities.supportsTPDFDither(mode: exportMode, format: outputFormat, bitDepth: bitDepth) {
-                    Toggle("Triangular TPDF Dithering (16-bit)", isOn: $applyDitheringOn16Bit)
-                        .accessibilityIdentifier("audioworkspace.export.dither_toggle")
-                }
-            }
-            .formStyle(.grouped)
+                    if let metrics = previewMetrics {
+                        HStack(spacing: AppTheme.Spacing.md) {
+                            Text("Peak: \(String(format: "%.1f dBFS", metrics.peakDB))")
+                            if let lufs = metrics.integratedLUFS {
+                                Text("Loudness: \(String(format: "%.1f LUFS", lufs))")
+                            }
+                            if let tp = metrics.truePeakDBTP {
+                                Text("True Peak: \(String(format: "%.1f dBTP", tp))")
+                            }
+                            if metrics.clipsDetected {
+                                Label("Clipping Warning", systemImage: "exclamationmark.triangle.fill")
+                                    .foregroundStyle(AppTheme.Colors.error)
+                            }
+                        }
+                        .font(AppTheme.Typography.monoCaption)
+                        .padding(AppTheme.Spacing.sm)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(AppTheme.Colors.subtleSurface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+                    }
 
-            if let metrics = previewMetrics {
-                HStack(spacing: AppTheme.Spacing.md) {
-                    Text("Peak: \(String(format: "%.1f dBFS", metrics.peakDB))")
-                    if let lufs = metrics.integratedLUFS {
-                        Text("Loudness: \(String(format: "%.1f LUFS", lufs))")
-                    }
-                    if let tp = metrics.truePeakDBTP {
-                        Text("True Peak: \(String(format: "%.1f dBTP", tp))")
-                    }
-                    if metrics.clipsDetected {
-                        Label("Clipping Warning", systemImage: "exclamationmark.triangle.fill")
+                    if let err = exportError {
+                        Label(err, systemImage: "exclamationmark.octagon.fill")
+                            .font(AppTheme.Typography.caption)
                             .foregroundStyle(AppTheme.Colors.error)
                     }
+
+                    if isExporting {
+                        ProgressView(value: exportProgress)
+                    }
                 }
-                .font(AppTheme.Typography.monoCaption)
-                .padding(AppTheme.Spacing.sm)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(AppTheme.Colors.subtleSurface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+                .padding(.vertical, AppTheme.Spacing.xs)
             }
 
-            if let err = exportError {
-                Label(err, systemImage: "exclamationmark.octagon.fill")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Colors.error)
-            }
-
-            if isExporting {
-                ProgressView(value: exportProgress)
-            }
+            AppDivider()
 
             HStack {
                 Button(isPreviewing ? "Measuring..." : "Preview Peak & Loudness") {
@@ -322,6 +346,7 @@ struct AudioEditorExportSheet: View {
                     exportTask?.cancel()
                     dismiss()
                 }
+                .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier("audioworkspace.export.cancel_button")
 
                 Button(isExporting ? "Exporting..." : "Export") {
@@ -337,7 +362,7 @@ struct AudioEditorExportSheet: View {
             }
         }
         .padding(AppTheme.Spacing.lg)
-        .frame(minWidth: 500, idealWidth: 560, maxWidth: 640, minHeight: 440, idealHeight: 580)
+        .frame(minWidth: 480, idealWidth: 560, maxWidth: 640, minHeight: 420, idealHeight: 540)
         .appWorkspaceSurface()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("audioworkspace.export.sheet")

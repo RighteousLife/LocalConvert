@@ -937,11 +937,14 @@ struct DiagnosticBundleExporter: Sendable {
     }
 
     /// Legacy 3-argument bundle export preserved for backward compatibility with existing tests/callers.
+    /// Hardened (AUD-017) to route all payloads and log filenames through `DiagnosticRedactionPolicy`
+    /// and fail-closed `verifyNoLeaks` checks while preserving `/Users/<redacted>` compatibility markers.
     @discardableResult
     func exportBundle(
         to destinationURL: URL,
         policy: ExistingFileHandling = .createUnique,
-        additionalLogContents: String? = nil
+        additionalLogContents: String? = nil,
+        extraCanarySecrets: [String] = []
     ) throws -> DiagnosticBundleExportResult {
         let fm = FileManager.default
         guard fm.isExecutableFile(atPath: Self.bsdtarPath) else {
@@ -965,30 +968,45 @@ struct DiagnosticBundleExporter: Sendable {
             try? fm.removeItem(at: stagingRoot)
         }
 
+        let effectiveUsername = currentUsernameOverride ?? NSUserName()
+        let redactionPolicy = DiagnosticRedactionPolicy(
+            username: effectiveUsername,
+            fullUsername: currentUsernameOverride == nil ? NSFullUserName() : "",
+            hostname: currentUsernameOverride == nil ? ProcessInfo.processInfo.hostName : "",
+            extraSecrets: extraCanarySecrets
+        )
+
         var includedFiles: [String] = []
+        var stagedPayloads: [(name: String, content: String)] = []
+
+        func stageLegacyFile(name: String, rawContent: String) throws {
+            let redacted = redactLegacyPayload(rawContent, policy: redactionPolicy)
+            try redactionPolicy.verifyNoLeaks(in: redacted, context: name)
+            try redacted.write(to: payloadDir.appendingPathComponent(name), atomically: true, encoding: .utf8)
+            includedFiles.append(name)
+            stagedPayloads.append((name: name, content: redacted))
+        }
 
         // 1. Sanitized System & App Summary
-        let summaryURL = payloadDir.appendingPathComponent("system-summary.txt")
-        let summaryText = Self.redact(buildSystemSummary(date: now, strictMode: false, versionInfo: versionInfo), username: currentUsernameOverride)
-        try summaryText.write(to: summaryURL, atomically: true, encoding: .utf8)
-        includedFiles.append("system-summary.txt")
+        try stageLegacyFile(
+            name: "system-summary.txt",
+            rawContent: buildSystemSummary(date: now, strictMode: false, versionInfo: versionInfo)
+        )
 
         // 2. Sanitized Settings Snapshot
-        let settingsURL = payloadDir.appendingPathComponent("settings-summary.txt")
-        let settingsText = Self.redact(buildSettingsSummary(strictMode: false), username: currentUsernameOverride)
-        try settingsText.write(to: settingsURL, atomically: true, encoding: .utf8)
-        includedFiles.append("settings-summary.txt")
+        try stageLegacyFile(
+            name: "settings-summary.txt",
+            rawContent: buildSettingsSummary(strictMode: false)
+        )
 
         // 3. Structured Diagnostic Events
         let structuredSummary = StructuredDiagnostics.exportSanitizedSummary(limit: 200)
-        let eventsText = structuredSummary.isEmpty
+        let rawEvents = structuredSummary.isEmpty
             ? "No in-memory structured diagnostic events recorded in this session.\n"
-            : Self.redact(structuredSummary, username: currentUsernameOverride) + "\n"
-        let eventsURL = payloadDir.appendingPathComponent("structured-events.log")
-        try eventsText.write(to: eventsURL, atomically: true, encoding: .utf8)
-        includedFiles.append("structured-events.log")
+            : structuredSummary + "\n"
+        try stageLegacyFile(name: "structured-events.log", rawContent: rawEvents)
 
-        // 4. Local Diagnostic Log Files (redacted)
+        // 4. Local Diagnostic Log Files (redacted content + sanitized/pseudonymized filenames)
         let logsDir = logsDirectoryOverride ?? AppStoragePaths.logsDirectory
         if let entries = try? fm.contentsOfDirectory(
             at: logsDir,
@@ -999,22 +1017,30 @@ struct DiagnosticBundleExporter: Sendable {
                 .filter { ["log", "txt"].contains($0.pathExtension.lowercased()) }
                 .sorted { $0.lastPathComponent < $1.lastPathComponent }
 
-            for logFile in logFiles {
+            var usedNames = Set(includedFiles)
+            for (idx, logFile) in logFiles.enumerated() {
                 let isRegular = (try? logFile.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) ?? false
                 guard isRegular else { continue }
                 if let rawContent = readBoundedUTF8(from: logFile, maxBytes: Self.maxLogReadBytes) {
-                    let safeName = "logs-\(logFile.lastPathComponent)"
-                    let redacted = Self.redact(rawContent, username: currentUsernameOverride)
-                    try redacted.write(to: payloadDir.appendingPathComponent(safeName), atomically: true, encoding: .utf8)
-                    includedFiles.append(safeName)
+                    let safeName = Self.sanitizedLegacyLogEntryName(
+                        for: logFile,
+                        index: idx + 1,
+                        policy: redactionPolicy,
+                        existingNames: &usedNames
+                    )
+                    try stageLegacyFile(name: safeName, rawContent: rawContent)
                 }
             }
         }
 
         if let additionalLogContents, !additionalLogContents.isEmpty {
-            let safeExtra = Self.redact(additionalLogContents, username: currentUsernameOverride)
-            try safeExtra.write(to: payloadDir.appendingPathComponent("additional-notes.log"), atomically: true, encoding: .utf8)
-            includedFiles.append("additional-notes.log")
+            try stageLegacyFile(name: "additional-notes.log", rawContent: additionalLogContents)
+        }
+
+        // Fail-closed verification across all staged filenames and payloads prior to zipping
+        try redactionPolicy.verifyNoLeaks(in: includedFiles.joined(separator: "\n"), context: "included-filenames")
+        for item in stagedPayloads {
+            try redactionPolicy.verifyNoLeaks(in: item.content, context: item.name)
         }
 
         // 5. Build .zip in hidden sibling temp file and atomically publish via OutputReservationCoordinator
@@ -1060,6 +1086,57 @@ struct DiagnosticBundleExporter: Sendable {
             fileSizeBytes: sizeBytes,
             createdAt: now
         )
+    }
+
+    /// Redacts legacy `exportBundle` payloads using `Self.redact` first (preserving `/Users/<redacted>` trailing
+    /// path compatibility) and then scrubbing additional sensitive tokens, emails, non-`/Users` paths, and identities.
+    private func redactLegacyPayload(_ raw: String, policy: DiagnosticRedactionPolicy) -> String {
+        let legacyMarkerPlaceholder = "__LC_LEGACY_USERS_REDACTED__"
+        var text = Self.redact(raw, username: currentUsernameOverride)
+        text = text.replacingOccurrences(of: "/Users/<redacted>", with: legacyMarkerPlaceholder)
+        text = policy.sanitizeText(text)
+        text = text.replacingOccurrences(of: legacyMarkerPlaceholder, with: "/Users/<redacted>")
+        return text
+    }
+
+    private static func sanitizedLegacyLogEntryName(
+        for logFile: URL,
+        index: Int,
+        policy: DiagnosticRedactionPolicy,
+        existingNames: inout Set<String>
+    ) -> String {
+        let rawName = logFile.lastPathComponent
+        let ext = logFile.pathExtension.lowercased()
+        let safeExt = (ext == "log" || ext == "txt") ? ext : "log"
+        let allowedChars = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
+        let isSimpleASCII = !rawName.isEmpty
+            && rawName.unicodeScalars.allSatisfy { allowedChars.contains($0) }
+            && !rawName.contains("..")
+
+        let candidate = "logs-\(rawName)"
+        let redactionChanged = policy.sanitizeText(rawName) != rawName
+        let passesLeakCheck: Bool = {
+            do {
+                try policy.verifyNoLeaks(in: candidate, context: "log-filename")
+                return true
+            } catch {
+                return false
+            }
+        }()
+
+        if isSimpleASCII && !redactionChanged && passesLeakCheck && !existingNames.contains(candidate) {
+            existingNames.insert(candidate)
+            return candidate
+        }
+
+        var fallbackIndex = index
+        while true {
+            let fallback = String(format: "logs-redacted-%02d.%@", fallbackIndex, safeExt)
+            if existingNames.insert(fallback).inserted {
+                return fallback
+            }
+            fallbackIndex += 1
+        }
     }
 
     private func readBoundedUTF8(from url: URL, maxBytes: Int) -> String? {
@@ -1141,80 +1218,25 @@ struct DiagnosticBundleExporter: Sendable {
     private static func runBoundedProcess(
         executablePath: String,
         arguments: [String],
-        maxOutputBytes: Int
+        maxOutputBytes: Int,
+        timeout: TimeInterval = SubprocessTimeoutPolicy.archiveAndDiagnosticSeconds
     ) throws -> (exitCode: Int32, stdout: Data, stderr: Data) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executablePath)
         process.arguments = arguments
-        process.standardInput = FileHandle.nullDevice
-
-        let stdoutPipe = Pipe()
-        let stderrPipe = Pipe()
-        process.standardOutput = stdoutPipe
-        process.standardError = stderrPipe
 
         do {
-            try process.run()
+            let output = try AsyncProcessRunner.runSync(
+                process,
+                stdin: .nullDevice,
+                timeout: timeout,
+                maxStdoutBytes: maxOutputBytes,
+                maxStderrBytes: 256 * 1024
+            )
+            return (output.terminationStatus, output.stdout, output.stderr)
         } catch {
-            try? stdoutPipe.fileHandleForWriting.close()
-            try? stderrPipe.fileHandleForWriting.close()
             throw DiagnosticBundleExportError.archiveCreationFailed(error.localizedDescription)
         }
-
-        try? stdoutPipe.fileHandleForWriting.close()
-        try? stderrPipe.fileHandleForWriting.close()
-
-        final class LockedDataBox: @unchecked Sendable {
-            private let lock = NSLock()
-            private var data = Data()
-            private let maxBytes: Int
-
-            init(maxBytes: Int) {
-                self.maxBytes = maxBytes
-            }
-
-            func appendCapped(_ chunk: Data) {
-                lock.lock()
-                if data.count < maxBytes {
-                    let remaining = maxBytes - data.count
-                    data.append(chunk.prefix(remaining))
-                }
-                lock.unlock()
-            }
-
-            func snapshot() -> Data {
-                lock.lock()
-                defer { lock.unlock() }
-                return data
-            }
-        }
-
-        let stdoutBox = LockedDataBox(maxBytes: maxOutputBytes)
-        let stderrBox = LockedDataBox(maxBytes: 256 * 1024)
-        let stdoutReadHandle = stdoutPipe.fileHandleForReading
-        let stderrReadHandle = stderrPipe.fileHandleForReading
-        let queue = DispatchQueue.global(qos: .userInitiated)
-        let group = DispatchGroup()
-
-        group.enter()
-        queue.async {
-            defer { group.leave() }
-            while let chunk = try? stdoutReadHandle.read(upToCount: 65_536), !chunk.isEmpty {
-                stdoutBox.appendCapped(chunk)
-            }
-        }
-
-        group.enter()
-        queue.async {
-            defer { group.leave() }
-            while let chunk = try? stderrReadHandle.read(upToCount: 65_536), !chunk.isEmpty {
-                stderrBox.appendCapped(chunk)
-            }
-        }
-
-        group.wait()
-        process.waitUntilExit()
-        return (process.terminationStatus, stdoutBox.snapshot(), stderrBox.snapshot())
     }
 }
 
@@ -1242,7 +1264,7 @@ enum DiagnosticBundleExportCoordinator {
             snapshot = DiagnosticBundleExporter.captureQueueSnapshot(
                 queue: appState.conversionQueue,
                 manager: appState.conversionManager,
-                historyManager: .shared,
+                historyManager: appState.historyManager,
                 settings: .shared
             )
         } else {
@@ -1275,23 +1297,136 @@ enum DiagnosticBundleExportCoordinator {
     }
 }
 
-// MARK: - Opt-In Update Check Service
+// MARK: - Opt-In Update Check Service & Redirect-Aware GitHub Host Pinning (AUD-017)
+
+/// Distinguishes allowed HTTPS hosts for GitHub update checks by endpoint role and fails closed
+/// on any scheme downgrade, userinfo injection, non-443 port, or unexpected host.
+enum GitHubUpdateHostPolicy: Sendable {
+    enum EndpointRole: Sendable {
+        /// GitHub Releases JSON metadata API requests (`https://api.github.com/...`).
+        case releaseMetadataAPI
+        /// Browser release page links (`html_url`, `https://github.com/...`).
+        case browserReleasePage
+        /// Optional release asset redirect hosts if asset downloads are ever added.
+        case releaseAssetDownload
+    }
+
+    static func allowedHosts(for role: EndpointRole) -> Set<String> {
+        switch role {
+        case .releaseMetadataAPI:
+            return ["api.github.com"]
+        case .browserReleasePage:
+            return ["github.com"]
+        case .releaseAssetDownload:
+            return [
+                "github.com",
+                "objects.githubusercontent.com",
+                "release-assets.githubusercontent.com"
+            ]
+        }
+    }
+
+    /// Validates that `url` uses HTTPS, has no embedded userinfo, uses default/443 port,
+    /// and targets an exact host permitted for `role`.
+    @discardableResult
+    static func validateURL(_ url: URL, role: EndpointRole) throws -> URL {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: true),
+              components.scheme?.lowercased() == "https",
+              components.user == nil,
+              components.password == nil,
+              (components.port == nil || components.port == 443),
+              let rawHost = components.host?.trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased(),
+              !rawHost.isEmpty,
+              allowedHosts(for: role).contains(rawHost) else {
+            throw UpdateCheckError.insecureReleaseURL(url.absoluteString)
+        }
+        return url
+    }
+}
+
+/// `URLSessionTaskDelegate` that validates every HTTP redirect hop against `GitHubUpdateHostPolicy`
+/// and fails closed without contacting disallowed hosts or downgraded `http://` targets.
+final class PinnedGitHubRedirectDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let role: GitHubUpdateHostPolicy.EndpointRole
+    private let rejectedURLState = OSAllocatedUnfairLock<URL?>(initialState: nil)
+
+    init(role: GitHubUpdateHostPolicy.EndpointRole = .releaseMetadataAPI) {
+        self.role = role
+    }
+
+    var rejectedRedirectURL: URL? {
+        rejectedURLState.withLock { $0 }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        guard let targetURL = request.url else {
+            rejectedURLState.withLock { $0 = response.url ?? URL(string: "about:blank") }
+            completionHandler(nil)
+            task.cancel()
+            return
+        }
+        do {
+            try GitHubUpdateHostPolicy.validateURL(targetURL, role: role)
+            completionHandler(request)
+        } catch {
+            rejectedURLState.withLock { $0 = targetURL }
+            completionHandler(nil)
+            task.cancel()
+        }
+    }
+}
 
 protocol UpdateCheckTransport: Sendable {
     func fetchLatestReleaseData(from url: URL) async throws -> (Data, URLResponse)
 }
 
 struct URLSessionUpdateCheckTransport: UpdateCheckTransport, Sendable {
-    init() {}
+    private let sessionConfiguration: URLSessionConfiguration?
+
+    init(sessionConfiguration: URLSessionConfiguration? = nil) {
+        self.sessionConfiguration = sessionConfiguration
+    }
 
     func fetchLatestReleaseData(from url: URL) async throws -> (Data, URLResponse) {
+        try GitHubUpdateHostPolicy.validateURL(url, role: .releaseMetadataAPI)
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = 12
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("LocalConvert", forHTTPHeaderField: "User-Agent")
-        return try await URLSession.shared.data(for: request)
+
+        let redirectDelegate = PinnedGitHubRedirectDelegate(role: .releaseMetadataAPI)
+        let data: Data
+        let response: URLResponse
+        do {
+            if let config = sessionConfiguration {
+                let session = URLSession(configuration: config)
+                defer { session.finishTasksAndInvalidate() }
+                (data, response) = try await session.data(for: request, delegate: redirectDelegate)
+            } else {
+                (data, response) = try await URLSession.shared.data(for: request, delegate: redirectDelegate)
+            }
+        } catch {
+            if let rejected = redirectDelegate.rejectedRedirectURL {
+                throw UpdateCheckError.insecureReleaseURL(rejected.absoluteString)
+            }
+            throw error
+        }
+
+        if let rejected = redirectDelegate.rejectedRedirectURL {
+            throw UpdateCheckError.insecureReleaseURL(rejected.absoluteString)
+        }
+        if let finalURL = response.url {
+            try GitHubUpdateHostPolicy.validateURL(finalURL, role: .releaseMetadataAPI)
+        }
+        return (data, response)
     }
 }
 
@@ -1446,7 +1581,11 @@ final class UpdateCheckService: ObservableObject {
         defer { isChecking = false }
 
         do {
+            try GitHubUpdateHostPolicy.validateURL(endpointURL, role: .releaseMetadataAPI)
             let (data, response) = try await transport.fetchLatestReleaseData(from: endpointURL)
+            if let finalURL = response.url {
+                try GitHubUpdateHostPolicy.validateURL(finalURL, role: .releaseMetadataAPI)
+            }
             if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
                 throw UpdateCheckError.httpStatusError(http.statusCode)
             }
@@ -1458,10 +1597,10 @@ final class UpdateCheckService: ObservableObject {
                 throw UpdateCheckError.invalidReleasePayload(error.localizedDescription)
             }
 
-            guard let releaseURL = URL(string: payload.htmlURL),
-                  releaseURL.scheme?.lowercased() == "https" else {
+            guard let releaseURL = URL(string: payload.htmlURL) else {
                 throw UpdateCheckError.insecureReleaseURL(payload.htmlURL)
             }
+            try GitHubUpdateHostPolicy.validateURL(releaseURL, role: .browserReleasePage)
 
             let rawCurrent = currentVersionProvider()
             let normalizedCurrent = Self.normalizedVersionString(rawCurrent)

@@ -132,7 +132,7 @@ struct BatchRenamerSheetView: View {
             AppDivider()
             footerBar(plan: plan)
         }
-        .frame(minWidth: 660, idealWidth: 760, maxWidth: 800, minHeight: 440, idealHeight: 520, maxHeight: 560)
+        .frame(minWidth: 560, idealWidth: 760, maxWidth: 800, minHeight: 420, idealHeight: 520, maxHeight: 560)
         .appWorkspaceSurface()
         .onExitCommand {
             ocrTask?.cancel()

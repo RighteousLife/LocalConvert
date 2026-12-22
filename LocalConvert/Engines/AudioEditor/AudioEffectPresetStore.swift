@@ -11,6 +11,8 @@ enum AudioEffectChainTarget: Equatable, Sendable {
 @MainActor
 final class AudioEffectPresetStore: ObservableObject {
     @Published private(set) var presets: [AudioEffectChainPreset] = []
+    @Published private(set) var lastPersistenceError: String? = nil
+    @Published private(set) var lastQuarantinedBackupURL: URL? = nil
 
     private let storageURL: URL
 
@@ -74,13 +76,35 @@ final class AudioEffectPresetStore: ObservableObject {
     }
 
     func reload() {
+        let fm = FileManager.default
+        lastPersistenceError = nil
+        lastQuarantinedBackupURL = nil
         var combined = Self.factoryPresets
-        if let data = try? Data(contentsOf: storageURL),
-           let saved = try? decoder().decode([AudioEffectChainPreset].self, from: data) {
+
+        guard fm.fileExists(atPath: storageURL.path) else {
+            presets = combined
+            return
+        }
+
+        do {
+            let data = try Data(contentsOf: storageURL)
+            let saved = try decoder().decode([AudioEffectChainPreset].self, from: data)
             let validUser = saved.filter { !$0.isFactory }.map { Self.sanitized($0) }
             combined.append(contentsOf: validUser)
+            presets = combined
+        } catch {
+            presets = combined
+            let quarantineResult = CorruptStoreQuarantine.quarantine(fileURL: storageURL, fileManager: fm)
+            switch quarantineResult {
+            case .quarantined(let backupURL):
+                lastQuarantinedBackupURL = backupURL
+                lastPersistenceError = "Corrupt audio effect presets file was quarantined to \(backupURL.lastPathComponent)."
+                try? persistUserPresets()
+            case .failed(_, let reason):
+                // Strictly preserve original corrupt file untouched on disk when quarantine fails.
+                lastPersistenceError = "Audio effect presets file could not be read and quarantine failed (\(reason)); original file preserved."
+            }
         }
-        presets = combined
     }
 
     @discardableResult

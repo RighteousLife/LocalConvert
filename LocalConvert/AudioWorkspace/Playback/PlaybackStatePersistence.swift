@@ -9,6 +9,8 @@ struct PersistedPlaybackState: Codable, Equatable, Sendable {
 
 actor PlaybackStatePersistence {
     private let customStateURL: URL?
+    private(set) var lastPersistenceError: String? = nil
+    private(set) var lastQuarantinedBackupURL: URL? = nil
 
     init(stateFileURL: URL? = nil) {
         self.customStateURL = stateFileURL
@@ -53,23 +55,43 @@ actor PlaybackStatePersistence {
     }
 
     /// Loads saved state and guarantees restored playbackState never causes unsolicited auto-playback.
+    /// On unreadable/corrupt JSON or unsupported schema, quarantines the corrupt file safely (preserving
+    /// the original file if quarantine fails) before returning `nil`.
     func loadRestoredState() -> PersistedPlaybackState? {
+        let fm = FileManager.default
         let url = stateURL
-        guard let data = try? Data(contentsOf: url) else {
+        lastPersistenceError = nil
+        lastQuarantinedBackupURL = nil
+
+        guard fm.fileExists(atPath: url.path) else {
             return nil
         }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        guard var payload = try? decoder.decode(PersistedPlaybackState.self, from: data),
-              payload.schemaVersion >= 1 else {
+
+        do {
+            let data = try Data(contentsOf: url)
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            var payload = try decoder.decode(PersistedPlaybackState.self, from: data)
+            guard payload.schemaVersion >= 1 else {
+                throw ConversionError.invalidInput("Unsupported playback state schema version (\(payload.schemaVersion)).")
+            }
+            if payload.session.activeAssetID != nil {
+                payload.session.playbackState = .paused
+            } else {
+                payload.session.playbackState = .stopped
+            }
+            return payload
+        } catch {
+            let quarantineResult = CorruptStoreQuarantine.quarantine(fileURL: url, fileManager: fm)
+            switch quarantineResult {
+            case .quarantined(let backupURL):
+                lastQuarantinedBackupURL = backupURL
+                lastPersistenceError = "Corrupt playback state file was quarantined to \(backupURL.lastPathComponent)."
+            case .failed(_, let reason):
+                lastPersistenceError = "Playback state file could not be read and quarantine failed (\(reason)); original file preserved."
+            }
             return nil
         }
-        if payload.session.activeAssetID != nil {
-            payload.session.playbackState = .paused
-        } else {
-            payload.session.playbackState = .stopped
-        }
-        return payload
     }
 
     func clear() {

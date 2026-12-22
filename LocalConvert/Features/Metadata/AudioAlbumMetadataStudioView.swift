@@ -625,7 +625,7 @@ struct AudioAlbumMetadataStudioView: View {
                     }
                 )
             }
-            .frame(minWidth: 680, idealWidth: 760, minHeight: 520, idealHeight: 620)
+            .frame(minWidth: 560, idealWidth: 760, minHeight: 440, idealHeight: 600)
         }
     }
 

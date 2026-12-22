@@ -314,6 +314,13 @@ struct ImageLivePreviewCanvas: View {
                     setZoom(1.0, resetPan: true)
                 }
             }
+            .accessibilityAction(named: String(localized: "Toggle Zoom")) {
+                if abs(zoomScale - 1.0) < 0.05 {
+                    setZoom(2.0)
+                } else {
+                    setZoom(1.0, resetPan: true)
+                }
+            }
         } else {
             let compactEmpty = widthTier.isCompactHeight
             VStack(spacing: compactEmpty ? AppTheme.Spacing.xs + 2 : AppTheme.Spacing.sm) {

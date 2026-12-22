@@ -153,6 +153,10 @@ struct TrackHeaderView: View {
         .onTapGesture {
             store.selectTrack(track.id)
         }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction {
+            store.selectTrack(track.id)
+        }
         .contextMenu {
             Button("Insert 1s Silence at Playhead") {
                 store.selectTrack(track.id)

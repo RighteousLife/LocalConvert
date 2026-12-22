@@ -635,17 +635,20 @@ enum AudioCodecRegistry {
     }
 
     static func inspectRuntimeCapabilities(ffmpegPath: String) async -> RuntimeCapabilityReport {
-        func runQuery(_ flag: String) -> String {
+        func runQuery(_ flag: String) async -> String {
             let p = Process()
-            let pipe = Pipe()
             p.executableURL = URL(fileURLWithPath: ffmpegPath)
             p.arguments = ["-hide_banner", flag]
-            p.standardOutput = pipe
-            p.standardError = FileHandle.nullDevice
-            guard (try? p.run()) != nil else { return "" }
-            let d = pipe.fileHandleForReading.readDataToEndOfFile()
-            p.waitUntilExit()
-            return String(data: d, encoding: .utf8) ?? ""
+            guard let output = try? await AsyncProcessRunner.run(
+                p,
+                stdin: .nullDevice,
+                timeout: SubprocessTimeoutPolicy.fastMetadataProbeSeconds,
+                maxStdoutBytes: 2 * 1024 * 1024,
+                maxStderrBytes: 256 * 1024
+            ) else {
+                return ""
+            }
+            return String(data: output.stdout, encoding: .utf8) ?? ""
         }
 
         func parseCapabilityNames(_ output: String, kindPrefix: String) -> Set<String> {
@@ -659,9 +662,9 @@ enum AudioCodecRegistry {
             return set
         }
 
-        let encOut = runQuery("-encoders")
-        let decOut = runQuery("-decoders")
-        let fltOut = runQuery("-filters")
+        let encOut = await runQuery("-encoders")
+        let decOut = await runQuery("-decoders")
+        let fltOut = await runQuery("-filters")
 
         let encoders = parseCapabilityNames(encOut, kindPrefix: "A")
         let decoders = parseCapabilityNames(decOut, kindPrefix: "A")

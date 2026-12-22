@@ -543,6 +543,8 @@ struct ImageEffectsChainView: View {
                         Image(systemName: "trash").foregroundStyle(AppTheme.Colors.error)
                     }
                     .buttonStyle(.plain)
+                    .help(String(localized: "Delete preset"))
+                    .accessibilityLabel(String(localized: "Delete preset"))
                 }
             }
         }

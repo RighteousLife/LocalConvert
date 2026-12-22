@@ -373,6 +373,8 @@ struct PDFToolboxView: View {
                                     .padding(.vertical, AppTheme.Spacing.xs)
                                     .contentShape(Rectangle())
                                     .onTapGesture { toggleSelection(for: file.id) }
+                                    .accessibilityAddTraits(.isButton)
+                                    .accessibilityAction { toggleSelection(for: file.id) }
                                 }
                             }
                         }

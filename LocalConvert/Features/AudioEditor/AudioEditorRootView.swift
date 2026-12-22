@@ -296,6 +296,7 @@ struct AudioEditorRootView: View {
                     .fixedSize()
                     .disabled(store.selectedClipIDs.isEmpty)
                     .help("Copy Selected Clips")
+                    .accessibilityLabel(String(localized: "Copy Selected Clips"))
 
                     Button {
                         store.cutSelectedClips()
@@ -306,6 +307,7 @@ struct AudioEditorRootView: View {
                     .fixedSize()
                     .disabled(store.selectedClipIDs.isEmpty)
                     .help("Cut Selected Clips")
+                    .accessibilityLabel(String(localized: "Cut Selected Clips"))
 
                     Button {
                         store.pasteAtPlayhead()
@@ -316,6 +318,7 @@ struct AudioEditorRootView: View {
                     .fixedSize()
                     .disabled(store.clipboard.isEmpty)
                     .help("Paste at Playhead")
+                    .accessibilityLabel(String(localized: "Paste at Playhead"))
 
                     Button {
                         store.duplicateSelectedClips()
@@ -326,6 +329,7 @@ struct AudioEditorRootView: View {
                     .fixedSize()
                     .disabled(store.selectedClipIDs.isEmpty)
                     .help("Duplicate Selected Clips")
+                    .accessibilityLabel(String(localized: "Duplicate Selected Clips"))
                 }
 
                 if showClipOpsCluster {
@@ -375,6 +379,7 @@ struct AudioEditorRootView: View {
                         .fixedSize()
                         .disabled(store.selectedClipIDs.isEmpty)
                         .help("Nudge Left")
+                        .accessibilityLabel(String(localized: "Nudge Left"))
 
                         Picker("", selection: $store.nudgeIncrement) {
                             Text("10ms").tag(0.01)
@@ -396,6 +401,7 @@ struct AudioEditorRootView: View {
                         .fixedSize()
                         .disabled(store.selectedClipIDs.isEmpty)
                         .help("Nudge Right")
+                        .accessibilityLabel(String(localized: "Nudge Right"))
                     }
                     .fixedSize(horizontal: true, vertical: false)
                 }
@@ -602,7 +608,7 @@ private struct MissingSourceRelinkSheet: View {
             }
         }
         .padding(AppTheme.Spacing.lg)
-        .frame(width: 480, height: 320)
+        .frame(minWidth: 380, idealWidth: 480, maxWidth: 560, minHeight: 280, idealHeight: 320, maxHeight: 420)
     }
 }
 

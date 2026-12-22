@@ -151,17 +151,23 @@ struct AudioEffectChainEditorView: View {
                 } label: { Image(systemName: "chevron.up").font(.caption2) }
                     .buttonStyle(.plain)
                     .disabled(index == 0)
+                    .help(String(localized: "Move effect up"))
+                    .accessibilityLabel(String(localized: "Move effect up"))
 
                 Button {
                     store.moveEffectSlot(id: slot.id, offset: 1, in: target)
                 } label: { Image(systemName: "chevron.down").font(.caption2) }
                     .buttonStyle(.plain)
                     .disabled(index >= total - 1)
+                    .help(String(localized: "Move effect down"))
+                    .accessibilityLabel(String(localized: "Move effect down"))
 
                 Button(role: .destructive) {
                     store.removeEffectSlot(id: slot.id, from: target)
                 } label: { Image(systemName: "trash").font(.caption2) }
                     .buttonStyle(.plain)
+                    .help(String(localized: "Remove effect"))
+                    .accessibilityLabel(String(localized: "Remove effect"))
             }
 
             if slot.isEnabled {
