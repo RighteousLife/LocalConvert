@@ -5,8 +5,8 @@ import Foundation
 /// only when a key is missing, empty, or contains an unexpanded Xcode build placeholder (`$(...)`).
 struct AppVersionInfo: Equatable, Sendable {
 
-    static let fallbackMarketingVersion = "2.3.1"
-    static let fallbackBuildVersion = "7"
+    static let fallbackMarketingVersion = "2.4.0"
+    static let fallbackBuildVersion = "8"
 
     let marketingVersion: String
     let buildVersion: String

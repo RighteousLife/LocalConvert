@@ -36,15 +36,15 @@ final class Milestone53DiagnosticsOfficePDFTests: XCTestCase {
         XCTAssertEqual(valid.displayVersionString, "2.4.0 (Build 12)")
 
         let missing = AppVersionInfo.resolve(from: [:])
-        XCTAssertEqual(missing.marketingVersion, "2.3.1")
-        XCTAssertEqual(missing.buildVersion, "7")
+        XCTAssertEqual(missing.marketingVersion, "2.4.0")
+        XCTAssertEqual(missing.buildVersion, "8")
 
         let placeholder = AppVersionInfo.resolve(from: [
             "CFBundleShortVersionString": "$(MARKETING_VERSION)",
             "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)"
         ])
-        XCTAssertEqual(placeholder.marketingVersion, "2.3.1")
-        XCTAssertEqual(placeholder.buildVersion, "7")
+        XCTAssertEqual(placeholder.marketingVersion, "2.4.0")
+        XCTAssertEqual(placeholder.buildVersion, "8")
     }
 
     func testAsyncProcessRunnerAwaitExitOnLaunchFiresOnceAndNotOnFailure() async throws {
