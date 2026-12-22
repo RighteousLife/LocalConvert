@@ -402,12 +402,10 @@ enum ClipboardIntakeService: Sendable {
             return false
         }
         let delegate = SafeXMLValidationDelegate(maxDepth: AppleDataFormatConverter.maxXMLNestingDepth)
-        let parser = XMLParser(data: data)
-        parser.shouldResolveExternalEntities = false
-        parser.shouldProcessNamespaces = false
-        parser.shouldReportNamespacePrefixes = false
-        parser.delegate = delegate
-        return parser.parse() && !delegate.exceededMaxDepth && delegate.elementCount > 0
+        guard let outcome = try? SafeXMLParserFactory.parse(data: data, delegate: delegate) else {
+            return false
+        }
+        return outcome.parseSucceeded && !delegate.exceededMaxDepth && delegate.elementCount > 0
     }
 
     // MARK: - Image Encoding Helpers

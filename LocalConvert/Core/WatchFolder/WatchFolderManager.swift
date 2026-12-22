@@ -77,12 +77,18 @@ final class WatchFolderManager: ObservableObject {
     @Published private(set) var scanWarningsByRuleID: [UUID: String] = [:]
     @Published var isGloballyPaused: Bool = false
 
+    typealias PipelineExecutorHandler = @Sendable (AutomationPipeline, URL, URL, ExistingFileHandling) async throws -> PipelineRunResult
+
     private var monitors: [UUID: WatchFolderMonitor] = [:]
     private var securityScopedURLs: [UUID: [URL]] = [:]
+    private var ruleGenerations: [UUID: UInt64] = [:]
     private var stabilityTasks: [String: Task<Void, Never>] = [:]
-    private var pendingStabilityQueue: [(ruleID: UUID, url: URL, fileKey: String, recordID: UUID, forceReprocess: Bool)] = []
+    private var activePipelineTasks: [String: (ruleID: UUID, generation: UInt64, task: Task<Void, Never>)] = [:]
+    private var scheduledRetryTasks: [String: (ruleID: UUID, generation: UInt64, task: Task<Void, Never>)] = [:]
+    private var pendingStabilityQueue: [(ruleID: UUID, generation: UInt64, url: URL, fileKey: String, recordID: UUID, forceReprocess: Bool, attempt: Int)] = []
     private var inFlightFileKeys: Set<String> = []
-    private var trackedJobs: [UUID: (ruleID: UUID, recordID: UUID, fileKey: String, sourceURL: URL, canonicalPath: String, fingerprint: WatchFolderFileFingerprint)] = [:]
+    private var trackedJobs: [UUID: (ruleID: UUID, generation: UInt64, recordID: UUID, fileKey: String, sourceURL: URL, canonicalPath: String, fingerprint: WatchFolderFileFingerprint, attempt: Int)] = [:]
+    private var completedPostActionKeys: Set<String> = []
     private var knownGeneratedOutputPaths: [String] = []
     private var knownGeneratedResourceIDs: [String] = []
     private var cancellables = Set<AnyCancellable>()
@@ -90,6 +96,9 @@ final class WatchFolderManager: ObservableObject {
 
     /// Test / diagnostics override for FSEvents debounce interval.
     var monitorDebounceInterval: TimeInterval = 0.15
+
+    /// Optional test injection for pipeline execution. Defaults to `PipelineRunner.run`.
+    var pipelineExecutor: PipelineExecutorHandler? = nil
 
     /// Optional test injection for `.moveToTrash` post-action. Defaults to `FileManager.default.trashItem`.
     var trashSourceHandler: (@Sendable (URL) throws -> Void)? = nil
@@ -100,6 +109,21 @@ final class WatchFolderManager: ObservableObject {
 
     var activeStabilityTaskCount: Int {
         stabilityTasks.count
+    }
+
+    var activePipelineTaskCount: Int {
+        activePipelineTasks.count
+    }
+
+    func currentGeneration(for ruleID: UUID) -> UInt64 {
+        ruleGenerations[ruleID] ?? 0
+    }
+
+    @discardableResult
+    private func advanceGeneration(for ruleID: UUID) -> UInt64 {
+        let next = (ruleGenerations[ruleID] ?? 0) &+ 1
+        ruleGenerations[ruleID] = next
+        return next
     }
 
     init(
@@ -145,13 +169,23 @@ final class WatchFolderManager: ObservableObject {
     }
 
     func stopAll() {
-        for ruleID in Array(monitors.keys) {
+        for ruleID in Array(Set(Array(monitors.keys) + rules.map(\.id))) {
+            _ = advanceGeneration(for: ruleID)
             stopMonitorAndReleaseResources(for: ruleID)
+            cancelPendingWork(for: ruleID)
         }
         for (_, task) in stabilityTasks {
             task.cancel()
         }
         stabilityTasks.removeAll()
+        for (_, entry) in activePipelineTasks {
+            entry.task.cancel()
+        }
+        activePipelineTasks.removeAll()
+        for (_, entry) in scheduledRetryTasks {
+            entry.task.cancel()
+        }
+        scheduledRetryTasks.removeAll()
         pendingStabilityQueue.removeAll()
         inFlightFileKeys.removeAll()
         trackedJobs.removeAll()
@@ -225,6 +259,7 @@ final class WatchFolderManager: ObservableObject {
             return validation
         }
 
+        _ = advanceGeneration(for: rule.id)
         stopMonitorAndReleaseResources(for: rule.id)
         cancelPendingWork(for: rule.id)
 
@@ -252,6 +287,7 @@ final class WatchFolderManager: ObservableObject {
     }
 
     func removeRule(id: UUID) {
+        _ = advanceGeneration(for: id)
         stopMonitorAndReleaseResources(for: id)
         cancelPendingWork(for: id)
         scanWarningsByRuleID.removeValue(forKey: id)
@@ -272,6 +308,7 @@ final class WatchFolderManager: ObservableObject {
     func setEnabled(_ enabled: Bool, for ruleID: UUID) -> WatchFolderValidationResult? {
         guard let existing = rules.first(where: { $0.id == ruleID }) else { return nil }
         if !enabled {
+            _ = advanceGeneration(for: ruleID)
             stopMonitorAndReleaseResources(for: ruleID)
             cancelPendingWork(for: ruleID)
             store.update { snap in
@@ -339,6 +376,7 @@ final class WatchFolderManager: ObservableObject {
         syncFromStore()
 
         if paused {
+            _ = advanceGeneration(for: ruleID)
             stopMonitorAndReleaseResources(for: ruleID)
             cancelPendingWork(for: ruleID)
         } else if existing.isEnabled && !isGloballyPaused {
@@ -350,6 +388,7 @@ final class WatchFolderManager: ObservableObject {
         guard !isGloballyPaused else { return }
         isGloballyPaused = true
         for rule in rules where rule.isEnabled {
+            _ = advanceGeneration(for: rule.id)
             stopMonitorAndReleaseResources(for: rule.id)
             cancelPendingWork(for: rule.id)
             setRuleStatus(ruleID: rule.id, status: .paused, error: nil)
@@ -708,6 +747,16 @@ final class WatchFolderManager: ObservableObject {
     // MARK: - Event Handling, Duplicate Suppression & Execution
 
     func handleDetectedFiles(_ urls: [URL], for ruleID: UUID, forceReprocess: Bool = false) {
+        enqueueDetectedFiles(urls, for: ruleID, forceReprocess: forceReprocess, attempt: 0, existingRecordID: nil)
+    }
+
+    private func enqueueDetectedFiles(
+        _ urls: [URL],
+        for ruleID: UUID,
+        forceReprocess: Bool,
+        attempt: Int,
+        existingRecordID: UUID?
+    ) {
         guard !isGloballyPaused,
               let rule = rules.first(where: { $0.id == ruleID }),
               rule.isEnabled,
@@ -715,6 +764,7 @@ final class WatchFolderManager: ObservableObject {
             return
         }
 
+        let activeGeneration = currentGeneration(for: ruleID)
         let excludedPrefixes = computeExcludedCanonicalPrefixes(for: rule)
 
         for rawURL in urls {
@@ -773,20 +823,28 @@ final class WatchFolderManager: ObservableObject {
             }
 
             inFlightFileKeys.insert(fileKey)
-            let recordID = upsertRecord(
-                ruleID: ruleID,
-                url: url,
-                state: .pending,
-                fingerprint: currentFP,
-                reason: nil
-            )
+            let recordID: UUID
+            if let existingRecordID {
+                recordID = existingRecordID
+                transitionRecord(id: recordID, to: .pending, fingerprint: currentFP, retryCount: attempt, reason: "Retrying (attempt \(attempt))...")
+            } else {
+                recordID = upsertRecord(
+                    ruleID: ruleID,
+                    url: url,
+                    state: .pending,
+                    fingerprint: currentFP,
+                    reason: nil
+                )
+            }
 
             pendingStabilityQueue.append((
                 ruleID: ruleID,
+                generation: activeGeneration,
                 url: url,
                 fileKey: fileKey,
                 recordID: recordID,
-                forceReprocess: forceReprocess
+                forceReprocess: forceReprocess,
+                attempt: attempt
             ))
         }
 
@@ -823,7 +881,8 @@ final class WatchFolderManager: ObservableObject {
     private func drainPendingStabilityChecks() {
         while stabilityTasks.count < Self.maxConcurrentStabilityChecks, !pendingStabilityQueue.isEmpty {
             let item = pendingStabilityQueue.removeFirst()
-            guard let rule = rules.first(where: { $0.id == item.ruleID }),
+            guard item.generation == currentGeneration(for: item.ruleID),
+                  let rule = rules.first(where: { $0.id == item.ruleID }),
                   rule.isEnabled,
                   !rule.isPaused,
                   !isGloballyPaused else {
@@ -831,7 +890,7 @@ final class WatchFolderManager: ObservableObject {
                 transitionRecord(
                     id: item.recordID,
                     to: .ignored,
-                    reason: "Watch Folder paused or disabled before processing."
+                    reason: "Watch Folder paused, disabled, or updated before processing."
                 )
                 continue
             }
@@ -851,6 +910,10 @@ final class WatchFolderManager: ObservableObject {
                 }.value
 
                 self.stabilityTasks.removeValue(forKey: item.fileKey)
+                guard !Task.isCancelled, item.generation == self.currentGeneration(for: item.ruleID) else {
+                    self.inFlightFileKeys.remove(item.fileKey)
+                    return
+                }
                 self.handleStabilityResult(
                     outcome: outcome,
                     item: item
@@ -864,8 +927,12 @@ final class WatchFolderManager: ObservableObject {
 
     private func handleStabilityResult(
         outcome: FileStabilityOutcome,
-        item: (ruleID: UUID, url: URL, fileKey: String, recordID: UUID, forceReprocess: Bool)
+        item: (ruleID: UUID, generation: UInt64, url: URL, fileKey: String, recordID: UUID, forceReprocess: Bool, attempt: Int)
     ) {
+        guard item.generation == currentGeneration(for: item.ruleID) else {
+            inFlightFileKeys.remove(item.fileKey)
+            return
+        }
         switch outcome {
         case .ignored(let reason):
             inFlightFileKeys.remove(item.fileKey)
@@ -944,15 +1011,31 @@ final class WatchFolderManager: ObservableObject {
                     fingerprint: fingerprint,
                     reason: "Running pipeline '\(pipeline.name)'"
                 )
-                Task { @MainActor [weak self] in
+                let capturedGen = item.generation
+                let capturedAttempt = item.attempt
+                let runner = self.pipelineExecutor ?? { p, inURL, outDir, policy in
+                    try await PipelineRunner.run(
+                        pipeline: p,
+                        inputURL: inURL,
+                        outputDirectory: outDir,
+                        collisionPolicy: policy
+                    )
+                }
+                let pipeTask = Task { @MainActor [weak self] in
                     guard let self else { return }
                     do {
-                        let result = try await PipelineRunner.run(
-                            pipeline: pipeline,
-                            inputURL: item.url,
-                            outputDirectory: outputDir,
-                            collisionPolicy: rule.collisionPolicy
+                        try Task.checkCancellation()
+                        let result = try await runner(
+                            pipeline,
+                            item.url,
+                            outputDir,
+                            rule.collisionPolicy
                         )
+                        self.activePipelineTasks.removeValue(forKey: item.fileKey)
+                        guard !Task.isCancelled, capturedGen == self.currentGeneration(for: rule.id) else {
+                            self.inFlightFileKeys.remove(item.fileKey)
+                            return
+                        }
                         self.recordGeneratedOutputProvenance(result.outputURL)
                         self.inFlightFileKeys.remove(item.fileKey)
                         self.store.update { snap in
@@ -963,6 +1046,7 @@ final class WatchFolderManager: ObservableObject {
                         self.applyPostActionIfNeeded(
                             ruleID: rule.id,
                             sourceURL: item.url,
+                            fingerprint: fingerprint,
                             verifiedOutputs: [result.outputURL]
                         )
                         self.transitionRecord(
@@ -972,16 +1056,40 @@ final class WatchFolderManager: ObservableObject {
                             outputPaths: [result.outputURL.path],
                             reason: "Pipeline '\(pipeline.name)' finished"
                         )
-                    } catch {
+                    } catch is CancellationError {
+                        self.activePipelineTasks.removeValue(forKey: item.fileKey)
                         self.inFlightFileKeys.remove(item.fileKey)
+                        if capturedGen == self.currentGeneration(for: rule.id) {
+                            self.transitionRecord(
+                                id: item.recordID,
+                                to: .failed,
+                                fingerprint: fingerprint,
+                                reason: "Pipeline cancelled."
+                            )
+                        }
+                    } catch {
+                        self.activePipelineTasks.removeValue(forKey: item.fileKey)
+                        self.inFlightFileKeys.remove(item.fileKey)
+                        guard capturedGen == self.currentGeneration(for: rule.id) else { return }
                         self.transitionRecord(
                             id: item.recordID,
                             to: .failed,
                             fingerprint: fingerprint,
+                            retryCount: capturedAttempt,
                             reason: ErrorDetailsFormatter.sanitize(error.localizedDescription)
+                        )
+                        self.scheduleBoundedRetryIfEligible(
+                            rule: rule,
+                            generation: capturedGen,
+                            sourceURL: item.url,
+                            fileKey: item.fileKey,
+                            recordID: item.recordID,
+                            currentAttempt: capturedAttempt,
+                            error: error
                         )
                     }
                 }
+                activePipelineTasks[item.fileKey] = (ruleID: rule.id, generation: capturedGen, task: pipeTask)
                 return
             }
 
@@ -1032,11 +1140,13 @@ final class WatchFolderManager: ObservableObject {
             if let job = report.enqueuedJobs.first {
                 trackedJobs[job.id] = (
                     ruleID: rule.id,
+                    generation: item.generation,
                     recordID: item.recordID,
                     fileKey: item.fileKey,
                     sourceURL: item.url,
                     canonicalPath: canonical,
-                    fingerprint: fingerprint
+                    fingerprint: fingerprint,
+                    attempt: item.attempt
                 )
                 transitionRecord(
                     id: item.recordID,
@@ -1115,6 +1225,11 @@ final class WatchFolderManager: ObservableObject {
             case .converting:
                 transitionRecord(id: meta.recordID, to: .processing)
             case .completed(let result):
+                guard meta.generation == currentGeneration(for: meta.ruleID) else {
+                    inFlightFileKeys.remove(meta.fileKey)
+                    trackedJobs.removeValue(forKey: jobID)
+                    continue
+                }
                 let allOutputs = result.allOutputURLs
                 for outURL in allOutputs {
                     recordGeneratedOutputProvenance(outURL)
@@ -1134,6 +1249,7 @@ final class WatchFolderManager: ObservableObject {
                 let postActionSummary = applyPostActionIfNeeded(
                     ruleID: meta.ruleID,
                     sourceURL: meta.sourceURL,
+                    fingerprint: meta.fingerprint,
                     verifiedOutputs: allOutputs
                 )
                 let baseReason = "Converted -> \(result.outputURL.lastPathComponent)"
@@ -1148,6 +1264,7 @@ final class WatchFolderManager: ObservableObject {
             case .failed(let error):
                 inFlightFileKeys.remove(meta.fileKey)
                 trackedJobs.removeValue(forKey: jobID)
+                guard meta.generation == currentGeneration(for: meta.ruleID) else { continue }
                 StructuredDiagnostics.record(
                     category: .watchFolder,
                     severity: StructuredDiagnostics.severity(for: error),
@@ -1158,8 +1275,21 @@ final class WatchFolderManager: ObservableObject {
                 transitionRecord(
                     id: meta.recordID,
                     to: .failed,
+                    retryCount: meta.attempt,
                     reason: ErrorDetailsFormatter.sanitize(error.userFacingMessage)
                 )
+                if let rule = rules.first(where: { $0.id == meta.ruleID }),
+                   StructuredDiagnostics.severity(for: error) == .internalError {
+                    scheduleBoundedRetryIfEligible(
+                        rule: rule,
+                        generation: meta.generation,
+                        sourceURL: meta.sourceURL,
+                        fileKey: meta.fileKey,
+                        recordID: meta.recordID,
+                        currentAttempt: meta.attempt,
+                        error: error
+                    )
+                }
 
             case .cancelled:
                 inFlightFileKeys.remove(meta.fileKey)
@@ -1248,8 +1378,71 @@ final class WatchFolderManager: ObservableObject {
             task.cancel()
             stabilityTasks.removeValue(forKey: key)
         }
+        for (key, entry) in activePipelineTasks where entry.ruleID == ruleID {
+            entry.task.cancel()
+            activePipelineTasks.removeValue(forKey: key)
+        }
+        for (key, entry) in scheduledRetryTasks where entry.ruleID == ruleID {
+            entry.task.cancel()
+            scheduledRetryTasks.removeValue(forKey: key)
+        }
+        for (jobID, meta) in trackedJobs where meta.ruleID == ruleID {
+            conversionManager.cancel(jobId: jobID)
+            trackedJobs.removeValue(forKey: jobID)
+        }
         pendingStabilityQueue.removeAll { $0.ruleID == ruleID }
         inFlightFileKeys = inFlightFileKeys.filter { !$0.hasPrefix(prefix) }
+    }
+
+    private func scheduleBoundedRetryIfEligible(
+        rule: WatchFolderRule,
+        generation: UInt64,
+        sourceURL: URL,
+        fileKey: String,
+        recordID: UUID,
+        currentAttempt: Int,
+        error: Error
+    ) {
+        guard !(error is CancellationError),
+              currentAttempt < rule.maxAutoRetries,
+              generation == currentGeneration(for: rule.id),
+              rule.isEnabled,
+              !rule.isPaused,
+              !isGloballyPaused,
+              FileManager.default.fileExists(atPath: sourceURL.path),
+              scheduledRetryTasks[fileKey] == nil else {
+            return
+        }
+
+        let nextAttempt = currentAttempt + 1
+        let delaySeconds = max(0.05, rule.retryBackoffSeconds)
+        let retryTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                try await Task.sleep(nanoseconds: UInt64(delaySeconds * 1_000_000_000))
+            } catch {
+                self.scheduledRetryTasks.removeValue(forKey: fileKey)
+                return
+            }
+            self.scheduledRetryTasks.removeValue(forKey: fileKey)
+            guard !Task.isCancelled,
+                  generation == self.currentGeneration(for: rule.id),
+                  let liveRule = self.rules.first(where: { $0.id == rule.id }),
+                  liveRule.isEnabled,
+                  !liveRule.isPaused,
+                  !self.isGloballyPaused,
+                  FileManager.default.fileExists(atPath: sourceURL.path) else {
+                return
+            }
+            self.enqueueDetectedFiles(
+                [sourceURL],
+                for: rule.id,
+                forceReprocess: true,
+                attempt: nextAttempt,
+                existingRecordID: recordID
+            )
+        }
+        scheduledRetryTasks[fileKey] = (ruleID: rule.id, generation: generation, task: retryTask)
     }
 
     private func computeExcludedCanonicalPrefixes(for rule: WatchFolderRule) -> [String] {
@@ -1293,10 +1486,22 @@ final class WatchFolderManager: ObservableObject {
     private func applyPostActionIfNeeded(
         ruleID: UUID,
         sourceURL: URL,
+        fingerprint: WatchFolderFileFingerprint? = nil,
         verifiedOutputs: [URL]
     ) -> String? {
         guard let rule = rules.first(where: { $0.id == ruleID }) else { return nil }
         guard rule.postAction != .keepSource else { return nil }
+
+        let canonicalKey = WatchFolderPathSafety.canonicalPath(for: sourceURL)
+        let idempotencyKey: String
+        if let fp = fingerprint {
+            idempotencyKey = "\(ruleID.uuidString)|\(canonicalKey)|\(fp.fileSize)|\(fp.modificationTimeInterval)"
+        } else {
+            idempotencyKey = "\(ruleID.uuidString)|\(canonicalKey)"
+        }
+        if completedPostActionKeys.contains(idempotencyKey) {
+            return String(localized: "Source post-action already completed")
+        }
 
         let fm = FileManager.default
         // Strict verification: at least one output file MUST exist on disk with size > 0 before touching source
@@ -1343,6 +1548,7 @@ final class WatchFolderManager: ObservableObject {
                     counter += 1
                 }
                 try fm.moveItem(at: sourceURL, to: destURL)
+                completedPostActionKeys.insert(idempotencyKey)
                 return String(localized: "Archived to '\(archiveDir.lastPathComponent)'")
             } catch {
                 logger.error("Failed to archive watch folder source: \(error.localizedDescription, privacy: .public)")
@@ -1356,6 +1562,7 @@ final class WatchFolderManager: ObservableObject {
                 } else {
                     try fm.trashItem(at: sourceURL, resultingItemURL: nil)
                 }
+                completedPostActionKeys.insert(idempotencyKey)
                 return String(localized: "Source moved to Trash")
             } catch {
                 logger.error("Failed to trash watch folder source: \(error.localizedDescription, privacy: .public)")
@@ -1435,6 +1642,7 @@ final class WatchFolderManager: ObservableObject {
         fingerprint: WatchFolderFileFingerprint? = nil,
         jobID: UUID? = nil,
         outputPaths: [String]? = nil,
+        retryCount: Int? = nil,
         reason: String? = nil
     ) {
         store.update { snap in
@@ -1450,6 +1658,9 @@ final class WatchFolderManager: ObservableObject {
             }
             if let outputPaths {
                 snap.recentRecords[idx].outputPaths = outputPaths
+            }
+            if let retryCount {
+                snap.recentRecords[idx].retryCount = retryCount
             }
             if let reason {
                 snap.recentRecords[idx].reason = reason

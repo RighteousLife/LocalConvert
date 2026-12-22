@@ -18,10 +18,12 @@ struct AppUpdateCheckURLSessionTransport: UpdateCheckTransport, Sendable {
     private let userAgent: String
 
     init(
-        version: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        version: String = AppVersionInfo.current().marketingVersion
     ) {
         let trimmed = version.trimmingCharacters(in: .whitespacesAndNewlines)
-        let resolvedVersion = trimmed.isEmpty ? "1.0.0" : trimmed
+        let resolvedVersion = AppVersionInfo.resolve(
+            from: ["CFBundleShortVersionString": trimmed]
+        ).marketingVersion
         self.userAgent = "LocalConvert/\(resolvedVersion) (macOS; arm64)"
     }
 
@@ -65,10 +67,10 @@ final class AppUpdateChecker: ObservableObject {
         transport: (any UpdateCheckTransport)? = nil,
         endpointURL: URL = AppUpdateChecker.defaultReleasesEndpoint,
         currentVersionProvider: @escaping @Sendable () -> String = {
-            Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+            AppVersionInfo.current().marketingVersion
         },
         currentBuildProvider: @escaping @Sendable () -> String = {
-            Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+            AppVersionInfo.current().buildVersion
         }
     ) {
         self.endpointURL = endpointURL
@@ -83,7 +85,7 @@ final class AppUpdateChecker: ObservableObject {
 
     var currentBuildString: String {
         let trimmed = currentBuildProvider().trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "1" : trimmed
+        return trimmed.isEmpty ? AppVersionInfo.fallbackBuildVersion : trimmed
     }
 
     // MARK: - Version Comparison

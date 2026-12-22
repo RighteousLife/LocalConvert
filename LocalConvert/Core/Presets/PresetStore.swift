@@ -93,6 +93,53 @@ final class PresetStore: ObservableObject {
         logger.info("Restored preset collection (\(self.userPresets.count, privacy: .public) presets)")
         persist()
     }
+
+    func encodePayload(for presets: [SavedPreset]) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(presets)
+    }
+
+    /// Atomically writes `presets` to disk first and mutates `userPresets` only on success.
+    func replaceAllOrThrow(_ presets: [SavedPreset], preencodedData: Data? = nil) throws {
+        let data = try preencodedData ?? encodePayload(for: presets)
+        let dir = fileURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try data.write(to: fileURL, options: .atomic)
+        userPresets = presets
+        lastPersistenceError = nil
+        logger.debug("Atomically committed \(self.userPresets.count, privacy: .public) presets to \(self.fileURL.lastPathComponent, privacy: .private)")
+    }
+
+    /// Restores exact pre-commit disk state (deleting file if it did not previously exist, or restoring
+    /// raw bytes + POSIX permissions) and restores in-memory presets.
+    func restoreRawSnapshot(
+        existed: Bool,
+        rawBytes: Data?,
+        posixPermissions: Int?,
+        inMemoryPresets: [SavedPreset]
+    ) throws {
+        let fm = FileManager.default
+        if existed {
+            guard let rawBytes else {
+                throw NSError(
+                    domain: "com.localconvert.presets",
+                    code: 2,
+                    userInfo: [NSLocalizedDescriptionKey: "Missing raw snapshot bytes for PresetStore rollback."]
+                )
+            }
+            try fm.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try rawBytes.write(to: fileURL, options: .atomic)
+            if let perms = posixPermissions {
+                try fm.setAttributes([.posixPermissions: perms], ofItemAtPath: fileURL.path)
+            }
+        } else if fm.fileExists(atPath: fileURL.path) {
+            try fm.removeItem(at: fileURL)
+        }
+        userPresets = inMemoryPresets
+        lastPersistenceError = nil
+    }
     
     // MARK: - Persistence
     

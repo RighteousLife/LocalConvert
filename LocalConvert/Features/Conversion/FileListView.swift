@@ -7,6 +7,12 @@ struct FileListView: View {
         var url: URL { id }
     }
 
+    private struct OfficePreflightItem: Identifiable {
+        let id: URL
+        let targetFormat: FileFormat?
+        var url: URL { id }
+    }
+
     @EnvironmentObject var appState: AppState
     @ObservedObject private var batchRenamerController = BatchRenamerSheetController.shared
     @FilteredAppStorage("settings.moveOriginalsToTrashAfterSuccess", store: AppStoragePaths.userDefaults)
@@ -15,6 +21,7 @@ struct FileListView: View {
     @State private var selectedFileID: UUID? = nil
     @State private var activeComparisonItem: BeforeAfterComparisonItem? = nil
     @State private var activeArchivePreview: ArchivePreviewItem? = nil
+    @State private var activeOfficePreflightItem: OfficePreflightItem? = nil
     @StateObject private var quickLookCoordinator = QuickLookPanelCoordinator()
     
     var body: some View {
@@ -59,6 +66,7 @@ struct FileListView: View {
                         || activeComparisonItem != nil
                         || batchRenamerController.isPresented
                         || activeArchivePreview != nil
+                        || activeOfficePreflightItem != nil
                 },
                 onSpaceKey: {
                     toggleQuickLookForSelectedFile()
@@ -98,6 +106,13 @@ struct FileListView: View {
             BatchRenamerSheetView(controller: batchRenamerController)
                 .environmentObject(appState)
                 .appPreferredColorScheme()
+        }
+        .sheet(item: $activeOfficePreflightItem) { preflightItem in
+            OfficePreflightSheetView(
+                sourceURL: preflightItem.url,
+                targetFormat: preflightItem.targetFormat
+            )
+            .appPreferredColorScheme()
         }
         .onChange(of: appState.droppedFiles.map(\.id)) { _, newIDs in
             if let current = selectedFileID, !newIDs.contains(current) {
@@ -171,7 +186,10 @@ struct FileListView: View {
     }
 
     private var hasPreviewOrInspectControls: Bool {
-        toolbarComparisonItem != nil || selectedInspectableArchiveURL != nil || !resolvedQueueQuickLookItems.urls.isEmpty
+        toolbarComparisonItem != nil
+            || selectedInspectableArchiveURL != nil
+            || selectedOfficePreflightTarget != nil
+            || !resolvedQueueQuickLookItems.urls.isEmpty
     }
 
     @ViewBuilder
@@ -205,6 +223,20 @@ struct FileListView: View {
                     .help("Inspect archive contents and extract files")
                     .accessibilityLabel("Inspect archive contents")
                     .accessibilityIdentifier("filelist.inspectArchiveButton")
+                }
+
+                if let preflightTarget = selectedOfficePreflightTarget {
+                    Button(action: {
+                        activeOfficePreflightItem = preflightTarget
+                    }) {
+                        Label("Pre-Flight", systemImage: "doc.text.magnifyingglass")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .help("Check Office fonts, static page-count hint, and optional dry-render layout")
+                    .accessibilityLabel("Office Pre-Flight Check")
+                    .accessibilityIdentifier("filelist.officePreflightButton")
                 }
 
                 if !resolvedQueueQuickLookItems.urls.isEmpty {
@@ -759,6 +791,28 @@ struct FileListView: View {
             }
         }
         return nil
+    }
+
+    private var selectedOfficePreflightTarget: OfficePreflightItem? {
+        let candidateFile: DroppedFile?
+        if let selectedID = effectiveSelectedFileID,
+           let selected = appState.droppedFiles.first(where: { $0.id == selectedID }) {
+            candidateFile = selected
+        } else if appState.droppedFiles.count == 1 {
+            candidateFile = appState.droppedFiles.first
+        } else {
+            candidateFile = nil
+        }
+
+        guard let file = candidateFile,
+              OfficePreflightAnalyzer.isSupported(
+                  sourceFormat: file.detectedFormat,
+                  targetFormat: file.selectedOutputFormat
+              ),
+              QueueQuickLookResolver.isExistingRegularFile(at: file.url) else {
+            return nil
+        }
+        return OfficePreflightItem(id: file.url, targetFormat: file.selectedOutputFormat)
     }
 
     private var selectedInspectableArchiveURL: URL? {

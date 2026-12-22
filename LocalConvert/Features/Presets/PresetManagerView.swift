@@ -87,6 +87,25 @@ struct PresetManagerView: View {
             PresetEditView(preset: preset)
                 .appPreferredColorScheme()
         }
+        .sheet(item: $appState.pendingWorkflowBundlePreview) { preview in
+            WorkflowBundleImportPreviewSheet(
+                preview: preview,
+                onCancel: {
+                    appState.pendingWorkflowBundlePreview = nil
+                },
+                onConfirmImport: { bundle in
+                    let result = try WorkflowBundleTransactionApplier.apply(
+                        bundle: bundle,
+                        presetManager: presetManager,
+                        pipelineManager: .shared,
+                        renamePresetStore: BatchRenameTemplatePresetStore()
+                    )
+                    appState.pendingWorkflowBundlePreview = nil
+                    appState.dropFeedbackText = result.confirmationToastMessage
+                }
+            )
+            .appPreferredColorScheme()
+        }
         .confirmationDialog(
             "Delete Preset?",
             isPresented: $showDeleteConfirmation,
@@ -152,6 +171,31 @@ struct PresetManagerView: View {
                 }
 
                 Spacer(minLength: 0)
+
+                Menu {
+                    Button {
+                        _ = WorkflowShareCoordinator.presentExportWorkflowBundlePanel(
+                            appState: appState,
+                            presetManager: presetManager
+                        )
+                    } label: {
+                        Label("Export Workflow Bundle…", systemImage: "square.and.arrow.up")
+                    }
+                    Button {
+                        _ = WorkflowShareCoordinator.presentImportWorkflowBundlePanel(
+                            appState: appState,
+                            presetManager: presetManager
+                        )
+                    } label: {
+                        Label("Import Workflow Bundle…", systemImage: "square.and.arrow.down")
+                    }
+                } label: {
+                    Label("Bundle", systemImage: "shippingbox")
+                }
+                .menuStyle(.borderedButton)
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("presets.workflowBundleMenu")
 
                 if !appState.watchFolderManager.rules.isEmpty {
                     let activeCount = appState.watchFolderManager.rules.filter {

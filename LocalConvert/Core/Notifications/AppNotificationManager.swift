@@ -107,7 +107,7 @@ final class AppNotificationManager: NSObject, Sendable, UNUserNotificationCenter
     /// Delivers completion notification for a single job
     func notifyJobCompleted(job: ConversionJob, result: ConversionResult) {
         if AppSettings.shared.notifyOnConversionCompleted {
-            AccessibilityAnnouncer.announce("Conversion complete for \(job.sourceFilename).", priority: .medium)
+            AccessibilityAnnouncer.announce(String(localized: "Conversion complete for \(job.sourceFilename)."), priority: .medium)
         }
         guard AppSettings.shared.showCompletionNotification,
               AppSettings.shared.notifyOnConversionCompleted else { return }
@@ -115,8 +115,8 @@ final class AppNotificationManager: NSObject, Sendable, UNUserNotificationCenter
         requestAuthorizationIfNeeded()
         
         let content = UNMutableNotificationContent()
-        content.title = "Conversion Complete"
-        content.body = "\(job.sourceFilename) was converted successfully."
+        content.title = String(localized: "Conversion Complete")
+        content.body = String(localized: "\(job.sourceFilename) was converted successfully.")
         if AppSettings.shared.playCompletionSound {
             content.sound = .default
         }
@@ -140,7 +140,7 @@ final class AppNotificationManager: NSObject, Sendable, UNUserNotificationCenter
     /// Delivers failure notification for a single job
     func notifyJobFailed(job: ConversionJob, error: ConversionError) {
         AccessibilityAnnouncer.announce(
-            "Conversion failed for \(job.sourceFilename): \(error.userFacingMessage)",
+            String(localized: "Conversion failed for \(job.sourceFilename): \(error.userFacingMessage)"),
             priority: .high
         )
         guard AppSettings.shared.showCompletionNotification,
@@ -149,8 +149,8 @@ final class AppNotificationManager: NSObject, Sendable, UNUserNotificationCenter
         requestAuthorizationIfNeeded()
         
         let content = UNMutableNotificationContent()
-        content.title = "Conversion Failed"
-        content.body = "\(job.sourceFilename) could not be converted."
+        content.title = String(localized: "Conversion Failed")
+        content.body = String(localized: "\(job.sourceFilename) could not be converted.")
         if AppSettings.shared.playCompletionSound {
             content.sound = .default
         }
@@ -175,11 +175,11 @@ final class AppNotificationManager: NSObject, Sendable, UNUserNotificationCenter
     func notifyBatchCompleted(total: Int, completed: Int, failed: Int, cancelled: Int = 0) {
         guard total > 1 else { return }
         if failed == 0 && cancelled == 0 {
-            AccessibilityAnnouncer.announce("Batch conversion complete: \(completed) files succeeded.", priority: .high)
+            AccessibilityAnnouncer.announce(String(localized: "Batch conversion complete: \(completed) files succeeded."), priority: .high)
         } else if completed == 0 && failed == 0 && cancelled > 0 {
-            AccessibilityAnnouncer.announce("Batch conversion cancelled: \(cancelled) conversions stopped.", priority: .high)
+            AccessibilityAnnouncer.announce(String(localized: "Batch conversion cancelled: \(cancelled) conversions stopped."), priority: .high)
         } else {
-            AccessibilityAnnouncer.announce("Batch conversion finished: \(completed) succeeded, \(failed) failed.", priority: .high)
+            AccessibilityAnnouncer.announce(String(localized: "Batch conversion finished: \(completed) succeeded, \(failed) failed."), priority: .high)
         }
 
         guard AppSettings.shared.showCompletionNotification,
@@ -190,17 +190,17 @@ final class AppNotificationManager: NSObject, Sendable, UNUserNotificationCenter
         let content = UNMutableNotificationContent()
         
         if failed == 0 && cancelled == 0 {
-            content.title = "Conversions Complete"
-            content.body = "\(completed) files were converted successfully."
+            content.title = String(localized: "Conversions Complete")
+            content.body = String(localized: "\(completed) files were converted successfully.")
         } else if completed == 0 && failed == 0 && cancelled > 0 {
-            content.title = "Conversions Cancelled"
-            content.body = "\(cancelled) conversion(s) cancelled."
+            content.title = String(localized: "Conversions Cancelled")
+            content.body = String(localized: "\(cancelled) conversion(s) cancelled.")
         } else if completed == 0 {
-            content.title = "Conversions Failed"
-            content.body = "\(failed) files failed to convert."
+            content.title = String(localized: "Conversions Failed")
+            content.body = String(localized: "\(failed) files failed to convert.")
         } else {
-            content.title = "Conversions Finished"
-            content.body = "\(completed) completed, \(failed) failed."
+            content.title = String(localized: "Conversions Finished")
+            content.body = String(localized: "\(completed) completed, \(failed) failed.")
         }
         
         if AppSettings.shared.playCompletionSound {
@@ -218,6 +218,43 @@ final class AppNotificationManager: NSObject, Sendable, UNUserNotificationCenter
                 Task { @MainActor in
                     Logger(subsystem: "com.localconvert.app", category: "AppNotificationManager")
                         .error("Failed to post batch completion notification: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+        }
+    }
+
+    /// Delivers a local completion notification for a non-activating Quick Actions background dispatch.
+    func notifyQuickActionCompleted(actionName: String, processedCount: Int, failedCount: Int = 0) {
+        let isTesting = NSClassFromString("XCTestCase") != nil
+            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        guard !isTesting else { return }
+
+        guard AppSettings.shared.showCompletionNotification else { return }
+        requestAuthorizationIfNeeded()
+
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Quick Action Complete")
+        if failedCount == 0 {
+            content.body = processedCount == 1
+                ? String(localized: "\(actionName) finished processing 1 file.")
+                : String(localized: "\(actionName) finished processing \(processedCount) files.")
+        } else {
+            content.body = String(localized: "\(actionName) finished: \(processedCount) succeeded, \(failedCount) failed.")
+        }
+        if AppSettings.shared.playCompletionSound {
+            content.sound = .default
+        }
+
+        let request = UNNotificationRequest(
+            identifier: "quick-action-\(UUID().uuidString)",
+            content: content,
+            trigger: nil
+        )
+        center.add(request) { error in
+            if let error = error {
+                Task { @MainActor in
+                    Logger(subsystem: "com.localconvert.app", category: "AppNotificationManager")
+                        .error("Failed to post Quick Action completion notification: \(error.localizedDescription, privacy: .public)")
                 }
             }
         }

@@ -8,6 +8,7 @@ import os.log
 extension UTType {
     static let localConvertPipeline = UTType(exportedAs: "com.localconvert.pipeline", conformingTo: .json)
     static let localConvertPreset = UTType(exportedAs: "com.localconvert.preset", conformingTo: .json)
+    static let localConvertWorkflow = UTType(exportedAs: "com.localconvert.workflow", conformingTo: .json)
 }
 
 // MARK: - Export Envelope Models
@@ -102,13 +103,14 @@ enum WorkflowShareCoordinator {
     static let maxImportFileSizeBytes: Int64 = 2 * 1024 * 1024
     static let presetFileExtension = "lcpreset"
     static let pipelineFileExtension = "lcpipeline"
+    static let workflowBundleFileExtension = "lcworkflow"
 
     private struct EnvelopeSchemaProbe: Decodable {
         let schemaVersion: Int?
     }
 
     static func currentAppVersion() -> String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "2.3.0"
+        AppVersionInfo.current().marketingVersion
     }
 
     // MARK: - Encoding & Decoding
@@ -228,6 +230,144 @@ enum WorkflowShareCoordinator {
     static func exportPipeline(_ pipeline: AutomationPipeline, to url: URL) throws {
         let data = try encodePipeline(pipeline)
         try writeWorkflowData(data, to: url)
+    }
+
+    // MARK: - Shareable Workflow Bundle (.lcworkflow)
+
+    static func encodeWorkflowBundle(_ bundle: WorkflowBundleEnvelope) throws -> Data {
+        try encodeEnvelope(bundle)
+    }
+
+    static func exportWorkflowBundle(_ bundle: WorkflowBundleEnvelope, to url: URL) throws {
+        let data = try encodeWorkflowBundle(bundle)
+        try writeWorkflowData(data, to: url)
+    }
+
+    static func inspectWorkflowBundleFile(
+        from url: URL,
+        localPresets: [SavedPreset] = [],
+        localPipelines: [AutomationPipeline] = [],
+        localWatchFolderTemplates: [PortableWatchFolderRuleTemplate] = [],
+        localRenamePresets: [BatchRenameTemplatePreset] = []
+    ) throws -> WorkflowBundleImportPreview {
+        guard url.isFileURL else {
+            throw WorkflowShareError.unreadableFile
+        }
+        let didStartScopedAccess = url.startAccessingSecurityScopedResource()
+        defer {
+            if didStartScopedAccess {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        let safeURL: URL
+        switch FinderHandoffHandler.validateInputFileURL(url) {
+        case .success(let validatedURL):
+            safeURL = validatedURL
+        case .failure:
+            throw WorkflowShareError.unreadableFile
+        }
+        let values = try? safeURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        guard values?.isRegularFile == true else {
+            throw WorkflowShareError.unreadableFile
+        }
+        if let size = values?.fileSize, Int64(size) > maxImportFileSizeBytes {
+            throw WorkflowShareError.fileTooLarge(Int64(size))
+        }
+        let data: Data
+        do {
+            data = try Data(contentsOf: safeURL)
+        } catch {
+            throw WorkflowShareError.unreadableFile
+        }
+        return try WorkflowBundleDecoder.decodePreview(
+            from: data,
+            sourceURL: safeURL,
+            localPresets: localPresets,
+            localPipelines: localPipelines,
+            localWatchFolderTemplates: localWatchFolderTemplates,
+            localRenamePresets: localRenamePresets
+        )
+    }
+
+    @MainActor
+    @discardableResult
+    static func presentExportWorkflowBundlePanel(
+        appState: AppState,
+        presetManager: PresetManager = .shared,
+        pipelineManager: PipelineManager = .shared,
+        renamePresetStore: BatchRenameTemplatePresetStore = BatchRenameTemplatePresetStore()
+    ) -> URL? {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.localConvertWorkflow]
+        panel.canCreateDirectories = true
+        panel.title = String(localized: "Export Workflow Bundle")
+        panel.message = String(localized: "Save presets, pipelines, watch folder templates, and rename presets as a sanitized .\(workflowBundleFileExtension) bundle.")
+        panel.nameFieldStringValue = "LocalConvert-Workflow.\(workflowBundleFileExtension)"
+
+        guard panel.runModal() == .OK, let url = panel.url else {
+            return nil
+        }
+
+        let bundle = WorkflowBundleSanitizer.sanitizeForExport(
+            presets: presetManager.presets.filter { !$0.isBuiltIn },
+            pipelines: pipelineManager.pipelines.filter { !$0.isBuiltIn },
+            watchFolderRules: appState.watchFolderManager.rules,
+            batchRenamePresets: renamePresetStore.loadCustomPresets()
+        )
+        do {
+            try exportWorkflowBundle(bundle, to: url)
+            appState.dropFeedbackText = String(localized: "Exported workflow bundle to \"\(url.lastPathComponent)\"")
+            return url
+        } catch {
+            appState.showError(
+                title: String(localized: "Export Failed"),
+                message: error.localizedDescription
+            )
+            return nil
+        }
+    }
+
+    @MainActor
+    @discardableResult
+    static func presentImportWorkflowBundlePanel(
+        appState: AppState,
+        presetManager: PresetManager = .shared,
+        pipelineManager: PipelineManager = .shared,
+        renamePresetStore: BatchRenameTemplatePresetStore = BatchRenameTemplatePresetStore()
+    ) -> WorkflowBundleImportPreview? {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowedContentTypes = [.localConvertWorkflow, .json]
+        panel.title = String(localized: "Import Workflow Bundle")
+        panel.message = String(localized: "Choose a .\(workflowBundleFileExtension) workflow bundle to preview before importing.")
+
+        guard panel.runModal() == .OK, let url = panel.url else {
+            return nil
+        }
+
+        do {
+            let localWatchTemplates = WorkflowBundleSanitizer.portableWatchFolderTemplates(
+                from: appState.watchFolderManager.rules
+            )
+            let preview = try inspectWorkflowBundleFile(
+                from: url,
+                localPresets: presetManager.presets,
+                localPipelines: pipelineManager.pipelines,
+                localWatchFolderTemplates: localWatchTemplates,
+                localRenamePresets: renamePresetStore.loadCustomPresets()
+            )
+            appState.selectedTab = .presets
+            appState.pendingWorkflowBundlePreview = preview
+            return preview
+        } catch {
+            appState.showError(
+                title: String(localized: "Import Failed"),
+                message: error.localizedDescription
+            )
+            return nil
+        }
     }
 
     static func importWorkflowFile(
@@ -526,9 +666,27 @@ enum WorkflowShareCoordinator {
         _ url: URL,
         presetManager: PresetManager = .shared,
         pipelineManager: PipelineManager = .shared,
+        renamePresetStore: BatchRenameTemplatePresetStore = BatchRenameTemplatePresetStore(),
         appState: AppState
     ) -> Bool {
         do {
+            if url.pathExtension.lowercased() == workflowBundleFileExtension {
+                let localWatchTemplates = WorkflowBundleSanitizer.portableWatchFolderTemplates(
+                    from: appState.watchFolderManager.rules
+                )
+                let preview = try inspectWorkflowBundleFile(
+                    from: url,
+                    localPresets: presetManager.presets,
+                    localPipelines: pipelineManager.pipelines,
+                    localWatchFolderTemplates: localWatchTemplates,
+                    localRenamePresets: renamePresetStore.loadCustomPresets()
+                )
+                appState.pendingWorkflowBundlePreview = preview
+                appState.selectedTab = .presets
+                logger.info("Opened workflow bundle preview from '\(url.lastPathComponent, privacy: .private)' without mutating stores")
+                return true
+            }
+
             let existingPresetNames = Set(presetManager.presets.map(\.name))
             let existingPipelineNames = Set(pipelineManager.pipelines.map(\.name))
             let item = try importWorkflowFile(

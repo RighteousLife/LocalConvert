@@ -37,6 +37,10 @@ struct BatchRenamerSheetView: View {
     @State private var customPresets: [BatchRenameTemplatePreset] = BatchRenameTemplatePresetStore().loadCustomPresets()
     @State private var isShowingSavePresetPopover: Bool = false
     @State private var newPresetName: String = ""
+    @State private var ocrSuggestionsByURL: [URL: OCRFilenameSuggestion] = [:]
+    @State private var isRunningOCRSuggestions: Bool = false
+    @State private var ocrTask: Task<Void, Never>? = nil
+    @State private var ocrGenerationToken: UInt64 = 0
 
     private let presetStore: BatchRenameTemplatePresetStore
 
@@ -60,11 +64,17 @@ struct BatchRenamerSheetView: View {
     }
 
     private var previewPlan: BatchRenamePreviewPlan {
-        BatchFileRenamerEngine.preview(
+        let suggestedStems: [URL: String] = ocrSuggestionsByURL.reduce(into: [:]) { acc, pair in
+            if !pair.value.usedFallbackToOriginal, let stem = pair.value.suggestedStem, !stem.isEmpty {
+                acc[pair.key.standardizedFileURL] = stem
+            }
+        }
+        return BatchFileRenamerEngine.preview(
             urls: appState.droppedFiles.map(\.url),
             rules: rules,
             referenceDate: previewReferenceDate,
-            metadataByURL: metadataByURL
+            metadataByURL: metadataByURL,
+            suggestedStemsByURL: suggestedStems
         )
     }
 
@@ -125,14 +135,22 @@ struct BatchRenamerSheetView: View {
         .frame(minWidth: 660, idealWidth: 760, maxWidth: 800, minHeight: 440, idealHeight: 520, maxHeight: 560)
         .appWorkspaceSurface()
         .onExitCommand {
+            ocrTask?.cancel()
             controller.dismiss()
+        }
+        .onDisappear {
+            ocrTask?.cancel()
+            ocrTask = nil
         }
         .task(id: appState.droppedFiles.map(\.url)) {
             let urls = appState.droppedFiles.map(\.url)
             guard !urls.isEmpty else {
                 metadataByURL = [:]
+                ocrSuggestionsByURL = [:]
                 return
             }
+            let validSet = Set(urls.map(\.standardizedFileURL))
+            ocrSuggestionsByURL = ocrSuggestionsByURL.filter { validSet.contains($0.key) }
             metadataByURL = await BatchFileRenamerEngine.loadMetadata(for: urls)
         }
         .accessibilityElement(children: .contain)
@@ -172,13 +190,18 @@ struct BatchRenamerSheetView: View {
 
             Button("Reset Rules") {
                 rules = .default
+                ocrTask?.cancel()
+                ocrTask = nil
+                ocrGenerationToken &+= 1
+                isRunningOCRSuggestions = false
+                ocrSuggestionsByURL = [:]
                 previewReferenceDate = Date()
                 errorMessage = nil
                 statusBanner = nil
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .disabled(rules == .default)
+            .disabled(rules == .default && ocrSuggestionsByURL.isEmpty)
             .accessibilityIdentifier("batchRenamer.resetButton")
 
             Button("Done") {
@@ -293,6 +316,41 @@ struct BatchRenamerSheetView: View {
                                 .font(AppTheme.Typography.monoCaption)
                                 .lineLimit(1)
                                 .accessibilityLabel("Insert \(tok) token")
+                            }
+                        }
+
+                        AppDivider()
+                            .padding(.vertical, 2)
+
+                        HStack(spacing: AppTheme.Spacing.xs) {
+                            Button {
+                                startOCRSuggestions()
+                            } label: {
+                                if isRunningOCRSuggestions {
+                                    ProgressView()
+                                        .controlSize(.mini)
+                                } else {
+                                    Label("Suggest from OCR", systemImage: "text.viewfinder")
+                                        .lineLimit(1)
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .disabled(isRunningOCRSuggestions || appState.droppedFiles.isEmpty)
+                            .accessibilityIdentifier("batchRenamer.suggestFromOCR")
+
+                            if !ocrSuggestionsByURL.isEmpty {
+                                Button {
+                                    ocrTask?.cancel()
+                                    ocrSuggestionsByURL = [:]
+                                    statusBanner = nil
+                                } label: {
+                                    Image(systemName: "xmark.circle")
+                                }
+                                .buttonStyle(.borderless)
+                                .controlSize(.small)
+                                .help("Clear OCR filename suggestions")
+                                .accessibilityLabel("Clear OCR filename suggestions")
                             }
                         }
                     }
@@ -561,6 +619,58 @@ struct BatchRenamerSheetView: View {
     }
 
     // MARK: - Actions
+
+    private func startOCRSuggestions() {
+        let urls = appState.droppedFiles.map(\.url)
+        guard !urls.isEmpty else { return }
+        ocrTask?.cancel()
+        ocrGenerationToken &+= 1
+        let activeToken = ocrGenerationToken
+        errorMessage = nil
+        statusBanner = nil
+        isRunningOCRSuggestions = true
+
+        ocrTask = Task {
+            do {
+                let suggestions = try await OCRAutoRenameBridge.suggestBatch(for: urls)
+                await MainActor.run {
+                    guard ocrGenerationToken == activeToken else { return }
+                    var map: [URL: OCRFilenameSuggestion] = [:]
+                    var suggestedCount = 0
+                    var scrubbedCount = 0
+                    for item in suggestions {
+                        map[item.sourceURL.standardizedFileURL] = item
+                        if !item.usedFallbackToOriginal {
+                            suggestedCount += 1
+                        }
+                        if !item.scrubbedPIICategories.isEmpty {
+                            scrubbedCount += 1
+                        }
+                    }
+                    ocrSuggestionsByURL = map
+                    isRunningOCRSuggestions = false
+                    if suggestedCount == 0 {
+                        statusBanner = String(localized: "No safe OCR filename suggestions found; original filenames kept.")
+                    } else if scrubbedCount > 0 {
+                        statusBanner = String(localized: "Prepared \(suggestedCount) OCR suggestion(s) with sensitive text scrubbed. Review and click Apply Rename.")
+                    } else {
+                        statusBanner = String(localized: "Prepared \(suggestedCount) OCR suggestion(s). Review and click Apply Rename.")
+                    }
+                }
+            } catch is CancellationError {
+                await MainActor.run {
+                    guard ocrGenerationToken == activeToken else { return }
+                    isRunningOCRSuggestions = false
+                }
+            } catch {
+                await MainActor.run {
+                    guard ocrGenerationToken == activeToken else { return }
+                    isRunningOCRSuggestions = false
+                    errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
 
     private func applyRenames(plan: BatchRenamePreviewPlan) {
         errorMessage = nil

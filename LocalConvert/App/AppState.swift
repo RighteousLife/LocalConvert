@@ -480,6 +480,7 @@ final class AppState: ObservableObject {
             }
         }
     }
+    @Published var pendingWorkflowBundlePreview: WorkflowBundleImportPreview? = nil
     
     let conversionManager: ConversionManager
     let conversionQueue: ConversionQueue
@@ -717,8 +718,14 @@ final class AppState: ObservableObject {
     
     /// Public API for adding files into the conversion workflow (used by Finder, Services, Drag & Drop, URL scheme)
     public func addFiles(urls: [URL]) {
+        addFiles(urls: urls, activateApplication: true)
+    }
+
+    func addFiles(urls: [URL], activateApplication: Bool) {
         handleDroppedURLs(urls)
-        NSApp?.activate(ignoringOtherApps: true)
+        if activateApplication {
+            NSApp?.activate(ignoringOtherApps: true)
+        }
     }
 
     func addFiles(urls: [URL], folderProvenance: [URL: (root: URL, relativeSubdirectory: String?)]) {
@@ -757,7 +764,8 @@ final class AppState: ObservableObject {
 
         let workflowExtensions: Set<String> = [
             WorkflowShareCoordinator.presetFileExtension,
-            WorkflowShareCoordinator.pipelineFileExtension
+            WorkflowShareCoordinator.pipelineFileExtension,
+            WorkflowShareCoordinator.workflowBundleFileExtension
         ]
         var remainingURLs: [URL] = []
         var importedWorkflow = false

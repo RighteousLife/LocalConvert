@@ -258,7 +258,7 @@ struct PDFToolboxPro2Tests {
         #expect((webRes.linearizationNote ?? "").contains("Linearized") || (webRes.linearizationNote ?? "").contains("linearized"))
         #expect(webRes.preservedStructures.contains("Vector Text & Typography"))
         let webDoc = try #require(PDFDocument(url: webOut))
-        #expect((webDoc.page(at: 0)?.string ?? "").contains("Searchable"))
+        #expect(webDoc.page(at: 0)?.string?.contains("Searchable") == true)
         #expect(!(webDoc.page(at: 0)?.annotations.isEmpty ?? true))
 
         // Rasterize Small File explicitly records discarded structures

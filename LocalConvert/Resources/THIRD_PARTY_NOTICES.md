@@ -10,7 +10,7 @@ The original application code of LocalConvert is licensed under the [MIT License
 ## 1. libwebp & libsharpyuv
 
 - **Component Name**: `libwebp` & `libsharpyuv`
-- **Version**: 1.6.0 (`libwebp`), 0.1.2 (`libsharpyuv`)
+- **Version**: 1.6.0 (`libwebp`), 0.4.2 (`libsharpyuv`)
 - **License**: BSD 3-Clause License
 - **Role in LocalConvert**: High-performance WebP raster encoding backend (`* → WEBP` conversions) and RGB-to-YUV color conversion helper.
 - **Distribution Status**: Bundled dynamic libraries (`LocalConvert/Frameworks/libwebp.dylib` and `libsharpyuv.dylib`, copied into `LocalConvert.app/Contents/Frameworks/`).
@@ -113,7 +113,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### Statically Linked External Codec Libraries in FFmpeg:
 1. **LAME (`libmp3lame`)**:
-   - **Version**: 3.100 / 4.0
+   - **Version**: 4.0
    - **License**: GNU Lesser General Public License v2.0 or later (LGPLv2+)
    - **Role**: MP3 audio encoding.
    - **Upstream**: https://lame.sourceforge.io/

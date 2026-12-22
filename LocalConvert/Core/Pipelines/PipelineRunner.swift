@@ -326,12 +326,22 @@ enum PipelineRunner {
             policy: collisionPolicy
         )
 
+        var reservationReleased = false
+        func releaseReservationIfNeeded() {
+            if !reservationReleased {
+                reservationReleased = true
+                OutputReservationCoordinator.releaseReservedOutputURL(reservedFinal)
+            }
+        }
+
         do {
+            try Task.checkCancellation()
             let committedURL = try OutputReservationCoordinator.moveOrReplaceTempFile(
                 currentURL,
                 to: reservedFinal,
                 policy: collisionPolicy
             )
+            reservationReleased = true
             progress(1.0, String(localized: "Pipeline complete"))
             let elapsed = CFAbsoluteTimeGetCurrent() - startTime
             logger.info("Pipeline '\(pipeline.name, privacy: .public)' finished in \(elapsed, format: .fixed(precision: 2))s")
@@ -344,7 +354,7 @@ enum PipelineRunner {
                 warnings: warnings
             )
         } catch {
-            OutputReservationCoordinator.releaseReservedOutputURL(reservedFinal)
+            releaseReservationIfNeeded()
             throw error
         }
     }

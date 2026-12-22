@@ -858,10 +858,27 @@ struct ProcessTimeoutError: Error, LocalizedError, Sendable {
     }
 }
 
+struct ProcessOutputLimitExceededError: Error, LocalizedError, Equatable, Sendable {
+    let stream: String
+    let limitBytes: Int
+
+    var errorDescription: String? {
+        "Process \(stream) output exceeded maximum limit of \(limitBytes) bytes."
+    }
+}
+
 struct ProcessExecutionOutput: Sendable {
     let terminationStatus: Int32
     let stdout: Data
     let stderr: Data
+    let stderrTruncated: Bool
+
+    init(terminationStatus: Int32, stdout: Data, stderr: Data, stderrTruncated: Bool = false) {
+        self.terminationStatus = terminationStatus
+        self.stdout = stdout
+        self.stderr = stderr
+        self.stderrTruncated = stderrTruncated
+    }
 }
 
 @_silgen_name("proc_listchildpids")
@@ -925,6 +942,7 @@ enum AsyncProcessRunner {
             var finished = false
             var timedOut = false
             var cancelled = false
+            var stdoutLimitExceededBytes: Int? = nil
             var terminationInitiated = false
             var pid: pid_t = 0
             var ownProcessGroup = false
@@ -938,7 +956,7 @@ enum AsyncProcessRunner {
                 box.launched = true
                 box.pid = pid
                 box.ownProcessGroup = ownProcessGroup
-                let shouldTerminate = (box.cancelled || box.timedOut) && !box.finished
+                let shouldTerminate = (box.cancelled || box.timedOut || box.stdoutLimitExceededBytes != nil) && !box.finished
                 return (shouldTerminate, pid, ownProcessGroup)
             }
         }
@@ -956,7 +974,16 @@ enum AsyncProcessRunner {
             cont?.resume()
         }
 
-        func terminate(_ process: Process, asTimeout: Bool, graceSeconds: TimeInterval) {
+        func terminateForStdoutLimit(_ process: Process, limitBytes: Int, graceSeconds: TimeInterval) {
+            lock.withLock { box in
+                if box.stdoutLimitExceededBytes == nil {
+                    box.stdoutLimitExceededBytes = limitBytes
+                }
+            }
+            terminate(process, asTimeout: false, graceSeconds: graceSeconds, markAsCancelled: false)
+        }
+
+        func terminate(_ process: Process, asTimeout: Bool, graceSeconds: TimeInterval, markAsCancelled: Bool = true) {
             enum Action {
                 case none
                 case terminateTree(pid: pid_t, ownProcessGroup: Bool, scheduleEscalation: Bool)
@@ -966,7 +993,7 @@ enum AsyncProcessRunner {
                 if !box.finished {
                     if asTimeout {
                         box.timedOut = true
-                    } else {
+                    } else if markAsCancelled {
                         box.cancelled = true
                     }
                 }
@@ -1015,6 +1042,10 @@ enum AsyncProcessRunner {
             lock.withLock { $0.timedOut }
         }
 
+        var stdoutLimitExceeded: Int? {
+            lock.withLock { $0.stdoutLimitExceededBytes }
+        }
+
         func wait() async {
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
                 let shouldResumeImmediately: Bool = lock.withLock { box in
@@ -1045,6 +1076,22 @@ enum AsyncProcessRunner {
             timeout: timeout,
             terminationGraceSeconds: terminationGraceSeconds,
             onLaunch: nil,
+            afterLaunch: afterLaunch
+        )
+    }
+
+    static func awaitExit(
+        of process: Process,
+        timeout: TimeInterval? = nil,
+        terminationGraceSeconds: TimeInterval = defaultTerminationGraceSeconds,
+        onLaunch: (@Sendable (pid_t) -> Void)?,
+        afterLaunch: () async throws -> Void = {}
+    ) async throws {
+        try await awaitExitWithLaunchObserver(
+            of: process,
+            timeout: timeout,
+            terminationGraceSeconds: terminationGraceSeconds,
+            onLaunch: onLaunch,
             afterLaunch: afterLaunch
         )
     }
@@ -1106,12 +1153,19 @@ enum AsyncProcessRunner {
         }
     }
 
-    /// Runs `process` capturing both `stdout` and `stderr` concurrently to avoid pipe deadlocks.
+    /// Runs `process` capturing both `stdout` and `stderr` concurrently with optional streaming byte limits.
+    /// - When `maxStdoutBytes` is exceeded, the child process tree is immediately terminated (`SIGTERM -> SIGKILL`),
+    ///   both pipes are safely drained and closed, the child is fully reaped, and `ProcessOutputLimitExceededError`
+    ///   is thrown (distinct from `CancellationError` and `ProcessTimeoutError`).
+    /// - When `maxStderrBytes` is exceeded, excess `stderr` bytes are drained and discarded in bounded memory
+    ///   so the child can never deadlock on a full stderr pipe or exhaust RAM.
     static func run(
         _ process: Process,
         stdin: FileHandle? = .nullDevice,
         timeout: TimeInterval? = nil,
         terminationGraceSeconds: TimeInterval = defaultTerminationGraceSeconds,
+        maxStdoutBytes: Int? = nil,
+        maxStderrBytes: Int? = nil,
         onLaunch: (@Sendable (pid_t) -> Void)? = nil
     ) async throws -> ProcessExecutionOutput {
         if let stdin {
@@ -1122,29 +1176,132 @@ enum AsyncProcessRunner {
         process.standardOutput = stdoutPipe
         process.standardError = stderrPipe
 
-        let outTask = Task.detached(priority: .utility) {
-            stdoutPipe.fileHandleForReading.readDataToEndOfFile()
+        let state = State()
+        process.terminationHandler = { _ in
+            state.markFinished()
         }
-        let errTask = Task.detached(priority: .utility) {
-            stderrPipe.fileHandleForReading.readDataToEndOfFile()
+
+        let stdoutReadHandle = stdoutPipe.fileHandleForReading
+        let stderrReadHandle = stderrPipe.fileHandleForReading
+
+        let outTask = Task.detached(priority: .utility) { () -> (data: Data, exceeded: Bool) in
+            let fd = stdoutReadHandle.fileDescriptor
+            var collected = Data()
+            var exceeded = false
+            var buffer = [UInt8](repeating: 0, count: 65_536)
+            while true {
+                let n = Darwin.read(fd, &buffer, buffer.count)
+                if n < 0 {
+                    if errno == EINTR { continue }
+                    break
+                }
+                if n == 0 { break }
+                if exceeded {
+                    // Drain remaining bytes in O(1) memory until child terminates and closes pipe.
+                    continue
+                }
+                if let limit = maxStdoutBytes, collected.count + n > limit {
+                    exceeded = true
+                    state.terminateForStdoutLimit(process, limitBytes: limit, graceSeconds: terminationGraceSeconds)
+                    continue
+                }
+                collected.append(buffer, count: n)
+            }
+            return (collected, exceeded)
+        }
+
+        let errTask = Task.detached(priority: .utility) { () -> (data: Data, truncated: Bool) in
+            let fd = stderrReadHandle.fileDescriptor
+            var collected = Data()
+            var truncated = false
+            var buffer = [UInt8](repeating: 0, count: 65_536)
+            while true {
+                let n = Darwin.read(fd, &buffer, buffer.count)
+                if n < 0 {
+                    if errno == EINTR { continue }
+                    break
+                }
+                if n == 0 { break }
+                if let limit = maxStderrBytes {
+                    if collected.count < limit {
+                        let allowed = min(n, limit - collected.count)
+                        if allowed > 0 {
+                            collected.append(buffer, count: allowed)
+                        }
+                        if allowed < n {
+                            truncated = true
+                        }
+                    } else {
+                        truncated = true
+                    }
+                } else {
+                    collected.append(buffer, count: n)
+                }
+            }
+            return (collected, truncated)
+        }
+
+        var watchdogWorkItem: DispatchWorkItem?
+        defer {
+            watchdogWorkItem?.cancel()
+            process.terminationHandler = nil
+            try? stdoutReadHandle.close()
+            try? stderrReadHandle.close()
         }
 
         do {
-            try await awaitExitWithLaunchObserver(
-                of: process,
-                timeout: timeout,
-                terminationGraceSeconds: terminationGraceSeconds,
-                onLaunch: onLaunch
-            ) {
+            try await withTaskCancellationHandler {
+                try Task.checkCancellation()
+                try process.run()
+                let pid = process.processIdentifier
+                let ownPG = (pid > 0 && setpgid(pid, pid) == 0)
+                let launchStatus = state.markLaunched(pid: pid, ownProcessGroup: ownPG)
+                if pid > 0 {
+                    onLaunch?(pid)
+                }
+
+                // Close parent write ends immediately so EOF is observed as soon as child closes/exits.
                 try? stdoutPipe.fileHandleForWriting.close()
                 try? stderrPipe.fileHandleForWriting.close()
+
+                if launchStatus.shouldTerminate || Task.isCancelled {
+                    state.terminate(
+                        process,
+                        asTimeout: false,
+                        graceSeconds: terminationGraceSeconds,
+                        markAsCancelled: state.stdoutLimitExceeded == nil
+                    )
+                }
+
+                if let timeout, timeout > 0 {
+                    let item = DispatchWorkItem {
+                        state.terminate(process, asTimeout: true, graceSeconds: terminationGraceSeconds)
+                    }
+                    watchdogWorkItem = item
+                    DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout, execute: item)
+                }
+
+                await state.wait()
+            } onCancel: {
+                state.terminate(process, asTimeout: false, graceSeconds: terminationGraceSeconds)
             }
-            let outData = await outTask.value
-            let errData = await errTask.value
+
+            let outResult = await outTask.value
+            let errResult = await errTask.value
+
+            if let limit = state.stdoutLimitExceeded ?? (outResult.exceeded ? maxStdoutBytes : nil) {
+                throw ProcessOutputLimitExceededError(stream: "stdout", limitBytes: limit)
+            }
+            if state.didTimeOut, let timeout {
+                throw ProcessTimeoutError(timeoutSeconds: timeout)
+            }
+            try Task.checkCancellation()
+
             return ProcessExecutionOutput(
                 terminationStatus: process.terminationStatus,
-                stdout: outData,
-                stderr: errData
+                stdout: outResult.data,
+                stderr: errResult.data,
+                stderrTruncated: errResult.truncated
             )
         } catch {
             try? stdoutPipe.fileHandleForWriting.close()

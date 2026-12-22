@@ -294,6 +294,8 @@ struct WatchFolderRule: Identifiable, Codable, Sendable, Equatable {
     var allowedExtensions: [String]
     var filenameTemplate: String?
     var postAction: WatchFolderPostAction
+    var maxAutoRetries: Int
+    var retryBackoffSeconds: TimeInterval
     var createdAt: Date
     var modifiedAt: Date
     var lastExecutionAt: Date?
@@ -317,6 +319,8 @@ struct WatchFolderRule: Identifiable, Codable, Sendable, Equatable {
         allowedExtensions: [String] = [],
         filenameTemplate: String? = nil,
         postAction: WatchFolderPostAction = .keepSource,
+        maxAutoRetries: Int = 0,
+        retryBackoffSeconds: TimeInterval = 2.0,
         createdAt: Date = Date(),
         modifiedAt: Date = Date(),
         lastExecutionAt: Date? = nil,
@@ -340,6 +344,8 @@ struct WatchFolderRule: Identifiable, Codable, Sendable, Equatable {
         let trimmedTemplate = filenameTemplate?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.filenameTemplate = (trimmedTemplate?.isEmpty ?? true) ? nil : trimmedTemplate
         self.postAction = postAction
+        self.maxAutoRetries = min(max(maxAutoRetries, 0), 5)
+        self.retryBackoffSeconds = min(max(retryBackoffSeconds, 0.05), 60.0)
         self.createdAt = createdAt
         self.modifiedAt = modifiedAt
         self.lastExecutionAt = lastExecutionAt
@@ -367,6 +373,8 @@ struct WatchFolderRule: Identifiable, Codable, Sendable, Equatable {
         let decodedTemplate = try c.decodeIfPresent(String.self, forKey: .filenameTemplate)?.trimmingCharacters(in: .whitespacesAndNewlines)
         filenameTemplate = (decodedTemplate?.isEmpty ?? true) ? nil : decodedTemplate
         postAction = try c.decodeIfPresent(WatchFolderPostAction.self, forKey: .postAction) ?? .keepSource
+        maxAutoRetries = min(max(try c.decodeIfPresent(Int.self, forKey: .maxAutoRetries) ?? 0, 0), 5)
+        retryBackoffSeconds = min(max(try c.decodeIfPresent(TimeInterval.self, forKey: .retryBackoffSeconds) ?? 2.0, 0.05), 60.0)
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         modifiedAt = try c.decodeIfPresent(Date.self, forKey: .modifiedAt) ?? Date()
         lastExecutionAt = try c.decodeIfPresent(Date.self, forKey: .lastExecutionAt)
@@ -473,6 +481,132 @@ enum WatchFolderPathSafety: Sendable {
     }
 }
 
+// MARK: - Directed Multi-Hop Cycle Detector
+
+struct WatchFolderCycleDetectionResult: Equatable, Sendable {
+    let hasCycle: Bool
+    let cycleRuleIDs: [UUID]
+    let cycleRuleNames: [String]
+    let description: String?
+
+    static let none = WatchFolderCycleDetectionResult(
+        hasCycle: false,
+        cycleRuleIDs: [],
+        cycleRuleNames: [],
+        description: nil
+    )
+}
+
+enum WatchFolderCycleDetector: Sendable {
+    /// Detects arbitrary-length directed cycles (`A -> A`, `A -> B -> A`, `A -> B -> C -> D -> A`)
+    /// where rule `U`'s canonical output directory feeds rule `V`'s canonical input directory.
+    static func detectCycle(
+        candidateRule: WatchFolderRule? = nil,
+        existingRules: [WatchFolderRule],
+        availablePresets: [SavedPreset] = [],
+        defaultOutputLocation: OutputLocation = .sameFolder,
+        customAppOutputDirectory: URL? = nil,
+        includeDisabledRules: Bool = false
+    ) -> WatchFolderCycleDetectionResult {
+        var combined: [WatchFolderRule]
+        if let candidateRule {
+            combined = existingRules.filter { $0.id != candidateRule.id }
+            combined.append(candidateRule)
+        } else {
+            combined = existingRules
+        }
+
+        let activeRules = includeDisabledRules ? combined : combined.filter(\.isEnabled)
+        guard !activeRules.isEmpty else { return .none }
+
+        let presetsByID = Dictionary(availablePresets.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let ruleNodes: [(rule: WatchFolderRule, inPath: String, outPath: String)] = activeRules.map { r in
+            let preset = r.pipelineID == nil ? presetsByID[r.presetID] : nil
+            let outURL = r.outputDestination.resolvedDirectory(
+                for: r.inputDirectoryURL,
+                preset: preset,
+                defaultOutputLocation: defaultOutputLocation,
+                customAppOutputDirectory: customAppOutputDirectory
+            )
+            return (
+                rule: r,
+                inPath: WatchFolderPathSafety.canonicalPath(for: r.inputDirectoryURL),
+                outPath: WatchFolderPathSafety.canonicalPath(for: outURL)
+            )
+        }
+
+        // Build adjacency list: edge i -> j means rule i writes into folder watched by rule j.
+        var adjacency: [Int: [Int]] = [:]
+        for i in ruleNodes.indices {
+            var targets: [Int] = []
+            for j in ruleNodes.indices {
+                let outI = ruleNodes[i].outPath
+                let inJ = ruleNodes[j].inPath
+                let feedsIntoJ: Bool
+                if outI == inJ {
+                    feedsIntoJ = true
+                } else if ruleNodes[j].rule.includeSubdirectories && WatchFolderPathSafety.isPath(outI, equalToOrInside: inJ) {
+                    // Self-loop into an excluded subfolder is already prevented by WatchFolderPathSafety;
+                    // cross-rule nesting still creates a directed edge.
+                    feedsIntoJ = (i != j)
+                } else if WatchFolderPathSafety.isPath(inJ, equalToOrInside: outI) {
+                    feedsIntoJ = true
+                } else {
+                    feedsIntoJ = false
+                }
+                if feedsIntoJ {
+                    targets.append(j)
+                }
+            }
+            adjacency[i] = targets
+        }
+
+        // 3-color DFS: 0 = unvisited, 1 = visiting (on stack), 2 = visited
+        var color = Array(repeating: 0, count: ruleNodes.count)
+        var stack: [Int] = []
+
+        func dfs(_ u: Int) -> WatchFolderCycleDetectionResult? {
+            color[u] = 1
+            stack.append(u)
+
+            for v in adjacency[u] ?? [] {
+                if color[v] == 1 {
+                    if let startIdx = stack.firstIndex(of: v) {
+                        let cycleIndices = Array(stack[startIdx...])
+                        let ids = cycleIndices.map { ruleNodes[$0].rule.id }
+                        var names = cycleIndices.map { ruleNodes[$0].rule.name }
+                        if let first = names.first {
+                            names.append(first)
+                        }
+                        let chain = names.joined(separator: " → ")
+                        return WatchFolderCycleDetectionResult(
+                            hasCycle: true,
+                            cycleRuleIDs: ids,
+                            cycleRuleNames: cycleIndices.map { ruleNodes[$0].rule.name },
+                            description: "Watch Folder rule pipeline cycle detected: \(chain)"
+                        )
+                    }
+                } else if color[v] == 0 {
+                    if let found = dfs(v) {
+                        return found
+                    }
+                }
+            }
+
+            stack.removeLast()
+            color[u] = 2
+            return nil
+        }
+
+        for idx in ruleNodes.indices where color[idx] == 0 {
+            if let cycle = dfs(idx) {
+                return cycle
+            }
+        }
+        return .none
+    }
+}
+
 // MARK: - Watch Folder Validation
 
 struct WatchFolderValidationResult: Sendable, Equatable {
@@ -482,6 +616,31 @@ struct WatchFolderValidationResult: Sendable, Equatable {
 }
 
 enum WatchFolderValidator: Sendable {
+    static func validateRuleSet(
+        rules: [WatchFolderRule],
+        availablePresets: [SavedPreset] = [],
+        defaultOutputLocation: OutputLocation = .sameFolder,
+        customAppOutputDirectory: URL? = nil,
+        includeDisabledRules: Bool = true
+    ) -> WatchFolderValidationResult {
+        let cycle = WatchFolderCycleDetector.detectCycle(
+            candidateRule: nil,
+            existingRules: rules,
+            availablePresets: availablePresets,
+            defaultOutputLocation: defaultOutputLocation,
+            customAppOutputDirectory: customAppOutputDirectory,
+            includeDisabledRules: includeDisabledRules
+        )
+        if cycle.hasCycle {
+            return WatchFolderValidationResult(
+                isValid: false,
+                errorMessage: cycle.description,
+                warningMessage: nil
+            )
+        }
+        return WatchFolderValidationResult(isValid: true, errorMessage: nil, warningMessage: nil)
+    }
+
     static func validate(
         rule: WatchFolderRule,
         existingRules: [WatchFolderRule],
@@ -622,6 +781,25 @@ enum WatchFolderValidator: Sendable {
                 return WatchFolderValidationResult(
                     isValid: false,
                     errorMessage: "Selected output path points to a file instead of a folder.",
+                    warningMessage: nil
+                )
+            }
+        }
+
+        // Multi-hop directed cycle check across all enabled Watch Folder rules (A -> B -> ... -> A)
+        if rule.isEnabled {
+            let cycle = WatchFolderCycleDetector.detectCycle(
+                candidateRule: rule,
+                existingRules: existingRules,
+                availablePresets: availablePresets,
+                defaultOutputLocation: defaultOutputLocation,
+                customAppOutputDirectory: customAppOutputDirectory,
+                includeDisabledRules: false
+            )
+            if cycle.hasCycle {
+                return WatchFolderValidationResult(
+                    isValid: false,
+                    errorMessage: cycle.description ?? "Watch Folder rules form a cyclic pipeline.",
                     warningMessage: nil
                 )
             }

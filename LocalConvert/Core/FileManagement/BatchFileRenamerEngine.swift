@@ -247,6 +247,43 @@ final class BatchRenameTemplatePresetStore {
         persistCustomPresets(current)
     }
 
+    func replaceAllCustomPresets(_ presets: [BatchRenameTemplatePreset]) {
+        persistCustomPresets(presets.map { item in
+            var copy = item
+            copy.isBuiltIn = false
+            return copy
+        })
+    }
+
+    func encodeCustomPresetsPayload(_ presets: [BatchRenameTemplatePreset]) throws -> Data {
+        let normalized = presets.map { item -> BatchRenameTemplatePreset in
+            var copy = item
+            copy.isBuiltIn = false
+            return copy
+        }
+        return try JSONEncoder().encode(normalized)
+    }
+
+    func rawPersistedData() -> Data? {
+        defaults.data(forKey: Self.storageKey)
+    }
+
+    func restoreRawPersistedData(_ rawData: Data?) {
+        if let rawData {
+            defaults.set(rawData, forKey: Self.storageKey)
+        } else {
+            defaults.removeObject(forKey: Self.storageKey)
+        }
+    }
+
+    func replaceAllCustomPresetsOrThrow(
+        _ presets: [BatchRenameTemplatePreset],
+        preencodedData: Data? = nil
+    ) throws {
+        let data = try preencodedData ?? encodeCustomPresetsPayload(presets)
+        defaults.set(data, forKey: Self.storageKey)
+    }
+
     private func persistCustomPresets(_ presets: [BatchRenameTemplatePreset]) {
         guard let data = try? JSONEncoder().encode(presets) else { return }
         defaults.set(data, forKey: Self.storageKey)
@@ -423,7 +460,8 @@ enum BatchFileRenamerEngine: Sendable {
         rules: BatchRenameRules,
         referenceDate: Date = Date(),
         fileManager: FileManager = .default,
-        metadataByURL: [URL: FilenameTemplateMetadata] = [:]
+        metadataByURL: [URL: FilenameTemplateMetadata] = [:],
+        suggestedStemsByURL: [URL: String] = [:]
     ) -> BatchRenamePreviewPlan {
         guard !urls.isEmpty else {
             return BatchRenamePreviewPlan(rows: [])
@@ -489,7 +527,8 @@ enum BatchFileRenamerEngine: Sendable {
                     referenceDate: referenceDate,
                     fileManager: fileManager,
                     compiledRegex: compiledRegex,
-                    metadata: resolvedMeta
+                    metadata: resolvedMeta,
+                    suggestedStemOverride: suggestedStemsByURL[stdSource] ?? suggestedStemsByURL[url]
                 )
             }
             let transformed: String?
@@ -768,7 +807,8 @@ enum BatchFileRenamerEngine: Sendable {
             referenceDate: referenceDate,
             fileManager: fileManager,
             compiledRegex: compiledRegex,
-            metadata: metadata
+            metadata: metadata,
+            suggestedStemOverride: nil
         ) {
         case .success(let filename):
             return filename
@@ -784,14 +824,18 @@ enum BatchFileRenamerEngine: Sendable {
         referenceDate: Date = Date(),
         fileManager: FileManager = .default,
         compiledRegex: NSRegularExpression?,
-        metadata: FilenameTemplateMetadata?
+        metadata: FilenameTemplateMetadata?,
+        suggestedStemOverride: String?
     ) -> TransformedFilenameResult {
         let originalName = url.lastPathComponent
         guard !originalName.isEmpty else { return .emptyFilename }
 
         let rawExtension = rules.preserveExtension ? url.pathExtension : ""
         var stem: String
-        if rules.preserveExtension && !rawExtension.isEmpty {
+        if let overrideStem = suggestedStemOverride?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !overrideStem.isEmpty {
+            stem = overrideStem
+        } else if rules.preserveExtension && !rawExtension.isEmpty {
             stem = url.deletingPathExtension().lastPathComponent
         } else {
             stem = originalName
@@ -982,6 +1026,8 @@ enum BatchFileRenamerEngine: Sendable {
                 continue
             case 0x2F, 0x5C, 0x3A: // '/', '\', ':'
                 result.append("-")
+            case 0x200D:
+                result.unicodeScalars.append(scalar)
             default:
                 if CharacterSet.controlCharacters.contains(scalar) {
                     continue

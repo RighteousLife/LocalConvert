@@ -1238,17 +1238,16 @@ enum AppleDataFormatConverter {
     }
 
     private static func parseGenericXML(data: Data) throws -> [String: Any] {
-        let parser = XMLParser(data: data)
-        parser.shouldResolveExternalEntities = false
-        parser.shouldProcessNamespaces = false
-        parser.shouldReportNamespacePrefixes = false
-
         let delegate = XMLTreeParserDelegate(maxDepth: maxXMLNestingDepth)
-        parser.delegate = delegate
+        let outcome: SafeXMLParseOutcome
+        do {
+            outcome = try SafeXMLParserFactory.parse(data: data, delegate: delegate)
+        } catch let xmlError as SafeXMLParsingError {
+            throw ConversionError.invalidInput("Unsafe XML rejected: \(xmlError.localizedDescription)")
+        }
 
-        let success = parser.parse()
-        guard success, let root = delegate.rootNode, delegate.parseFailureMessage == nil else {
-            let reason = delegate.parseFailureMessage ?? parser.parserError?.localizedDescription ?? "Unknown XML parse error."
+        guard outcome.parseSucceeded, let root = delegate.rootNode, delegate.parseFailureMessage == nil else {
+            let reason = delegate.parseFailureMessage ?? outcome.parserError?.localizedDescription ?? "Unknown XML parse error."
             throw ConversionError.invalidInput("Malformed XML: \(reason)")
         }
 

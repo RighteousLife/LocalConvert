@@ -2038,22 +2038,17 @@ private struct PrivacyDiagnosticsSettingsSection: View {
         exportErrorMessage = nil
         exportSuccessURL = nil
 
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.zip]
-        panel.canCreateDirectories = true
-        panel.nameFieldStringValue = DiagnosticBundleExporter.defaultExportFilename()
-        panel.prompt = String(localized: "Export")
-
-        guard panel.runModal() == .OK, let destinationURL = panel.url else {
+        guard let destinationURL = DiagnosticBundleExportCoordinator.promptDestinationURL() else {
             return
         }
 
         isExportingBundle = true
         Task {
             do {
-                let result = try await Task.detached(priority: .userInitiated) {
-                    try DiagnosticBundleExporter().exportBundle(to: destinationURL, policy: .overwrite)
-                }.value
+                let result = try await DiagnosticBundleExportCoordinator.exportQueueBundle(
+                    to: destinationURL,
+                    appState: AppState.shared
+                )
                 await MainActor.run {
                     isExportingBundle = false
                     exportSuccessURL = result.outputURL
@@ -2126,8 +2121,9 @@ private struct AboutSettingsSection: View {
     }()
 
     private static let versionLine: String = {
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.3.0"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "4"
+        let info = AppVersionInfo.current()
+        let version = info.marketingVersion
+        let build = info.buildVersion
         return String(localized: "Version \(version) (Build \(build)) · Apple Silicon (arm64)")
     }()
 

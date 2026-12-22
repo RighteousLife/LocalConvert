@@ -2624,4 +2624,38 @@ enum QuickVideoCutterEngine: Sendable {
         pasteboard.writeObjects([nsImage])
         return nsImage
     }
+
+    // MARK: - Scene Cut Detection & JXL Contact Sheet Facade
+
+    static func detectSceneCuts(
+        from inputURL: URL,
+        sceneThreshold: Double = 0.35,
+        limits: VideoContactSheetLimits = .default,
+        onProcessLaunch: (@Sendable (pid_t) -> Void)? = nil
+    ) async throws -> VideoSceneCutDetectionResult {
+        try await VideoSceneCutContactSheetService.detectSceneCuts(
+            from: inputURL,
+            sceneThreshold: sceneThreshold,
+            limits: limits,
+            onProcessLaunch: onProcessLaunch
+        )
+    }
+
+    static func generateSceneContactSheetJXL(
+        from inputURL: URL,
+        destinationURL: URL,
+        sceneThreshold: Double = 0.35,
+        jxlQuality: Double = 0.82,
+        limits: VideoContactSheetLimits = .default,
+        onProcessLaunch: (@Sendable (pid_t) -> Void)? = nil
+    ) async throws -> VideoContactSheetResult {
+        try await VideoSceneCutContactSheetService.generateContactSheetJXL(
+            from: inputURL,
+            destinationURL: destinationURL,
+            sceneThreshold: sceneThreshold,
+            jxlQuality: jxlQuality,
+            limits: limits,
+            onProcessLaunch: onProcessLaunch
+        )
+    }
 }

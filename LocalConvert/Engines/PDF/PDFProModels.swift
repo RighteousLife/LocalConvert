@@ -671,3 +671,75 @@ struct PDFSecurityOptions: Codable, Equatable, Sendable {
         return p
     }
 }
+
+// MARK: - PDF Bloat Pre-Analyzer Models
+
+enum PDFBloatCompleteness: String, Codable, Equatable, Sendable {
+    case complete
+    case partial
+    case incomplete
+    case unknown
+
+    var displayLabel: String {
+        switch self {
+        case .complete: return String(localized: "Complete")
+        case .partial: return String(localized: "Partial")
+        case .incomplete: return String(localized: "Incomplete")
+        case .unknown: return String(localized: "Unknown")
+        }
+    }
+}
+
+enum PDFBloatCategoryKind: String, CaseIterable, Identifiable, Codable, Sendable {
+    case images
+    case fonts
+    case vectors
+    case metadata
+    case embeddedFiles
+    case overheadAndUnaccounted
+
+    var id: String { rawValue }
+
+    var displayLabel: String {
+        switch self {
+        case .images: return String(localized: "Images")
+        case .fonts: return String(localized: "Fonts")
+        case .vectors: return String(localized: "Vectors & Content")
+        case .metadata: return String(localized: "Metadata & XMP")
+        case .embeddedFiles: return String(localized: "Embedded Files")
+        case .overheadAndUnaccounted: return String(localized: "PDF Structure & Unaccounted")
+        }
+    }
+}
+
+struct PDFBloatCategoryBreakdown: Identifiable, Equatable, Sendable {
+    var id: String { kind.rawValue }
+    let kind: PDFBloatCategoryKind
+    /// Measured `/Length` stream bytes (or `nil` when unavailable/unreliable).
+    let measuredBytes: Int64?
+    let objectCount: Int
+    let shareOfFilePercent: Double?
+    let isEstimated: Bool
+}
+
+struct PDFBloatAnalysisReport: Equatable, Sendable {
+    let sourceURL: URL
+    let fileSizeBytes: Int64
+    let pageCount: Int?
+    let completeness: PDFBloatCompleteness
+    let categories: [PDFBloatCategoryBreakdown]
+    /// Sum of deduplicated measured stream `/Length` values (never clamped to `fileSizeBytes`).
+    let totalMeasuredStreamBytes: Int64?
+    /// Clearly separated heuristic estimate (NOT a guaranteed output size).
+    let estimatedSavingsBytesRange: ClosedRange<Int64>?
+    let estimatedSavingsPercentRange: ClosedRange<Int>?
+    let hasObjectStreams: Bool
+    let hasXRefStreams: Bool
+    let eofMarkerCount: Int
+    let isEncrypted: Bool
+    let isLocked: Bool
+    let isAlreadyCompact: Bool
+    let malformedStreamCount: Int
+    let embeddedFileCount: Int
+    let notes: [String]
+}

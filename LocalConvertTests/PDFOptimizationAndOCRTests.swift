@@ -110,7 +110,7 @@ struct PDFOptimizationAndOCRTests {
         #expect(qRes.metadataStrippedVerified == true)
 
         let qDoc = try #require(PDFDocument(url: quartzOut))
-        #expect((qDoc.page(at: 0)?.string ?? "").contains("VECTOR_HEADLINE_PRESERVED"))
+        #expect(qDoc.page(at: 0)?.string?.contains("VECTOR_HEADLINE_PRESERVED") == true)
         #expect((qDoc.outlineRoot?.numberOfChildren ?? 0) == 1)
         let qLinks = qDoc.page(at: 0)?.annotations.filter { ($0.type ?? "").contains("Link") } ?? []
         #expect(qLinks.count == 1)

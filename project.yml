@@ -102,6 +102,11 @@ targets:
             NSSendFileTypes:
               - com.adobe.pdf
         CFBundleDocumentTypes:
+          - CFBundleTypeName: LocalConvert Workflow Bundle
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - com.localconvert.workflow
           - CFBundleTypeName: LocalConvert Pipeline
             CFBundleTypeRole: Editor
             LSHandlerRank: Owner
@@ -118,6 +123,14 @@ targets:
             LSItemContentTypes:
               - public.item
         UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.localconvert.workflow
+            UTTypeDescription: LocalConvert Workflow Bundle
+            UTTypeConformsTo:
+              - public.json
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - lcworkflow
           - UTTypeIdentifier: com.localconvert.pipeline
             UTTypeDescription: LocalConvert Automation Pipeline
             UTTypeConformsTo:

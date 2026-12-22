@@ -336,6 +336,17 @@ struct ImageToolboxView: View {
                     },
                     onSelectOutputFormat: { chosenFormat in
                         targetFormatBinding.wrappedValue = chosenFormat
+                    },
+                    onApplyRecommendation: { recommendation in
+                        targetFormatBinding.wrappedValue = recommendation.candidate.format
+                        var updated = configBinding.wrappedValue
+                        updated.quality = recommendation.metrics.chosenQuality
+                        if recommendation.metrics.isDownscaled {
+                            updated.resizeStrategy = .exactDimensions
+                            updated.resizeWidth = recommendation.metrics.outputWidth
+                            updated.resizeHeight = recommendation.metrics.outputHeight
+                        }
+                        configBinding.wrappedValue = updated
                     }
                 )
             } else {

@@ -85,6 +85,19 @@ struct OfficeConversionSettingsSection: View {
                 accessibilityIdentifier: "settings.pdf.autoOCRReverseConversion",
                 accessibilityLabel: String(localized: "Automatically run Vision OCR when converting scanned PDFs")
             )
+
+            SettingsRowDivider()
+
+            HStack(spacing: AppTheme.Spacing.xs) {
+                Image(systemName: "doc.text.magnifyingglass")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text("Select an Office file in the queue and click Pre-Flight to inspect font availability, static page-count hints, or run an isolated dry-render check.")
+                    .font(AppTheme.Typography.rowSubtitle)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(minHeight: AppTheme.Layout.cardRowMinHeight)
         }
         .task {
             let detected = await Task.detached(priority: .utility) {

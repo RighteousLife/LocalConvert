@@ -38,6 +38,497 @@ enum PDFCompressionService {
         return Int64(Double(originalBytes) * factorRange.lowerBound)...Int64(Double(originalBytes) * factorRange.upperBound)
     }
 
+    // MARK: - Read-Only PDF Bloat Pre-Analyzer
+
+    /// Inspects PDF stream `/Length` metadata and structural markers without decompressing streams
+    /// or modifying the source file. Clearly separates measured values from heuristic savings estimates.
+    static func analyzeBloat(
+        url: URL,
+        password: String? = nil,
+        options: PDFCompressionOptions = .forProfile(.balanced)
+    ) async throws -> PDFBloatAnalysisReport {
+        try Task.checkCancellation()
+        return try await Task.detached(priority: .utility) {
+            try Task.checkCancellation()
+            return analyzeBloatSync(url: url, password: password, options: options)
+        }.value
+    }
+
+    private nonisolated static func analyzeBloatSync(
+        url: URL,
+        password: String?,
+        options: PDFCompressionOptions
+    ) -> PDFBloatAnalysisReport {
+        let fm = FileManager.default
+        let fileSizeBytes = (try? fm.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
+        guard fileSizeBytes > 0, fm.fileExists(atPath: url.path) else {
+            return PDFBloatAnalysisReport(
+                sourceURL: url,
+                fileSizeBytes: 0,
+                pageCount: nil,
+                completeness: .unknown,
+                categories: [],
+                totalMeasuredStreamBytes: nil,
+                estimatedSavingsBytesRange: nil,
+                estimatedSavingsPercentRange: nil,
+                hasObjectStreams: false,
+                hasXRefStreams: false,
+                eofMarkerCount: 0,
+                isEncrypted: false,
+                isLocked: false,
+                isAlreadyCompact: false,
+                malformedStreamCount: 0,
+                embeddedFileCount: 0,
+                notes: [String(localized: "PDF file could not be read or is empty.")]
+            )
+        }
+
+        // Bounded raw marker scan (up to 4 MB across file without inflating streams).
+        let markers = scanBoundedPDFMarkers(at: url, fileSizeBytes: fileSizeBytes)
+
+        guard let cgDoc = CGPDFDocument(url as CFURL) else {
+            return PDFBloatAnalysisReport(
+                sourceURL: url,
+                fileSizeBytes: fileSizeBytes,
+                pageCount: nil,
+                completeness: .unknown,
+                categories: [],
+                totalMeasuredStreamBytes: nil,
+                estimatedSavingsBytesRange: nil,
+                estimatedSavingsPercentRange: nil,
+                hasObjectStreams: markers.hasObjStm,
+                hasXRefStreams: markers.hasXRefStream,
+                eofMarkerCount: markers.eofCount,
+                isEncrypted: markers.hasEncryptMarker,
+                isLocked: false,
+                isAlreadyCompact: false,
+                malformedStreamCount: 0,
+                embeddedFileCount: 0,
+                notes: [String(localized: "PDF structure could not be parsed by CoreGraphics.")]
+            )
+        }
+
+        var isEncrypted = cgDoc.isEncrypted || markers.hasEncryptMarker
+        var isLocked = !cgDoc.isUnlocked
+        if isLocked, let pwd = password, !pwd.isEmpty {
+            let unlocked = pwd.withCString { cgDoc.unlockWithPassword($0) }
+            isLocked = !unlocked
+            if unlocked {
+                isEncrypted = true
+            }
+        }
+
+        if isLocked {
+            return PDFBloatAnalysisReport(
+                sourceURL: url,
+                fileSizeBytes: fileSizeBytes,
+                pageCount: nil,
+                completeness: .unknown,
+                categories: [],
+                totalMeasuredStreamBytes: nil,
+                estimatedSavingsBytesRange: nil,
+                estimatedSavingsPercentRange: nil,
+                hasObjectStreams: markers.hasObjStm,
+                hasXRefStreams: markers.hasXRefStream,
+                eofMarkerCount: markers.eofCount,
+                isEncrypted: true,
+                isLocked: true,
+                isAlreadyCompact: false,
+                malformedStreamCount: 0,
+                embeddedFileCount: 0,
+                notes: [String(localized: "PDF is password-protected; unlock it to inspect stream categories.")]
+            )
+        }
+
+        let pageCount = cgDoc.numberOfPages
+        var visitedStreams = Set<CGPDFStreamRef>()
+        var visitedFormDicts = Set<CGPDFDictionaryRef>()
+        var visitedFontDicts = Set<CGPDFDictionaryRef>()
+
+        var imageBytes: Int64 = 0
+        var imageCount = 0
+        var fontBytes: Int64 = 0
+        var fontCount = 0
+        var vectorBytes: Int64 = 0
+        var vectorCount = 0
+        var metadataBytes: Int64 = 0
+        var metadataCount = 0
+        var embeddedBytes: Int64 = 0
+        var embeddedCount = 0
+        var malformedStreamCount = 0
+
+        func recordStream(_ stream: CGPDFStreamRef, into bytes: inout Int64, count: inout Int) {
+            guard visitedStreams.insert(stream).inserted else { return }
+            count += 1
+            guard let dict = CGPDFStreamGetDictionary(stream) else {
+                malformedStreamCount += 1
+                return
+            }
+            var lengthVal: CGPDFInteger = 0
+            if CGPDFDictionaryGetInteger(dict, "Length", &lengthVal),
+               lengthVal >= 0,
+               Int64(lengthVal) <= fileSizeBytes {
+                bytes += Int64(lengthVal)
+            } else {
+                malformedStreamCount += 1
+            }
+        }
+
+        func inspectFontDictionary(_ fontDict: CGPDFDictionaryRef, depth: Int) {
+            guard depth <= 4, visitedFontDicts.insert(fontDict).inserted else { return }
+
+            var descriptor: CGPDFDictionaryRef?
+            if CGPDFDictionaryGetDictionary(fontDict, "FontDescriptor", &descriptor), let descriptor {
+                for key in ["FontFile", "FontFile2", "FontFile3"] {
+                    var fontStream: CGPDFStreamRef?
+                    if CGPDFDictionaryGetStream(descriptor, key, &fontStream), let fontStream {
+                        recordStream(fontStream, into: &fontBytes, count: &fontCount)
+                    }
+                }
+            }
+
+            var descendants: CGPDFArrayRef?
+            if CGPDFDictionaryGetArray(fontDict, "DescendantFonts", &descendants), let descendants {
+                let dCount = CGPDFArrayGetCount(descendants)
+                for idx in 0..<min(dCount, 16) {
+                    var childDict: CGPDFDictionaryRef?
+                    if CGPDFArrayGetDictionary(descendants, idx, &childDict), let childDict {
+                        inspectFontDictionary(childDict, depth: depth + 1)
+                    }
+                }
+            }
+        }
+
+        func inspectResources(_ resources: CGPDFDictionaryRef, depth: Int) {
+            guard depth <= 8 else { return }
+
+            var xObjects: CGPDFDictionaryRef?
+            if CGPDFDictionaryGetDictionary(resources, "XObject", &xObjects), let xObjects {
+                var collectedStreams: [(stream: CGPDFStreamRef, subtype: String)] = []
+                withUnsafeMutablePointer(to: &collectedStreams) { ptr in
+                    CGPDFDictionaryApplyFunction(xObjects, { _, object, info in
+                        guard let info else { return }
+                        var stream: CGPDFStreamRef?
+                        if CGPDFObjectGetValue(object, .stream, &stream), let stream {
+                            var subtypeName: UnsafePointer<CChar>?
+                            let subtype: String
+                            if let dict = CGPDFStreamGetDictionary(stream),
+                               CGPDFDictionaryGetName(dict, "Subtype", &subtypeName),
+                               let subtypeName {
+                                subtype = String(cString: subtypeName)
+                            } else {
+                                subtype = ""
+                            }
+                            let listPtr = info.assumingMemoryBound(to: [(stream: CGPDFStreamRef, subtype: String)].self)
+                            if listPtr.pointee.count < 512 {
+                                listPtr.pointee.append((stream, subtype))
+                            }
+                        }
+                    }, ptr)
+                }
+
+                for entry in collectedStreams {
+                    if entry.subtype == "Image" {
+                        recordStream(entry.stream, into: &imageBytes, count: &imageCount)
+                    } else if entry.subtype == "Form" {
+                        recordStream(entry.stream, into: &vectorBytes, count: &vectorCount)
+                        if let formDict = CGPDFStreamGetDictionary(entry.stream),
+                           visitedFormDicts.insert(formDict).inserted {
+                            var nestedResources: CGPDFDictionaryRef?
+                            if CGPDFDictionaryGetDictionary(formDict, "Resources", &nestedResources), let nestedResources {
+                                inspectResources(nestedResources, depth: depth + 1)
+                            }
+                        }
+                    } else {
+                        recordStream(entry.stream, into: &vectorBytes, count: &vectorCount)
+                    }
+                }
+            }
+
+            var fonts: CGPDFDictionaryRef?
+            if CGPDFDictionaryGetDictionary(resources, "Font", &fonts), let fonts {
+                var collectedFonts: [CGPDFDictionaryRef] = []
+                withUnsafeMutablePointer(to: &collectedFonts) { ptr in
+                    CGPDFDictionaryApplyFunction(fonts, { _, object, info in
+                        guard let info else { return }
+                        var fontDict: CGPDFDictionaryRef?
+                        if CGPDFObjectGetValue(object, .dictionary, &fontDict), let fontDict {
+                            let listPtr = info.assumingMemoryBound(to: [CGPDFDictionaryRef].self)
+                            if listPtr.pointee.count < 256 {
+                                listPtr.pointee.append(fontDict)
+                            }
+                        }
+                    }, ptr)
+                }
+                for fontDict in collectedFonts {
+                    inspectFontDictionary(fontDict, depth: 0)
+                }
+            }
+        }
+
+        // Catalog metadata & embedded files
+        if let catalog = cgDoc.catalog {
+            var metaStream: CGPDFStreamRef?
+            if CGPDFDictionaryGetStream(catalog, "Metadata", &metaStream), let metaStream {
+                recordStream(metaStream, into: &metadataBytes, count: &metadataCount)
+            }
+
+            var namesDict: CGPDFDictionaryRef?
+            if CGPDFDictionaryGetDictionary(catalog, "Names", &namesDict), let namesDict {
+                var embeddedFilesDict: CGPDFDictionaryRef?
+                if CGPDFDictionaryGetDictionary(namesDict, "EmbeddedFiles", &embeddedFilesDict), let embeddedFilesDict {
+                    func walkNameTree(_ node: CGPDFDictionaryRef, depth: Int) {
+                        guard depth <= 6 else { return }
+                        var namesArr: CGPDFArrayRef?
+                        if CGPDFDictionaryGetArray(node, "Names", &namesArr), let namesArr {
+                            let total = CGPDFArrayGetCount(namesArr)
+                            var idx = 1
+                            while idx < total {
+                                var fileSpec: CGPDFDictionaryRef?
+                                if CGPDFArrayGetDictionary(namesArr, idx, &fileSpec), let fileSpec {
+                                    var efDict: CGPDFDictionaryRef?
+                                    if CGPDFDictionaryGetDictionary(fileSpec, "EF", &efDict), let efDict {
+                                        var stream: CGPDFStreamRef?
+                                        if CGPDFDictionaryGetStream(efDict, "UF", &stream), let stream {
+                                            recordStream(stream, into: &embeddedBytes, count: &embeddedCount)
+                                        } else if CGPDFDictionaryGetStream(efDict, "F", &stream), let stream {
+                                            recordStream(stream, into: &embeddedBytes, count: &embeddedCount)
+                                        }
+                                    }
+                                }
+                                idx += 2
+                            }
+                        }
+                        var kids: CGPDFArrayRef?
+                        if CGPDFDictionaryGetArray(node, "Kids", &kids), let kids {
+                            let kCount = CGPDFArrayGetCount(kids)
+                            for i in 0..<min(kCount, 64) {
+                                var kidDict: CGPDFDictionaryRef?
+                                if CGPDFArrayGetDictionary(kids, i, &kidDict), let kidDict {
+                                    walkNameTree(kidDict, depth: depth + 1)
+                                }
+                            }
+                        }
+                    }
+                    walkNameTree(embeddedFilesDict, depth: 0)
+                }
+            }
+        }
+
+        // Walk all pages inside autoreleasepool
+        if pageCount > 0 {
+            for pageNumber in 1...pageCount {
+                if Task.isCancelled { break }
+                autoreleasepool {
+                    guard let page = cgDoc.page(at: pageNumber),
+                          let pageDict = page.dictionary else { return }
+
+                    var metaStream: CGPDFStreamRef?
+                    if CGPDFDictionaryGetStream(pageDict, "Metadata", &metaStream), let metaStream {
+                        recordStream(metaStream, into: &metadataBytes, count: &metadataCount)
+                    }
+
+                    var singleContent: CGPDFStreamRef?
+                    if CGPDFDictionaryGetStream(pageDict, "Contents", &singleContent), let singleContent {
+                        recordStream(singleContent, into: &vectorBytes, count: &vectorCount)
+                    } else {
+                        var contentArray: CGPDFArrayRef?
+                        if CGPDFDictionaryGetArray(pageDict, "Contents", &contentArray), let contentArray {
+                            let cCount = CGPDFArrayGetCount(contentArray)
+                            for i in 0..<min(cCount, 256) {
+                                var stream: CGPDFStreamRef?
+                                if CGPDFArrayGetStream(contentArray, i, &stream), let stream {
+                                    recordStream(stream, into: &vectorBytes, count: &vectorCount)
+                                }
+                            }
+                        }
+                    }
+
+                    var resources: CGPDFDictionaryRef?
+                    if CGPDFDictionaryGetDictionary(pageDict, "Resources", &resources), let resources {
+                        inspectResources(resources, depth: 0)
+                    }
+                }
+            }
+        }
+
+        let measuredSum = imageBytes + fontBytes + vectorBytes + metadataBytes + embeddedBytes
+        let exceedsFileSize = measuredSum > fileSizeBytes
+        let overheadBytes: Int64? = exceedsFileSize ? nil : max(0, fileSizeBytes - measuredSum)
+
+        func share(_ bytes: Int64?) -> Double? {
+            guard let bytes, fileSizeBytes > 0 else { return nil }
+            return (Double(bytes) / Double(fileSizeBytes)) * 100.0
+        }
+
+        var categories: [PDFBloatCategoryBreakdown] = [
+            PDFBloatCategoryBreakdown(kind: .images, measuredBytes: imageBytes, objectCount: imageCount, shareOfFilePercent: share(imageBytes), isEstimated: false),
+            PDFBloatCategoryBreakdown(kind: .fonts, measuredBytes: fontBytes, objectCount: fontCount, shareOfFilePercent: share(fontBytes), isEstimated: false),
+            PDFBloatCategoryBreakdown(kind: .vectors, measuredBytes: vectorBytes, objectCount: vectorCount, shareOfFilePercent: share(vectorBytes), isEstimated: false),
+            PDFBloatCategoryBreakdown(kind: .metadata, measuredBytes: metadataBytes, objectCount: metadataCount, shareOfFilePercent: share(metadataBytes), isEstimated: false),
+            PDFBloatCategoryBreakdown(kind: .embeddedFiles, measuredBytes: embeddedBytes, objectCount: embeddedCount, shareOfFilePercent: share(embeddedBytes), isEstimated: false),
+            PDFBloatCategoryBreakdown(kind: .overheadAndUnaccounted, measuredBytes: overheadBytes, objectCount: 0, shareOfFilePercent: share(overheadBytes), isEstimated: false)
+        ]
+        // Keep order deterministic; drop empty zero categories except images & overhead for clean display.
+        categories = categories.filter { item in
+            item.kind == .images || item.kind == .overheadAndUnaccounted || (item.measuredBytes ?? 0) > 0 || item.objectCount > 0
+        }
+
+        let completeness: PDFBloatCompleteness
+        if malformedStreamCount > 0 || exceedsFileSize {
+            completeness = .incomplete
+        } else if markers.hasObjStm || markers.hasXRefStream || markers.eofCount > 1 || isEncrypted {
+            completeness = .partial
+        } else {
+            completeness = .complete
+        }
+
+        var notes: [String] = []
+        if exceedsFileSize {
+            notes.append(String(localized: "Measured stream /Length total exceeded physical file size; PDF may contain malformed /Length entries or overlapping objects. Totals are marked incomplete."))
+        }
+        if malformedStreamCount > 0 {
+            notes.append(String(localized: "\(malformedStreamCount) stream(s) had missing or invalid /Length metadata and could not be measured without decompression."))
+        }
+        if markers.hasObjStm {
+            notes.append(String(localized: "PDF uses compressed object streams (/ObjStm); internal object overhead cannot be fully separated without parsing compressed streams."))
+        }
+        if markers.hasXRefStream {
+            notes.append(String(localized: "PDF uses cross-reference streams (/XRef); exact table overhead is grouped under PDF structure."))
+        }
+        if markers.eofCount > 1 {
+            notes.append(String(localized: "Detected \(markers.eofCount) %%EOF markers (incremental updates present). Rewriting may reclaim superseded revisions."))
+        }
+        if embeddedCount > 0 {
+            notes.append(String(localized: "PDF contains \(embeddedCount) embedded attachment(s); standard image compression does not remove attachments."))
+        }
+
+        // Heuristic savings estimate strictly separate from measured bytes
+        let imageShare = Double(imageBytes) / Double(max(1, fileSizeBytes))
+        let isAlreadyCompact = (fileSizeBytes < 200 * 1024) && imageShare < 0.25 && markers.eofCount <= 1 && metadataBytes < 16 * 1024
+        if isAlreadyCompact {
+            notes.append(String(localized: "This PDF already appears compact. Lossy compression may yield minimal savings or slightly increase file size."))
+        }
+
+        let estimatedSavingsRange: ClosedRange<Int64>?
+        let estimatedSavingsPercentRange: ClosedRange<Int>?
+        if exceedsFileSize {
+            estimatedSavingsRange = nil
+            estimatedSavingsPercentRange = nil
+        } else {
+            let imageReducibleFactor: ClosedRange<Double>
+            if options.profile == .maximumQuality || options.imageCodec == .losslessFlate || options.strategy == .losslessCleanup {
+                imageReducibleFactor = 0.0...0.10
+            } else {
+                let qualityScale = max(0.15, min(1.0, (options.targetDPI / 220.0) * options.imageQuality))
+                let low = max(0.05, 0.25 * (1.0 - qualityScale))
+                let high = min(0.75, 0.78 * (1.0 - qualityScale * 0.6))
+                imageReducibleFactor = low...max(low + 0.05, high)
+            }
+            let metaReducible = options.stripMetadata ? metadataBytes : 0
+            let revBonus = markers.eofCount > 1 ? Int64(Double(fileSizeBytes) * 0.05) : 0
+            let lowBytes = max(0, Int64(Double(imageBytes) * imageReducibleFactor.lowerBound) + (metaReducible / 2))
+            let highBytes = min(fileSizeBytes, Int64(Double(imageBytes) * imageReducibleFactor.upperBound) + metaReducible + revBonus)
+            let safeHigh = max(lowBytes, highBytes)
+            estimatedSavingsRange = lowBytes...safeHigh
+            let lowPct = Int((Double(lowBytes) / Double(max(1, fileSizeBytes)) * 100.0).rounded())
+            let highPct = Int((Double(safeHigh) / Double(max(1, fileSizeBytes)) * 100.0).rounded())
+            estimatedSavingsPercentRange = lowPct...max(lowPct, highPct)
+        }
+
+        return PDFBloatAnalysisReport(
+            sourceURL: url,
+            fileSizeBytes: fileSizeBytes,
+            pageCount: pageCount,
+            completeness: completeness,
+            categories: categories,
+            totalMeasuredStreamBytes: measuredSum,
+            estimatedSavingsBytesRange: estimatedSavingsRange,
+            estimatedSavingsPercentRange: estimatedSavingsPercentRange,
+            hasObjectStreams: markers.hasObjStm,
+            hasXRefStreams: markers.hasXRefStream,
+            eofMarkerCount: markers.eofCount,
+            isEncrypted: isEncrypted,
+            isLocked: false,
+            isAlreadyCompact: isAlreadyCompact,
+            malformedStreamCount: malformedStreamCount,
+            embeddedFileCount: embeddedCount,
+            notes: notes
+        )
+    }
+
+    private struct RawPDFMarkers {
+        let hasObjStm: Bool
+        let hasXRefStream: Bool
+        let eofCount: Int
+        let hasEncryptMarker: Bool
+    }
+
+    private nonisolated static func scanBoundedPDFMarkers(at url: URL, fileSizeBytes: Int64) -> RawPDFMarkers {
+        guard let handle = try? FileHandle(forReadingFrom: url) else {
+            return RawPDFMarkers(hasObjStm: false, hasXRefStream: false, eofCount: 0, hasEncryptMarker: false)
+        }
+        defer { try? handle.close() }
+
+        let maxScanBytes: Int64 = 4 * 1024 * 1024
+        let chunkSize = 256 * 1024
+        var windows: [(offset: UInt64, length: Int)] = []
+
+        if fileSizeBytes <= maxScanBytes {
+            windows.append((0, Int(fileSizeBytes)))
+        } else {
+            let headLen = Int(2 * 1024 * 1024)
+            let tailLen = Int(2 * 1024 * 1024)
+            windows.append((0, headLen))
+            windows.append((UInt64(max(0, fileSizeBytes - Int64(tailLen))), tailLen))
+        }
+
+        var hasObjStm = false
+        var hasXRefStream = false
+        var hasEncrypt = false
+        var eofCount = 0
+
+        let objStmToken = Data("/ObjStm".utf8)
+        let xrefToken = Data("/XRef".utf8)
+        let encryptToken = Data("/Encrypt".utf8)
+        let eofToken = Data("%%EOF".utf8)
+
+        for window in windows {
+            try? handle.seek(toOffset: window.offset)
+            var remaining = window.length
+            var overlap = Data()
+
+            while remaining > 0 {
+                let toRead = min(chunkSize, remaining)
+                guard let chunk = try? handle.read(upToCount: toRead), !chunk.isEmpty else { break }
+                remaining -= chunk.count
+                var buffer = overlap
+                buffer.append(chunk)
+
+                if !hasObjStm, buffer.range(of: objStmToken) != nil { hasObjStm = true }
+                if !hasXRefStream, buffer.range(of: xrefToken) != nil { hasXRefStream = true }
+                if !hasEncrypt, buffer.range(of: encryptToken) != nil { hasEncrypt = true }
+
+                var searchStart = buffer.startIndex
+                while let found = buffer.range(of: eofToken, options: [], in: searchStart..<buffer.endIndex) {
+                    eofCount += 1
+                    searchStart = found.upperBound
+                }
+
+                // Retain trailing bytes so tokens spanning chunk boundaries are counted once.
+                let overlapLen = min(16, chunk.count)
+                overlap = chunk.suffix(overlapLen)
+            }
+        }
+
+        return RawPDFMarkers(
+            hasObjStm: hasObjStm,
+            hasXRefStream: hasXRefStream,
+            eofCount: eofCount,
+            hasEncryptMarker: hasEncrypt
+        )
+    }
+
     static func compress(
         inputURL: URL,
         outputURL: URL,

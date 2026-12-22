@@ -13,9 +13,12 @@ struct ImageComparisonView: View {
     let onRefresh: () -> Void
     let onCancel: () -> Void
     var onSelectOutputFormat: ((FileFormat) -> Void)? = nil
+    var onApplyRecommendation: ((ImageTargetSizeRecommendation) -> Void)? = nil
 
     @State private var showDifferenceMap: Bool = false
     @State private var selectedComparisonCodecs: Set<FileFormat> = [.jxl, .webp, .heic, .png, .jpg]
+    @State private var targetSizeInput: String = "500"
+    @State private var targetSizeUnitIsMB: Bool = false
     @StateObject private var codecController = ImageCodecComparisonController()
 
     var body: some View {
@@ -118,6 +121,7 @@ struct ImageComparisonView: View {
                 }
 
                 liveCodecComparisonCard
+                targetSizeSelectorCard
             }
             .frame(maxWidth: AppTheme.Layout.readableWorkspaceMaxWidth, alignment: .leading)
             .padding(AppTheme.Spacing.lg)
@@ -318,6 +322,240 @@ struct ImageComparisonView: View {
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
                 .strokeBorder(isSmallest ? AppTheme.Colors.success.opacity(0.45) : AppTheme.Colors.cardBorder, lineWidth: 1)
+        )
+    }
+
+    private var targetSizeSelectorCard: some View {
+        AppCard(title: String(localized: "Target-Size Codec Selector"), icon: "target") {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        targetSizeInputControls
+                        Spacer(minLength: AppTheme.Spacing.xs)
+                        targetSizeActionButtons
+                    }
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                        targetSizeInputControls
+                        targetSizeActionButtons
+                    }
+                }
+
+                targetSizeQuickChips
+
+                if let targetErr = codecController.targetSizeErrorMessage {
+                    AppInfoBanner(style: .error, message: targetErr)
+                }
+
+                if let targetReport = codecController.targetSizeReport {
+                    if let rec = targetReport.recommendation {
+                        targetRecommendationBanner(rec)
+                    }
+
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 165), spacing: AppTheme.Spacing.sm)],
+                        alignment: .leading,
+                        spacing: AppTheme.Spacing.sm
+                    ) {
+                        ForEach(targetReport.rankedCandidates) { candidate in
+                            targetSizeCandidateTile(
+                                candidate,
+                                isRecommended: targetReport.recommendation?.candidate.id == candidate.id
+                            )
+                        }
+                    }
+                } else if !codecController.isSelectingForTargetSize {
+                    Text(String(localized: "Find the best codec, quality, and resolution for a target file size."))
+                        .font(AppTheme.Typography.rowSubtitle)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("imageComparison.targetSizeSelectorCard")
+    }
+
+    private var targetSizeInputControls: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            Text(String(localized: "Target Size"))
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(.secondary)
+            TextField("500", text: $targetSizeInput)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 72)
+                .multilineTextAlignment(.trailing)
+                .accessibilityIdentifier("imageComparison.targetSizeInput")
+            AppSegmentedBar("Unit", selection: $targetSizeUnitIsMB, controlSize: .small) {
+                Text("KB").tag(false)
+                Text("MB").tag(true)
+            }
+            .frame(maxWidth: 96)
+            .accessibilityIdentifier("imageComparison.targetSizeUnitBar")
+        }
+    }
+
+    private var targetSizeQuickChips: some View {
+        HStack(spacing: AppTheme.Spacing.xs) {
+            ForEach([("250 KB", "250", false), ("500 KB", "500", false), ("1 MB", "1", true), ("2 MB", "2", true)], id: \.0) { label, value, isMB in
+                Button(label) {
+                    targetSizeInput = value
+                    targetSizeUnitIsMB = isMB
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var targetSizeActionButtons: some View {
+        if codecController.isSelectingForTargetSize {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                ProgressView()
+                    .controlSize(.small)
+                Button("Cancel") {
+                    codecController.cancelTargetSizeSelection()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+        } else {
+            Button {
+                runTargetSizeSelection()
+            } label: {
+                Label(String(localized: "Find Best Codec"), systemImage: "wand.and.stars")
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .disabled(sourceURL == nil || selectedComparisonCodecs.isEmpty || parsedTargetBytes == nil)
+            .accessibilityIdentifier("imageComparison.findBestCodecButton")
+        }
+    }
+
+    private func targetRecommendationBanner(_ rec: ImageTargetSizeRecommendation) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppTheme.Spacing.sm) {
+                targetRecommendationSummary(rec)
+                Spacer(minLength: AppTheme.Spacing.xs)
+                applyRecommendationButton(rec)
+            }
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                targetRecommendationSummary(rec)
+                applyRecommendationButton(rec)
+            }
+        }
+        .padding(AppTheme.Spacing.sm)
+        .background(AppTheme.Colors.elevatedSurface)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                .strokeBorder((rec.targetMet ? AppTheme.Colors.success : AppTheme.Colors.warning).opacity(0.45), lineWidth: 1)
+        )
+    }
+
+    private func targetRecommendationSummary(_ rec: ImageTargetSizeRecommendation) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                AppStatusBadge(
+                    text: rec.targetMet ? String(localized: "Recommended") : String(localized: "Target Not Met"),
+                    tint: rec.targetMet ? AppTheme.Colors.success : AppTheme.Colors.warning,
+                    style: .rounded
+                )
+                Text(rec.candidate.format.shortExtensionLabel)
+                    .font(AppTheme.Typography.rowTitle)
+                if rec.metrics.isDownscaled {
+                    AppStatusBadge(text: String(localized: "Downscaled"), tint: AppTheme.Colors.warning, style: .rounded)
+                }
+            }
+            Text("\(ByteCountFormatter.string(fromByteCount: rec.metrics.outputBytes, countStyle: .file)) · Q\(Int((rec.metrics.chosenQuality * 100).rounded())) · \(rec.metrics.outputWidth)×\(rec.metrics.outputHeight) · \(rec.metrics.ssim.map { String(format: "SSIM %.4f", $0) } ?? String(localized: "SSIM Unavailable"))")
+                .font(AppTheme.Typography.monoCaption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func applyRecommendationButton(_ rec: ImageTargetSizeRecommendation) -> some View {
+        Button(String(localized: "Apply Recommendation")) {
+            if let onApplyRecommendation {
+                onApplyRecommendation(rec)
+            } else {
+                onSelectOutputFormat?(rec.candidate.format)
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .accessibilityIdentifier("imageComparison.applyRecommendationButton")
+    }
+
+    private func targetSizeCandidateTile(_ candidate: ImageTargetSizeCandidate, isRecommended: Bool) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                Text(candidate.format.shortExtensionLabel)
+                    .font(AppTheme.Typography.rowTitle)
+                Spacer(minLength: 4)
+                if isRecommended {
+                    AppStatusBadge(text: String(localized: "Recommended"), tint: AppTheme.Colors.success, style: .rounded)
+                } else if let m = candidate.status.metrics, m.isDownscaled {
+                    AppStatusBadge(text: String(localized: "Downscaled"), tint: AppTheme.Colors.warning, style: .rounded)
+                }
+            }
+
+            switch candidate.status {
+            case .success(let m):
+                Text(ByteCountFormatter.string(fromByteCount: m.outputBytes, countStyle: .file))
+                    .font(AppTheme.Typography.sectionHeader.monospacedDigit())
+                    .lineLimit(1)
+                Text("Q\(Int((m.chosenQuality * 100).rounded())) · \(m.outputWidth)×\(m.outputHeight)")
+                    .font(AppTheme.Typography.monoCaption)
+                    .foregroundStyle(.secondary)
+                Text(m.ssim.map { String(format: "SSIM %.4f", $0) } ?? String(localized: "SSIM Unavailable"))
+                    .font(AppTheme.Typography.monoCaption)
+                    .foregroundStyle(m.ssim != nil ? .primary : .secondary)
+                if !m.targetMet {
+                    Text(String(localized: "Over target by \(ByteCountFormatter.string(fromByteCount: max(0, m.bytesDeltaFromTarget), countStyle: .file))"))
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Colors.warning)
+                        .lineLimit(1)
+                }
+            case .unavailable(let reason):
+                AppStatusBadge(text: String(localized: "Unavailable"), tint: AppTheme.Colors.warning, style: .rounded)
+                Text(reason)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            case .failed(let errorMessage):
+                AppStatusBadge(text: String(localized: "Failed"), tint: AppTheme.Colors.error, style: .rounded)
+                Text(errorMessage)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Colors.error)
+                    .lineLimit(2)
+            }
+        }
+        .padding(AppTheme.Spacing.sm)
+        .background(AppTheme.Colors.elevatedSurface)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.sm)
+                .strokeBorder(isRecommended ? AppTheme.Colors.success.opacity(0.45) : AppTheme.Colors.cardBorder, lineWidth: 1)
+        )
+    }
+
+    private var parsedTargetBytes: Int64? {
+        let trimmed = targetSizeInput.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
+        guard let value = Double(trimmed), value.isFinite, value > 0 else { return nil }
+        let multiplier: Double = targetSizeUnitIsMB ? 1_048_576.0 : 1_024.0
+        let raw = value * multiplier
+        guard raw.isFinite, raw >= 1, raw < Double(Int64.max / 2) else { return nil }
+        return Int64(raw.rounded())
+    }
+
+    private func runTargetSizeSelection() {
+        guard let url = sourceURL, let bytes = parsedTargetBytes else { return }
+        let orderedCodecs = ImageComparisonService.defaultComparisonCodecs.filter { selectedComparisonCodecs.contains($0) }
+        codecController.startTargetSizeSelection(
+            sourceURL: url,
+            codecs: orderedCodecs,
+            targetBytes: bytes,
+            config: config
         )
     }
 

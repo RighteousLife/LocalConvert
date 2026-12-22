@@ -48,6 +48,10 @@ struct AudioStudioEnhancerView: View {
     @State private var currentFileLabel: String = ""
     @State private var results: [AudioStudioEnhanceResult] = []
     @State private var errorMessage: String? = nil
+    @State private var isGeneratingReport: Bool = false
+    @State private var reportProgressText: String = ""
+    @State private var reportStatusMessage: String? = nil
+    @State private var reportTask: Task<Void, Never>? = nil
 
     init(
         initialInputURLs: [URL] = [],
@@ -136,12 +140,14 @@ struct AudioStudioEnhancerView: View {
                             HStack(spacing: AppTheme.Spacing.sm) {
                                 bottomProgressView
                                 Spacer(minLength: AppTheme.Spacing.xs)
+                                lufsReportButton
                                 runMasterButton
                             }
                             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                                 bottomProgressView
-                                HStack {
+                                HStack(spacing: AppTheme.Spacing.xs) {
                                     Spacer(minLength: 0)
+                                    lufsReportButton
                                     runMasterButton
                                 }
                             }
@@ -163,12 +169,14 @@ struct AudioStudioEnhancerView: View {
                             HStack(spacing: AppTheme.Spacing.sm) {
                                 bottomProgressView
                                 Spacer(minLength: AppTheme.Spacing.xs)
+                                lufsReportButton
                                 runMasterButton
                             }
                             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                                 bottomProgressView
-                                HStack {
+                                HStack(spacing: AppTheme.Spacing.xs) {
                                     Spacer(minLength: 0)
+                                    lufsReportButton
                                     runMasterButton
                                 }
                             }
@@ -192,6 +200,7 @@ struct AudioStudioEnhancerView: View {
         }
         .onDisappear {
             abPreviewTask?.cancel()
+            reportTask?.cancel()
             abPreviewController.clearABSession()
         }
         .accessibilityIdentifier("audio.studioEnhancer.root")
@@ -720,7 +729,17 @@ struct AudioStudioEnhancerView: View {
 
     @ViewBuilder
     private var bottomProgressView: some View {
-        if isProcessing {
+        if isGeneratingReport {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                ProgressView()
+                    .controlSize(.small)
+                Text(reportProgressText)
+                    .font(AppTheme.Typography.rowSubtitle)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        } else if isProcessing {
             HStack(spacing: AppTheme.Spacing.xs) {
                 ProgressView()
                     .controlSize(.small)
@@ -730,6 +749,11 @@ struct AudioStudioEnhancerView: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
+        } else if let reportStatusMessage {
+            Label(reportStatusMessage, systemImage: "doc.text.magnifyingglass")
+                .font(AppTheme.Typography.rowSubtitle)
+                .foregroundStyle(AppTheme.Colors.success)
+                .lineLimit(1)
         } else if !results.isEmpty {
             Label(
                 results.count == 1
@@ -753,12 +777,102 @@ struct AudioStudioEnhancerView: View {
         }
     }
 
+    @ViewBuilder
+    private var lufsReportButton: some View {
+        if isGeneratingReport {
+            Button(String(localized: "Cancel Report")) {
+                reportTask?.cancel()
+                reportTask = nil
+                isGeneratingReport = false
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.regular)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityIdentifier("audio.studioEnhancer.cancelReportButton")
+        } else {
+            Button {
+                promptAndExportLUFSReport()
+            } label: {
+                Label(String(localized: "LUFS & Silence Report…"), systemImage: "doc.text.magnifyingglass")
+                    .lineLimit(1)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.regular)
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(activeURLs.isEmpty || isProcessing)
+            .accessibilityIdentifier("audio.studioEnhancer.lufsReportButton")
+        }
+    }
+
+    private func promptAndExportLUFSReport() {
+        let targets = activeURLs
+        guard !targets.isEmpty else { return }
+
+        let panel = NSSavePanel()
+        panel.title = String(localized: "Export LUFS & Silence Report (JSON + CSV)")
+        panel.nameFieldStringValue = "lufs_silence_report.json"
+        panel.allowedContentTypes = [.json]
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let baseURL = panel.url else { return }
+
+        let opts = AudioBatchReportOptions(
+            silenceThresholdDB: silenceThresholdDB,
+            silenceMinDurationSeconds: silenceMinDurationSeconds
+        )
+        isGeneratingReport = true
+        reportStatusMessage = nil
+        errorMessage = nil
+        reportProgressText = String(localized: "Measuring \(targets.count) files…")
+
+        reportTask = Task {
+            do {
+                let result = try await AudioStudioEnhancerService.exportLoudnessSilenceReportPair(
+                    urls: targets,
+                    baseOutputURL: baseURL,
+                    options: opts
+                ) { done, total, name in
+                    Task { @MainActor in
+                        if !name.isEmpty {
+                            reportProgressText = String(localized: "Measuring \(done + 1)/\(max(1, total)): \(name)")
+                        }
+                    }
+                }
+                await MainActor.run {
+                    isGeneratingReport = false
+                    reportTask = nil
+                    reportStatusMessage = String(localized: "Exported JSON + CSV (\(result.report.measuredCount) measured).")
+                }
+            } catch is CancellationError {
+                await MainActor.run {
+                    isGeneratingReport = false
+                    reportTask = nil
+                }
+            } catch {
+                await MainActor.run {
+                    isGeneratingReport = false
+                    reportTask = nil
+                    errorMessage = ErrorDetailsFormatter.sanitize(error.localizedDescription)
+                }
+            }
+        }
+    }
+
     private var runMasterButton: some View {
         Button {
             Task { await runEnhancementBatch() }
         } label: {
             HStack(spacing: AppTheme.Spacing.xs) {
-                if isProcessing {
+                if isGeneratingReport {
+            HStack(spacing: AppTheme.Spacing.xs) {
+                ProgressView()
+                    .controlSize(.small)
+                Text(reportProgressText)
+                    .font(AppTheme.Typography.rowSubtitle)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        } else if isProcessing {
                     ProgressView().controlSize(.small)
                 } else {
                     Image(systemName: "wand.and.stars")

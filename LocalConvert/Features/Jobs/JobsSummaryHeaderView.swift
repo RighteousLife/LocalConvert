@@ -31,6 +31,9 @@ struct JobsSummaryHeaderView: View {
     
     @State private var showingClearCompletedAlert = false
     @State private var showingClearFailedAlert = false
+    @State private var isExportingDiagnostics = false
+    @State private var diagnosticsExportError: String? = nil
+    @State private var showingDiagnosticsExportError = false
     
     var body: some View {
         VStack(spacing: 0) {
@@ -85,6 +88,11 @@ struct JobsSummaryHeaderView: View {
         } message: {
             Text("Remove \(failedCount) failed jobs from the list?")
         }
+        .alert("Diagnostic Export Failed", isPresented: $showingDiagnosticsExportError) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(diagnosticsExportError ?? String(localized: "Failed to export redacted queue diagnostics."))
+        }
     }
 
     private var statusMetricsRow: some View {
@@ -130,18 +138,80 @@ struct JobsSummaryHeaderView: View {
 
             Spacer(minLength: AppTheme.Spacing.xs)
 
-            Button {
-                appState.openConversionHistory()
-            } label: {
-                Label("Conversion History", systemImage: "clock")
-                    .lineLimit(1)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    exportDiagnosticsButton(compact: false)
+                    historyLinkButton
+                }
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    exportDiagnosticsButton(compact: true)
+                    historyLinkButton
+                }
             }
-            .controlSize(.small)
-            .buttonStyle(.bordered)
-            .fixedSize(horizontal: true, vertical: false)
-            .help("Open persistent Conversion History archive")
-            .accessibilityLabel("Open Conversion History")
-            .accessibilityIdentifier("jobs.openHistory")
+        }
+    }
+
+    private var historyLinkButton: some View {
+        Button {
+            appState.openConversionHistory()
+        } label: {
+            Label("Conversion History", systemImage: "clock")
+                .lineLimit(1)
+        }
+        .controlSize(.small)
+        .buttonStyle(.bordered)
+        .fixedSize(horizontal: true, vertical: false)
+        .help("Open persistent Conversion History archive")
+        .accessibilityLabel("Open Conversion History")
+        .accessibilityIdentifier("jobs.openHistory")
+    }
+
+    private func exportDiagnosticsButton(compact: Bool) -> some View {
+        Button {
+            exportRedactedQueueDiagnostics()
+        } label: {
+            if isExportingDiagnostics {
+                ProgressView()
+                    .controlSize(.mini)
+            } else {
+                Label(
+                    compact ? LocalizedStringKey("Diagnostics…") : LocalizedStringKey("Export Redacted Queue Diagnostics…"),
+                    systemImage: "lock.doc"
+                )
+                .lineLimit(1)
+            }
+        }
+        .controlSize(.small)
+        .buttonStyle(.bordered)
+        .disabled(isExportingDiagnostics)
+        .fixedSize(horizontal: true, vertical: false)
+        .help("Export Redacted Queue Diagnostics…")
+        .accessibilityLabel("Export Redacted Queue Diagnostics…")
+        .accessibilityIdentifier("jobs.exportDiagnostics")
+    }
+
+    private func exportRedactedQueueDiagnostics() {
+        guard let destinationURL = DiagnosticBundleExportCoordinator.promptDestinationURL() else {
+            return
+        }
+        isExportingDiagnostics = true
+        Task {
+            do {
+                let result = try await DiagnosticBundleExportCoordinator.exportQueueBundle(
+                    to: destinationURL,
+                    appState: appState
+                )
+                await MainActor.run {
+                    isExportingDiagnostics = false
+                    NSWorkspace.shared.activateFileViewerSelecting([result.outputURL])
+                }
+            } catch {
+                await MainActor.run {
+                    isExportingDiagnostics = false
+                    diagnosticsExportError = error.localizedDescription
+                    showingDiagnosticsExportError = true
+                }
+            }
         }
     }
 

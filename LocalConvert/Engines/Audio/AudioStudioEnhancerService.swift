@@ -893,4 +893,32 @@ enum AudioStudioEnhancerService {
 
         return args
     }
+
+    // MARK: - Batch LUFS & Silence Report Facade
+
+    static func generateLoudnessSilenceReport(
+        urls: [URL],
+        options: AudioBatchReportOptions = AudioBatchReportOptions(),
+        onProgress: (@Sendable (Int, Int, String) -> Void)? = nil
+    ) async throws -> AudioBatchLoudnessSilenceReport {
+        try await AudioLoudnessSilenceReportService.generateReport(
+            urls: urls,
+            options: options,
+            onProgress: onProgress
+        )
+    }
+
+    static func exportLoudnessSilenceReportPair(
+        urls: [URL],
+        baseOutputURL: URL,
+        options: AudioBatchReportOptions = AudioBatchReportOptions(),
+        onProgress: (@Sendable (Int, Int, String) -> Void)? = nil
+    ) async throws -> AudioBatchReportExportResult {
+        try await AudioLoudnessSilenceReportService.generateAndExportPairedReports(
+            urls: urls,
+            baseOutputURL: baseOutputURL,
+            options: options,
+            onProgress: onProgress
+        )
+    }
 }

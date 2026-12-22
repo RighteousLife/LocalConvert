@@ -261,7 +261,8 @@
     "libwebp": {
       "version": "1.6.0",
       "branch": "1.6",
-      "libsharpyuvVersion": "0.1.2",
+      "libsharpyuvVersion": "0.4.2",
+      "libsharpyuvVersionSource": "SharpYuvGetVersion() (0x00040002) / sharpyuv.h (0.4.2); Mach-O compat 2.0.0 / current 2.2.0",
       "license": "BSD-3-Clause",
       "minos": "15.0",
       "maxAllowedMinosMajor": 15,

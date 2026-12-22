@@ -159,25 +159,55 @@ class BaseLibreOfficeProvider: OfficeEngineProvider, @unchecked Sendable {
     /// Stages an external Office document into `tempRoot/input/` (fast APFS clone when on the same volume)
     /// so `soffice` reads from isolated scratch storage instead of opening user-protected directories
     /// (e.g., `~/Downloads`) directly or leaving `.~lock.*` sidecar files beside user originals.
+    /// Rejects symbolic links and enforces canonical `tempRoot/input/` containment.
     static func stageInputForLibreOfficeIfNeeded(
         _ input: URL,
         in tempRoot: URL
     ) throws -> URL {
-        let canonicalTempComponents = tempRoot.resolvingSymlinksInPath().standardizedFileURL.pathComponents
-        let canonicalInputComponents = input.resolvingSymlinksInPath().standardizedFileURL.pathComponents
-        if canonicalInputComponents.count > canonicalTempComponents.count
-            && Array(canonicalInputComponents.prefix(canonicalTempComponents.count)) == canonicalTempComponents {
-            return input
+        let fm = FileManager.default
+        let resourceValues = try? input.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
+        if resourceValues?.isSymbolicLink == true {
+            throw ConversionError.invalidInput("Symbolic links are not permitted as LibreOffice staging inputs.")
         }
 
         let stageDir = tempRoot.appendingPathComponent("input", isDirectory: true)
-        try FileManager.default.createDirectory(at: stageDir, withIntermediateDirectories: true)
-        let stagedURL = stageDir.appendingPathComponent(input.lastPathComponent)
-        if FileManager.default.fileExists(atPath: stagedURL.path) {
-            try FileManager.default.removeItem(at: stagedURL)
+        try fm.createDirectory(at: stageDir, withIntermediateDirectories: true)
+
+        let canonicalTempRoot = tempRoot.resolvingSymlinksInPath().standardizedFileURL
+        let canonicalStageDir = stageDir.resolvingSymlinksInPath().standardizedFileURL
+        let canonicalInput = input.resolvingSymlinksInPath().standardizedFileURL
+        let stageComponents = canonicalStageDir.pathComponents
+        let inputComponents = canonicalInput.pathComponents
+
+        // Also reject inputs whose un-resolved parent differs from their resolved path inside tempRoot.
+        if inputComponents.count > stageComponents.count
+            && Array(inputComponents.prefix(stageComponents.count)) == stageComponents {
+            return canonicalInput
         }
-        try FileManager.default.copyItem(at: input, to: stagedURL)
-        return stagedURL
+
+        let rawFileName = input.lastPathComponent
+        guard !rawFileName.isEmpty,
+              rawFileName != ".",
+              rawFileName != "..",
+              !rawFileName.contains("/"),
+              !rawFileName.contains("\\") else {
+            throw ConversionError.invalidInput("Invalid input filename for LibreOffice staging.")
+        }
+
+        let stagedURL = canonicalStageDir.appendingPathComponent(rawFileName)
+        let canonicalStaged = stagedURL.standardizedFileURL
+        guard canonicalStaged.pathComponents.count > stageComponents.count,
+              Array(canonicalStaged.pathComponents.prefix(stageComponents.count)) == stageComponents,
+              canonicalStaged.pathComponents.count > canonicalTempRoot.pathComponents.count,
+              Array(canonicalStaged.pathComponents.prefix(canonicalTempRoot.pathComponents.count)) == canonicalTempRoot.pathComponents else {
+            throw ConversionError.invalidInput("Staged input path escaped isolated tempRoot/input/ boundary.")
+        }
+
+        if fm.fileExists(atPath: canonicalStaged.path) {
+            try fm.removeItem(at: canonicalStaged)
+        }
+        try fm.copyItem(at: input, to: canonicalStaged)
+        return canonicalStaged
     }
 
     struct PreparedEditablePDFSource: Sendable {

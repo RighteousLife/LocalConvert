@@ -15,6 +15,10 @@ struct PDFCompressOptionsView: View {
     @State private var previewTask: Task<Void, Never>? = nil
     @State private var previewGenerationID: UUID = UUID()
     @State private var selectedPlatformTargetMB: Double = 0
+    @State private var bloatReport: PDFBloatAnalysisReport? = nil
+    @State private var isAnalyzingBloat: Bool = false
+    @State private var bloatTask: Task<Void, Never>? = nil
+    @State private var bloatGenerationID: UUID = UUID()
 
     private var primaryPDFURL: URL? {
         selectedFiles.first?.url
@@ -192,6 +196,8 @@ struct PDFCompressOptionsView: View {
 
             livePreviewSection
 
+            bloatPreAnalyzerCard
+
             if options.imageCodec == .losslessFlate || options.profile == .maximumQuality || options.strategy == .losslessCleanup {
                 AppInfoBanner(
                     style: .info,
@@ -217,8 +223,12 @@ struct PDFCompressOptionsView: View {
             }
         }
         .onChange(of: options) { _, _ in
-            guard hasActivatedPreview else { return }
-            schedulePreviewGeneration(debounced: true)
+            if hasActivatedPreview {
+                schedulePreviewGeneration(debounced: true)
+            }
+            if bloatReport != nil {
+                scheduleBloatAnalysis()
+            }
         }
         .onChange(of: pageIndex) { _, _ in
             guard hasActivatedPreview else { return }
@@ -226,6 +236,11 @@ struct PDFCompressOptionsView: View {
         }
         .onChange(of: primaryPDFURL) { _, _ in
             resetPreviewState()
+            bloatTask?.cancel()
+            bloatTask = nil
+            bloatGenerationID = UUID()
+            bloatReport = nil
+            isAnalyzingBloat = false
         }
         .onWindowTransitionEnd {
             if pendingPreviewAfterTransition {
@@ -236,6 +251,161 @@ struct PDFCompressOptionsView: View {
         .onDisappear {
             previewTask?.cancel()
             previewTask = nil
+            bloatTask?.cancel()
+            bloatTask = nil
+        }
+    }
+
+    @ViewBuilder
+    private var bloatPreAnalyzerCard: some View {
+        AppCard(title: "PDF Bloat Pre-Analyzer", icon: "chart.bar.doc.horizontal") {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    if let report = bloatReport {
+                        AppStatusBadge(
+                            text: report.completeness.displayLabel,
+                            tint: bloatCompletenessTint(report.completeness)
+                        )
+                    }
+                    Text("Inspects stream /Length headers only (no compression or source mutation).")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: AppTheme.Spacing.xs)
+                    Button {
+                        scheduleBloatAnalysis()
+                    } label: {
+                        if isAnalyzingBloat {
+                            ProgressView()
+                                .controlSize(.mini)
+                        } else {
+                            Label(
+                                bloatReport == nil ? LocalizedStringKey("Analyze PDF") : LocalizedStringKey("Re-Analyze"),
+                                systemImage: "magnifyingglass"
+                            )
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(primaryPDFURL == nil || isAnalyzingBloat)
+                    .accessibilityIdentifier("pdfCompress.analyzeBloatButton")
+                }
+
+                if let report = bloatReport {
+                    if !report.categories.isEmpty {
+                        VStack(spacing: 4) {
+                            ForEach(report.categories) { item in
+                                HStack(spacing: AppTheme.Spacing.sm) {
+                                    Text(item.kind.displayLabel)
+                                        .font(AppTheme.Typography.rowSubtitle)
+                                        .foregroundStyle(.primary)
+                                    Spacer()
+                                    if let bytes = item.measuredBytes {
+                                        Text(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
+                                            .font(AppTheme.Typography.monoCaption)
+                                            .monospacedDigit()
+                                    } else {
+                                        Text("Unknown")
+                                            .font(AppTheme.Typography.monoCaption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    if let pct = item.shareOfFilePercent {
+                                        Text(String(format: "%.0f%%", pct))
+                                            .font(AppTheme.Typography.monoCaption)
+                                            .foregroundStyle(.secondary)
+                                            .frame(width: 38, alignment: .trailing)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    AppDivider()
+
+                    HStack(spacing: AppTheme.Spacing.lg) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Measured Stream Bytes")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                            if let total = report.totalMeasuredStreamBytes {
+                                Text(ByteCountFormatter.string(fromByteCount: total, countStyle: .file))
+                                    .font(AppTheme.Typography.rowTitle)
+                                    .monospacedDigit()
+                            } else {
+                                Text("Unknown")
+                                    .font(AppTheme.Typography.rowTitle)
+                            }
+                        }
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Estimated Savings (Not Guaranteed)")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                            if let pctRange = report.estimatedSavingsPercentRange,
+                               let bytesRange = report.estimatedSavingsBytesRange {
+                                let low = ByteCountFormatter.string(fromByteCount: bytesRange.lowerBound, countStyle: .file)
+                                let high = ByteCountFormatter.string(fromByteCount: bytesRange.upperBound, countStyle: .file)
+                                Text("\(pctRange.lowerBound)%–\(pctRange.upperBound)% (\(low) – \(high))")
+                                    .font(AppTheme.Typography.rowTitle)
+                                    .monospacedDigit()
+                            } else {
+                                Text("Unavailable")
+                                    .font(AppTheme.Typography.rowTitle)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+
+                    if !report.notes.isEmpty {
+                        VStack(alignment: .leading, spacing: 3) {
+                            ForEach(Array(report.notes.enumerated()), id: \.offset) { _, note in
+                                Text("• \(note)")
+                                    .font(AppTheme.Typography.caption)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func bloatCompletenessTint(_ completeness: PDFBloatCompleteness) -> Color {
+        switch completeness {
+        case .complete: return AppTheme.Colors.success
+        case .partial: return AppTheme.Colors.warning
+        case .incomplete, .unknown: return AppTheme.Colors.error
+        }
+    }
+
+    private func scheduleBloatAnalysis() {
+        guard let url = primaryPDFURL else { return }
+        bloatTask?.cancel()
+        let generation = UUID()
+        bloatGenerationID = generation
+        let capturedOptions = options
+        let capturedPassword = password
+        isAnalyzingBloat = true
+
+        bloatTask = Task {
+            do {
+                let result = try await PDFCompressionService.analyzeBloat(
+                    url: url,
+                    password: capturedPassword,
+                    options: capturedOptions
+                )
+                await MainActor.run {
+                    guard bloatGenerationID == generation, primaryPDFURL == url else { return }
+                    bloatReport = result
+                    isAnalyzingBloat = false
+                }
+            } catch {
+                await MainActor.run {
+                    guard bloatGenerationID == generation else { return }
+                    isAnalyzingBloat = false
+                }
+            }
         }
     }
 

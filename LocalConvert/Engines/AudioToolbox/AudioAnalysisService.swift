@@ -399,15 +399,17 @@ actor AudioAnalysisService {
 
     // MARK: - Parsing Helpers
 
-    nonisolated static func parseSilenceIntervals(from stderr: String) -> [AudioSilenceInterval] {
+    nonisolated static func parseSilenceIntervals(from stderr: String, sourceDuration: Double? = nil) -> [AudioSilenceInterval] {
         var intervals: [AudioSilenceInterval] = []
         var pendingStart: Double?
 
         for line in stderr.components(separatedBy: .newlines) {
             if let range = line.range(of: "silence_start:") {
                 let tail = line[range.upperBound...].trimmingCharacters(in: .whitespaces)
-                if let firstToken = tail.split(separator: " ").first, let startVal = Double(firstToken) {
-                    pendingStart = startVal
+                if let firstToken = tail.split(separator: " ").first,
+                   let startVal = Double(firstToken),
+                   startVal.isFinite {
+                    pendingStart = max(0.0, startVal)
                 }
             } else if let endRange = line.range(of: "silence_end:") {
                 let tail = line[endRange.upperBound...]
@@ -419,14 +421,23 @@ actor AudioAnalysisService {
                     let durStr = parts[1][dRange.upperBound...].trimmingCharacters(in: .whitespaces)
                     durVal = Double(durStr)
                 }
-                if let endVal {
-                    let startVal = pendingStart ?? max(0, endVal - (durVal ?? 0))
-                    let duration = durVal ?? max(0, endVal - startVal)
-                    intervals.append(AudioSilenceInterval(start: startVal, end: endVal, duration: duration))
+                if let endVal, endVal.isFinite {
+                    let startVal = pendingStart ?? max(0.0, endVal - (durVal ?? 0.0))
+                    let duration = durVal.flatMap { $0.isFinite ? max(0.0, $0) : nil } ?? max(0.0, endVal - startVal)
+                    intervals.append(AudioSilenceInterval(start: startVal, end: max(startVal, endVal), duration: duration))
                     pendingStart = nil
                 }
             }
         }
+
+        // Handle EOF-unterminated trailing silence_start using probed source duration when available.
+        if let startVal = pendingStart, let sourceDuration, sourceDuration.isFinite, sourceDuration >= startVal {
+            let duration = sourceDuration - startVal
+            if duration > 0.0 {
+                intervals.append(AudioSilenceInterval(start: startVal, end: sourceDuration, duration: duration))
+            }
+        }
+
         return intervals
     }
 
@@ -498,7 +509,7 @@ actor AudioAnalysisService {
         // Parse JSON block emitted by `loudnorm=...:print_format=json`
         if let startBrace = stderr.range(of: "{\n\t\"input_i\"", options: .backwards) ?? stderr.range(of: "\"input_i\"", options: .backwards).flatMap({ r in stderr[..<r.lowerBound].range(of: "{", options: .backwards) }),
            let endBrace = stderr[startBrace.lowerBound...].range(of: "}") {
-            let jsonSlice = String(stderr[startBrace.lowerBound...endBrace.upperBound])
+            let jsonSlice = String(stderr[startBrace.lowerBound..<endBrace.upperBound])
             if let jsonData = jsonSlice.data(using: .utf8),
                let dict = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any] {
                 lnI = (dict["input_i"] as? String).flatMap(Double.init)

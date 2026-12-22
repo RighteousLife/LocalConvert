@@ -39,25 +39,25 @@ enum FinderHandoffError: Error, LocalizedError, Equatable, Sendable {
     var errorDescription: String? {
         switch self {
         case .invalidScheme(let s):
-            return "Invalid URL scheme '\(s)'. Expected 'localconvert'."
+            return String(localized: "Invalid URL scheme '\(s)'. Expected 'localconvert'.")
         case .malformedURL(let u):
-            return "Malformed URL: \(u)"
+            return String(localized: "Malformed URL: \(u)")
         case .unsupportedAction(let a):
-            return "Unsupported action '\(a)'. Supported actions are 'open' and 'convert'."
+            return String(localized: "Unsupported action '\(a)'. Supported actions are 'open' and 'convert'.")
         case .emptyInput:
-            return "No files specified in conversion request."
+            return String(localized: "No files specified in conversion request.")
         case .pathTraversalRejected(let path):
-            return "Path traversal is not allowed: \(path)"
+            return String(localized: "Path traversal is not allowed: \(path)")
         case .symlinkRejected(let path):
-            return "Symbolic links are not allowed in URL requests: \(path)"
+            return String(localized: "Symbolic links are not allowed in URL requests: \(path)")
         case .notRegularFile(let path):
-            return "Target is not a regular file: \(path)"
+            return String(localized: "Target is not a regular file: \(path)")
         case .fileNotReadable(let path):
-            return "File is not readable: \(path)"
+            return String(localized: "File is not readable: \(path)")
         case .fileNotFound(let path):
-            return "File not found or inaccessible: \(path)"
+            return String(localized: "File not found or inaccessible: \(path)")
         case .folderRejected(let path):
-            return "Folder input is not supported: \(path)"
+            return String(localized: "Folder input is not supported: \(path)")
         }
     }
 }
@@ -65,6 +65,7 @@ enum FinderHandoffError: Error, LocalizedError, Equatable, Sendable {
 enum SchemeURLAction: String, Equatable, Sendable {
     case open
     case convert
+    case dispatch
 }
 
 struct RejectedSchemePath: Equatable, Sendable {
@@ -83,19 +84,22 @@ struct SchemeURLValidationBatch: Equatable, Sendable {
     let rejectedEntries: [RejectedSchemePath]
     let quickActionKind: String?
     let quickActionID: UUID?
+    let dispatchRequestID: UUID?
 
     init(
         action: SchemeURLAction,
         validURLs: [URL],
         rejectedEntries: [RejectedSchemePath],
         quickActionKind: String? = nil,
-        quickActionID: UUID? = nil
+        quickActionID: UUID? = nil,
+        dispatchRequestID: UUID? = nil
     ) {
         self.action = action
         self.validURLs = validURLs
         self.rejectedEntries = rejectedEntries
         self.quickActionKind = quickActionKind
         self.quickActionID = quickActionID
+        self.dispatchRequestID = dispatchRequestID
     }
 }
 
@@ -140,6 +144,32 @@ struct PendingURLConversionRequest: Identifiable, Equatable, Sendable {
 final class FinderHandoffHandler: Sendable {
     
     private static let logger = Logger(subsystem: "com.localconvert.app", category: "FinderIntegration")
+    static let maxQuickActionFilesPerDispatch: Int = 100
+    static let forbiddenRawTokenQueryKeys: Set<String> = [
+        "token", "secret", "auth", "bearer", "dispatch_token", "access_token", "apikey", "api_key"
+    ]
+
+    /// Returns true if the URL is a non-activating Quick Actions container-ticket dispatch URL (`localconvert://dispatch?req=<UUID>`).
+    static func isBackgroundDispatchURL(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "localconvert",
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              (components.host ?? "").lowercased() == "dispatch",
+              let reqVal = components.queryItems?.first(where: { $0.name.lowercased() == "req" })?.value,
+              UUID(uuidString: reqVal.trimmingCharacters(in: .whitespacesAndNewlines)) != nil else {
+            return false
+        }
+        return true
+    }
+
+    static func dispatchRequestID(from url: URL) -> UUID? {
+        guard url.scheme?.lowercased() == "localconvert",
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              (components.host ?? "").lowercased() == "dispatch",
+              let reqVal = components.queryItems?.first(where: { $0.name.lowercased() == "req" })?.value else {
+            return nil
+        }
+        return UUID(uuidString: reqVal.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
     
     /// Validates a single local file URL using the exact same security rules as `LC-002` URL scheme paths:
     /// rejects non-file URLs, null bytes, path traversal, symlinks (target or ancestors except genuine macOS root symlinks),
@@ -280,8 +310,34 @@ final class FinderHandoffHandler: Sendable {
             action = .convert
         case "open", "":
             action = .open
+        case "dispatch":
+            action = .dispatch
         default:
             return .failure(.unsupportedAction(rawAction))
+        }
+
+        if let queryItems = components.queryItems {
+            for item in queryItems {
+                let key = item.name.lowercased()
+                if forbiddenRawTokenQueryKeys.contains(key) {
+                    return .failure(.malformedURL("Raw authentication tokens are not permitted in URL query parameters."))
+                }
+            }
+        }
+
+        if action == .dispatch {
+            guard let reqStr = components.queryItems?.first(where: { $0.name.lowercased() == "req" })?.value?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  let reqID = UUID(uuidString: reqStr) else {
+                return .failure(.malformedURL("Missing or invalid dispatch request identifier."))
+            }
+            return .success(
+                SchemeURLValidationBatch(
+                    action: .dispatch,
+                    validURLs: [],
+                    rejectedEntries: [],
+                    dispatchRequestID: reqID
+                )
+            )
         }
 
         var candidatePaths: [String] = []
@@ -344,9 +400,10 @@ final class FinderHandoffHandler: Sendable {
         for rawPath in candidatePaths {
             switch validateSchemeFilePath(rawPath) {
             case .success(let validatedURL):
-                let dedupKey = validatedURL.standardizedFileURL.path
+                let canonicalURL = validatedURL.resolvingSymlinksInPath().standardizedFileURL
+                let dedupKey = canonicalURL.path
                 if seenStandardizedPaths.insert(dedupKey).inserted {
-                    validURLs.append(validatedURL)
+                    validURLs.append(canonicalURL)
                 }
             case .failure(let error):
                 logger.warning("Rejected URL scheme path '\(rawPath, privacy: .private)': \(error.localizedDescription, privacy: .private)")
@@ -673,14 +730,50 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
         }
     }
     @Published private(set) var lastRejectedEntries: [RejectedSchemePath] = []
+    @Published private(set) var lastAuthFailureReason: QuickActionAuthFailureReason? = nil
+    @Published private(set) var lastQuickActionDispatchSummary: String? = nil
+
+    private var processedDispatchRequestIDs = Set<UUID>()
+    private var activePipelineTasks: [UUID: Task<Void, Never>] = [:]
+
+    var tokenStore: QuickActionDispatchTokenStore = .shared
+    var dispatchDirectoryProvider: () -> URL? = { QuickActionsFavoritesManifestStore.extensionContainerDispatchDirectoryURL }
+    var pipelineRunnerOverride: (@Sendable (AutomationPipeline, URL, URL) async throws -> PipelineRunResult)? = nil
+    var completionNotificationHandler: (@MainActor (String, Int, Int) -> Void)? = nil
+    var onConfirmationFallbackRequested: (@MainActor () -> Void)? = nil
+
+    var activePipelineTaskCount: Int {
+        activePipelineTasks.count
+    }
 
     init() {}
+
+    func cancelActiveQuickActionPipelines() {
+        for (_, task) in activePipelineTasks {
+            task.cancel()
+        }
+        activePipelineTasks.removeAll()
+    }
+
+    func resetProcessedDispatchesForTesting() {
+        processedDispatchRequestIDs.removeAll()
+        lastAuthFailureReason = nil
+        lastQuickActionDispatchSummary = nil
+    }
 
     func handleIncomingURL(_ url: URL, appState: AppState) {
         switch FinderHandoffHandler.parseAndValidateSchemeURL(url, allowPartialSuccess: true) {
         case .success(let batch):
             lastRejectedEntries = batch.rejectedEntries
             switch batch.action {
+            case .dispatch:
+                if let reqID = batch.dispatchRequestID {
+                    handleAuthenticatedOrFallbackDispatch(
+                        requestID: reqID,
+                        sourceURL: url,
+                        appState: appState
+                    )
+                }
             case .open:
                 var stagedQuickActionPrompt = false
                 if let qaKind = batch.quickActionKind, let qaID = batch.quickActionID,
@@ -700,9 +793,12 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
                 if !stagedQuickActionPrompt && !batch.rejectedEntries.isEmpty {
                     let count = batch.rejectedEntries.count
                     let summary = batch.rejectedEntries.map { "\($0.displayName): \($0.error.localizedDescription)" }.joined(separator: "\n")
+                    let skippedMessage = count == 1
+                        ? String(localized: "1 invalid or unsafe path skipped.")
+                        : String(localized: "\(count) invalid or unsafe paths skipped.")
                     appState.showError(
-                        title: "Some URL Paths Were Rejected",
-                        message: "\(count) invalid or unsafe path\(count == 1 ? "" : "s") skipped.",
+                        title: String(localized: "Some URL Paths Were Rejected"),
+                        message: skippedMessage,
                         details: summary
                     )
                 }
@@ -713,10 +809,231 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
             lastRejectedEntries = [RejectedSchemePath(rawInput: url.absoluteString, error: error)]
             logger.warning("Rejected URL scheme request: \(error.localizedDescription, privacy: .private)")
             appState.showError(
-                title: "URL Request Rejected",
+                title: String(localized: "URL Request Rejected"),
                 message: error.localizedDescription
             )
         }
+    }
+
+    private func handleAuthenticatedOrFallbackDispatch(
+        requestID: UUID,
+        sourceURL: URL,
+        appState: AppState
+    ) {
+        // Idempotent exactly-once dispatch guard.
+        guard processedDispatchRequestIDs.insert(requestID).inserted else {
+            return
+        }
+
+        let consumptionOutcome = tokenStore.consumeAndVerifyDispatchTicket(
+            requestID: requestID,
+            dispatchDirectory: dispatchDirectoryProvider()
+        )
+
+        let ticket: QuickActionHostDispatchTicket
+        let authResult: QuickActionAuthVerificationResult
+        switch consumptionOutcome {
+        case .missingOrUnavailable(let reason):
+            lastAuthFailureReason = reason
+            logger.warning("Quick Actions dispatch ticket unavailable (reqID: \(requestID.uuidString, privacy: .public), reason: \(reason.rawValue, privacy: .public))")
+            appState.showError(
+                title: String(localized: "Quick Action Dispatch Unavailable"),
+                message: String(localized: "The Quick Action dispatch ticket was missing or expired. Please try again from Finder.")
+            )
+            return
+        case .authenticated(let loadedTicket, let tokenID, _):
+            ticket = loadedTicket
+            authResult = .authenticated(tokenID: tokenID)
+        case .unauthenticated(let loadedTicket, let reason):
+            ticket = loadedTicket
+            authResult = .unauthenticated(reason)
+        }
+
+        // 1. Independently validate file count, canonical paths, non-symlink security, and supported formats.
+        if ticket.filePaths.count > FinderHandoffHandler.maxQuickActionFilesPerDispatch {
+            let err = FinderHandoffError.malformedURL(
+                String(localized: "Quick Actions dispatch exceeds the maximum of \(FinderHandoffHandler.maxQuickActionFilesPerDispatch) files.")
+            )
+            lastRejectedEntries = [RejectedSchemePath(rawInput: sourceURL.absoluteString, error: err)]
+            appState.showError(
+                title: String(localized: "Quick Action Batch Too Large"),
+                message: err.localizedDescription
+            )
+            return
+        }
+
+        var validatedURLs: [URL] = []
+        var seenCanonicalPaths = Set<String>()
+        var rejectedEntries: [RejectedSchemePath] = []
+        let detector = FileDetector()
+        let registry = ConversionRegistry.shared
+
+        for rawPath in ticket.filePaths {
+            switch FinderHandoffHandler.validateSchemeFilePath(rawPath) {
+            case .success(let safeURL):
+                let canonical = safeURL.resolvingSymlinksInPath().standardizedFileURL
+                guard seenCanonicalPaths.insert(canonical.path).inserted else { continue }
+                let detection = detector.detect(url: canonical)
+                if let format = detection.bestFormat, !registry.supportedOutputFormats(for: format).isEmpty {
+                    validatedURLs.append(canonical)
+                } else {
+                    rejectedEntries.append(
+                        RejectedSchemePath(
+                            rawInput: rawPath,
+                            error: .malformedURL(String(localized: "Unsupported file format"))
+                        )
+                    )
+                }
+            case .failure(let error):
+                rejectedEntries.append(RejectedSchemePath(rawInput: rawPath, error: error))
+            }
+        }
+
+        lastRejectedEntries = rejectedEntries
+
+        guard !validatedURLs.isEmpty else {
+            if case .unauthenticated(let reason) = authResult {
+                lastAuthFailureReason = reason
+            }
+            appState.showError(
+                title: String(localized: "Quick Action Files Rejected"),
+                message: String(localized: "No valid supported files remained after security validation.")
+            )
+            return
+        }
+
+        switch authResult {
+        case .authenticated:
+            lastAuthFailureReason = nil
+            executeAuthenticatedBackgroundDispatch(
+                ticket: ticket,
+                validURLs: validatedURLs,
+                rejectedEntries: rejectedEntries,
+                appState: appState
+            )
+
+        case .unauthenticated(let reason):
+            // Fall back to explicit LC-002 user confirmation dialog whenever authentication cannot be established.
+            lastAuthFailureReason = reason
+            logger.warning("Quick Actions dispatch authentication failed (\(reason.rawValue, privacy: .public)); falling back to LC-002 confirmation.")
+            if ticket.action == "pinned",
+               let qaKind = ticket.quickActionKind,
+               let qaID = ticket.quickActionID,
+               dispatchPinnedQuickAction(
+                   kind: qaKind,
+                   id: qaID,
+                   validURLs: validatedURLs,
+                   rejectedEntries: rejectedEntries,
+                   sourceURL: sourceURL,
+                   appState: appState
+               ) {
+                onConfirmationFallbackRequested?()
+            } else {
+                stageConversionRequest(
+                    sourceURL: sourceURL,
+                    validURLs: validatedURLs,
+                    rejectedEntries: rejectedEntries
+                )
+                onConfirmationFallbackRequested?()
+            }
+        }
+    }
+
+    private func executeAuthenticatedBackgroundDispatch(
+        ticket: QuickActionHostDispatchTicket,
+        validURLs: [URL],
+        rejectedEntries: [RejectedSchemePath],
+        appState: AppState
+    ) {
+        let notifyCompletion: @MainActor (String, Int, Int) -> Void = { [weak self] actionName, processed, failed in
+            if let override = self?.completionNotificationHandler {
+                override(actionName, processed, failed)
+            } else {
+                AppNotificationManager.shared.notifyQuickActionCompleted(
+                    actionName: actionName,
+                    processedCount: processed,
+                    failedCount: failed
+                )
+            }
+        }
+
+        if ticket.action == "pinned",
+           let kind = ticket.quickActionKind,
+           let id = ticket.quickActionID {
+            if kind == "preset",
+               let preset = PresetManager.shared.presets.first(where: { $0.id == id && $0.isPinnedForQuickActions }) {
+                let report = PresetManager.shared.executor.execute(
+                    preset: preset,
+                    inputURLs: validURLs,
+                    conversionManager: appState.conversionManager,
+                    conversionQueue: appState.conversionQueue,
+                    defaultOutputLocation: appState.outputLocation,
+                    customOutputDirectory: appState.customOutputDirectory
+                )
+                if !report.enqueuedJobs.isEmpty {
+                    // Preserve active batch counters, selectedTab, and window focus — never force window activation.
+                    appState.isConverting = true
+                    lastQuickActionDispatchSummary = String(localized: "Queued \(report.enqueuedJobs.count) file(s) with '\(preset.name)'.")
+                    notifyCompletion(preset.name, report.enqueuedJobs.count, report.skippedURLs.count + rejectedEntries.count)
+                } else {
+                    appState.addFiles(urls: validURLs, activateApplication: false)
+                    lastQuickActionDispatchSummary = String(localized: "Staged \(validURLs.count) file(s) in queue.")
+                }
+                return
+            }
+
+            if kind == "pipeline",
+               let pipeline = PipelineManager.shared.pipeline(id: id),
+               pipeline.isPinnedForQuickActions {
+                let runID = ticket.requestID
+                let runner = pipelineRunnerOverride
+                let outputLoc = appState.outputLocation
+                let customDir = appState.customOutputDirectory
+                let rejectedCount = rejectedEntries.count
+                let pipeTask = Task { @MainActor [weak self] in
+                    defer {
+                        self?.activePipelineTasks.removeValue(forKey: runID)
+                    }
+                    var succeeded = 0
+                    var failed = rejectedCount
+                    for url in validURLs {
+                        if Task.isCancelled { return }
+                        let outDir = OutputManager.resolveOutputDirectory(
+                            for: url,
+                            preference: outputLoc,
+                            customDirectory: customDir
+                        )
+                        do {
+                            if let runner {
+                                _ = try await runner(pipeline, url, outDir)
+                            } else {
+                                _ = try await PipelineRunner.run(
+                                    pipeline: pipeline,
+                                    inputURL: url,
+                                    outputDirectory: outDir
+                                )
+                            }
+                            succeeded += 1
+                        } catch is CancellationError {
+                            return
+                        } catch {
+                            failed += 1
+                        }
+                    }
+                    if !Task.isCancelled {
+                        self?.lastQuickActionDispatchSummary = String(localized: "Pipeline '\(pipeline.name)' finished (\(succeeded) succeeded).")
+                        notifyCompletion(pipeline.name, succeeded, failed)
+                    }
+                }
+                activePipelineTasks[runID] = pipeTask
+                return
+            }
+        }
+
+        // General non-activating queue append (preserves active tab, counters, and focus)
+        appState.addFiles(urls: validURLs, activateApplication: false)
+        lastQuickActionDispatchSummary = String(localized: "Added \(validURLs.count) file(s) to queue.")
+        notifyCompletion(String(localized: "LocalConvert Queue"), validURLs.count, rejectedEntries.count)
     }
 
     @discardableResult
@@ -790,31 +1107,53 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
             PipelineManager.shared.selectedPipelineID = pipeline.id
             PresetManager.shared.requestedSection = .pipelines
             appState.selectedTab = .presets
-            Task { @MainActor in
-                var outputs: [URL] = []
+            let runID = UUID()
+            let runner = pipelineRunnerOverride
+            let outputLoc = appState.outputLocation
+            let customDir = appState.customOutputDirectory
+            let pipeTask = Task { @MainActor [weak self] in
+                defer {
+                    self?.activePipelineTasks.removeValue(forKey: runID)
+                }
+                var succeeded = 0
+                var failed = 0
                 for url in validURLs {
+                    if Task.isCancelled { return }
                     let outDir = OutputManager.resolveOutputDirectory(
                         for: url,
-                        preference: appState.outputLocation,
-                        customDirectory: appState.customOutputDirectory
+                        preference: outputLoc,
+                        customDirectory: customDir
                     )
-                    if let res = try? await PipelineRunner.run(
-                        pipeline: pipeline,
-                        inputURL: url,
-                        outputDirectory: outDir
-                    ) {
-                        outputs.append(res.outputURL)
+                    do {
+                        if let runner {
+                            _ = try await runner(pipeline, url, outDir)
+                        } else {
+                            _ = try await PipelineRunner.run(
+                                pipeline: pipeline,
+                                inputURL: url,
+                                outputDirectory: outDir
+                            )
+                        }
+                        succeeded += 1
+                    } catch is CancellationError {
+                        return
+                    } catch {
+                        failed += 1
                     }
                 }
-                if !outputs.isEmpty {
-                    let isAutomatedTest = ProcessInfo.processInfo.environment["LOCALCONVERT_UITEST"] == "1"
-                        || NSClassFromString("XCTestCase") != nil
-                        || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-                    if !isAutomatedTest {
-                        NSWorkspace.shared.activateFileViewerSelecting(outputs)
+                if !Task.isCancelled {
+                    if let override = self?.completionNotificationHandler {
+                        override(pipeline.name, succeeded, failed)
+                    } else {
+                        AppNotificationManager.shared.notifyQuickActionCompleted(
+                            actionName: pipeline.name,
+                            processedCount: succeeded,
+                            failedCount: failed
+                        )
                     }
                 }
             }
+            activePipelineTasks[runID] = pipeTask
             return true
         }
         appState.addFiles(urls: validURLs)
@@ -894,8 +1233,9 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
         let filenames = request.resolvedFilenames
         let maxListed = 10
         let listed = filenames.prefix(maxListed).map { "• \($0)" }.joined(separator: "\n")
-        let overflow = filenames.count > maxListed ? "\n…and \(filenames.count - maxListed) more" : ""
-        let fileWord = filenames.count == 1 ? "file" : "files"
+        let overflow = filenames.count > maxListed
+            ? "\n" + String(localized: "…and \(filenames.count - maxListed) more")
+            : ""
         var body: String
         if let kind = request.quickActionKind, let actionName = request.quickActionName {
             let kindLabel = kind == "pipeline"
@@ -906,12 +1246,17 @@ final class URLSchemeHandoffCoordinator: ObservableObject {
                 : String(localized: "Run pinned \(kindLabel) '\(actionName)' on \(filenames.count) files requested via URL?")
             body = "\(header)\n\n\(listed)\(overflow)"
         } else {
-            body = "Start converting \(filenames.count) \(fileWord) requested via URL?\n\n\(listed)\(overflow)"
+            let header = filenames.count == 1
+                ? String(localized: "Start converting 1 file requested via URL?")
+                : String(localized: "Start converting \(filenames.count) files requested via URL?")
+            body = "\(header)\n\n\(listed)\(overflow)"
         }
         if !request.rejectedEntries.isEmpty {
             let skippedCount = request.rejectedEntries.count
-            let skippedWord = skippedCount == 1 ? "path was" : "paths were"
-            body += "\n\n\(skippedCount) invalid or unsafe \(skippedWord) skipped."
+            let skippedLine = skippedCount == 1
+                ? String(localized: "1 invalid or unsafe path was skipped.")
+                : String(localized: "\(skippedCount) invalid or unsafe paths were skipped.")
+            body += "\n\n\(skippedLine)"
         }
         return body
     }

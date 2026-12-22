@@ -20,7 +20,7 @@ This document provides a factual, verified inventory of all external runtimes, b
 ## 2. libsharpyuv
 
 - **Component**: `libsharpyuv`
-- **Version**: 0.1.2 (internal compatibility version 2.2.0)
+- **Version**: 0.4.2 (verified via `SharpYuvGetVersion()` returning `0x00040002` and `sharpyuv.h`; Mach-O compatibility version `2.0.0`, current version `2.2.0` — note: prior docs listed `0.1.2`, not `0.13.0`)
 - **Purpose**: High-quality RGB-to-YUV color conversion helper library required by `libwebp`.
 - **License**: BSD 3-Clause License (Google LLC)
 - **Distribution Status**: Bundled dynamic library (`LocalConvert/Frameworks/libsharpyuv.dylib`, copied into `Contents/Frameworks/`).
@@ -46,21 +46,21 @@ This document provides a factual, verified inventory of all external runtimes, b
 ## 3. FFmpeg & ffprobe
 
 - **Component**: `FFmpeg` / `ffprobe`
-- **Version**: 9.0.2
+- **Version**: 9.1 ("Gauss")
 - **Purpose**: Audio & video decoding, encoding, container repackaging, audio extraction, and stream metadata inspection.
 - **License**: GNU Lesser General Public License version 3.0 or later (LGPLv3+)
 - **Distribution Status**: Bundled standalone static executable (`LocalConvert/Resources/ffmpeg/ffmpeg`, `LocalConvert/Resources/ffmpeg/ffprobe`, copied into `Contents/Resources/ffmpeg/`).
-- **Source / Provenance**: FFmpeg official release 9.0.2 (`https://ffmpeg.org`). Compiled from source targeting Apple Silicon (`arm64`).
+- **Source / Provenance**: FFmpeg official release 9.1 (`https://ffmpeg.org`). Compiled from source targeting Apple Silicon (`arm64`).
 - **License File Location**: Bundled at [`LocalConvert/Resources/ffmpeg/FFmpeg-LICENSE.txt`](../LocalConvert/Resources/ffmpeg/FFmpeg-LICENSE.txt) and [`LocalConvert/Resources/ffmpeg/FFmpeg-BUILDCONF.txt`](../LocalConvert/Resources/ffmpeg/FFmpeg-BUILDCONF.txt).
 - **Notes**:
-  - **Configure Flags (Verified from binary via `-buildconf`)**:
-    `--prefix=/tmp/LocalConvert-FFmpeg --enable-static --disable-shared --pkg-config-flags=--static --enable-pthreads --enable-version3 --cc=clang --extra-cflags=-I/opt/homebrew/include --extra-ldflags=-L/tmp/static-libs --extra-libs=-lmpg123 --enable-videotoolbox --enable-audiotoolbox --enable-neon --enable-libmp3lame --enable-libopus --enable-libvpx --disable-ffplay --disable-doc --disable-debug`
+  - **Configure Flags (Verified from `FFmpeg-BUILDCONF.txt` / provenance)**:
+    `--prefix=/tmp/LocalConvert-M48-1-20261216-m48-1-14505/Build/ffmpeg-out --enable-static --disable-shared --pkg-config-flags="--static" --enable-pthreads --enable-version3 --cc=/usr/bin/clang --extra-cflags="-arch arm64 -mmacosx-version-min=15.0 -I/tmp/LocalConvert-M48-1-20261216-m48-1-14505/Build/prefix/include" --extra-ldflags="-arch arm64 -mmacosx-version-min=15.0 -L/tmp/LocalConvert-M48-1-20261216-m48-1-14505/Build/prefix/lib" --extra-libs="-lmpg123" --enable-videotoolbox --enable-audiotoolbox --enable-neon --enable-libmp3lame --enable-libopus --enable-libvpx --disable-ffplay --disable-doc --disable-debug --disable-xlib --disable-sdl2 --disable-lzma`
   - **GPL Status**: `--enable-gpl` is **NOT** enabled. No GPL modules or filters are present in the build.
   - **Nonfree Status**: `--enable-nonfree` is **NOT** enabled.
   - **Version 3 Status**: `--enable-version3` was specified, upgrading licensing terms to LGPLv3+.
   - **Process Isolation**: Invoked strictly via `Foundation.Process()` with separate argument vectors. No shell evaluation (`sh -c`) is used.
   - **Statically Linked Third-Party Codec Libraries**:
-    1. `libmp3lame` (v3.100 / 4.0): LGPLv2+ (MP3 encoding)
+    1. `libmp3lame` (v4.0): LGPLv2+ (MP3 encoding)
     2. `libmpg123` (v1.33.7): LGPLv2.1 (MPEG audio decoding)
     3. `libopus` (v1.6.1): BSD 3-Clause (Opus audio encoding/decoding)
     4. `libvpx` (v1.17.0): BSD 3-Clause (VP8/VP9 video encoding/decoding)
@@ -71,7 +71,7 @@ This document provides a factual, verified inventory of all external runtimes, b
 ## 4. LibreOffice Runtime
 
 - **Component**: `LibreOffice` (Headless Runtime)
-- **Version**: 26.8.0.3 (Build: `bce0998afefdbc355585ca324285661a2170ba77`)
+- **Version**: 26.8.3.1 (Build: `082986e0cae7a351ff1aec9515dba3c453aec5c0`)
 - **Purpose**: Headless conversion backend for Office document formats (`DOCX`, `XLSX`, `PPTX`, `ODT`, `ODS`, `ODP`, etc. → `PDF`) and PDF-to-Office document conversions (`PDF` → `DOCX`, `PDF` → `PPTX`, `PDF` → `XLSX`).
 - **License**: Mozilla Public License 2.0 (MPL 2.0) primary license, with various subcomponent notices (including Poppler data, Python PSF, and ICU).
 - **Distribution Status**: Bundled headless runtime directory in local working tree (`LocalConvert/Resources/LibreOffice/Contents/MacOS/soffice`). Distributed externally via GitHub Release archive due to size (~720 MB total; `libmergedlo.dylib` is 137 MB).
@@ -89,16 +89,16 @@ This document provides a factual, verified inventory of all external runtimes, b
 
 | Component | Version | License | Distribution |
 |---|---:|---|---|
-| FFmpeg | 9.0.2 | LGPLv3+ | Bundled |
-| libmp3lame | 3.100 / 4.0 | LGPLv2+ | Statically linked into FFmpeg |
-| libmpg123 | 1.33.7 | LGPLv2.1 | Statically linked into FFmpeg |
+| FFmpeg | 9.1 | LGPLv3+ | Bundled |
+| libmp3lame | 4.0 | LGPL-2.0-or-later | Statically linked into FFmpeg |
+| libmpg123 | 1.33.7 | LGPL-2.1-only | Statically linked into FFmpeg |
 | libopus | 1.6.1 | BSD 3-Clause | Statically linked into FFmpeg |
 | libvpx | 1.17.0 | BSD 3-Clause | Statically linked into FFmpeg |
 | libwebp | 1.6.0 | BSD 3-Clause | Bundled |
-| libsharpyuv | 0.1.2 | BSD 3-Clause | Bundled |
+| libsharpyuv | 0.4.2 | BSD 3-Clause | Bundled (`SharpYuvGetVersion()`) |
 | libjxl | 0.13.0 | BSD 3-Clause | Statically linked (`arm64`) |
 | highway | 1.2.0 | Apache-2.0 / BSD 3-Clause | Statically linked (`arm64`) |
 | brotli | 1.2.1 | MIT | Statically linked (`arm64`) |
-| LibreOffice | 26.8.0.3 | MPL 2.0 + third-party components | Bundled |
+| LibreOffice | 26.8.3.1 | MPL 2.0 + third-party components | Bundled |
 | ImageIO / PDFKit / Vision / Speech / WebKit / AppIntents | macOS 15.0+ | Apple Proprietary System Frameworks | Native System Frameworks |
 

@@ -235,6 +235,7 @@ struct VideoViewerEditorView: View {
     @State private var exportMode: QuickVideoExportMode = .losslessCut
     @State private var isExporting: Bool = false
     @State private var exportTask: Task<Void, Never>?
+    @State private var contactSheetTask: Task<Void, Never>?
 
     @State private var bannerMessage: (style: AppInfoBanner.BannerStyle, text: String, revealURL: URL?)?
 
@@ -371,6 +372,8 @@ struct VideoViewerEditorView: View {
         .onDisappear {
             exportTask?.cancel()
             exportTask = nil
+            contactSheetTask?.cancel()
+            contactSheetTask = nil
             quickActionTask?.cancel()
             quickActionTask = nil
             playerController.cleanup()
@@ -885,6 +888,11 @@ struct VideoViewerEditorView: View {
                 Button("Copy Frame to Clipboard") {
                     copyFrameToClipboard()
                 }
+                Divider()
+                Button(String(localized: "Export JXL Contact Sheet…")) {
+                    exportSceneContactSheetJXL()
+                }
+                .accessibilityIdentifier("videoViewer.exportJXLContactSheetButton")
             } label: {
                 Label("Frame", systemImage: "camera")
             }
@@ -1951,6 +1959,51 @@ struct VideoViewerEditorView: View {
                 bannerMessage = (.success, String(localized: "Copied frame at \(VideoTrimTimestamp.formatDisplay(seconds: timestamp)) to clipboard."), nil)
             } catch {
                 bannerMessage = (.error, error.localizedDescription, nil)
+            }
+        }
+    }
+
+    private func exportSceneContactSheetJXL() {
+        let baseName = url.deletingPathExtension().lastPathComponent
+        let defaultURL = url.deletingLastPathComponent().appendingPathComponent("\(baseName)_contact_sheet.jxl")
+        let panel = NSSavePanel()
+        panel.title = String(localized: "Export Scene-Cut JXL Contact Sheet")
+        panel.canCreateDirectories = true
+        panel.allowedContentTypes = [FileFormat.jxl.utType].compactMap { $0 }
+        panel.directoryURL = defaultURL.deletingLastPathComponent()
+        panel.nameFieldStringValue = defaultURL.lastPathComponent
+
+        guard panel.runModal() == .OK, let destinationURL = panel.url else {
+            return
+        }
+
+        contactSheetTask?.cancel()
+        let inputURL = url
+        bannerMessage = (.info, String(localized: "Generating scene-cut JXL contact sheet…"), nil)
+
+        contactSheetTask = Task {
+            do {
+                let result = try await QuickVideoCutterEngine.generateSceneContactSheetJXL(
+                    from: inputURL,
+                    destinationURL: destinationURL
+                )
+                await MainActor.run {
+                    contactSheetTask = nil
+                    bannerMessage = (
+                        .success,
+                        String(localized: "Saved JXL contact sheet to \(result.outputURL.lastPathComponent)"),
+                        result.outputURL
+                    )
+                }
+            } catch is CancellationError {
+                await MainActor.run {
+                    contactSheetTask = nil
+                }
+            } catch {
+                await MainActor.run {
+                    contactSheetTask = nil
+                    bannerMessage = (.error, error.localizedDescription, nil)
+                }
             }
         }
     }

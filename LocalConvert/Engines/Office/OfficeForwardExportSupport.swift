@@ -4,9 +4,14 @@ import Foundation
 
 enum OfficeForwardExportSupport: Sendable {
 
+    private static let maxArchiveEntries = 4096
+    private static let maxListingStdoutBytes = 2 * 1024 * 1024
+    private static let maxSubprocessStderrBytes = 256 * 1024
     private static let maxStagedWorksheets = 64
     private static let maxWorksheetXMLBytes = 50 * 1024 * 1024
     private static let maxEPUBChapters = 128
+    private static let maxEPUBMetadataXMLBytes = 2 * 1024 * 1024
+    private static let maxEPUBSingleChapterBytes = 5 * 1024 * 1024
     private static let maxEPUBTotalHTMLBytes = 25 * 1024 * 1024
     private static let archiveListTimeoutSeconds: TimeInterval = 15.0
     private static let archiveProcessTimeoutSeconds: TimeInterval = 30.0
@@ -64,13 +69,16 @@ enum OfficeForwardExportSupport: Sendable {
             throw ConversionError.invalidInput("XLSX workbook exceeds the \(maxStagedWorksheets)-worksheet limit for page-width staging.")
         }
 
+        let escapedSheetEntries = sheetEntries.map(SafeXMLParserFactory.escapeUnzipGlobPattern)
         let unpackProc = Process()
         unpackProc.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-        unpackProc.arguments = ["-q", "-o", stagedURL.path] + sheetEntries + ["-d", stageWorkDir.path]
+        unpackProc.arguments = ["-q", "-o", stagedURL.path] + escapedSheetEntries + ["-d", stageWorkDir.path]
         let unpackOutput = try await AsyncProcessRunner.run(
             unpackProc,
             stdin: .nullDevice,
-            timeout: archiveProcessTimeoutSeconds
+            timeout: archiveProcessTimeoutSeconds,
+            maxStdoutBytes: 1 * 1024 * 1024,
+            maxStderrBytes: maxSubprocessStderrBytes
         )
         guard unpackOutput.terminationStatus == 0 else {
             throw ConversionError.engineExecutionFailed(
@@ -79,13 +87,17 @@ enum OfficeForwardExportSupport: Sendable {
             )
         }
 
+        var totalWorksheetBytes = 0
         for entry in sheetEntries {
             try Task.checkCancellation()
             let sheetURL = try ArchiveInspectorEngine.validateEntryPath(entry, destinationRoot: stageWorkDir)
             let resourceValues = try sheetURL.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey, .fileSizeKey])
+            let fileSize = resourceValues.fileSize ?? 0
+            totalWorksheetBytes += fileSize
             guard resourceValues.isSymbolicLink != true,
                   resourceValues.isRegularFile == true,
-                  (resourceValues.fileSize ?? 0) <= maxWorksheetXMLBytes else {
+                  fileSize <= maxWorksheetXMLBytes,
+                  totalWorksheetBytes <= maxWorksheetXMLBytes else {
                 throw ConversionError.invalidInput("Worksheet XML entry is invalid or exceeds size limits: \(entry)")
             }
 
@@ -101,7 +113,9 @@ enum OfficeForwardExportSupport: Sendable {
         let zipOutput = try await AsyncProcessRunner.run(
             zipProc,
             stdin: .nullDevice,
-            timeout: archiveProcessTimeoutSeconds
+            timeout: archiveProcessTimeoutSeconds,
+            maxStdoutBytes: 1 * 1024 * 1024,
+            maxStderrBytes: maxSubprocessStderrBytes
         )
         guard zipOutput.terminationStatus == 0 else {
             throw ConversionError.engineExecutionFailed(
@@ -248,19 +262,23 @@ enum OfficeForwardExportSupport: Sendable {
         }
 
         var bodySections: [String] = []
+        var totalExtractedBytes = 0
         var totalBodyBytes = 0
 
         for chapterEntry in chapterEntries.prefix(maxEPUBChapters) {
             try Task.checkCancellation()
-            let chapterData = try await readArchiveEntryData(at: epubURL, entryPath: chapterEntry)
-            guard !chapterData.isEmpty else { continue }
+            let remainingBudget = maxEPUBTotalHTMLBytes - totalExtractedBytes
+            guard remainingBudget > 0 else {
+                throw ConversionError.invalidInput("EPUB archive exceeded maximum aggregate extracted HTML budget.")
+            }
 
-            if totalBodyBytes == 0 && chapterData.count > maxEPUBTotalHTMLBytes {
-                throw ConversionError.invalidInput("EPUB chapter exceeds the maximum supported HTML size.")
-            }
-            if totalBodyBytes + chapterData.count > maxEPUBTotalHTMLBytes {
-                break
-            }
+            let chapterData = try await readArchiveEntryData(
+                at: epubURL,
+                entryPath: chapterEntry,
+                maxBytes: min(maxEPUBSingleChapterBytes, remainingBudget)
+            )
+            guard !chapterData.isEmpty else { continue }
+            totalExtractedBytes += chapterData.count
 
             let rawHTML = decodeHTMLString(from: chapterData)
             let bodyFragment = extractHTMLBodyFragment(from: rawHTML)
@@ -269,8 +287,8 @@ enum OfficeForwardExportSupport: Sendable {
 
             let section = "<section>\n\(trimmed)\n</section>"
             let sectionBytes = section.utf8.count
-            if totalBodyBytes > 0 && totalBodyBytes + sectionBytes > maxEPUBTotalHTMLBytes {
-                break
+            if totalBodyBytes + sectionBytes > maxEPUBTotalHTMLBytes {
+                throw ConversionError.invalidInput("EPUB archive exceeded maximum staged HTML size limit.")
             }
             bodySections.append(section)
             totalBodyBytes += sectionBytes
@@ -786,11 +804,19 @@ enum OfficeForwardExportSupport: Sendable {
         listProc.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
         listProc.arguments = ["-Z1", archiveURL.path]
 
-        let output = try await AsyncProcessRunner.run(
-            listProc,
-            stdin: .nullDevice,
-            timeout: archiveListTimeoutSeconds
-        )
+        let output: ProcessExecutionOutput
+        do {
+            output = try await AsyncProcessRunner.run(
+                listProc,
+                stdin: .nullDevice,
+                timeout: archiveListTimeoutSeconds,
+                maxStdoutBytes: maxListingStdoutBytes,
+                maxStderrBytes: maxSubprocessStderrBytes
+            )
+        } catch let limitError as ProcessOutputLimitExceededError {
+            throw ConversionError.invalidInput("Archive entry listing exceeded size limit: \(limitError.localizedDescription)")
+        }
+
         guard output.terminationStatus == 0 else {
             throw ConversionError.engineExecutionFailed(
                 "Failed to inspect archive entries.",
@@ -803,21 +829,36 @@ enum OfficeForwardExportSupport: Sendable {
         for rawLine in listing.split(whereSeparator: \.isNewline) {
             let entry = String(rawLine).trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
             guard !entry.isEmpty else { continue }
+            if entries.count >= maxArchiveEntries {
+                throw ConversionError.invalidInput("Archive exceeds maximum entry count (\(maxArchiveEntries)).")
+            }
             _ = try ArchiveInspectorEngine.validateEntryPath(entry, destinationRoot: validationRoot)
             entries.append(entry)
         }
         return entries
     }
 
-    private static func readArchiveEntryData(at archiveURL: URL, entryPath: String) async throws -> Data {
+    static func readArchiveEntryData(
+        at archiveURL: URL,
+        entryPath: String,
+        maxBytes: Int = maxEPUBSingleChapterBytes
+    ) async throws -> Data {
+        let escapedEntry = SafeXMLParserFactory.escapeUnzipGlobPattern(entryPath)
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-        proc.arguments = ["-p", archiveURL.path, entryPath]
-        let output = try await AsyncProcessRunner.run(
-            proc,
-            stdin: .nullDevice,
-            timeout: archiveListTimeoutSeconds
-        )
+        proc.arguments = ["-p", archiveURL.path, escapedEntry]
+        let output: ProcessExecutionOutput
+        do {
+            output = try await AsyncProcessRunner.run(
+                proc,
+                stdin: .nullDevice,
+                timeout: archiveListTimeoutSeconds,
+                maxStdoutBytes: maxBytes,
+                maxStderrBytes: maxSubprocessStderrBytes
+            )
+        } catch let limitError as ProcessOutputLimitExceededError {
+            throw ConversionError.invalidInput("Archive entry '\(entryPath)' exceeded size limit: \(limitError.localizedDescription)")
+        }
         guard output.terminationStatus == 0 else {
             throw ConversionError.engineExecutionFailed(
                 "Failed to read archive entry: \(entryPath)",
@@ -832,12 +873,20 @@ enum OfficeForwardExportSupport: Sendable {
         entries: [String],
         entrySet: Set<String>
     ) async throws -> String? {
-        if let containerEntry = entries.first(where: { $0.caseInsensitiveCompare("META-INF/container.xml") == .orderedSame }),
-           let containerData = try? await readArchiveEntryData(at: epubURL, entryPath: containerEntry) {
+        if let containerEntry = entries.first(where: { $0.caseInsensitiveCompare("META-INF/container.xml") == .orderedSame }) {
+            let containerData = try await readArchiveEntryData(
+                at: epubURL,
+                entryPath: containerEntry,
+                maxBytes: maxEPUBMetadataXMLBytes
+            )
             let delegate = EPUBContainerXMLDelegate()
-            let parser = XMLParser(data: containerData)
-            parser.delegate = delegate
-            if parser.parse(), let fullPath = delegate.rootfilePath {
+            let outcome: SafeXMLParseOutcome
+            do {
+                outcome = try SafeXMLParserFactory.parse(data: containerData, delegate: delegate)
+            } catch let xmlError as SafeXMLParsingError {
+                throw ConversionError.invalidInput("Rejected unsafe EPUB container.xml: \(xmlError.localizedDescription)")
+            }
+            if outcome.parseSucceeded, let fullPath = delegate.rootfilePath {
                 let normalized = fullPath.hasPrefix("/") ? String(fullPath.dropFirst()) : fullPath
                 if entrySet.contains(normalized) {
                     return normalized
@@ -857,12 +906,20 @@ enum OfficeForwardExportSupport: Sendable {
         entries: [String],
         entrySet: Set<String>
     ) async throws -> [String] {
-        if let opfPath,
-           let opfData = try? await readArchiveEntryData(at: epubURL, entryPath: opfPath) {
+        if let opfPath {
+            let opfData = try await readArchiveEntryData(
+                at: epubURL,
+                entryPath: opfPath,
+                maxBytes: maxEPUBMetadataXMLBytes
+            )
             let delegate = EPUBOPFXMLDelegate()
-            let parser = XMLParser(data: opfData)
-            parser.delegate = delegate
-            if parser.parse() {
+            let outcome: SafeXMLParseOutcome
+            do {
+                outcome = try SafeXMLParserFactory.parse(data: opfData, delegate: delegate)
+            } catch let xmlError as SafeXMLParsingError {
+                throw ConversionError.invalidInput("Rejected unsafe EPUB OPF metadata: \(xmlError.localizedDescription)")
+            }
+            if outcome.parseSucceeded {
                 let opfDirectory = (opfPath as NSString).deletingLastPathComponent
                 var resolved: [String] = []
                 var seen: Set<String> = []

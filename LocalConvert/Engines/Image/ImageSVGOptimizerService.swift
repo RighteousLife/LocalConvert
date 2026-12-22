@@ -52,17 +52,27 @@ enum ImageSVGOptimizerService {
     }
 
     static func inspect(data: Data, url: URL? = nil) -> SVGInspectionReport {
-        let rawText = String(data: data, encoding: .utf8) ?? ""
+        let rawText = SafeXMLParserFactory.decodeXMLText(from: data) ?? ""
         var securityWarnings = scanSecurityDirectives(in: rawText)
 
         let delegate = SVGParserDelegate()
-        let parser = XMLParser(data: data)
-        parser.shouldResolveExternalEntities = false
-        parser.shouldProcessNamespaces = false
-        parser.delegate = delegate
-
-        let parsed = parser.parse()
-        let err = parsed ? nil : parser.parserError?.localizedDescription
+        let parsed: Bool
+        let err: String?
+        do {
+            let outcome = try SafeXMLParserFactory.parse(data: data, delegate: delegate)
+            parsed = outcome.parseSucceeded
+            err = parsed ? nil : outcome.parserError?.localizedDescription
+        } catch let xmlError as SafeXMLParsingError {
+            parsed = false
+            err = xmlError.localizedDescription
+            let warning = "Blocked DTD / XML <!ENTITY> declarations (XXE safety guard)."
+            if !securityWarnings.contains(warning) {
+                securityWarnings.append(warning)
+            }
+        } catch {
+            parsed = false
+            err = error.localizedDescription
+        }
 
         for w in delegate.securityFlags where !securityWarnings.contains(w) {
             securityWarnings.append(w)

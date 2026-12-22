@@ -163,11 +163,11 @@ struct PDFPageManagementTests {
 
         let outDoc = try #require(PDFDocument(url: outURL))
         #expect(outDoc.pageCount == 4)
-        #expect((outDoc.page(at: 0)?.string ?? "").contains("APPENDIX"))
+        #expect(outDoc.page(at: 0)?.string?.contains("APPENDIX") == true)
         #expect(outDoc.page(at: 0)?.rotation == 90)
-        #expect((outDoc.page(at: 1)?.string ?? "").contains("CHAPTER_3"))
-        #expect((outDoc.page(at: 2)?.string ?? "").contains("CHAPTER_1"))
-        #expect((outDoc.page(at: 3)?.string ?? "").contains("CHAPTER_1"))
+        #expect(outDoc.page(at: 1)?.string?.contains("CHAPTER_3") == true)
+        #expect(outDoc.page(at: 2)?.string?.contains("CHAPTER_1") == true)
+        #expect(outDoc.page(at: 3)?.string?.contains("CHAPTER_1") == true)
 
         let outlineRoot = try #require(outDoc.outlineRoot)
         #expect(outlineRoot.numberOfChildren == 3)
@@ -224,7 +224,7 @@ struct PDFPageManagementTests {
         ) { _ in }
         #expect(insRes.pageCount == 5)
         let insDoc = try #require(PDFDocument(url: insertedURL))
-        #expect((insDoc.page(at: 2)?.string ?? "").contains("B_INSERTED"))
+        #expect(insDoc.page(at: 2)?.string?.contains("B_INSERTED") == true)
 
         // Split every 2 pages
         let splitNDir = dir.appendingPathComponent("splitN", isDirectory: true)
@@ -300,8 +300,8 @@ struct PDFPageManagementTests {
         #expect(abs(p0Box.width - 595.28) < 1 && abs(p0Box.height - 841.89) < 1)
         // Rotated page 1 was landscape upright (792 x 612), so matchPageOrientation produces landscape A4
         #expect(abs(p1Box.width - 841.89) < 1 && abs(p1Box.height - 595.28) < 1)
-        #expect((a4Doc.page(at: 0)?.string ?? "").contains("UPRIGHT_PORTRAIT"))
-        #expect((a4Doc.page(at: 1)?.string ?? "").contains("ROTATED_LANDSCAPE"))
+        #expect(a4Doc.page(at: 0)?.string?.contains("UPRIGHT_PORTRAIT") == true)
+        #expect(a4Doc.page(at: 1)?.string?.contains("ROTATED_LANDSCAPE") == true)
     }
 
     // MARK: - 5. Large 100-Page Performance & Bounded Thumbnail Cache

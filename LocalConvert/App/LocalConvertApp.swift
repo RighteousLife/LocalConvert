@@ -8,6 +8,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var servicesProvider: ServicesProvider?
     @MainActor private static var pendingOpenURLs: [URL] = []
     @MainActor private static var pendingSchemeURLs: [URL] = []
+    @MainActor private static var bufferedDispatchRequestIDs = Set<UUID>()
+    @MainActor private(set) static var isPrimarySceneMounted: Bool = false
+    @MainActor static var windowActivationHandler: @MainActor () -> Void = {
+        _ = AppLifecycleManager.shared.restoreOrActivateMainWindow()
+    }
+
+    @MainActor static func markPrimarySceneMounted() {
+        isPrimarySceneMounted = true
+    }
+
+    @MainActor static func resetSceneMountStateForTesting() {
+        isPrimarySceneMounted = false
+    }
+
+    /// Wires `onConfirmationFallbackRequested` during early app bootstrap so cold-launch
+    /// failed-auth Quick Actions reliably request window activation once drained.
+    @MainActor static func wireConfirmationFallbackHandler(
+        on coordinator: URLSchemeHandoffCoordinator = .shared
+    ) {
+        coordinator.onConfirmationFallbackRequested = {
+            AppDelegate.windowActivationHandler()
+        }
+    }
 
     @MainActor static func consumePendingOpenURLs() -> [URL] {
         let urls = pendingOpenURLs
@@ -18,7 +41,77 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor static func consumePendingSchemeURLs() -> [URL] {
         let urls = pendingSchemeURLs
         pendingSchemeURLs.removeAll()
+        bufferedDispatchRequestIDs.removeAll()
         return urls
+    }
+
+    @MainActor static func pendingSchemeURLCount() -> Int {
+        pendingSchemeURLs.count
+    }
+
+    /// Buffers incoming URLs during cold launch in arrival order, deduplicating Quick Actions dispatch request IDs.
+    @MainActor static func bufferIncomingURLs(_ urls: [URL]) {
+        for url in urls {
+            if url.scheme?.lowercased() == "localconvert" {
+                if let reqID = FinderHandoffHandler.dispatchRequestID(from: url) {
+                    guard bufferedDispatchRequestIDs.insert(reqID).inserted else { continue }
+                }
+                pendingSchemeURLs.append(url)
+            } else if url.isFileURL {
+                pendingOpenURLs.append(url)
+            }
+        }
+    }
+
+    /// Drains buffered cold-launch scheme URLs idempotently, in original order, without activating the window
+    /// for authenticated background Quick Actions dispatches.
+    @MainActor
+    @discardableResult
+    static func drainPendingSchemeURLs(
+        into appState: AppState,
+        coordinator: URLSchemeHandoffCoordinator = .shared
+    ) -> Int {
+        let deferred = consumePendingSchemeURLs()
+        for schemeURL in deferred {
+            LocalConvertApp.handleIncomingURL(schemeURL, appState: appState, coordinator: coordinator)
+        }
+        return deferred.count
+    }
+
+    /// Cancels and clears any buffered cold-launch dispatches and tracked Quick Actions pipelines on termination.
+    @MainActor static func cancelBufferedDispatches(
+        coordinator: URLSchemeHandoffCoordinator = .shared
+    ) {
+        pendingOpenURLs.removeAll()
+        pendingSchemeURLs.removeAll()
+        bufferedDispatchRequestIDs.removeAll()
+        coordinator.cancelActiveQuickActionPipelines()
+    }
+
+    /// Routes incoming URLs when running and scene-mounted, or buffers them on cold launch
+    /// until the primary scene mounts, suppressing window activation whenever every URL in the
+    /// batch is a background Quick Actions dispatch URL.
+    @MainActor static func routeApplicationOpenURLs(
+        _ urls: [URL],
+        appState: AppState?,
+        coordinator: URLSchemeHandoffCoordinator = .shared,
+        isSceneReady: Bool = true
+    ) {
+        let allBackgroundDispatch = !urls.isEmpty && urls.allSatisfy { FinderHandoffHandler.isBackgroundDispatchURL($0) }
+
+        if let appState, isSceneReady {
+            LocalConvertApp.handleIncomingURLs(
+                urls,
+                appState: appState,
+                coordinator: coordinator
+            )
+        } else {
+            bufferIncomingURLs(urls)
+        }
+
+        if !allBackgroundDispatch {
+            windowActivationHandler()
+        }
     }
     
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -26,6 +119,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.servicesProvider = provider
         NSApplication.shared.servicesProvider = provider
         NSUpdateDynamicServices()
+        MainActor.assumeIsolated {
+            Self.wireConfirmationFallbackHandler(on: URLSchemeHandoffCoordinator.shared)
+        }
         Task { @MainActor in
             AppLifecycleManager.shared.applyVisibilityPreferences(settings: AppSettings.shared, forcePolicyRefresh: true)
             if ProcessInfo.processInfo.environment["LOCALCONVERT_UITEST"] == "1" {
@@ -36,24 +132,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     
     func application(_ application: NSApplication, open urls: [URL]) {
         Task { @MainActor in
-            let schemeURLs = urls.filter { $0.scheme?.lowercased() == "localconvert" }
-            let otherURLs = urls.filter { $0.scheme?.lowercased() != "localconvert" }
-
-            if let appState = AppState.shared {
-                LocalConvertApp.handleIncomingURLs(
-                    urls,
-                    appState: appState,
-                    coordinator: URLSchemeHandoffCoordinator.shared
-                )
-            } else {
-                if !otherURLs.isEmpty {
-                    Self.pendingOpenURLs.append(contentsOf: otherURLs)
-                }
-                if !schemeURLs.isEmpty {
-                    Self.pendingSchemeURLs.append(contentsOf: schemeURLs)
-                }
-            }
-            AppLifecycleManager.shared.restoreOrActivateMainWindow()
+            Self.routeApplicationOpenURLs(
+                urls,
+                appState: AppState.shared,
+                coordinator: URLSchemeHandoffCoordinator.shared,
+                isSceneReady: Self.isPrimarySceneMounted
+            )
         }
     }
     
@@ -80,6 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated {
+            Self.cancelBufferedDispatches()
             AppState.shared?.conversionQueue.releasePowerAssertionsForTermination()
             AppLifecycleManager.shared.prepareForTermination(appState: AppState.shared)
         }
@@ -392,6 +477,7 @@ struct LocalConvertApp: App {
             self.uitestingAudioLibraryFolderURL = nil
             self.uitestingAudioEditorFiles = []
             self.uitestingWindowSize = nil
+            AppDelegate.wireConfirmationFallbackHandler(on: URLSchemeHandoffCoordinator.shared)
         }
     }
 
@@ -464,10 +550,9 @@ struct LocalConvertApp: App {
                         Task {
                             await Self.bootstrapUndoCoordinator(appState: appState, undoCoordinator: undoCoordinator)
                         }
-                        let deferredSchemeURLs = AppDelegate.consumePendingSchemeURLs()
-                        for schemeURL in deferredSchemeURLs {
-                            Self.handleIncomingURL(schemeURL, appState: appState, coordinator: urlSchemeCoordinator)
-                        }
+                        AppDelegate.wireConfirmationFallbackHandler(on: urlSchemeCoordinator)
+                        AppDelegate.markPrimarySceneMounted()
+                        _ = AppDelegate.drainPendingSchemeURLs(into: appState, coordinator: urlSchemeCoordinator)
                         if OnboardingController.shouldAutoPresent(hasCompletedOnboarding: AppSettings.shared.hasCompletedOnboarding) {
                             onboardingController.present()
                         }
